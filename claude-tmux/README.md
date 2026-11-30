@@ -25,6 +25,8 @@ Start the command inside a git repository. Otherwise the base mode stops with an
 
 In a terminal, the command opens the new session. Inside tmux, it switches your view to the session.
 
+At start, `claude-tmux` adds "SendMessage" to `permissions.allow` in the `.claude/settings.json` of the project, if the rule is not there.
+
 ## The swap of one chat
 
 1. A chat finishes a reply with its context at or above the swap percent, and no background task runs.

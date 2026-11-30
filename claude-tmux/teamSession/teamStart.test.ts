@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 // import { mkdtempSync } from "node:fs";
 // import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
@@ -139,4 +139,30 @@ test("test_startClaudeTeam_stops_when_a_team_with_a_dotted_name_is_running", (t)
   // Step 4: check that it fails with the message.
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /already exists/);
+});
+
+test("test_startClaudeTeam_writes_no_settings_file_when_the_team_already_exists", (t) => {
+  // Scenario: a team that already exists makes the start fail. The start must not write the project settings file.
+  // Step 1: start a tmux session with the team name. Kill it by session id after the test.
+  const teamName = `ct.nowrite ${process.pid}-${Date.now()}`;
+  const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{session_id}", "-s", teamName, "sleep", "60"], { encoding: "utf8" });
+  assert.equal(newSession.status, 0, newSession.stderr);
+  const sessionId = newSession.stdout.trim();
+  // Step 2: write the team file for that name. Remove it after the test.
+  const stateDirectory = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
+  const teamFilePath = buildTeamFilePath(stateDirectory, teamName);
+  writeTeamFile(teamFilePath, { teamName, workDirectory: "/w", chats: [] });
+  t.after(() => {
+    spawnSync("tmux", ["kill-session", "-t", sessionId]);
+    rmSync(teamFilePath, { force: true });
+  });
+  // Step 3: make a new git folder to be the project.
+  const projectFolder = mkdtempSync(join(tmpdir(), "claude-team-project-"));
+  assert.equal(spawnSync("git", ["init", projectFolder]).status, 0);
+  // Step 4: run the start script from the project folder. Check that it fails.
+  const result = spawnSync("bun", [`${import.meta.dirname}/startClaudeTeam.ts`, "--team", "--name", teamName], { encoding: "utf8", cwd: projectFolder, env: { ...process.env, BUN_JSC_useTailCalls: "0" } });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /already exists/);
+  // Step 5: check that the project has no settings file.
+  assert.equal(existsSync(join(projectFolder, ".claude", "settings.json")), false);
 });

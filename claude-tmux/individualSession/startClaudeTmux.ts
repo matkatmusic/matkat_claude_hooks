@@ -1,7 +1,8 @@
 import { rmSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
-import { getGitRootOfWorkDirectory, wrapShellWord } from "../shared/chatSwap.ts";
+// import { addSendMessageAllowRuleToProjectSettings, getGitRootOfWorkDirectory, wrapShellWord } from "../shared/chatSwap.ts";
+import { addSendMessageAllowRuleToProjectSettings, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
 // import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, parseSingleChatArguments } from "./singleChat.ts";
 // import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, isTmuxSessionNameTaken, parseSingleChatArguments } from "./singleChat.ts";
 // import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, isTmuxSessionNameTaken, parseSingleChatArguments, validateSwapPercentText } from "./singleChat.ts";
@@ -24,6 +25,7 @@ const projectRoot = getGitRootOfWorkDirectory(workDirectory);
 const isSessionNameTaken = isTmuxSessionNameTaken(singleChat.name);
 if (isSessionNameTaken)
   throw new Error(`a tmux session named ${singleChat.name} already exists`);
+addSendMessageAllowRuleToProjectSettings(projectRoot);
 
 const firstChatName = buildSingleChatName(singleChat.name, 1);
 // const environmentFlags = buildSingleChatEnvironmentFlags(singleChat.name, 1, singleChat.model, workDirectory);

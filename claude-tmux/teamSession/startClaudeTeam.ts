@@ -6,14 +6,14 @@ import { buildHandle, buildJobValueKey, buildPaneEnvironmentFlags, buildTeamFile
 import type { Team } from "./teamFile.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
 // import { fillTemplate } from "../shared/chatSwap.ts";
-import { fillTemplate, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
+import { addSendMessageAllowRuleToProjectSettings, fillTemplate, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
 import { startHelperChats } from "./teamStart.ts";
 import { isTmuxSessionNameTaken } from "../individualSession/singleChat.ts";
 
 const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
 const team = parseTeamArguments(process.argv.slice(2), values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_MODEL"]);
 // the same start check as claude-tmux --name: it throws outside a git repository
-getGitRootOfWorkDirectory(process.cwd());
+const projectRoot = getGitRootOfWorkDirectory(process.cwd());
 const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
 const directorChatName = buildChatName(team.name, directorJob, 1);
 const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.name);
@@ -24,6 +24,7 @@ if (existsSync(teamFilePath)) {
   if (isTmuxSessionNameTaken(team.name))
     throw new Error(`team ${team.name} already exists: ${teamFilePath}`);
 }
+addSendMessageAllowRuleToProjectSettings(projectRoot);
 
 const readFindJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"];
 const directorStartPrompt = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT"], {

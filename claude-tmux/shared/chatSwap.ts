@@ -1,5 +1,5 @@
 // import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 // import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
 // import { findNewHandoffFile, hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, listHandoffFiles } from "../claude-team/teamFile.ts";
@@ -65,6 +65,24 @@ export function getGitRootOfWorkDirectory(workDirectory: string): string {
   if (gitRootResult.returncode !== 0)
     throw new Error("claude-tmux must start inside a git repository: the handoff file goes to the .idleState folder of the project root");
   return gitRootResult.stdout.trim();
+}
+
+export function addSendMessageAllowRuleToProjectSettings(projectRoot: string): void {
+  const settingsPath = `${projectRoot}/.claude/settings.json`;
+  if (!existsSync(settingsPath)) {
+    mkdirSync(`${projectRoot}/.claude`, { recursive: true });
+    writeFileSync(settingsPath, JSON.stringify({ permissions: { allow: ["SendMessage"] } }, null, 2) + "\n");
+    return;
+  }
+  const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
+  if (!settings.permissions)
+    settings.permissions = {};
+  if (!settings.permissions.allow)
+    settings.permissions.allow = [];
+  if (settings.permissions.allow.includes("SendMessage"))
+    return;
+  settings.permissions.allow.push("SendMessage");
+  writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + "\n");
 }
 
 export function listHandoffFilesInDirectories(idleStateDirectories: string[], sessionId: string): string[] {
