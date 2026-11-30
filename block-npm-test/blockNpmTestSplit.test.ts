@@ -63,7 +63,9 @@ test("isRunner: every suite form", () => {
 });
 
 test("isRunner: not a runner", () => {
-  for (const command of ["", "npm run build", "npm tester", "node script.js", "make test", "ctest", "phpunit", "npx tsc"]) {
+  // "make test" is now a test command.
+  // for (const command of ["", "npm run build", "npm tester", "node script.js", "make test", "ctest", "phpunit", "npx tsc"]) {
+  for (const command of ["", "npm run build", "npm tester", "node script.js", "ctest", "phpunit", "npx tsc"]) {
     assert.equal(isRunner(command.split(" ").filter(Boolean)), false, command);
   }
 });

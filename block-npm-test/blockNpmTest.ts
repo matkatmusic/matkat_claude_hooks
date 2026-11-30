@@ -6,8 +6,12 @@ import { spawn } from "node:child_process";
 // import { buildBackgroundTestScript, buildInitialPass, isNodeProject, removeOldLogs } from "./blockNpmTestScripts.ts";
 // import { buildBackgroundTestScript, buildInitialPass, removeOldLogs } from "./blockNpmTestScripts.ts";
 import { buildBackgroundTestScript, removeOldLogs } from "./blockNpmTestScripts.ts";
-import { findTestRuns } from "./blockNpmTestFind.ts";
-import { isSafeTestCommand } from "./blockNpmTestSafe.ts";
+// import { findTestRuns } from "./blockNpmTestFind.ts";
+// import { containsPackageScriptTestRun, containsTestRunnerWord, findTestRuns, isTypedTestRun } from "./blockNpmTestFind.ts";
+// import { containsPackageScriptTestRun, containsTestRunnerWord, findTestRuns, isRunner, isTypedTestRun, readTypedPackageScript } from "./blockNpmTestFind.ts";
+// import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
+import { containsTestRunnerWord, findTestRuns, isTypedTestRun } from "./blockNpmTestFind.ts";
+// import { isSafeTestCommand } from "./blockNpmTestSafe.ts";
 import { getSetting } from "../shared/settings.ts";
 
 // type FoundTestRun = ReturnType<typeof findTestRuns>[number];
@@ -65,20 +69,45 @@ function spawnTypedCommand(command: string, chatFolder: string, logPath: string,
   return `the typed command ${command} runs in the background in ${chatFolder}.\nRun this command with a Bash timeout of 300000 to be notified when the test run is finished:\nbun ${import.meta.dirname}/monitorTestRun.ts ${logPath}\nThen read the log: ${logPath}`;
 }
 
+// A command that holds any of these is more than one command, or sends its output elsewhere.
+const MULTI_PART_CHARACTERS = /[&|;\n(){}<>`]/;
+
+// function isSingleTestCommand(scriptText: string): boolean {
+//   const isMultiPart = MULTI_PART_CHARACTERS.test(scriptText.trim());
+//   if (isMultiPart)
+//     return false;
+//   return isRunner(splitSimpleCommands(scriptText)[0] ?? []);
+// }
+
 if (import.meta.main) {
   const input = JSON.parse(readFileSync(0, "utf8"));
   // const command = input.tool_input?.command ?? "";
   let command = input.tool_input?.command ?? "";
+  let isOtherLanguage = false;
   if (input.tool_name === "mcp__plugin_context-mode_context-mode__ctx_execute") {
     if (input.tool_input.language === "shell")
       command = input.tool_input.code;
+    else
+      isOtherLanguage = true;
+  }
+  let permissionDecisionReason: string | undefined;
+  let isTryingToRunTest = false;
+  if (isOtherLanguage) {
+    const holdsRunner = containsTestRunnerWord(input.tool_input.code);
+    if (holdsRunner)
+      permissionDecisionReason = "Run tests with the Bash tool, as a single command.";
+  }
+  else {
+    isTryingToRunTest = findTestRuns(command).length > 0;
+    // if (!isTryingToRunTest)
+    //   isTryingToRunTest = containsPackageScriptTestRun(command, input.cwd);
   }
   // const isInNodeProject = isNodeProject(input.cwd);
   // if (!isInNodeProject)
   //   process.exit(0);
-  const testRuns = findTestRuns(command);
-  if (testRuns.length === 0)
-    process.exit(0);
+  // const testRuns = findTestRuns(command);
+  // if (testRuns.length === 0)
+  //   process.exit(0);
   // const cwds: string[] = [];
   // for (const testRun of testRuns) {
   //   const cwd = resolve(input.cwd, testRun.cwd ?? ".");
@@ -102,40 +131,66 @@ if (import.meta.main) {
   // if (nodeTestRuns.length === 0)
   //   process.exit(0);
 
-  let permissionDecisionReason = "Test runners are blocked. Nothing ran. Run the tests alone: use only cd, mkdir, and test commands, joined with && or ;. Do not use $(...), pipes, or file redirects (2>&1 is allowed).";
-  const isSafe = isSafeTestCommand(command);
-  if (isSafe) {
-    const logDir = getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_LOG_DIR");
-    const killAfterSeconds = Number(getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_KILL_AFTER_SECONDS"));
-    // const testTimeoutMs = getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_TEST_TIMEOUT_MS");
-    const logMaxAgeMs = Number(getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_LOG_MAX_AGE_MS"));
-    mkdirSync(logDir, { recursive: true });
-    removeOldLogs(logDir, Date.now(), logMaxAgeMs);
-    const now = Date.now();
-    // const reasons: string[] = [];
-    // for (let i = 0; i < testRuns.length; i++) {
-    //   const logPath = `${logDir}/${now}-${i}.log`;
-    //   reasons.push(spawnTestRun(testRuns[i], cwds[i], logPath, killAfterSeconds, testTimeoutMs));
+  // let permissionDecisionReason = "Test runners are blocked. Nothing ran. Run the tests alone: use only cd, mkdir, and test commands, joined with && or ;. Do not use $(...), pipes, or file redirects (2>&1 is allowed).";
+  // const isSafe = isSafeTestCommand(command);
+  // if (isSafe) {
+  if (isTryingToRunTest) {
+    // a new line at the start or the end does not make a second command
+    let isMultiPartCommand = MULTI_PART_CHARACTERS.test(command.trim());
+    // text inside bash -c or eval is read again by a shell, so it can hold more commands
+    if (!isMultiPartCommand)
+      isMultiPartCommand = !isTypedTestRun(command);
+    // let isUnsafeScript = false;
+    // let scriptText = "";
+    // if (!isMultiPartCommand) {
+    //   scriptText = readTypedPackageScript(command, input.cwd);
+    //   // a missing script runs nothing: the package manager reports it in the log
+    //   const runsScript = scriptText !== "";
+    //   if (runsScript)
+    //     isUnsafeScript = !isSingleTestCommand(scriptText);
     // }
-    // let permissionDecisionReason = `Test runners are blocked. ${reasons.join("\n\n")}`;
-    const logPath = `${logDir}/${now}-0.log`;
-    permissionDecisionReason = `Test runners are blocked. ${spawnTypedCommand(command, input.cwd, logPath, killAfterSeconds)}`;
-    let runsFullSuite = false;
-    for (const testRun of testRuns) {
-      const isFullSuite = testRun.file === undefined && testRun.isBunTest !== true;
-      if (isFullSuite)
-        runsFullSuite = true;
+    if (isMultiPartCommand) {
+      // permissionDecisionReason = "Run the test command alone, as a single command: no cd, &&, ;, pipes or redirects. Run cd as its own call first.";
+      permissionDecisionReason = "Run the test command alone, as a single command: no cd, &&, ;, pipes or redirects. Give the folder to the runner, for example `bun --cwd=<folder> test` or `npm --prefix <folder> test`.";
     }
-    if (runsFullSuite)
-      permissionDecisionReason += "\n\nTo run one test file, name it: bun test path/to/file.test.ts";
+    // else if (isUnsafeScript) {
+    //   permissionDecisionReason = `Test runners are blocked. Nothing ran. The package.json script is not a single test command: ${scriptText}\nRun the test command directly, as a single command.`;
+    // }
+    else {
+      const logDir = getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_LOG_DIR");
+      const killAfterSeconds = Number(getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_KILL_AFTER_SECONDS"));
+      // const testTimeoutMs = getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_TEST_TIMEOUT_MS");
+      const logMaxAgeMs = Number(getSetting(input, "CLAUDE_HOOKS_BLOCK_NPM_TEST_LOG_MAX_AGE_MS"));
+      mkdirSync(logDir, { recursive: true });
+      removeOldLogs(logDir, Date.now(), logMaxAgeMs);
+      const now = Date.now();
+      // const reasons: string[] = [];
+      // for (let i = 0; i < testRuns.length; i++) {
+      //   const logPath = `${logDir}/${now}-${i}.log`;
+      //   reasons.push(spawnTestRun(testRuns[i], cwds[i], logPath, killAfterSeconds, testTimeoutMs));
+      // }
+      // let permissionDecisionReason = `Test runners are blocked. ${reasons.join("\n\n")}`;
+      const logPath = `${logDir}/${now}-0.log`;
+      permissionDecisionReason = `Test runners are blocked. ${spawnTypedCommand(command, input.cwd, logPath, killAfterSeconds)}`;
+      let runsFullSuite = false;
+      for (const testRun of findTestRuns(command)) {
+        const isFullSuite = testRun.file === undefined && testRun.isBunTest !== true;
+        if (isFullSuite)
+          runsFullSuite = true;
+      }
+      if (runsFullSuite)
+        permissionDecisionReason += "\n\nTo run one test file, name it: bun test path/to/file.test.ts";
+    }
   }
-  console.log(
-    JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason,
-      },
-    }),
-  );
+  if (permissionDecisionReason !== undefined) {
+    console.log(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          permissionDecision: "deny",
+          permissionDecisionReason,
+        },
+      }),
+    );
+  }
 }

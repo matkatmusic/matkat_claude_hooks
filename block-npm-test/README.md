@@ -20,7 +20,7 @@ A test run can take a long time and can fill the context of Claude with a long l
 
 ## How it works
 
-The hook runs before every Bash command, in every folder. It finds a test command and blocks it. If the command is safe, the hook runs the whole command as typed, from the folder of the chat, in a background script with a kill timer. The block message gives Claude a short monitor command. The monitor waits for the run to end and prints the exit code and the log path.
+The hook runs before every Bash command and every `ctx_execute` call, in every folder. It finds a test command and blocks it. If the command is safe, the hook runs the whole command as typed, from the folder of the chat, in a background script with a kill timer. The block message gives Claude a short monitor command. The monitor waits for the run to end and prints the exit code and the log path. If the command is not safe, the hook runs nothing.
 
 ## More details
 
@@ -34,25 +34,29 @@ The folder does not need a `package.json`.
 
 ### Safe commands
 
-The background run gets no approval question. So the hook runs a command only if each part is `cd`, `mkdir`, or a test command.
+The background run gets no approval question. So the hook runs a command only if it is one single test command.
 
-- Join the parts with `&&`, `;`, or a new line.
-- `2>&1` is allowed. Variables such as `$HOME` are allowed.
-- All other commands, `$(...)`, backticks, brackets, pipes, `&`, `||`, backslashes, and file redirects are not allowed.
-- `bash -c` is not allowed.
-- A quoted value before a test command, such as `NAME="value" bun test`, is not allowed.
+- `&&`, `||`, `;`, a new line, pipes, `&`, brackets, backticks, and redirects such as `2>&1` are not allowed. This is also true inside quotes.
+- `cd folder && bun test` is not allowed. Give the folder to the runner: `bun --cwd=<folder> test` or `npm --prefix <folder> test`.
+- The typed words must start the test. `bash -c "bun test"` and `eval` are not allowed.
 
-If a command is not safe, the hook blocks it, runs nothing, and says: run the tests alone.
+The hook does not read `package.json`. A command such as `npm test` runs the `test` script, whatever that script holds.
+
+`bun --cwd <folder> test`, with a space, runs the `test` script. `bun --cwd=<folder> test` runs the test runner of bun.
+
+If a command is not safe, the hook blocks it, runs nothing, and says what to do.
 
 ### Test commands it knows
 
-It knows these test commands: `npm test`, `npm t`, `npm run test:*`, `yarn test`, `pnpm test`, `bun test`, `node --test`, `tsx --test`, `jest`, `vitest`, and `mocha`. It also knows `npx` with `jest`, `vitest`, or `mocha`. It skips `npm run test:baseline`.
+It knows these test commands: `npm test`, `npm t`, `yarn test`, `pnpm test`, `bun test`, `node --test`, `tsx --test`, `jest`, `vitest`, `mocha`, `pytest`, `python -m pytest`, and `make test`. It knows `run test` and `run test:*` for `npm`, `yarn`, `pnpm`, and `bun`. It knows these programs when `npx`, `bunx`, `exec`, `x`, or `dlx` starts them. Other script names, such as `npm run check`, are not test commands. It skips `npm run test:baseline`.
+
+In `ctx_execute` code of a language that is not shell, a test command word blocks the call.
 
 ### Steps
 
-1. The hook blocks test commands in every folder. It does not look for a `package.json`.
+1. The hook blocks test commands in every folder. A folder does not need a `package.json`.
 2. `blockNpmTestSplit.ts` cuts the Bash line into simple commands. `blockNpmTestFind.ts` finds the test commands.
-3. `blockNpmTestSafe.ts` decides if the whole command is safe.
+3. `blockNpmTest.ts` decides if the command is safe: it must be one single test command.
 4. The hook makes the log folder and removes old logs.
 5. `blockNpmTestScripts.ts` builds a shell script. The script runs the typed command with `bash` and writes `<log>.done` when the run ends. A timer kills the run if it takes too long. One command makes one log. A missing folder shows as an error in the log.
 6. The hook starts the script in the background. It blocks the original command. Its message gives the command `monitorTestRun.ts <log>`.
