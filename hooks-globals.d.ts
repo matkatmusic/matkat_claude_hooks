@@ -13,6 +13,15 @@ declare namespace Bun {
   type SyncSubprocess = { stdout: Uint8Array | undefined; stderr: Uint8Array | undefined; exitCode: number; signalCode?: string };
 }
 
+declare module "bun:sqlite" {
+  export class Database {
+    constructor(path: string);
+    run(statement: string): void;
+    close(): void;
+    [Symbol.dispose](): void;
+  }
+}
+
 interface ImportMeta {
   main: boolean;
 }

@@ -29,7 +29,14 @@ Rules for populating the template:
 - Use an empty array when there is nothing to report for that key.
 - Put only unfinished work in \`not_done\`. Put each completed item in \`done\`, never in \`not_done\`.
 - For \`runningPrograms\`, give the exact command line that started each program.
-- Keep each section under 150 words.`;
+- Keep each section under 150 words. This limit does not apply to \`journal\`.
+- In \`journal\`, add one entry for each new part of the work, change of direction, distraction, blocker, dropped idea or finished feature. Do not add one entry for each prompt.
+- In \`journal\`, add only work since the last handoff of this chat. Put the entries in time order.
+- In each \`journal\` entry, \`promptStart\` is the first 6 words of the prompt that started the work. The prompt is a user prompt or a message from another chat. For a message from another chat, use the first 6 words of the text inside the cross-session-message tag, not the line before the tag. Copy the words exactly.
+- For a slash command, do not use the first 6 words: \`promptStart\` is only the first tag of the stored text, for example \`<command-message>matkat-hooks:handoff-state</command-message>\`. The name in this tag has no first \`/\` and keeps the plugin prefix. Do not write the typed \`/\` line.
+- In each \`journal\` entry, \`sentence\` is one sentence of what was worked on, and \`proof\` is a commit hash, task number or file name.
+- In each \`journal\` entry, \`kind\` is one of: work, distraction (work off the starting goal of this chat), blocked (stopped by something outside the control of this chat), dropped (an idea the user abandoned), finished.
+- When there is no work to add, \`journal\` is an empty array.`;
   // await writeStopHooksOffMarker($);
   // idleState.isWritingState = true;
   // void $.prompt.submit({ text: idleState.statePrompt });
@@ -148,6 +155,12 @@ async function readCustomTitleFromTranscript($: EngineInterface, transcriptPath:
   return JSON.parse(lastLine).customTitle;
 }
 
+async function addJournalFromStateFile($: EngineInterface, statePath: string, transcriptPath: string, root: string) {
+  const added = await $.process.run(['bun', `${$.plugin.root}/../journal/addJournalFromState.ts`, statePath, transcriptPath, root]);
+  if (added.exitCode !== 0)
+    throw new Error(`idle-state: journal update failed: ${added.stderr}`);
+}
+
 export async function writeStateFileAndExit($: EngineInterface, isAborted: boolean | undefined) {
   idleState.isWritingState = false;
   await removeStopHooksOffMarker($);
@@ -220,6 +233,7 @@ export async function writeStateFileAndExit($: EngineInterface, isAborted: boole
   await $.fs.write(path, JSON.stringify({ customTitle, sessionId, ...state }, null, 2) + '\n');
 
   idleState.stateFilePath = path;
+  await addJournalFromStateFile($, path, idleState.transcriptPath, root);
   void $.command.run({ command: 'exit' });
   if (programsAreRunning) {
     /********

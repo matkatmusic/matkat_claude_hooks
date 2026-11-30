@@ -8,5 +8,6 @@
   "nextSteps": { "actions": ["the next actions"], "questions": ["open questions for the user"] },
   "traps": { "rules": ["rules to follow"], "hooks": ["hooks that block or change work"], "mistakes": ["mistakes to avoid"] },
   "createdTasks": [1],
-  "finishedTasks": [2]
+  "finishedTasks": [2],
+  "journal": [{ "promptStart": "the first 6 words of the user prompt that started this work", "sentence": "one sentence of what was worked on", "kind": "work | distraction | blocked | dropped | finished", "proof": "commit hash, task number or file name" }]
 }

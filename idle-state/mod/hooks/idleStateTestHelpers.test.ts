@@ -58,6 +58,14 @@ function assertSetSessionStubsRecordsWritesAndCommands() {
   expect(handlers['session.root']?.(undefined, {})).toEqual({ value: '/work/my-project' });
 }
 
+function assertSetSessionStubsAnswersTheJournalScriptWithSuccess() {
+  const { handlers, appendHandler } = createHandlerCollector();
+  setSessionStubs(appendHandler, createRecordedCalls(), getEmptyMessages);
+  const answer = handlers['process.run']?.(undefined, { argv: ['bun', 'addJournalFromState.ts'] });
+  expect(answer).toEqual({ value: { ...NO_PROCESS_FOUND, exitCode: 0 } });
+}
+
+test('setSessionStubs answers the journal script with success', assertSetSessionStubsAnswersTheJournalScriptWithSuccess);
 test('message builders set the role and keep the text', assertMessageBuildersSetRole);
 test('createRecordedCalls returns a fresh set of arrays each time', assertCreateRecordedCallsReturnsFreshArrays);
 test('setFsStubs reads the dispatch file or the template', assertSetFsStubsReadsDispatchFileOrTemplate);

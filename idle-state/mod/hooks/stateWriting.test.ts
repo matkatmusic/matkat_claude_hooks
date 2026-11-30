@@ -324,6 +324,47 @@ async function flushPendingPromises() {
   await new Promise(resolve => setTimeout(resolve, 0));
 }
 
+async function assertWriteStateFileAndExitRunsTheJournalScript() {
+  resetIdleState();
+  const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+  await writeStateFileAndExit(engine, false);
+  // the script gets the state file, the chat log and the project root
+  expect(fake.argvs).toContainEqual(['bun', '/plugin/../journal/addJournalFromState.ts', fake.written[1]?.path, '/work/p/chat.jsonl', '/work/p']);
+}
+
+async function assertWriteStateFileAndExitWritesTheStateFileBeforeTheJournalScript() {
+  resetIdleState();
+  const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+  const writtenCountsAtScriptRun: number[] = [];
+  const runProcess = engine.process.run;
+  async function appendWrittenCount(argv: readonly string[]) {
+    if (argv[0] === 'bun')
+      writtenCountsAtScriptRun.push(fake.written.length);
+    return runProcess(argv);
+  }
+  engine.process.run = appendWrittenCount;
+  await writeStateFileAndExit(engine, false);
+  // the .gitignore file and the state file are written when the script starts
+  expect(writtenCountsAtScriptRun).toEqual([2]);
+}
+
+async function assertWriteStateFileAndExitThrowsWhenTheJournalScriptFails() {
+  resetIdleState();
+  const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+  fake.journalScriptError = 'no journal key';
+  const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
+  // the error reaches the caller
+  expect(message).toContain('no journal key');
+  // the state file is saved, so a later /exit does not ask for a new one
+  expect(idleState.stateFilePath).toBe(fake.written[1]?.path);
+  // the chat stays open
+  expect(fake.commands).toEqual([]);
+}
+
+test('writeStateFileAndExit runs the journal script with the state file, the chat log and the root', assertWriteStateFileAndExitRunsTheJournalScript);
+test('writeStateFileAndExit writes the state file before it runs the journal script', assertWriteStateFileAndExitWritesTheStateFileBeforeTheJournalScript);
+test('writeStateFileAndExit throws and keeps the chat open when the journal script fails', assertWriteStateFileAndExitThrowsWhenTheJournalScriptFails);
+
 async function assertSendStatePromptRecoversWhenPromptSubmitRejects() {
   resetIdleState();
   const { fake, engine } = createFakeEngine([]);

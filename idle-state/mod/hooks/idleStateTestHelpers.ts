@@ -102,12 +102,19 @@ export function setSessionStubs(on: any, recorded: RecordedCalls, getMessages: (
     recorded.commands.push(e.command);
     return { text: '' };
   }
+  function getProcessResultWithJournalSuccess(_$: any, e: any) {
+    const isJournalScript = e.argv?.[0] === 'bun';
+    if (isJournalScript)
+      return { value: { ...NO_PROCESS_FOUND, exitCode: 0 } };
+    return getProcessResult(_$, e);
+  }
   on('classic.Stop', () => ({}));
   on('session.root', getWorkRoot);
   on('session.id', getSessionId);
   on('fs.write', appendWrite);
   on('command.run', appendCommand);
-  on('process.run', getProcessResult);
+  // on('process.run', getProcessResult);
+  on('process.run', getProcessResultWithJournalSuccess);
   on('session.messages', getMessages);
   // setFsStubs(on);
   setFsStubs(on, dispatchText);

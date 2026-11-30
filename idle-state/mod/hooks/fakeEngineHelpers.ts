@@ -15,6 +15,7 @@ export function createFakeEngine(messages: unknown[]) {
     gitOutsideRepoPaths: [] as string[],
     existingPaths: [] as string[],
     customTitleLines: '',
+    journalScriptError: '',
   };
   async function getNow() {
     return fake.nowMs;
@@ -64,6 +65,12 @@ export function createFakeEngine(messages: unknown[]) {
     const isKeyPush = argv[0] === 'python3';
     if (isKeyPush)
       return { ...NO_PROCESS_FOUND, exitCode: 0 };
+    const isJournalScript = argv[0] === 'bun';
+    if (isJournalScript) {
+      if (fake.journalScriptError === '')
+        return { ...NO_PROCESS_FOUND, exitCode: 0 };
+      return { ...NO_PROCESS_FOUND, exitCode: 1, stderr: fake.journalScriptError };
+    }
     const isCustomTitleSearch = argv[0] === 'rg';
     if (isCustomTitleSearch) {
       if (fake.customTitleLines === '')
