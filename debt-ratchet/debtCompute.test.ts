@@ -60,6 +60,13 @@ test("computeDebt does not count eslint's ignored-file warning for a .test.ts fi
   assert.deepEqual(debt?.lines, []);
 });
 
+test("test_computeDebt_accepts_the_function_name_main", () => {
+  // Steps: a repo has a function with the name main. Compute debt: no line is flagged.
+  const repo = setUpRepo("function main(): void {\n    process.exit(0);\n}\n\nif (import.meta.main) {\n    main();\n}\n");
+  const debt = computeDebt(`${repo}/subject.ts`);
+  assert.deepEqual(debt?.lines, []);
+});
+
 test("test_computeDebt_counts_eslint_lines_in_test_ts_file", () => {
   // Steps: a repo has a subject.test.ts file with one flagged line. Compute debt: lines is not empty.
   const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");

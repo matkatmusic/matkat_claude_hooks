@@ -22,6 +22,7 @@ Write a state file for this chat. A fresh chat reads it and continues the work.
 10. Reply with only the file path. When the script of step 8 failed, add its error to the reply.
 
 ## Rules
+- For steps 7 and 8, use one Bash call for each step. Each call holds only the command of its step, with each path written in full. Do not add a shell variable, `;`, `&&`, `echo` or a second command. A changed command asks the user for permission.
 - When the prompt gives a file path for the handoff file, write the JSON to exactly that path. That path replaces the path of steps 1, 2, 3, 4 and 6. Write the `.gitignore` of step 9 into the folder of that path. Do not find the project root yourself.
 - Write only JSON in the file. Do not use a code fence.
 - Replace each example value in the template with a real value.

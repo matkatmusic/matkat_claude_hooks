@@ -19,7 +19,7 @@ const FUNCTION_VERBS = [
   'refresh', 'render', 'print', 'log', 'spawn', 'register', 'assert',
 ];
 
-const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
+const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(main|toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
 const FUNCTION_NAME_SELECTOR = [
   `FunctionDeclaration > Identifier.id[name!=/${VERB_WORD}/]`,
   `VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] > Identifier.id[name!=/${VERB_WORD}/]`,
