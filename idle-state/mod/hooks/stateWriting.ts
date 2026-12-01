@@ -73,9 +73,27 @@ async function getNearestExistingFolder($: EngineInterface, path: string) {
 }
 
 async function getFileCommitState($: EngineInterface, root: string, file: string) {
-  const path = file.startsWith('/') ? file : `${root}/${file}`;
-  const folder = await getNearestExistingFolder($, path);
-  const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', path.slice(folder.length + 1)]);
+  // const path = file.startsWith('/') ? file : `${root}/${file}`;
+  // a folder path that ends in "/" would give git an empty pathspec
+  const path = (file.startsWith('/') ? file : `${root}/${file}`).replace(/\/+$/, '');
+  // git cannot check its own ".git" folder: it fails, or it answers for another folder
+  const isInsideGitFolder = path.split('/').includes('.git');
+  if (isInsideGitFolder)
+    return 'outside a git repository';
+  // const folder = await getNearestExistingFolder($, path);
+  // const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', path.slice(folder.length + 1)]);
+  let folder = await getNearestExistingFolder($, path);
+  let pathspec = path.slice(folder.length + 1);
+  // a folder is checked from inside: the folder above a repository root is outside that repository
+  const hasPath = await $.fs.exists(path);
+  if (hasPath) {
+    const pathStat = await $.fs.stat(path);
+    if (pathStat.kind === 'dir') {
+      folder = path;
+      pathspec = '.';
+    }
+  }
+  const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', pathspec]);
   if (status.exitCode !== 0) {
     if (status.stderr.includes('not a git repository'))
       return 'outside a git repository';

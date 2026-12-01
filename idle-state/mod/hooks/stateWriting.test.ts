@@ -212,6 +212,66 @@ async function assertWriteStateFileAndExitChecksMissingFolderInNearestParent() {
   expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/sub', 'status', '--porcelain', '--', 'gone/d.ts']);
 }
 
+async function assertWriteStateFileAndExitSetsChangedFolderWithEndSlashToFalse() {
+  // a folder path that ends in "/" has an untracked file: git runs in that folder
+  function setUntrackedFile(fake: ReturnType<typeof createFakeEngine>['fake']) {
+    // fake.gitStatusLines['/work/p/sub/lib'] = '?? lib/new.mmd\n';
+    fake.gitStatusLines['/work/p/sub/lib/.'] = '?? new.mmd\n';
+  }
+  const { doneItem, fake } = await getWrittenDoneItem(['sub/lib/'], setUntrackedFile);
+  // expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/sub', 'status', '--porcelain', '--', 'lib']);
+  expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/sub/lib', 'status', '--porcelain', '--', '.']);
+  expect(doneItem.isCommitted).toBe(false);
+}
+
+async function assertWriteStateFileAndExitSetsChangedRepoRootFolderToFalse() {
+  // a done item names the repo root folder, and the root has an untracked file
+  function setUntrackedRootFile(fake: ReturnType<typeof createFakeEngine>['fake']) {
+    fake.existingPaths.push('/work');
+    fake.gitStatusLines['/work/p/.'] = '?? new.mmd\n';
+  }
+  const { doneItem, fake } = await getWrittenDoneItem(['/work/p/'], setUntrackedRootFile);
+  // git runs in the root folder itself, not in the folder above it
+  expect(fake.argvs).toContainEqual(['git', '-C', '/work/p', 'status', '--porcelain', '--', '.']);
+  expect(doneItem.isCommitted).toBe(false);
+}
+
+async function assertWriteStateFileAndExitSetsFileInsideGitFolderToOutsideRepo() {
+  // a done item names a file inside ".git"
+  function setGitFolder(fake: ReturnType<typeof createFakeEngine>['fake']) {
+    fake.existingPaths.push('/work/p/.git');
+  }
+  const { doneItem } = await getWrittenDoneItem(['.git/config'], setGitFolder);
+  expect(doneItem.isCommitted).toBe(false);
+  expect(doneItem.error).toBe('file is outside a git repository');
+}
+
+async function assertWriteStateFileAndExitSetsFolderInsideGitFolderToOutsideRepo() {
+  // a done item names a folder inside ".git"
+  function setGitHooksFolder(fake: ReturnType<typeof createFakeEngine>['fake']) {
+    fake.existingPaths.push('/work/p/.git', '/work/p/.git/hooks');
+  }
+  const { doneItem } = await getWrittenDoneItem(['/work/p/.git/hooks/'], setGitHooksFolder);
+  expect(doneItem.isCommitted).toBe(false);
+  expect(doneItem.error).toBe('file is outside a git repository');
+}
+
+async function assertWriteStateFileAndExitChecksExistingFileInItsFolder() {
+  // a file that exists is not a folder: git runs in the folder that holds it
+  function setExistingFile(fake: ReturnType<typeof createFakeEngine>['fake']) {
+    fake.existingPaths.push('/work/p/src/a.ts');
+    fake.existingFiles.push('/work/p/src/a.ts');
+  }
+  const { fake } = await getWrittenDoneItem(['src/a.ts'], setExistingFile);
+  expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/src', 'status', '--porcelain', '--', 'a.ts']);
+}
+
+async function assertWriteStateFileAndExitSetsCleanFolderWithEndSlashToTrue() {
+  // a clean committed folder path that ends in "/" is committed
+  const { doneItem } = await getWrittenDoneItem(['/work/p/sub/lib/'], setNoGitChanges);
+  expect(doneItem.isCommitted).toBe(true);
+}
+
 async function assertWriteStateFileAndExitSetsOutsideRepoFileToFalseWithError() {
   // git says the file is outside any repository: the written file says false and has an error
   function setOutsideRepoFile(fake: ReturnType<typeof createFakeEngine>['fake']) {
@@ -397,6 +457,12 @@ test('writeStateFileAndExit checks a nested repo file in its own folder',assertW
 test('writeStateFileAndExit runs git with the file path relative to the git folder', assertWriteStateFileAndExitRunsGitWithPathRelativeToGitFolder);
 test('writeStateFileAndExit checks a file in a missing folder from the nearest folder that exists', assertWriteStateFileAndExitChecksMissingFolderInNearestParent);
 test('writeStateFileAndExit sets isCommitted to false and adds an error for a file outside a git repository', assertWriteStateFileAndExitSetsOutsideRepoFileToFalseWithError);
+test('writeStateFileAndExit sets isCommitted to false for a changed folder path that ends in a slash', assertWriteStateFileAndExitSetsChangedFolderWithEndSlashToFalse);
+test('writeStateFileAndExit sets isCommitted to true for a clean folder path that ends in a slash', assertWriteStateFileAndExitSetsCleanFolderWithEndSlashToTrue);
+test('writeStateFileAndExit sets isCommitted to false for a repo root folder with an untracked file', assertWriteStateFileAndExitSetsChangedRepoRootFolderToFalse);
+test('writeStateFileAndExit checks a file that exists from its own folder', assertWriteStateFileAndExitChecksExistingFileInItsFolder);
+test('writeStateFileAndExit reads a file inside .git as outside a git repository', assertWriteStateFileAndExitSetsFileInsideGitFolderToOutsideRepo);
+test('writeStateFileAndExit reads a folder inside .git as outside a git repository', assertWriteStateFileAndExitSetsFolderInsideGitFolderToOutsideRepo);
 test('writeStateFileAndExit sets createdTasks from the TaskCreate results in the chat log', assertWriteStateFileAndExitSetsCreatedTasksFromChatLog);
 test('writeStateFileAndExit sets finishedTasks from the completed and deleted TaskUpdate calls in the chat log', assertWriteStateFileAndExitSetsFinishedTasksFromChatLog);
 test('writeStateFileAndExit overwrites the agent task lists with empty lists when the chat log has no task calls', assertWriteStateFileAndExitWritesEmptyTaskListsWhenNoTaskCalls);

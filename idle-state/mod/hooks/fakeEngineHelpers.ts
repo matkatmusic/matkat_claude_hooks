@@ -14,6 +14,7 @@ export function createFakeEngine(messages: unknown[]) {
     gitStatusLines: {} as Record<string, string>,
     gitOutsideRepoPaths: [] as string[],
     existingPaths: [] as string[],
+    existingFiles: [] as string[],
     customTitleLines: '',
     journalScriptError: '',
   };
@@ -38,6 +39,10 @@ export function createFakeEngine(messages: unknown[]) {
   async function getFileExists(path: string) {
     return fake.existingPaths.includes(path);
   }
+  async function getFileStat(path: string) {
+    const isFile = fake.existingFiles.includes(path);
+    return { kind: isFile ? 'file' : 'dir' };
+  }
   async function appendCommand(arg: { command: string }) {
     fake.commands.push(arg.command);
   }
@@ -51,6 +56,9 @@ export function createFakeEngine(messages: unknown[]) {
     return 'abcdef1234567890';
   }
   function getGitStatusResult(argv: string[]) {
+    const isEmptyPathspec = argv[argv.length - 1] === '';
+    if (isEmptyPathspec)
+      return { ...NO_PROCESS_FOUND, exitCode: 128, stderr: 'fatal: empty string is not a valid pathspec' };
     const path = `${argv[2]}/${argv[argv.length - 1]}`;
     const isOutsideRepo = fake.gitOutsideRepoPaths.includes(path);
     if (isOutsideRepo)
@@ -87,7 +95,7 @@ export function createFakeEngine(messages: unknown[]) {
   const engine = {
     plugin: { root: '/plugin' },
     clock: { now: getNow, after: appendTimer },
-    fs: { read: readTemplate, write: appendWrite, exists: getFileExists },
+    fs: { read: readTemplate, write: appendWrite, exists: getFileExists, stat: getFileStat },
     prompt: { submit: appendSubmitted },
     command: { run: appendCommand },
     session: { messages: getMessages, root: getRoot, id: getSessionId },

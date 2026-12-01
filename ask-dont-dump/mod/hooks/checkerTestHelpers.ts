@@ -1,7 +1,8 @@
 export const ANSWER = { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
 export const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 export const NUDGE_REPLY = { text: 'nudge', wait: false, origin: { kind: 'plugin', name: 'ask-dont-dump' } } as const;
-export const KEYWORDS = ['question or choice', 'work is not finished/started', 'a bug report', 'statement of fact about the git repository', 'a named task (e.g. #12)', 'functionality that is missing from the codebase'];
+// export const KEYWORDS = ['question or choice', 'work is not finished/started', 'a bug report', 'statement of fact about the git repository', 'a named task (e.g. #12)', 'functionality that is missing from the codebase'];
+export const KEYWORDS = ['question or choice', 'work is not finished/started', 'a bug report', 'statement of fact about the git repository', 'a named task (e.g. #12)', 'functionality that is missing from the codebase', 'a list of open items'];
 
 export const DISPATCH_TEXT = '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": true, "turn.complete": true, "session.end": true } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
 export const DISPATCH_OFF_TEXT = '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": false, "turn.complete": false, "session.end": false } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
@@ -56,7 +57,7 @@ export function readNudgeFile(fileWrites: { path: string; text: string }[]) {
   return JSON.parse(nudgeText) as { did: string; do: string; proof: string }[];
 }
 
-// answers ('yes', 'yes-sentence-not-in-reply', 'no') in order: question or choice, unfinished work, bug, repo state, task, missing feature
+// answers ('yes', 'yes-sentence-not-in-reply', 'no') in order: question or choice, unfinished work, bug, repo state, task, missing feature, open items
 export function setUpCheckerStubs(on: any, answers: string[], dispatchText = DISPATCH_TEXT, userDispatchText?: string, isAnswered = true, settingsText = SETTINGS_TEXT, existingFiles: string[] = [], messages: unknown[] = [], typesafe: TypesafeStubs = {}) {
   const { questionsText, apiKey = 'test-key', fetchStatus = 200, fetchText = '{}' } = typesafe;
   const fetchCalls: { url: string; init: any }[] = [];
