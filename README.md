@@ -1,6 +1,6 @@
 # claude_hooks
 
-A set of Claude Code hooks, run from one dispatcher script, that make the agent follow your rules. The plugin name is `matkat-hooks`.
+A set of Claude Code hooks, run from one dispatcher script enabling live hot-loading/enabling/disabling of hooks without session restarts, that make the agent follow your rules. The plugin name is `matkat-hooks`.
 
 Repo: https://github.com/matkatmusic/matkat_claude_hooks
 
