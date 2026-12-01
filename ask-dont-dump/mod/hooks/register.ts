@@ -24,6 +24,13 @@ export const REPLY_CHECKS: ReplyCheck[] = [
     skipsListedTasks: true,
   },
   {
+    question: 'a list of open items',
+    correction: 'Your last message wrote a list of open items.',
+    did: 'Reported open items',
+    do: 'Use AskUserQuestion for each open item, so it can be closed.',
+    skipsListedTasks: false,
+  },
+  {
     question: 'a question or choice for the user',
     correction: 'Your last message has at least one question or choice for the user. Use AskUserQuestion to have the user make a decision for each question or choice item in the message.',
     did: 'Asked the user a question or gave a choice',

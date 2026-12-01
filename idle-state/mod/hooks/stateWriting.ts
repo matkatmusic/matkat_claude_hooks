@@ -35,6 +35,7 @@ Rules for populating the template:
 - In each \`journal\` entry, \`promptStart\` is the first 6 words of the prompt that started the work. The prompt is a user prompt or a message from another chat. For a message from another chat, use the first 6 words of the text inside the cross-session-message tag, not the line before the tag. Copy the words exactly.
 - For a slash command, do not use the first 6 words: \`promptStart\` is only the first tag of the stored text, for example \`<command-message>matkat-hooks:handoff-state</command-message>\`. The name in this tag has no first \`/\` and keeps the plugin prefix. Do not write the typed \`/\` line.
 - In each \`journal\` entry, \`sentence\` is one sentence of what was worked on, and \`proof\` is a commit hash, task number or file name.
+- Never leave \`proof\` empty. When there is no commit hash, task number or file name, write \`none\`.
 - In each \`journal\` entry, \`kind\` is one of: work, distraction (work off the starting goal of this chat), blocked (stopped by something outside the control of this chat), dropped (an idea the user abandoned), finished.
 - When there is no work to add, \`journal\` is an empty array.`;
   // await writeStopHooksOffMarker($);
