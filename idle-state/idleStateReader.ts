@@ -3,7 +3,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { getSetting } from "../shared/settings.ts";
-import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
+// import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
+import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
 
 const IDLE_STATE_FOLDER_NAME = ".idleState";
 
@@ -62,15 +63,21 @@ if (import.meta.main) {
   const firstWord = input.prompt.trim().split(/\s+/)[0];
   const isCatchUpPrompt = firstWord === "/catch-up" || firstWord === "/matkat-hooks:catch-up";
   if (isCatchUpPrompt) {
-    state.idleStateFiles = [];
-    writeSessionState(statePath, state);
+    // state.idleStateFiles = [];
+    // writeSessionState(statePath, state);
+    updateSessionState(statePath, (freshState) => {
+      freshState.idleStateFiles = [];
+    });
     process.exit(0);
   }
   const folder = findIdleStateFolder(input.cwd);
   const windowMs = Number(getSetting(input, "CLAUDE_HOOKS_IDLE_STATE_WINDOW_MS"));
   const paths = findRecentStateFiles(folder, Date.now(), windowMs);
-  state.idleStateFiles = paths;
-  writeSessionState(statePath, state);
+  // state.idleStateFiles = paths;
+  // writeSessionState(statePath, state);
+  updateSessionState(statePath, (freshState) => {
+    freshState.idleStateFiles = paths;
+  });
   const context = buildStateContext(folder, Date.now(), windowMs);
   if (context !== "")
     console.log(context);

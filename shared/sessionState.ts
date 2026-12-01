@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
+import { lockTeamFile, unlockTeamFile } from "./fileLock.ts";
 // One JSON file per session holds every hook's per-session state.
 
 export type Sitting = {
@@ -35,10 +36,22 @@ export function readSessionState(path: string): SessionState {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-// ponytail: no lock; hooks run one by one.
+// // ponytail: no lock; hooks run one by one.
+// A caller that changes the state uses updateSessionState, which locks the file.
 export function writeSessionState(path: string, state: SessionState): void {
   mkdirSync(dirname(path), { recursive: true });
   const temporaryPath = `${path}.${process.pid}.tmp`;
   writeFileSync(temporaryPath, JSON.stringify(state));
   renameSync(temporaryPath, path);
+}
+
+// The change must be quick: another writer takes over a lock that is 30 seconds old.
+export function updateSessionState<State extends SessionState = SessionState>(path: string, change: (state: State) => void): void {
+  // the lock cannot be made in a missing folder
+  mkdirSync(dirname(path), { recursive: true });
+  lockTeamFile(path);
+  const state = readSessionState(path) as State;
+  change(state);
+  writeSessionState(path, state);
+  unlockTeamFile(path);
 }

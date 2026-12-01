@@ -2,7 +2,8 @@
 // UserPromptSubmit gate: flags ambiguous prompts. Tune knobs below; add "jdi" to opt out.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
+// import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
+import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
 import { getSetting } from "../shared/settings.ts";
 const VAGUE =
   /\b(fix|improve|clean ?up|make (it|this) better|optimi[sz]e|refactor|tidy|polish|streamline|sort out|deal with|rework|redo|handle)\b/;
@@ -102,8 +103,11 @@ if (import.meta.main) {
   }
   if (fire)
     marker.lastFired = marker.count;
-  state.ambiguity = marker;
-  writeSessionState(path, state);
+  // state.ambiguity = marker;
+  // writeSessionState(path, state);
+  updateSessionState(path, (freshState) => {
+    freshState.ambiguity = marker;
+  });
 
   if (fire) {
     console.log(

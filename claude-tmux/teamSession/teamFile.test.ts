@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -293,7 +294,10 @@ test("test_lockTeamFile_does_not_remove_a_lock_that_a_live_process_took_over", a
   const child = spawn(process.execPath, ["--input-type=module", "-e", childCode], { stdio: "inherit" });
   await new Promise((resolve) => setTimeout(resolve, 1000));
   const childStillWaiting = child.exitCode === null;
+  // a child that still runs can make the takeover folder again after the removal below
+  const childExit = once(child, "exit");
   child.kill();
+  await childExit;
   assert.equal(childStillWaiting, true);
   assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), deadProcessId);
   // Remove the takeover folder. Check that a lock call takes the lock at once.

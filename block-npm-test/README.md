@@ -73,7 +73,7 @@ The hook reads these values from `input.settings`. The defaults are in `dispatch
 | `CLAUDE_HOOKS_BLOCK_NPM_TEST_TEST_TIMEOUT_MS` | Not used. |
 | `CLAUDE_HOOKS_BLOCK_NPM_TEST_LOG_MAX_AGE_MS` | The age at which old logs are removed, in milliseconds. |
 
-The constants `MONITOR_WAIT_SECONDS` and `MONITOR_POLL_SECONDS` at the top of `monitorTestRun.ts` set the monitor wait and the check interval.
+The constants `MONITOR_WAIT_SECONDS` and `MONITOR_POLL_SECONDS` are in the `main` function of `monitorTestRun.ts`. They set the monitor wait and the check interval.
 
 ### Turn it on alone
 

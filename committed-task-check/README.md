@@ -1,6 +1,6 @@
 # committed-task-check
 
-It blocks the end of a reply when new git commits exist, and tells Claude to mark the matching open tasks as completed.
+It blocks the end of a reply when new git commits of this chat exist, and asks Claude to mark the finished tasks as completed.
 
 Claude makes tasks and the work gets committed, but nobody marks the task completed. The shared task list then grows. This hook asks for the mark at the moment a commit appears.
 
@@ -14,7 +14,25 @@ Set this entry to `true` in `dispatcher/user-dispatch.json`. The default is in `
 
 ## How it works
 
-When Claude stops, the hook lists the commits made since it last looked. It reads the repo at `cwd` and each of its submodules, on all branches. If there are new commits and open tasks, it blocks the stop. The reason lists the commits (hash, title, changed files) and the open tasks (pending and in progress). It tells Claude to mark a task completed with TaskUpdate only when a listed commit clearly holds that task's work. The task list is shared by all chats, so Claude must leave a task alone when unsure.
+When Claude stops, the hook lists the commits made since it last looked. It reads the repo at `cwd` and each of its submodules, on all branches. It keeps only the commits of this chat. If one is left and the shared task list has an open task, it blocks the stop. The reason asks: "Has any work that you, this Claude instance, committed been linked to a shared task list item? If that item is fully done, mark it completed with TaskUpdate." Then it lists each kept commit (hash, title, changed files). It does not list the tasks.
+
+### Which commits are kept
+
+A commit is kept when one of these is true. The hook reads the transcript of the chat and the transcripts of its subagents.
+
+1. A `git commit` command of the chat printed its hash. Any word of 7 or more hex characters in the result counts, because `rtk` and `git commit -q` remove the `[branch hash]` line.
+2. The commit changes a file that the chat changed with Edit, Write, or NotebookEdit.
+
+The hook misses these commits:
+
+- A commit that Bash, a script, or another tool changed the files for, when another chat or the user commits them.
+- A commit of files that a helper chat or another chat changed for this chat.
+- A commit of a file that the chat changed in a different git worktree.
+- A commit made with `git merge`, `git revert`, `git cherry-pick`, or `git rebase`.
+- A commit command whose result shows no hash.
+- A commit that changes only a submodule link, when the chat changed files inside the submodule.
+
+The hook can keep a commit of another chat in two cases. A `git commit` command also prints that hash, for example with `git log` after it. A command only holds the text `git commit`, for example `rg "git commit"`, and prints that hash.
 
 ## More details
 
@@ -55,8 +73,9 @@ When the roadmap file does not exist, the block reason has no roadmap command.
 5. If `cwd` is not in a git repo, the hook prints nothing.
 6. The hook lists new commits in the repo and each submodule. If there are none, it prints nothing.
 7. The hook moves the marker.
-8. If there are no pending or in progress tasks, the hook prints nothing. In a team chat, the hook uses only the tasks that the commits name.
-9. Otherwise the hook prints a JSON object with `decision: "block"` and the `reason`.
+8. If there are no pending or in progress tasks, the hook prints nothing.
+9. The hook keeps only the commits of this chat. If none is left, it prints nothing.
+10. Otherwise the hook prints a JSON object with `decision: "block"` and the `reason`.
 
 ### Team chats
 
@@ -64,19 +83,7 @@ A claude-tmux team chat has the environment variable `CLAUDE_TMUX_TEAM_JOB` set.
 
 - A helper chat gets no commit check. The hook prints nothing.
 - Only the TeamLeader and the Director get the check. The hook reads their job names from the `claude-tmux-team` section of `dispatcher/dispatch.json`.
-- The reason shows one line for each commit: `commit <hash> <subject>`. It shows no changed files.
-- The reason lists only the open tasks whose number is in the task list of a listed commit.
-- If no open task matches, the hook does not block. The marker still moves.
-
-Team chats write each commit message as one JSON object on one line:
-
-```
-{"subject": "fix swap retry", "tasks": [540]}
-```
-
-- If the message starts with `{`, the hook runs `JSON.parse` on it. It reads `subject` for the commit line and `tasks` for the task numbers.
-- If the message does not start with `{`, the commit names no task. The commit line shows the first line of the message.
-- If the JSON is not valid, the hook fails with an error.
+- They get the same message as a chat outside a team.
 
 ### The settings values
 

@@ -1,6 +1,7 @@
-import { spawnSync } from "node:child_process";
+// import { spawnSync } from "node:child_process";
 // import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+// import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fillTemplate } from "../shared/chatSwap.ts";
 import { buildChatName } from "./teamCommand.ts";
@@ -8,9 +9,10 @@ import { buildChatName } from "./teamCommand.ts";
 export type TeamChat = { job: string; chatNumber: number; chatName: string; pane: string; model: string; status: "starting" | "active" | "leaving"; sessionId?: string; needsRoleText?: boolean; isTeamLeader?: boolean };
 export type Team = { teamName: string; workDirectory: string; parentTeam?: string; worktreePath?: string; worktreeText?: string; chats: TeamChat[] };
 
-const LOCK_STALE_SECONDS = 30;
-const LOCK_GIVE_UP_SECONDS = 60;
-const LOCK_RETRY_SECONDS = 0.2;
+// moved to shared/fileLock.ts
+// const LOCK_STALE_SECONDS = 30;
+// const LOCK_GIVE_UP_SECONDS = 60;
+// const LOCK_RETRY_SECONDS = 0.2;
 // const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
 
 export function buildTeamFilePath(stateDirectory: string, teamName: string): string {
@@ -286,6 +288,9 @@ export function writeTeamFile(teamFilePath: string, team: Team): void {
   writeFileSync(teamFilePath, JSON.stringify(team, null, 2));
 }
 
+export { lockTeamFile, unlockTeamFile } from "../../shared/fileLock.ts";
+
+/* moved to shared/fileLock.ts
 function sleepSeconds(seconds: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000);
 }
@@ -381,6 +386,7 @@ export function unlockTeamFile(teamFilePath: string): void {
   // rmdirSync(`${teamFilePath}.lock`);
   rmSync(`${teamFilePath}.lock`, { recursive: true });
 }
+// */
 
 // export function inputBoxHoldsMessage(screen: string, text: string): boolean {
 //   const lines = screen.split("\n");
