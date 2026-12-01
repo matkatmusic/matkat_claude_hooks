@@ -28,6 +28,7 @@ function runHook(toolName: string, cwd: string, sessionTaskListId: string | unde
   const env: Record<string, string | undefined> = { ...process.env, CLAUDE_CODE_TASK_LIST_ID: sessionTaskListId };
   const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: toolName, cwd });
   const hook = spawnSync("bun", [HOOK_FILE], { input, encoding: "utf8", env });
+  assert.equal(hook.status, 0, hook.stderr);
   const hasOutput = hook.stdout.trim() !== "";
   if (hasOutput)
     return JSON.parse(hook.stdout).hookSpecificOutput;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Sets isCommitted on each done item of <root>/.idleState/<file>.json from git, then writes the file back.
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 function getNearestExistingFolder(path: string): string {
@@ -14,18 +14,34 @@ function getNearestExistingFolder(path: string): string {
   return folder;
 }
 
+// a folder is checked from inside: the folder above a repository root is outside that repository
+function getGitCheckTarget(path: string): { folder: string; pathspec: string } {
+  const hasPath = existsSync(path);
+  if (hasPath) {
+    const isFolder = statSync(path).isDirectory();
+    if (isFolder)
+      return { folder: path, pathspec: "." };
+  }
+  const folder = getNearestExistingFolder(path);
+  return { folder, pathspec: path.slice(folder.length + 1) };
+}
+
 function getFileCommitState(root: string, file: string): string {
   const path = resolve(root, file);
-  const folder = getNearestExistingFolder(path);
-  const status = spawnSync("git", ["-C", folder, "status", "--porcelain", "--", path.slice(folder.length + 1)], { encoding: "utf8" });
+  // git cannot check its own ".git" folder: it fails, or it answers for another folder
+  const isInsideGitFolder = path.split("/").includes(".git");
+  if (isInsideGitFolder)
+    return "outside a git repository";
+  // const folder = getNearestExistingFolder(path);
+  // const status = spawnSync("git", ["-C", folder, "status", "--porcelain", "--", path.slice(folder.length + 1)], { encoding: "utf8" });
+  const { folder, pathspec } = getGitCheckTarget(path);
+  const status = spawnSync("git", ["-C", folder, "status", "--porcelain", "--", pathspec], { encoding: "utf8" });
   if (status.status !== 0) {
     if (status.stderr.includes("not a git repository"))
       return "outside a git repository";
     throw new Error(`git status failed for ${path}: ${status.stderr}`);
   }
-  if (status.stdout === "")
-    return "committed";
-  return "changed";
+  return status.stdout === "" ? "committed" : "changed";
 }
 
 function setDoneItemCommittedFromGit(root: string, doneItem: any): void {

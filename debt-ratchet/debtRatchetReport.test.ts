@@ -7,6 +7,7 @@ import { setUpRepo } from "./debtRatchetTestHelpers.ts";
 
 function runReport(repo: string): string {
   const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`], { cwd: repo, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
   return run.stdout.trim();
 }
 

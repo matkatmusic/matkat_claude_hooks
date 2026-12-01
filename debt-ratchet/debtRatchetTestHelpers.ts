@@ -1,6 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
+import { strict as assert } from "node:assert";
 
 export const ARRAY_DEBT_DIR = mkdtempSync(`${tmpdir()}/debt-ratchet-ledgers-`);
 
@@ -80,5 +81,6 @@ export function executeHook(input: object): string {
     input: JSON.stringify({ settings: DEBT_SETTINGS, ...input }),
     encoding: "utf8",
   });
+  assert.equal(run.status, 0, run.stderr);
   return run.stdout.trim();
 }

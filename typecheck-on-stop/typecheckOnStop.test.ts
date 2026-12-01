@@ -38,6 +38,7 @@ function executeHook(input: { transcript_path: string; [key: string]: unknown },
     encoding: "utf8",
     env: { ...process.env, ...extraEnv },
   });
+  assert.equal(run.status, 0, run.stderr);
   if (!keepsBlockCount)
     rmSync(getBlockCountPath(input.transcript_path), { force: true });
   return run.stdout.trim();

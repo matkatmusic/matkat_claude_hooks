@@ -10,7 +10,9 @@ function runHook(taskListId: string | undefined) {
   delete env.CLAUDE_CODE_TASK_LIST_ID;
   if (taskListId !== undefined)
     env.CLAUDE_CODE_TASK_LIST_ID = taskListId;
-  return spawnSync("bun", [scriptPath], { encoding: "utf8", env });
+  const result = spawnSync("bun", [scriptPath], { encoding: "utf8", env });
+  assert.equal(result.status, 0, result.stderr);
+  return result;
 }
 
 test("id unset: prints a systemMessage naming the variable", () => {
@@ -35,7 +37,8 @@ for (const goodId of goodIds) {
   });
 }
 
-test("id set: prints nothing", () => {
-  const result = runHook("my-project");
-  assert.equal(result.stdout, "");
-});
+// weak test (4): same input and assert as the 'good id "my-project"' test
+// test("id set: prints nothing", () => {
+//   const result = runHook("my-project");
+//   assert.equal(result.stdout, "");
+// });

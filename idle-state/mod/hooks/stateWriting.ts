@@ -72,6 +72,18 @@ async function getNearestExistingFolder($: EngineInterface, path: string) {
   return folder;
 }
 
+// a folder is checked from inside: the folder above a repository root is outside that repository
+async function getGitCheckTarget($: EngineInterface, path: string) {
+  const hasPath = await $.fs.exists(path);
+  if (hasPath) {
+    const pathStat = await $.fs.stat(path);
+    if (pathStat.kind === 'dir')
+      return { folder: path, pathspec: '.' };
+  }
+  const folder = await getNearestExistingFolder($, path);
+  return { folder, pathspec: path.slice(folder.length + 1) };
+}
+
 async function getFileCommitState($: EngineInterface, root: string, file: string) {
   // const path = file.startsWith('/') ? file : `${root}/${file}`;
   // a folder path that ends in "/" would give git an empty pathspec
@@ -82,26 +94,14 @@ async function getFileCommitState($: EngineInterface, root: string, file: string
     return 'outside a git repository';
   // const folder = await getNearestExistingFolder($, path);
   // const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', path.slice(folder.length + 1)]);
-  let folder = await getNearestExistingFolder($, path);
-  let pathspec = path.slice(folder.length + 1);
-  // a folder is checked from inside: the folder above a repository root is outside that repository
-  const hasPath = await $.fs.exists(path);
-  if (hasPath) {
-    const pathStat = await $.fs.stat(path);
-    if (pathStat.kind === 'dir') {
-      folder = path;
-      pathspec = '.';
-    }
-  }
+  const { folder, pathspec } = await getGitCheckTarget($, path);
   const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', pathspec]);
   if (status.exitCode !== 0) {
     if (status.stderr.includes('not a git repository'))
       return 'outside a git repository';
     throw new Error(`idle-state: git status failed for ${path}: ${status.stderr}`);
   }
-  if (status.stdout === '')
-    return 'committed';
-  return 'changed';
+  return status.stdout === '' ? 'committed' : 'changed';
 }
 
 async function setDoneItemCommittedFromGit($: EngineInterface, root: string, doneItem: any) {

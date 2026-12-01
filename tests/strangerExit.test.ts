@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import type { Session } from "./strangerConstants.ts";
-import { executeExitRows, executeStopFailureRow, readSittingTurns } from "./strangerExit.ts";
+// import { executeExitRows, executeStopFailureRow, readSittingTurns } from "./strangerExit.ts";
+import { readSittingTurns } from "./strangerExit.ts";
 
 test("readSittingTurns reads the turns of the last sitting", () => {
   const bed = mkdtempSync(path.join(tmpdir(), "stranger-exit-"));
@@ -14,7 +15,8 @@ test("readSittingTurns reads the turns of the last sitting", () => {
   assert.equal(readSittingTurns(bed, session), 1);
 });
 
-test("the exit row runners take rows and a bed", () => {
-  assert.equal(executeExitRows.length, 3);
-  assert.equal(executeStopFailureRow.length, 3);
-});
+// weak test (2): checks only the argument counts, so it passes with empty function bodies
+// test("the exit row runners take rows and a bed", () => {
+//   assert.equal(executeExitRows.length, 3);
+//   assert.equal(executeStopFailureRow.length, 3);
+// });

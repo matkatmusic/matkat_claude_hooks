@@ -11,11 +11,12 @@ const RULE_ID = "prefer-destructuring";
 //   assert.equal(listMessagesWithRuleId(messages, RULE_ID).length, 1);
 // });
 
-test("test_destructured_property_is_not_flagged", () => {
-  // Scenario: 'const { name } = input' gets no message.
-  const messages = scanSourceText("subject.ts", "export function getName(input: { name: string }) {\n  const { name } = input;\n  return name;\n}\n");
-  assert.equal(listMessagesWithRuleId(messages, RULE_ID).length, 0);
-});
+// weak test (2): the rule is turned off, so this test cannot fail
+// test("test_destructured_property_is_not_flagged", () => {
+//   // Scenario: 'const { name } = input' gets no message.
+//   const messages = scanSourceText("subject.ts", "export function getName(input: { name: string }) {\n  const { name } = input;\n  return name;\n}\n");
+//   assert.equal(listMessagesWithRuleId(messages, RULE_ID).length, 0);
+// });
 
 test("test_array_index_assignment_is_not_flagged", () => {
   // Scenario: 'const first = list[0]' gets no message, because the rule is for object properties.

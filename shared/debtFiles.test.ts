@@ -52,6 +52,14 @@ test("findBashWrittenDebtCheckedPaths expands a leading $HOME to HOME", () => {
   assert.deepEqual(findBashWrittenDebtCheckedPaths("mv a.ts $HOME/h.ts", cwd), [join(cwd, "a.ts"), join(home, "h.ts")]);
 });
 
+test("test_findBashWrittenDebtCheckedPaths_reads_HOME_at_call_time", () => {
+  const laterHome = mkdtempSync(`${tmpdir()}/debt-files-later-home-`);
+  writeFileSync(join(laterHome, "h.ts"), "");
+  process.env.HOME = laterHome;
+  assert.deepEqual(findBashWrittenDebtCheckedPaths("echo hi > ~/h.ts", cwd), [join(laterHome, "h.ts")]);
+  process.env.HOME = home;
+});
+
 test("findBashWrittenDebtCheckedPaths keeps an absolute path as given", () => {
   assert.deepEqual(findBashWrittenDebtCheckedPaths(`echo hi > ${join(cwd, "a.ts")}`, "/"), [join(cwd, "a.ts")]);
 });

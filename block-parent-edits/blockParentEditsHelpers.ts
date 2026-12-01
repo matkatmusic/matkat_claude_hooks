@@ -28,5 +28,6 @@ export function runHook(input: object, env: Record<string, string | undefined> =
     encoding: "utf8",
     env,
   });
+  assert.equal(run.status, 0, run.stderr);
   return run.stdout.trim();
 }

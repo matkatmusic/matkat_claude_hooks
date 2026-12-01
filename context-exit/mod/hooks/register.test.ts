@@ -275,11 +275,12 @@ test('dispatch.json without the percents value shows no message', async ($, on) 
   expect(toasts).toEqual([])
 })
 
-test('a new session warns again at the first level', async ($, on) => {
-  const { toasts } = watchContext($, on, 31)
-  await $.turn.complete(ANSWER)
-  expect(toasts).toHaveLength(1)
-})
+// weak test (4): same as 'context over the limit shows one message and no repeat at the same level'
+// test('a new session warns again at the first level', async ($, on) => {
+//   const { toasts } = watchContext($, on, 31)
+//   await $.turn.complete(ANSWER)
+//   expect(toasts).toHaveLength(1)
+// })
 
 const SINGLE_CHAT_SWAP_TOAST_TEXT = 'single chat swap toast text'
 const SINGLE_CHAT_PROMPT_DROP_REASON_TEXT = 'single chat prompt drop reason text'

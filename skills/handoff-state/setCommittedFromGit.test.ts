@@ -217,6 +217,70 @@ function throwsWhenTranscriptIsMissing() {
   assert.throws(() => setCommittedFromGit(path), /transcript/);
 }
 
+function createCommittedRepo(): string {
+  const repo = mkdtempSync(`${tmpdir()}/handoff-state-repo-`);
+  createRepo(repo);
+  mkdirSync(`${repo}/sub`);
+  writeAndCommitFile(repo, "sub/d.ts");
+  return repo;
+}
+
+function readDoneItemForFiles(files: string[]): any {
+  const root = createProject();
+  const path = writeStateFile(root, files);
+  setCommittedFromGit(path);
+  return readState(path).done[0];
+}
+
+function setsRepoRootFolderToTrue() {
+  // a clean repository named by its root folder gives true and no error
+  const repo = createCommittedRepo();
+  const doneItem = readDoneItemForFiles([repo]);
+  assert.equal(doneItem.isCommitted, true);
+  assert.equal(doneItem.error, undefined);
+}
+
+function setsRepoRootFolderWithSlashToTrue() {
+  // the same repository root with "/" at the end gives true
+  const repo = createCommittedRepo();
+  assert.equal(readDoneItemForFiles([`${repo}/`]).isCommitted, true);
+}
+
+function setsSubfolderWithSlashToTrue() {
+  // a clean subfolder with "/" at the end gives true
+  const repo = createCommittedRepo();
+  assert.equal(readDoneItemForFiles([`${repo}/sub/`]).isCommitted, true);
+}
+
+function setsChangedRepoRootFolderToFalse() {
+  // a repository root with a changed file gives false
+  const repo = createCommittedRepo();
+  writeFileSync(`${repo}/sub/d.ts`, "changed\n");
+  assert.equal(readDoneItemForFiles([repo]).isCommitted, false);
+}
+
+function setsGitFolderToFalseWithError() {
+  // the ".git" folder is outside the work files: false and an error
+  const repo = createCommittedRepo();
+  const doneItem = readDoneItemForFiles([`${repo}/.git`]);
+  assert.equal(doneItem.isCommitted, false);
+  assert.equal(doneItem.error, "file is outside a git repository");
+}
+
+function setsGitFolderFileToFalseWithError() {
+  // a file inside ".git" gives false and an error, and does not throw
+  const repo = createCommittedRepo();
+  const doneItem = readDoneItemForFiles([`${repo}/.git/config`]);
+  assert.equal(doneItem.isCommitted, false);
+  assert.equal(doneItem.error, "file is outside a git repository");
+}
+
+test("sets isCommitted to true for a clean repository root folder", setsRepoRootFolderToTrue);
+test("sets isCommitted to true for a repository root folder that ends in a slash", setsRepoRootFolderWithSlashToTrue);
+test("sets isCommitted to true for a clean subfolder that ends in a slash", setsSubfolderWithSlashToTrue);
+test("sets isCommitted to false for a repository root folder with a change", setsChangedRepoRootFolderToFalse);
+test("sets isCommitted to false and adds an error for the .git folder", setsGitFolderToFalseWithError);
+test("sets isCommitted to false and adds an error for a file inside the .git folder", setsGitFolderFileToFalseWithError);
 test("sets isCommitted to true when git committed the file", setsCommittedFileToTrue);
 test("sets createdTasks from the TaskCreate results in the chat log", setsCreatedTasksFromTranscript);
 test("sets finishedTasks from the completed and deleted TaskUpdate calls in the chat log", setsFinishedTasksFromTranscript);

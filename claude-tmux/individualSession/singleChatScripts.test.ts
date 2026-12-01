@@ -45,25 +45,26 @@ test("test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_anythi
   assert.match(result.stderr, /CLAUDE_TMUX_SWAP_PERCENT/);
 });
 
-test("test_startClaudeTmux_throws_when_a_tmux_session_with_the_name_exists", (t) => {
-  // Scenario: a tmux session with the chosen name is already open.
-  // Step 1: start a tmux session named claude-tmux-test-PID. Kill it when the test ends.
-  const sessionName = `claude-tmux-test-${process.pid}`;
-  const newSessionResult = spawnSync("tmux", ["new-session", "-d", "-s", sessionName, "sleep", "60"], { encoding: "utf8" });
-  assert.equal(newSessionResult.status, 0);
-  t.after(() => {
-    spawnSync("tmux", ["kill-session", "-t", `=${sessionName}`]);
-  });
-  // Step 2: make a new temporary folder and run git init in it.
-  const gitFolder = mkdtempSync(join(tmpdir(), "claude-tmux-git-"));
-  const gitInitResult = spawnSync("git", ["init"], { encoding: "utf8", cwd: gitFolder });
-  assert.equal(gitInitResult.status, 0);
-  // Step 3: run startClaudeTmux.ts with the same name in that folder.
-  const result = runScriptWithBun("startClaudeTmux.ts", ["--name", sessionName], gitFolder);
-  // Step 4: check that it fails and the error says the session already exists.
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /already exists/);
-});
+// weak test (4): same as test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken
+// test("test_startClaudeTmux_throws_when_a_tmux_session_with_the_name_exists", (t) => {
+//   // Scenario: a tmux session with the chosen name is already open.
+//   // Step 1: start a tmux session named claude-tmux-test-PID. Kill it when the test ends.
+//   const sessionName = `claude-tmux-test-${process.pid}`;
+//   const newSessionResult = spawnSync("tmux", ["new-session", "-d", "-s", sessionName, "sleep", "60"], { encoding: "utf8" });
+//   assert.equal(newSessionResult.status, 0);
+//   t.after(() => {
+//     spawnSync("tmux", ["kill-session", "-t", `=${sessionName}`]);
+//   });
+//   // Step 2: make a new temporary folder and run git init in it.
+//   const gitFolder = mkdtempSync(join(tmpdir(), "claude-tmux-git-"));
+//   const gitInitResult = spawnSync("git", ["init"], { encoding: "utf8", cwd: gitFolder });
+//   assert.equal(gitInitResult.status, 0);
+//   // Step 3: run startClaudeTmux.ts with the same name in that folder.
+//   const result = runScriptWithBun("startClaudeTmux.ts", ["--name", sessionName], gitFolder);
+//   // Step 4: check that it fails and the error says the session already exists.
+//   assert.notEqual(result.status, 0);
+//   assert.match(result.stderr, /already exists/);
+// });
 
 test("test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken", (t) => {
   // Scenario: a taken session name makes the start fail. The start must not write the project settings file.

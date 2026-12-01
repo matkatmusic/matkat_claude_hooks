@@ -18,6 +18,7 @@ function makePlansFolder(): string {
 function runHook(toolName: string, toolInput: Record<string, string>) {
     const input = JSON.stringify({ hook_event_name: "PreToolUse", tool_name: toolName, tool_input: toolInput });
     const hook = spawnSync("bun", [HOOK_FILE], { input, encoding: "utf8" });
+    assert.equal(hook.status, 0, hook.stderr);
     const hasOutput = hook.stdout.trim() !== "";
     if (hasOutput)
         return JSON.parse(hook.stdout).hookSpecificOutput;

@@ -5,12 +5,13 @@ import { readFileSync } from "node:fs";
 const dispatchSettings = JSON.parse(readFileSync(`${import.meta.dirname}/../../dispatcher/dispatch.json`, "utf8"));
 const teamValues: Record<string, string | string[]> = dispatchSettings.values["claude-tmux-team"];
 
-test("test_sendInstructions_do_not_say_a_chat_starts_at_the_first_message", () => {
-  // Scenario: claude-tmux team starts all chats at once, so the send instructions must not say a chat starts at the first message.
-  // Step: join the send instructions. Check that the old line is gone.
-  const sendInstructions = [teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_SEND_INSTRUCTIONS"]].flat().join("\n");
-  assert.equal(sendInstructions.includes("The chat for a job starts the first time a message is sent to that job."), false);
-});
+// weak test (1): checks only prompt wording
+// test("test_sendInstructions_do_not_say_a_chat_starts_at_the_first_message", () => {
+//   // Scenario: claude-tmux team starts all chats at once, so the send instructions must not say a chat starts at the first message.
+//   // Step: join the send instructions. Check that the old line is gone.
+//   const sendInstructions = [teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_SEND_INSTRUCTIONS"]].flat().join("\n");
+//   assert.equal(sendInstructions.includes("The chat for a job starts the first time a message is sent to that job."), false);
+// });
 
 const { buildJobValueKey } = await import("./teamFile.ts");
 const roleModels: Record<string, string> = { "Read-Find-orchestrator": "sonnet", "Planner": "sonnet", "PlanReviewer": "opus", "PlanAuditor": "opus", "Build-orchestrator": "opus" };
@@ -133,15 +134,16 @@ test("test_teamLeaderPrompt_has_seven_steps_and_the_send_message_rule", () => {
   assert.ok(teamLeaderPrompt.includes("{userQuestionRule}"));
 });
 
-test("test_helper_role_prompts_use_send_message_and_send_questions_to_the_team_leader", () => {
-  // Scenario: each helper messages with SendMessage and does not ask the user.
-  // Step: for each role, read the prompt. Check both rules.
-  for (const role of Object.keys(roleModels)) {
-    const rolePrompt = joinValue(buildJobValueKey(role, "PROMPT"));
-    assert.ok(rolePrompt.includes("SendMessage"), role);
-    assert.ok(rolePrompt.includes("Do not ask the user. Send your questions to the TeamLeader."), role);
-  }
-});
+// weak test (1): checks only prompt wording
+// test("test_helper_role_prompts_use_send_message_and_send_questions_to_the_team_leader", () => {
+//   // Scenario: each helper messages with SendMessage and does not ask the user.
+//   // Step: for each role, read the prompt. Check both rules.
+//   for (const role of Object.keys(roleModels)) {
+//     const rolePrompt = joinValue(buildJobValueKey(role, "PROMPT"));
+//     assert.ok(rolePrompt.includes("SendMessage"), role);
+//     assert.ok(rolePrompt.includes("Do not ask the user. Send your questions to the TeamLeader."), role);
+//   }
+// });
 
 test("test_replacedNotice_and_handleLine_have_the_given_shape", () => {
   // Scenario: the notice text and the handle line are fixed by the user.
@@ -164,23 +166,25 @@ test("test_leavingNotice_has_the_prefix_and_the_list_agents_and_no_task_sentence
   assert.ok(leavingNotice.includes("Use the ListAgents tool to check chat names. Do not create a task for this replacement."));
 });
 
-test("test_takeoverPrompt_tells_the_new_chat_to_check_chat_names_and_make_no_task", () => {
-  // Scenario: the new chat checks chat names and makes no task for the swap.
-  // Step: read the prompt lines. Check both lines.
-  const takeoverPromptLines = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TAKEOVER_PROMPT").split("\n");
-  assert.ok(takeoverPromptLines.includes("Use the ListAgents tool to check chat names."));
-  assert.ok(takeoverPromptLines.includes("Do not create a task for this replacement."));
-});
+// weak test (1): checks only prompt wording
+// test("test_takeoverPrompt_tells_the_new_chat_to_check_chat_names_and_make_no_task", () => {
+//   // Scenario: the new chat checks chat names and makes no task for the swap.
+//   // Step: read the prompt lines. Check both lines.
+//   const takeoverPromptLines = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TAKEOVER_PROMPT").split("\n");
+//   assert.ok(takeoverPromptLines.includes("Use the ListAgents tool to check chat names."));
+//   assert.ok(takeoverPromptLines.includes("Do not create a task for this replacement."));
+// });
 
-test("test_prompts_do_not_name_the_send_script", () => {
-  // Scenario: chats message each other with SendMessage, not with sendToJob.
-  // Step: join the texts that the scripts build. Check that none names sendToJob or the old send placeholder.
-  const keys = ["DIRECTOR_START_PROMPT", "TEAMLEADER_PROMPT", "TAKEOVER_PROMPT", "LEAVING_NOTICE", "WORKTREE_TEXT", ...Object.keys(roleModels).map((role) => buildJobValueKey(role, "PROMPT").replace("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_", ""))];
-  for (const key of keys) {
-    const text = joinValue(`CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_${key}`);
-    assert.equal(/sendToJob|sendScript/.test(text), false, key);
-  }
-});
+// weak test (1): checks only prompt wording
+// test("test_prompts_do_not_name_the_send_script", () => {
+//   // Scenario: chats message each other with SendMessage, not with sendToJob.
+//   // Step: join the texts that the scripts build. Check that none names sendToJob or the old send placeholder.
+//   const keys = ["DIRECTOR_START_PROMPT", "TEAMLEADER_PROMPT", "TAKEOVER_PROMPT", "LEAVING_NOTICE", "WORKTREE_TEXT", ...Object.keys(roleModels).map((role) => buildJobValueKey(role, "PROMPT").replace("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_", ""))];
+//   for (const key of keys) {
+//     const text = joinValue(`CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_${key}`);
+//     assert.equal(/sendToJob|sendScript/.test(text), false, key);
+//   }
+// });
 
 test("test_worktree_values_are_set", () => {
   // Scenario: the worktree folder and the setup command come from values.

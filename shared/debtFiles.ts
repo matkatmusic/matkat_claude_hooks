@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const HOME = process.env.HOME;
+// const HOME = process.env.HOME;
 
 const BASH_WRITE_PATTERN = /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
 const DEBT_CHECKED_PATH_PATTERN = /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
@@ -17,7 +17,7 @@ export function findBashWrittenDebtCheckedPaths(command: string, cwd: string): s
   if (!hasMatches)
     return paths;
   for (let i = 0; i < matches.length; i++) {
-    const withHome = matches[i].replace(/^(~|\$HOME)/, HOME as string);
+    const withHome = matches[i].replace(/^(~|\$HOME)/, process.env.HOME as string);
     const candidate = resolve(cwd, withHome);
     const exists = existsSync(candidate);
     if (!exists)

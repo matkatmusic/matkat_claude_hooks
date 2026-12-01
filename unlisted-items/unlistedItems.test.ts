@@ -68,6 +68,7 @@ function runHook(input: object): string {
     input: JSON.stringify({ settings: HOOK_SETTINGS, ...input }),
     encoding: "utf8",
   });
+  assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
 

@@ -326,19 +326,42 @@ test("test_lockTeamFile_waits_while_its_owner_process_is_alive", async () => {
   assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(sleeper.pid));
 });
 
-test("test_lockTeamFile_waits_until_unlock", async () => {
-  // Scenario: a second process waits while the first holds the lock.
-  // Steps: lock here. Start a second process that locks. Wait 0.5 seconds. Unlock. Check that the second process ended after 0.5 seconds.
+// weak test (2): passes even when the lock never blocks
+// test("test_lockTeamFile_waits_until_unlock", async () => {
+//   // Scenario: a second process waits while the first holds the lock.
+//   // Steps: lock here. Start a second process that locks. Wait 0.5 seconds. Unlock. Check that the second process ended after 0.5 seconds.
+//   const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
+//   lockTeamFile(teamFilePath);
+//   const startedAt = Date.now();
+//   const childCode = `const { lockTeamFile } = await import(${JSON.stringify(new URL("./teamFile.ts", import.meta.url).href)}); lockTeamFile(${JSON.stringify(teamFilePath)});`;
+//   const child = spawn(process.execPath, ["--input-type=module", "-e", childCode], { stdio: "inherit" });
+//   const childEnded = new Promise((resolve) => child.on("exit", resolve));
+//   await new Promise((resolve) => setTimeout(resolve, 500));
+//   unlockTeamFile(teamFilePath);
+//   await childEnded;
+//   assert.ok(Date.now() - startedAt >= 500);
+// });
+
+test("test_lockTeamFile_takes_the_lock_after_the_holder_unlocks", async () => {
+  // Scenario: a second process asks for a lock that this process holds.
+  // Step 1: lock the team file here.
   const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
   lockTeamFile(teamFilePath);
-  const startedAt = Date.now();
-  const childCode = `const { lockTeamFile } = await import(${JSON.stringify(new URL("./teamFile.ts", import.meta.url).href)}); lockTeamFile(${JSON.stringify(teamFilePath)});`;
-  const child = spawn(process.execPath, ["--input-type=module", "-e", childCode], { stdio: "inherit" });
-  const childEnded = new Promise((resolve) => child.on("exit", resolve));
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  // Step 2: start a second process that says "ready" and then locks. Wait until it says "ready".
+  const childCode = `const { lockTeamFile } = await import(${JSON.stringify(new URL("./teamFile.ts", import.meta.url).href)}); console.log("ready"); lockTeamFile(${JSON.stringify(teamFilePath)});`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", childCode], { stdio: ["ignore", "pipe", "inherit"] });
+  const childExit = once(child, "exit");
+  await once(child.stdout, "data");
+  // Step 3: wait 1 second. Check that the second process still waits.
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  assert.equal(child.exitCode, null);
+  // Step 4: unlock here. Check that the second process ends without an error.
   unlockTeamFile(teamFilePath);
-  await childEnded;
-  assert.ok(Date.now() - startedAt >= 500);
+  const [exitCode] = await childExit;
+  assert.equal(exitCode, 0);
+  // Step 5: check that the second process took the lock.
+  assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(child.pid));
+  unlockTeamFile(teamFilePath);
 });
 
 test("test_inputBoxHoldsMessage_true_when_last_prompt_line_holds_text", () => {
@@ -501,13 +524,14 @@ test("test_parseSendTarget_reads_an_old_chat_target", () => {
   assert.deepEqual(parseSendTarget("old-planner"), { job: "planner", isOldChat: true });
 });
 
-test("test_removeChat_removes_the_chat", () => {
-  // Scenario: a chat closed.
-  // Step: remove the old planner chat. Check that its name is gone.
-  const team = structuredClone(teamInMiddleOfSwap);
-  removeChat(team, "feature X planner 1");
-  assert.equal(team.chats.some((chat) => chat.chatName === "feature X planner 1"), false);
-});
+// weak test (4): same as test_removeChat_keeps_the_other_chats
+// test("test_removeChat_removes_the_chat", () => {
+//   // Scenario: a chat closed.
+//   // Step: remove the old planner chat. Check that its name is gone.
+//   const team = structuredClone(teamInMiddleOfSwap);
+//   removeChat(team, "feature X planner 1");
+//   assert.equal(team.chats.some((chat) => chat.chatName === "feature X planner 1"), false);
+// });
 
 test("test_removeChat_keeps_the_other_chats", () => {
   // Scenario: a chat closed.

@@ -2,9 +2,11 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+// import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { buildSubjectListForStatus, findTaskFolder, TASK_LIST_ID_NOT_SET_REASON } from "./sessionTasks.ts";
+// import { buildSubjectListForStatus, findTaskFolder, TASK_LIST_ID_NOT_SET_REASON } from "./sessionTasks.ts";
+import { buildSubjectListForStatus, findTaskFolder } from "./sessionTasks.ts";
 
 const modulePath = `${import.meta.dirname}/sessionTasks.ts`;
 
@@ -57,9 +59,10 @@ test("test_findTaskFolder_returns_undefined_when_task_list_id_is_not_set", () =>
     assert.equal(findTaskFolder(), undefined);
 });
 
-test("test_task_list_id_not_set_reason_names_the_variable", () => {
-    assert.ok(TASK_LIST_ID_NOT_SET_REASON.includes("CLAUDE_CODE_TASK_LIST_ID is not set"));
-});
+// weak test (1): checks only the wording of a constant reason text, runs no code
+// test("test_task_list_id_not_set_reason_names_the_variable", () => {
+//     assert.ok(TASK_LIST_ID_NOT_SET_REASON.includes("CLAUDE_CODE_TASK_LIST_ID is not set"));
+// });
 
 test("test_buildSubjectListForStatus_lists_matching_subjects_sorted_by_number", () => {
     // Setup: a folder with pending, in_progress and completed tasks.

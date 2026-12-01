@@ -76,17 +76,18 @@ test("a new over-cap comment after satisfaction blocks alone", () => {
   assert.deepEqual(blocking, [{ path: filePath, lines: [3] }]);
 });
 
-test("fixing the new comment restores silence", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1] }], quotaDir);
-  writeFileSync(filePath, ["// alpha, now short", longComment("gamma")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-  // gamma gets rewritten under the cap, so the file has no over-cap runs at all.
-  writeFileSync(filePath, ["// alpha, now short", "// gamma, now short"].join("\n"));
-  const blocking = applyQuota(SESSION, [], quotaDir);
-  assert.deepEqual(blocking, []);
-});
+// weak test (2): empty file list always returns [], so it still passes if the quota logic is removed
+// test("fixing the new comment restores silence", () => {
+//   const { quotaDir, filePath } = makeQuotaFixture();
+//   writeFileSync(filePath, [longComment("alpha")].join("\n"));
+//   applyQuota(SESSION, [{ path: filePath, lines: [1] }], quotaDir);
+//   writeFileSync(filePath, ["// alpha, now short", longComment("gamma")].join("\n"));
+//   applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
+//   // gamma gets rewritten under the cap, so the file has no over-cap runs at all.
+//   writeFileSync(filePath, ["// alpha, now short", "// gamma, now short"].join("\n"));
+//   const blocking = applyQuota(SESSION, [], quotaDir);
+//   assert.deepEqual(blocking, []);
+// });
 
 test("line shifts alone are not counted as fixes", () => {
   const { quotaDir, filePath } = makeQuotaFixture();

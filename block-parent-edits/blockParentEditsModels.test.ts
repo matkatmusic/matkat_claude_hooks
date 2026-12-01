@@ -84,14 +84,16 @@ test("a blocked edit deletes saved files older than one day and keeps newer ones
   assert.equal(existsSync(newFile), true);
 });
 
-test("main session on claude-opus-4-7, Edit tool: allowed", () => {
-  const transcript_path = writeTranscript("claude-opus-4-7");
-  const output = runHook({ transcript_path, tool_name: "Edit", tool_input: {} });
-  assert.equal(output, "");
-});
+// weak test (4): same as "main session on claude-opus-4-8, Edit tool: allowed" in block-parent-edits/blockParentEdits.test.ts
+// test("main session on claude-opus-4-7, Edit tool: allowed", () => {
+//   const transcript_path = writeTranscript("claude-opus-4-7");
+//   const output = runHook({ transcript_path, tool_name: "Edit", tool_input: {} });
+//   assert.equal(output, "");
+// });
 
-test("main session on claude-sonnet-5, Edit tool: allowed", () => {
-  const transcript_path = writeTranscript("claude-sonnet-5");
-  const output = runHook({ transcript_path, tool_name: "Edit", tool_input: {} });
-  assert.equal(output, "");
-});
+// weak test (4): same inputs and result as "runHook: a Sonnet parent session prints nothing" in blockParentEditsHelpers.test.ts
+// test("main session on claude-sonnet-5, Edit tool: allowed", () => {
+//   const transcript_path = writeTranscript("claude-sonnet-5");
+//   const output = runHook({ transcript_path, tool_name: "Edit", tool_input: {} });
+//   assert.equal(output, "");
+// });

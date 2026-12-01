@@ -159,10 +159,11 @@ test("single-line comments, blank lines, and directives are untouched", () => {
   assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
 });
 
-test("mermaid %% comments are left unchanged", () => {
-  const source = ["%% one idea", "%% split over two lines"].join("\n");
-  assert.equal(applyReflowToSource(source).text, source);
-});
+// weak test (4): same as "mermaid %% lines are never joined"
+// test("mermaid %% comments are left unchanged", () => {
+//   const source = ["%% one idea", "%% split over two lines"].join("\n");
+//   assert.equal(applyReflowToSource(source).text, source);
+// });
 
 test("mermaid %% lines are never joined", () => {
   const source =
@@ -253,10 +254,11 @@ test("prose that starts with return or import still joins", () => {
   assert.equal(importProse.text, "// import the settings first and then read the file.");
 });
 
-test("a /** block is left exactly as written", () => {
-  const source = ["/**", " * first line of a long doc comment that wraps", " * second line", " */"].join("\n");
-  assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-});
+// weak test (4): same as "a JSDoc-style block is left alone" in comment-length-limiter/reflowBlockComments.test.ts
+// test("a /** block is left exactly as written", () => {
+//   const source = ["/**", " * first line of a long doc comment that wraps", " * second line", " */"].join("\n");
+//   assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
+// });
 
 test("a /// run is left exactly as written", () => {
   const source = ["/// first line of a long doc comment that wraps", "/// second line"].join("\n");
