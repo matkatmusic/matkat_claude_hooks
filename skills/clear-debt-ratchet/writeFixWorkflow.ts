@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 // Writes a filled copy of the fix workflow into the session working folder, because the Workflow tool reads no other folder.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+// import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { readDebtOrder } from "./orderDebtFixes.ts";
 
 export interface FixWorkflowValues {
@@ -34,8 +35,11 @@ export function buildFixWorkflow(templateText: string, values: FixWorkflowValues
     return templateText.replace(/__[A-Z_]+__/g, formatPlaceholderValue);
 }
 
-function readFilledWorkflow(maxHelpers: number): { filledWorkflow: string; fixFileCount: number } {
-    const { logPath, fixFiles } = readDebtOrder();
+export function getFixWorkflowCopyPath(workingFolder: string): string {
+    return `${workingFolder}/.claude_hooks/clear-debt-ratchet/clearDebtFixFiles.workflow.js`;
+}
+
+export function writeFixWorkflowCopy(maxHelpers: number, workingFolder: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number } {
     const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
     const filledWorkflow = buildFixWorkflow(template, {
         logPath,
@@ -44,17 +48,12 @@ function readFilledWorkflow(maxHelpers: number): { filledWorkflow: string; fixFi
         eslintProgramPath: resolve(import.meta.dirname, "../../node_modules/.bin/eslint"),
         eslintConfigPath: resolve(import.meta.dirname, "../../debt-ratchet/eslint.config.js"),
     });
-    return { filledWorkflow, fixFileCount: fixFiles.length };
-}
-
-function writeFixWorkflowCopy(maxHelpers: number): { scriptPath: string; fixFileCount: number } {
-    const { filledWorkflow, fixFileCount } = readFilledWorkflow(maxHelpers);
-    const copyFolder = `${process.cwd()}/.claude_hooks/clear-debt-ratchet`;
+    const scriptPath = getFixWorkflowCopyPath(workingFolder);
+    const copyFolder = dirname(scriptPath);
     mkdirSync(copyFolder, { recursive: true });
     writeFileSync(`${copyFolder}/.gitignore`, "*\n");
-    const scriptPath = `${copyFolder}/clearDebtFixFiles.workflow.js`;
     writeFileSync(scriptPath, filledWorkflow);
-    return { scriptPath, fixFileCount };
+    return { scriptPath, fixFileCount: fixFiles.length };
 }
 
 function main(): void {
@@ -63,7 +62,9 @@ function main(): void {
     const isPositiveWholeNumber = positiveWholeNumber.test(maxHelpersText);
     if (!isPositiveWholeNumber)
         throw new Error(`writeFixWorkflow.ts needs the max number of helpers, 1 or more, got: ${maxHelpersText}`);
-    console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText))));
+    // console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText))));
+    const { logPath, fixFiles } = readDebtOrder();
+    console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText), process.cwd(), logPath, fixFiles)));
 }
 
 if (import.meta.main)

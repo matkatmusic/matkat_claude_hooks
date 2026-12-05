@@ -34,15 +34,31 @@ export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles
   return { splitFiles, fixFiles };
 }
 
-// Reads the debt log of the git repo that holds the current folder, and orders its files.
-export function readDebtOrder(): { logPath: string; maxFileLines: number; log: DebtLog; splitFiles: string[]; fixFiles: string[] } {
-  const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), encoding: "utf8" });
+// The debt log of the git repo that holds the folder. The log itself may not exist.
+export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number } {
+  const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: folder, encoding: "utf8" });
   if (gitRoot.error)
     throw gitRoot.error;
+  const isGitRepo = gitRoot.status === 0;
+  if (!isGitRepo)
+    throw new Error(`${folder} is not inside a git repo: ${gitRoot.stderr}`);
   const repoRoot = gitRoot.stdout.trim();
   const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
   const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
   const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
+  return { logPath, maxFileLines };
+}
+
+// Reads the debt log of the git repo that holds the current folder, and orders its files.
+export function readDebtOrder(): { logPath: string; maxFileLines: number; log: DebtLog; splitFiles: string[]; fixFiles: string[] } {
+  // const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), encoding: "utf8" });
+  // if (gitRoot.error)
+  //   throw gitRoot.error;
+  // const repoRoot = gitRoot.stdout.trim();
+  // const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
+  // const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
+  // const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
+  const { logPath, maxFileLines } = readDebtPaths(process.cwd());
   const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
   const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
   return { logPath, maxFileLines, log, splitFiles, fixFiles };
