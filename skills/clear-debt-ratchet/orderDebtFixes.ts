@@ -14,6 +14,7 @@ export type DebtLog = {
   details: {
     [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
   };
+  exportedFunctionsToRename?: { path: string; functionName: string }[];
 };
 
 export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles: string[]; fixFiles: string[] } {
@@ -33,7 +34,8 @@ export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles
   return { splitFiles, fixFiles };
 }
 
-if (import.meta.main) {
+// Reads the debt log of the git repo that holds the current folder, and orders its files.
+export function readDebtOrder(): { logPath: string; maxFileLines: number; log: DebtLog; splitFiles: string[]; fixFiles: string[] } {
   const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), encoding: "utf8" });
   if (gitRoot.error)
     throw gitRoot.error;
@@ -43,5 +45,20 @@ if (import.meta.main) {
   const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
   const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
   const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
-  console.log(JSON.stringify({ logPath, maxFileLines, splitFiles, fixFiles }, null, 2));
+  return { logPath, maxFileLines, log, splitFiles, fixFiles };
+}
+
+if (import.meta.main) {
+  const { logPath, maxFileLines, log, splitFiles, fixFiles } = readDebtOrder();
+  const wantsRenames = process.argv[2] === "--renames";
+  if (wantsRenames) {
+    const hasRenameList = log.exportedFunctionsToRename !== undefined;
+    if (!hasRenameList)
+      throw new Error(`${logPath} has no exportedFunctionsToRename. Run debtRatchetReport.ts again.`);
+    console.log(JSON.stringify(log.exportedFunctionsToRename, null, 2));
+  }
+  else {
+    // console.log(JSON.stringify({ logPath, maxFileLines, splitFiles, fixFiles }, null, 2));
+    console.log(JSON.stringify({ logPath, maxFileLines, fixFileCount: fixFiles.length, splitFiles }, null, 2));
+  }
 }
