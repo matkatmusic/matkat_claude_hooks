@@ -4,7 +4,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { isLongFileWithEnoughDebt } from "../../debt-ratchet/debtCompute.ts";
+// import { isLongFileWithEnoughDebt } from "../../debt-ratchet/debtCompute.ts";
+import { isLongFileWithEnoughDebt, type EslintMessage } from "../../debt-ratchet/debtCompute.ts";
 
 const SPLIT_MIN_FILE_DEBT = 0;
 
@@ -12,7 +13,9 @@ export type DebtLog = {
   files: { [path: string]: number };
   total: number;
   details: {
-    [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
+    // [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
+    // A log from an older report has no eslintMessages.
+    [path: string]: { eslintLines: number[]; eslintMessages?: EslintMessage[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
   };
   exportedFunctionsToRename?: { path: string; functionName: string }[];
 };
@@ -35,7 +38,8 @@ export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles
 }
 
 // The debt log of the git repo that holds the folder. The log itself may not exist.
-export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number } {
+// export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number } {
+export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number; repoRoot: string } {
   const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: folder, encoding: "utf8" });
   if (gitRoot.error)
     throw gitRoot.error;
@@ -46,7 +50,8 @@ export function readDebtPaths(folder: string): { logPath: string; maxFileLines: 
   const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
   const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
   const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
-  return { logPath, maxFileLines };
+  // return { logPath, maxFileLines };
+  return { logPath, maxFileLines, repoRoot };
 }
 
 // Reads the debt log of the git repo that holds the current folder, and orders its files.

@@ -54,6 +54,16 @@ test("computeDebt outside dotfiles is not ignored by the eslint base path: real 
   assert.deepEqual(debt?.lines, [1]);
 });
 
+test("test_computeDebt_gives_line_column_and_message_of_each_eslint_message", () => {
+    // Steps: a file has one explicit any on line 1.
+    const repo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
+    const debt = computeDebt(`${repo}/subject.ts`);
+    // The result holds the place of that any.
+    assert.equal(debt?.eslintMessages?.length, 1);
+    assert.equal(debt?.eslintMessages?.[0].line, 1);
+    assert.equal(debt?.eslintMessages?.[0].column, 33);
+});
+
 test("computeDebt does not count eslint's ignored-file warning for a .test.ts file", () => {
   const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
   const debt = computeDebt(`${repo}/subject.test.ts`);

@@ -8,6 +8,7 @@ import { buildLedger, computeDebtForFiles, isLongFileWithEnoughDebt } from "./de
 import { applyReflowToFile, listOverCapLines } from "../comment-length-limiter/reflowComments.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
+import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 // On-demand, non-blocking debt report: unlike the Stop hook, never blocks the turn.
 
 // Not covered: `export { x as y }`, and methods of an exported class.
@@ -72,7 +73,8 @@ if (import.meta.main) {
   const overLimitFiles: string[] = [];
   const debtLines: string[] = [];
   const fileDebtCounts: Record<string, number> = {};
-  const details: Record<string, { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> = {};
+  // const details: Record<string, { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> = {};
+  const details: DebtLog["details"] = {};
   const exportedFunctionsToRename: { path: string; functionName: string }[] = [];
   let fileCount = 0;
   // for (let i = 0; i < files.length; i++) {
@@ -90,7 +92,8 @@ if (import.meta.main) {
     const runs = applyReflowToFile(files[i]);
     const longCommentLines = listOverCapLines({ path: files[i], runs }).lines;
     fileDebtCounts[files[i]] = debt.current + longCommentLines.length;
-    details[files[i]] = { eslintLines: debt.lines, longCommentLines, lineCount: debt.lineCount, missingTest: debt.missingTest };
+    // details[files[i]] = { eslintLines: debt.lines, longCommentLines, lineCount: debt.lineCount, missingTest: debt.missingTest };
+    details[files[i]] = { eslintLines: debt.lines, eslintMessages: debt.eslintMessages, longCommentLines, lineCount: debt.lineCount, missingTest: debt.missingTest };
     const isOverLineLimit = isLongFileWithEnoughDebt(debt.lineCount, fileDebtCounts[files[i]], maxFileLines, 0);
     if (isOverLineLimit)
       overLimitFiles.push(files[i]);

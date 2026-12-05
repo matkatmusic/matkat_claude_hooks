@@ -3,18 +3,29 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { orderDebtFixes, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
-import { getFixWorkflowCopyPath, writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
+// import { getFixWorkflowCopyPath, writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
+import { addGitignoreLine, getFixWorkflowCopyPath, getPromptsFolder, writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
 
 const DEFAULT_MAX_HELPERS = 4;
 
-function formatWorkflowStep(scriptPath: string, maxHelpers: number): string {
+function wrapShellWord(text: string): string {
+    return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+// function formatWorkflowStep(scriptPath: string, maxHelpers: number): string {
+function formatWorkflowStep(scriptPath: string, maxHelpers: number, promptsFolder: string): string {
     return `Call the Workflow tool with only the input below. This skill is the opt-in of the user. Launch the workflow at once.
 The workflow starts one helper for each file. It never runs more than ${maxHelpers} helpers at the same time.
 \`\`\`json
 ${JSON.stringify({ scriptPath })}
 \`\`\`
 The result has \`fixedFileCount\` and \`filesWithoutReport\`. Tell the user the files in \`filesWithoutReport\`.
-After the workflow ends, run the full test suite one time yourself. Fix the failures.`;
+The workflow runs in the background. Wait until it ends, because each helper reads its prompt file.
+After the workflow ends, remove the prompt files:
+\`\`\`bash
+rm -rf ${wrapShellWord(promptsFolder)}
+\`\`\`
+Then run the full test suite one time yourself. Fix the failures.`;
 }
 
 export function buildSkillBody(commandText: string, workingFolder: string, logPath: string, maxFileLines: number): string {
@@ -25,6 +36,9 @@ export function buildSkillBody(commandText: string, workingFolder: string, logPa
     if (!isPositiveWholeNumber)
         throw new Error(`The max number of helpers is a whole number of 1 or more, got: ${firstWord}`);
     const maxHelpers = Number(maxHelpersText);
+    const projectTop = readDebtPaths(workingFolder).repoRoot;
+    addGitignoreLine(projectTop);
+    const promptsFolder = getPromptsFolder(projectTop);
 
     const hasLog = existsSync(logPath);
     if (!hasLog)
@@ -38,14 +52,20 @@ Tell the user to run \`/debt-ratchet\` first. Then stop. Do nothing else.
     const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
     const reportCommand = `bun "${resolve(import.meta.dirname, "../../debt-ratchet/debtRatchetReport.ts")}"`;
     const splitList: string[] = [];
+    // for (const path of splitFiles)
+    //     splitList.push(`- \`${path}\``);
+    const absoluteSplitFiles: string[] = [];
     for (const path of splitFiles)
+        absoluteSplitFiles.push(resolve(projectTop, path));
+    for (const path of absoluteSplitFiles)
         splitList.push(`- \`${path}\``);
     const hasSplitFiles = splitFiles.length > 0;
     const hasFixFiles = fixFiles.length > 0;
     const steps: string[] = [];
     if (hasSplitFiles) {
         const jobs: string[] = [];
-        for (const path of splitFiles)
+        // for (const path of splitFiles)
+        for (const path of absoluteSplitFiles)
             jobs.push(`Job for \`${path}\`:
 - Split \`${path}\` into files that each have fewer than ${maxFileLines} lines.
 - Update every import of the moved code. Find the imports with \`rg\`.
@@ -59,15 +79,19 @@ ${jobs.join("\n\n")}`);
 \`\`\`bash
 ${reportCommand}
 \`\`\``);
-        steps.push(`Write the workflow copy. Run this command in the folder \`${workingFolder}\`. It writes the copy into that folder.
+        // steps.push(`Write the workflow copy. Run this command in the folder \`${workingFolder}\`. It writes the copy into that folder.
+        steps.push(`Write the workflow copy. Run this command in the folder \`${workingFolder}\`. It writes the copy into the project folder \`${projectTop}\`.
 \`\`\`bash
 bun "${import.meta.dirname}/writeFixWorkflow.ts" ${maxHelpers}
 \`\`\``);
-        steps.push(formatWorkflowStep(getFixWorkflowCopyPath(workingFolder), maxHelpers));
+        // steps.push(formatWorkflowStep(getFixWorkflowCopyPath(workingFolder), maxHelpers));
+        steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, promptsFolder));
     }
     else if (hasFixFiles) {
-        const { scriptPath } = writeFixWorkflowCopy(maxHelpers, workingFolder, logPath, fixFiles);
-        steps.push(formatWorkflowStep(scriptPath, maxHelpers));
+        // const { scriptPath } = writeFixWorkflowCopy(maxHelpers, workingFolder, logPath, fixFiles);
+        const { scriptPath } = writeFixWorkflowCopy(maxHelpers, projectTop, logPath, fixFiles);
+        // steps.push(formatWorkflowStep(scriptPath, maxHelpers));
+        steps.push(formatWorkflowStep(scriptPath, maxHelpers, promptsFolder));
     }
     else {
         steps.push("There is no file to fix. Go to the next step.");
@@ -92,6 +116,7 @@ ${reportCommand}
     return `# clear-debt-ratchet
 
 - Max helpers at the same time: ${maxHelpers}
+- Project folder: \`${projectTop}\`
 - Debt log: \`${logPath}\`
 - Max lines of a file: ${maxFileLines}
 - Files to fix: ${fixFiles.length}

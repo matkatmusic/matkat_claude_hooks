@@ -12,11 +12,13 @@ export const meta = {
 // const maxHelpers = args.maxHelpers
 // const eslintProgramPath = args.eslintProgramPath
 // const eslintConfigPath = args.eslintConfigPath
-const logPath = __LOG_PATH__
-const fixFiles = __FIX_FILES__
+// const logPath = LOG_PATH
+// const fixFiles = FIX_FILES
+// const eslintProgramPath = ESLINT_PROGRAM_PATH
+// const eslintConfigPath = ESLINT_CONFIG_PATH
+// Each job is [source path, prompt path].
+const fixJobs = __FIX_JOBS__
 const maxHelpers = __MAX_HELPERS__
-const eslintProgramPath = __ESLINT_PROGRAM_PATH__
-const eslintConfigPath = __ESLINT_CONFIG_PATH__
 // const FIX_REPORT_SCHEMA = {
 //     type: 'object',
 //     properties: {
@@ -30,6 +32,8 @@ const eslintConfigPath = __ESLINT_CONFIG_PATH__
 // - Run the test file of ${path}. Fix the failures that your changes caused.
 // - Put what you did in notes.
 // - If missingTest is true, write a test file next to the file, named <name>.test.ts.
+// buildFixPrompt.ts now writes the prompt of each file. The old prompt:
+/*
 function buildFixPrompt(path) {
     return `Fix the style debt of one file: ${path}
 - Read details["${path}"] in ${logPath}. It holds eslintLines, longCommentLines, and missingTest.
@@ -59,18 +63,25 @@ function buildFixPrompt(path) {
 - Do not run tests.
 - Do not commit and do not stage.`
 }
+*/
+function buildFixPrompt(promptPath) {
+    return `Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`
+}
 // const reports = []
 const filesWithoutReport = []
 let fixedFileCount = 0
 let nextIndex = 0
 async function runWorker() {
-    while (nextIndex < fixFiles.length) {
+    // while (nextIndex < fixFiles.length) {
+    while (nextIndex < fixJobs.length) {
         const index = nextIndex
         nextIndex = nextIndex + 1
-        const path = fixFiles[index]
+        // const path = fixFiles[index]
+        const [path, promptPath] = fixJobs[index]
         // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet', schema: FIX_REPORT_SCHEMA })
         // reports.push({ path, report })
-        const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
+        // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
+        const report = await agent(buildFixPrompt(promptPath), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
         if (report === null) {
             filesWithoutReport.push(path)
             continue
@@ -94,5 +105,6 @@ await parallel(workers)
 // }
 // log(`done: ${reports.length} of ${fixFiles.length} files, ${filesWithoutReport.length} without a report`)
 // return { reports, exportedFunctionsToRename, filesWithoutReport }
-log(`done: ${fixedFileCount} of ${fixFiles.length} files, ${filesWithoutReport.length} without a report`)
+// log(`done: ${fixedFileCount} of ${fixFiles.length} files, ${filesWithoutReport.length} without a report`)
+log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
 return { filesWithoutReport, fixedFileCount }

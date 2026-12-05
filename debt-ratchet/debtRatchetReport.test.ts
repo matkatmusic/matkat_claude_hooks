@@ -64,6 +64,20 @@ test("test_report_writes_repo_debt_log_with_eslint_lines", () => {
   rmSync(logPath);
 });
 
+test("test_report_log_holds_line_column_and_message_of_each_eslint_message", () => {
+    // Steps: a repo has a committed subject.ts with one explicit any on line 1.
+    const repo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
+    const subjectPath = realpathSync(`${repo}/subject.ts`);
+    const { logPath, log } = readDebtLog(runReport(repo));
+    // The details hold one entry with the place of the any and the text of the rule.
+    const messages = log.details[subjectPath].eslintMessages;
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].line, 1);
+    assert.equal(messages[0].column, 33);
+    assert.match(messages[0].message, /any/);
+    rmSync(logPath);
+});
+
 test("test_report_logs_new_file_that_git_does_not_track_yet", () => {
   // Steps: a repo has one committed clean file and a new flagged .ts file that was never git added.
   const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");

@@ -4,7 +4,7 @@ import css from '@eslint/css';
 import html from '@html-eslint/eslint-plugin';
 import checkFile from 'eslint-plugin-check-file';
 
-const FUNCTION_VERBS = [
+export const FUNCTION_VERBS = [
   'get', 'read', 'load', 'fetch', 'collect', 'extract', 'open',
   'set', 'write', 'store', 'save', 'fill', 'create', 'update', 'format', 'list', 'emit', 'install', 'copy',
   'generate', 'compute', 'calculate', 'count', 'measure', 'add', 'parse',
@@ -148,7 +148,7 @@ const TEST_CALL_SELECTOR = 'ExpressionStatement[expression.type="CallExpression"
 const AWAIT_IMPORT_SELECTOR = 'ExpressionStatement[expression.type="AwaitExpression"][expression.argument.type="ImportExpression"]';
 const HOOK_DECLARATION_EXEMPTION = ':not([declarations.0.id.typeAnnotation.typeAnnotation.typeName.name=/^(Hook|Register)$/])';
 const GLOBAL_VARIABLE_MESSAGE = 'No global variables: move the value into a function, or into a static member of a class that has a private constructor and a getInstance() method.';
-const TOP_LEVEL_CODE_MESSAGE = 'Write code inside functions. The top level allows only imports, exports, type, interface, enum, function and class declarations, and one `if (import.meta.main) { main(); }` block.';
+export const TOP_LEVEL_CODE_MESSAGE = 'Write code inside functions. The top level allows only imports, exports, type, interface, enum, function and class declarations, and one `if (import.meta.main) { main(); }` block.';
 
 function buildTopLevelSelectors(extraAllowedSelectors, variableExemption) {
   const allowedSelectors = [...ALLOWED_TOP_LEVEL_NODE_TYPES, MAIN_GUARD_SELECTOR, ...extraAllowedSelectors];

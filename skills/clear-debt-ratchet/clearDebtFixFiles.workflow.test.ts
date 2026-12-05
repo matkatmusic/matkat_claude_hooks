@@ -25,13 +25,20 @@ interface WorkflowResult {
 interface WorkflowRun {
     result: WorkflowResult;
     startedPaths: string[];
+    prompts: string[];
     maxInFlight: number;
 }
 // function makeArgs(fixFiles: string[], maxHelpers: number): WorkflowArgs {
 //     return { logPath: "/log.json", fixFiles, maxHelpers, eslintProgramPath: "/eslint", eslintConfigPath: "/eslint.config.js" };
 // }
+// function makeValues(fixFiles: string[], maxHelpers: number): FixWorkflowValues {
+//     return { logPath: "/log.json", fixFiles, maxHelpers, eslintProgramPath: "/eslint", eslintConfigPath: "/eslint.config.js" };
+// }
 function makeValues(fixFiles: string[], maxHelpers: number): FixWorkflowValues {
-    return { logPath: "/log.json", fixFiles, maxHelpers, eslintProgramPath: "/eslint", eslintConfigPath: "/eslint.config.js" };
+    const fixJobs: [string, string][] = [];
+    for (const path of fixFiles)
+        fixJobs.push([path, `${path}.prompt.md`]);
+    return { fixJobs, maxHelpers };
 }
 function makeFilledWorkflow(values: FixWorkflowValues): string {
     const template = readFileSync(join(import.meta.dirname, "clearDebtFixFiles.workflow.js"), "utf8");
@@ -44,9 +51,11 @@ async function runWorkflow(values: FixWorkflowValues, pathsWithoutReport: string
     const startedPaths: string[] = [];
     let inFlight = 0;
     let maxInFlight = 0;
+    const prompts: string[] = [];
     async function agent(prompt: string, options: { label: string }): Promise<string | null> {
         const path = options.label.slice("fix:".length);
         startedPaths.push(path);
+        prompts.push(prompt);
         inFlight = inFlight + 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
         await new Promise((resolve) => setTimeout(resolve, 5));
@@ -66,8 +75,15 @@ async function runWorkflow(values: FixWorkflowValues, pathsWithoutReport: string
     // The filled copy gets no args.
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", workflowBody);
     const result = await workflowFunction(agent, parallel, () => {}, () => {});
-    return { result, startedPaths, maxInFlight };
+    return { result, startedPaths, prompts, maxInFlight };
 }
+test("each agent prompt gives the read-file skill its prompt path in double quotes", async () => {
+    // Setup: one file whose path holds a space.
+    const run = await runWorkflow(makeValues(["/a b.ts"], 1));
+    // Verification: the one-line prompt holds the skill call and the quoted path.
+    assert.ok(run.prompts[0].includes(`/read-file "/a b.ts.prompt.md"`));
+    assert.equal(run.prompts[0].includes("\n"), false);
+});
 // function makeReport(exportedFunctionsToRename: string[]): FixReport {
 //     return { exportedFunctionsToRename, notes: "done" };
 // }
