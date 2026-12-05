@@ -161,6 +161,37 @@ test("test_report_time_does_not_grow_with_each_file", () => {
   assert.ok(eightFileMilliseconds < oneFileMilliseconds * 3, `1 file: ${oneFileMilliseconds} ms, 8 files: ${eightFileMilliseconds} ms`);
 });
 
+test("test_report_logs_each_exported_function_that_needs_a_new_name", () => {
+  // Steps: subject.ts exports misnamed functions in each covered form, and has one that is not exported.
+  const source = [
+    "export function alpha(): number {\n  return 1;\n}",
+    "export const bravo = (): number => 2;",
+    "export const charlie = function (): number {\n  return 3;\n};",
+    "export async function delta(): Promise<number> {\n  return 4;\n}",
+    "export default function echo(): number {\n  return 5;\n}",
+    "function foxtrot(): number {\n  return 6;\n}",
+    "export { foxtrot };",
+    "function golf(): number {\n  return 7;\n}",
+    "export const getSeven = golf;",
+    "",
+  ].join("\n");
+  const repo = setUpRepo(source);
+  // other.ts exports a misnamed function by default, after its declaration.
+  writeFileSync(`${repo}/other.ts`, "function hotel(): number {\n  return 8;\n}\nexport default hotel;\n");
+  const subjectPath = realpathSync(`${repo}/subject.ts`);
+  const otherPath = realpathSync(`${repo}/other.ts`);
+  const { logPath, log } = readDebtLog(runReport(repo));
+  // The log names each exported one with its file. It does not name golf, which is not exported.
+  const entries: string[] = [];
+  for (const entry of log.exportedFunctionsToRename)
+    entries.push(`${entry.path} ${entry.functionName}`);
+  const expected: string[] = [`${otherPath} hotel`];
+  for (const functionName of ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"])
+    expected.push(`${subjectPath} ${functionName}`);
+  assert.deepEqual(entries.sort(), expected.sort());
+  rmSync(logPath);
+});
+
 test("test_report_logs_line_of_comment_with_20_or_more_words", () => {
   // Steps: a repo has a .ts file with a 25 word comment on line 1 and clean code after it.
   const longComment = `// ${"word ".repeat(25).trim()}\n`;

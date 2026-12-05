@@ -90,7 +90,8 @@ if (import.meta.main) {
     const testSource = readFileSync(testFiles[i], "utf8");
     const trimmedSource = testSource.trimEnd();
     const lineCount = trimmedSource.split("\n").length;
-    debts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false });
+    // debts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false });
+    debts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false, misnamedFunctionNames: [] });
   }
 
   removeOldLedgers(LEDGER_DIR, Date.now(), ledgerMaxAgeMs);

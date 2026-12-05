@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+// import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 // import { buildLedger, computeDebt, isLongFileWithEnoughDebt } from "./debtCompute.ts";
 import { buildLedger, computeDebtForFiles, isLongFileWithEnoughDebt } from "./debtCompute.ts";
@@ -8,6 +9,27 @@ import { applyReflowToFile, listOverCapLines } from "../comment-length-limiter/r
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 // On-demand, non-blocking debt report: unlike the Stop hook, never blocks the turn.
+
+// Not covered: `export { x as y }`, and methods of an exported class.
+function listExportedNames(filePath: string, names: string[]): string[] {
+  const hasNames = names.length > 0;
+  if (!hasNames)
+    return [];
+  const source = readFileSync(filePath, "utf8");
+  const exportList = new Bun.Transpiler({ loader: "ts" }).scan(source).exports;
+  const exportedNames: string[] = [];
+  for (const name of names) {
+    const escapedName = name.replaceAll("$", "\\$");
+    // The export list holds only "default" for a default export, so the source gives the name.
+    const defaultExport = new RegExp(`^export default (async )?(function\\*? )?${escapedName}(?![\\w$])`, "m");
+    const isNamedExport = exportList.includes(name);
+    const isDefaultExport = defaultExport.test(source);
+    const isExported = isNamedExport || isDefaultExport;
+    if (isExported)
+      exportedNames.push(name);
+  }
+  return exportedNames;
+}
 
 if (import.meta.main) {
   const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), encoding: "utf8" });
@@ -51,6 +73,7 @@ if (import.meta.main) {
   const debtLines: string[] = [];
   const fileDebtCounts: Record<string, number> = {};
   const details: Record<string, { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> = {};
+  const exportedFunctionsToRename: { path: string; functionName: string }[] = [];
   let fileCount = 0;
   // for (let i = 0; i < files.length; i++) {
   //   applyReflowToFile(files[i]);
@@ -62,6 +85,8 @@ if (import.meta.main) {
     const debt = debts[i];
     if (debt === undefined)
       continue;
+    for (const functionName of listExportedNames(files[i], debt.misnamedFunctionNames!))
+      exportedFunctionsToRename.push({ path: files[i], functionName });
     const runs = applyReflowToFile(files[i]);
     const longCommentLines = listOverCapLines({ path: files[i], runs }).lines;
     fileDebtCounts[files[i]] = debt.current + longCommentLines.length;
@@ -85,7 +110,8 @@ if (import.meta.main) {
   const logFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
   mkdirSync(logFolder, { recursive: true });
   const logPath = `${logFolder}/repo-${basename(repoRoot)}.json`;
-  writeFileSync(logPath, JSON.stringify({ ...ledger, details }, null, 2));
+  // writeFileSync(logPath, JSON.stringify({ ...ledger, details }, null, 2));
+  writeFileSync(logPath, JSON.stringify({ ...ledger, details, exportedFunctionsToRename }, null, 2));
 
   const hasOverLimitFiles = overLimitFiles.length > 0;
   if (total === 0) {

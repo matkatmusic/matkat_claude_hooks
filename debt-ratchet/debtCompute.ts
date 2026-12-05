@@ -7,21 +7,45 @@ const ESLINT_CONFIG = resolve(import.meta.dirname, "eslint.config.js");
 
 export type DebtLimits = { maxFileLines: number; debtTarget: number; fixBatchSize: number; minFileDebt: number };
 
-export type FileDebt = { file: string; current: number; lines: number[]; reformatted: boolean; lineCount: number; missingTest: boolean };
+// export type FileDebt = { file: string; current: number; lines: number[]; reformatted: boolean; lineCount: number; missingTest: boolean };
+export type FileDebt = { file: string; current: number; lines: number[]; reformatted: boolean; lineCount: number; missingTest: boolean; misnamedFunctionNames?: string[] };
 
-function countEslintMessages(args: string[], cwd: string, input?: string): { count: number; lines: number[] } {
+type EslintFileResult = { filePath: string; source?: string; messages: { line: number; column: number; endColumn: number; message: string }[] };
+
+// eslint ends a line at each of these, and its columns do not count a byte order mark.
+const ESLINT_LINE_END = /\r\n|\r|\n|\u{2028}|\u{2029}/u;
+const BYTE_ORDER_MARK = /^\u{feff}/u;
+
+function listMisnamedFunctionNames(fileResult: EslintFileResult): string[] {
+  const names: string[] = [];
+  for (const message of fileResult.messages) {
+    const isMisnamedFunction = message.message.startsWith("Function names need a verb");
+    if (!isMisnamedFunction)
+      continue;
+    // The message points at the name, and eslint gives the linted source with each file that has messages.
+    const sourceLine = fileResult.source!.replace(BYTE_ORDER_MARK, "").split(ESLINT_LINE_END)[message.line - 1];
+    names.push(sourceLine.slice(message.column - 1, message.endColumn - 1));
+  }
+  return names;
+}
+
+// function countEslintMessages(args: string[], cwd: string, input?: string): { count: number; lines: number[] } {
+function countEslintMessages(args: string[], cwd: string, input?: string): { count: number; lines: number[]; misnamedFunctionNames: string[] } {
   const result = spawnSync(ESLINT_BIN, ["--config", ESLINT_CONFIG, ...args], { cwd, encoding: "utf8", input, maxBuffer: 256 * 1024 * 1024 });
   if (result.error)
     throw result.error;
   const report = JSON.parse(result.stdout);
   const lines: number[] = [];
+  const misnamedFunctionNames: string[] = [];
   for (let i = 0; i < report.length; i++) {
     const messages = report[i].messages;
     for (let j = 0; j < messages.length; j++) {
       lines.push(messages[j].line);
     }
+    misnamedFunctionNames.push(...listMisnamedFunctionNames(report[i]));
   }
-  return { count: lines.length, lines };
+  // return { count: lines.length, lines };
+  return { count: lines.length, lines, misnamedFunctionNames };
 }
 
 export function buildLedger(files: Record<string, number>): { files: Record<string, number>; total: number } {
@@ -63,7 +87,8 @@ export function computeDebt(filePath: string): FileDebt | undefined {
   const isSpecSuffixFile = realFilePath.endsWith(".spec.ts");
   const missingTest = isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile;
   const current = result.count + (missingTest ? 1 : 0);
-  return { file: filePath, current, lines: result.lines, reformatted, lineCount, missingTest };
+  // return { file: filePath, current, lines: result.lines, reformatted, lineCount, missingTest };
+  return { file: filePath, current, lines: result.lines, reformatted, lineCount, missingTest, misnamedFunctionNames: result.misnamedFunctionNames };
 }
 
 const MAX_ARGUMENT_BYTES = 200_000;
@@ -91,8 +116,10 @@ function listArgumentBatches(filePaths: string[]): string[][] {
   return batches;
 }
 
-function readEslintLinesByFile(filePaths: string[], repoRoot: string): Record<string, number[]> {
-  const linesByFile: Record<string, number[]> = {};
+// function readEslintLinesByFile(filePaths: string[], repoRoot: string): Record<string, number[]> {
+function readEslintResultsByFile(filePaths: string[], repoRoot: string): Record<string, { lines: number[]; misnamedFunctionNames: string[] }> {
+  // const linesByFile: Record<string, number[]> = {};
+  const resultsByFile: Record<string, { lines: number[]; misnamedFunctionNames: string[] }> = {};
   const batches = listArgumentBatches(filePaths);
   for (let b = 0; b < batches.length; b++) {
     const result = spawnSync(ESLINT_BIN, ["--config", ESLINT_CONFIG, "--format", "json", "--no-warn-ignored", ...batches[b]], { cwd: repoRoot, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -103,10 +130,12 @@ function readEslintLinesByFile(filePaths: string[], repoRoot: string): Record<st
       const lines: number[] = [];
       for (let j = 0; j < report[i].messages.length; j++)
         lines.push(report[i].messages[j].line);
-      linesByFile[report[i].filePath] = lines;
+      // linesByFile[report[i].filePath] = lines;
+      resultsByFile[report[i].filePath] = { lines, misnamedFunctionNames: listMisnamedFunctionNames(report[i]) };
     }
   }
-  return linesByFile;
+  // return linesByFile;
+  return resultsByFile;
 }
 
 function applyEslintFixToFiles(filePaths: string[], repoRoot: string): void {
@@ -143,9 +172,11 @@ export function computeDebtForFiles(filePaths: string[]): (FileDebt | undefined)
   const groupRoots = Object.keys(realFilesByRepoRoot);
   for (let g = 0; g < groupRoots.length; g++)
     applyEslintFixToFiles(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]);
-  const linesByFile: Record<string, number[]> = {};
+  // const linesByFile: Record<string, number[]> = {};
+  const resultsByFile: Record<string, { lines: number[]; misnamedFunctionNames: string[] }> = {};
   for (let g = 0; g < groupRoots.length; g++)
-    Object.assign(linesByFile, readEslintLinesByFile(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]));
+    // Object.assign(linesByFile, readEslintLinesByFile(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]));
+    Object.assign(resultsByFile, readEslintResultsByFile(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]));
   const debts: (FileDebt | undefined)[] = [];
   for (let i = 0; i < filePaths.length; i++) {
     const repoRoot = repoRoots[i];
@@ -157,7 +188,9 @@ export function computeDebtForFiles(filePaths: string[]): (FileDebt | undefined)
     const dir = dirname(realFilePath);
     const afterFix = readFileSync(realFilePath, "utf8");
     const reformatted = beforeFixByFile[realFilePath] !== afterFix;
-    const lines = linesByFile[realFilePath] ?? [];
+    // const lines = linesByFile[realFilePath] ?? [];
+    const lines = resultsByFile[realFilePath]?.lines ?? [];
+    const misnamedFunctionNames = resultsByFile[realFilePath]?.misnamedFunctionNames ?? [];
     const lineCount = afterFix.trimEnd().split("\n").length;
     const baseName = basename(realFilePath, ".ts");
     const testFileCandidates = [`${dir}/${baseName}.test.ts`, `${dir}/${baseName}.spec.ts`, `${repoRoot}/tests/${baseName}.test.ts`, `${repoRoot}/tests/test-${baseName}.ts`];
@@ -173,7 +206,8 @@ export function computeDebtForFiles(filePaths: string[]): (FileDebt | undefined)
     const isSpecSuffixFile = realFilePath.endsWith(".spec.ts");
     const missingTest = isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile;
     const current = lines.length + (missingTest ? 1 : 0);
-    debts.push({ file: filePaths[i], current, lines, reformatted, lineCount, missingTest });
+    // debts.push({ file: filePaths[i], current, lines, reformatted, lineCount, missingTest });
+    debts.push({ file: filePaths[i], current, lines, reformatted, lineCount, missingTest, misnamedFunctionNames });
   }
   return debts;
 }

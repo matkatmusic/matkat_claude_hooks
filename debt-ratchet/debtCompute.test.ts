@@ -269,6 +269,16 @@ test("computeDebt does not throw ENOBUFS when the eslint report is bigger than 1
   assert.ok(debt !== undefined && debt.current > 0);
 });
 
+test("test_computeDebt_reads_the_misnamed_function_name_after_other_line_ends_and_a_byte_order_mark", () => {
+  // eslint also ends a line at a lone carriage return, U+2028 and U+2029, and does not count a byte order mark.
+  const carriageReturnRepo = setUpRepo("const a = 1;\rexport function alpha(): number {\n    return a;\n}\n");
+  const separatorRepo = setUpRepo("const a = \"x\u{2028}y\";\n// c\u{2029}export function bravo(): string {\n    return a;\n}\n");
+  const byteOrderMarkRepo = setUpRepo("\u{feff}export function charlie(): number {\n    return 1;\n}\n");
+  assert.deepEqual(computeDebt(`${carriageReturnRepo}/subject.ts`)?.misnamedFunctionNames, ["alpha"]);
+  assert.deepEqual(computeDebt(`${separatorRepo}/subject.ts`)?.misnamedFunctionNames, ["bravo"]);
+  assert.deepEqual(computeDebt(`${byteOrderMarkRepo}/subject.ts`)?.misnamedFunctionNames, ["charlie"]);
+});
+
 test("blockReason blocks a file over the line limit that has 10 flagged items", () => {
   const longFile: FileDebt = { file: "/x/long.ts", current: 10, lines: [1], reformatted: false, lineCount: 151, missingTest: false };
   const limits = { ...DEBT_LIMITS, debtTarget: 100 };
