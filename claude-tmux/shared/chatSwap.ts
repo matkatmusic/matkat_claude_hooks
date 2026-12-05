@@ -111,7 +111,10 @@ export function waitForNewHandoffFile(idleStateDirectories: string[], sessionId:
 export function sendHandoffCommandAndWaitForFile(pane: string, chatName: string, handoffCommand: string, idleStateDirectories: string[], sessionId: string, dialogWaitSeconds: number, handoffWaitSeconds: number): string {
   const handoffFilesBefore = listHandoffFilesInDirectories(idleStateDirectories, sessionId);
   sendTextToChat(pane, chatName, handoffCommand, dialogWaitSeconds);
-  return waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
+  // return waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
+  const handoffFilePath = waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
+  waitForIdleChatAndClearInputBox(pane, chatName, handoffWaitSeconds);
+  return handoffFilePath;
 }
 
 export function buildHandoffDoneMarkerPath(dispatcherDirectory: string, sessionId: string): string {

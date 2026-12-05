@@ -1,4 +1,6 @@
-const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
+// const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
+// only a status line starts with a spinner mark at the first column: chat text is indented
+const CHAT_BUSY_PATTERN = /^[✻✽✶✳✢·] .*…\s*\(\d+[ms]/m;
 
 export function hasOpenDialog(screen: string): boolean {
   const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
@@ -24,6 +26,17 @@ export function inputBoxHoldsMessage(screen: string, text: string): boolean {
 
 export function isChatBusy(screen: string): boolean {
   const screenShowsBusyLine = CHAT_BUSY_PATTERN.test(screen);
+  const lines = screen.split("\n");
+  let footerShowsInterruptHint = false;
+  for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
+    const line = lines[lineIndex];
+    if (line.trimStart().startsWith("❯")) {
+      const chatIsBusy = screenShowsBusyLine || footerShowsInterruptHint;
+      return chatIsBusy;
+    }
+    if (line.includes("esc to interrupt"))
+      footerShowsInterruptHint = true;
+  }
   return screenShowsBusyLine;
 }
 

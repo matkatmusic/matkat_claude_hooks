@@ -169,6 +169,114 @@ test("test_isChatBusy_false_for_finished_turn_line", () => {
   assert.equal(isChatBusy(screen), false);
 });
 
+// the footers come from real tmux captures
+const BUSY_FOOTER = "  Prompt cache [resets in: 00:59:28]\n  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt · ctrl+t to hide tas…";
+const IDLE_FOOTER = "  Prompt cache [resets in: 00:59:28]\n  ⏵⏵ auto mode on (shift+tab to cycle) · ctrl+t to hide tasks";
+const SHELL_FOOTER = "  Prompt cache [resets in: 00:56:15]\n  ⏵⏵ auto mode on · 1 shell · ctrl+t to hide tasks · ↓ to mana…";
+
+function buildScreen(textAboveInputBox: string, footer: string): string {
+  return `${textAboveInputBox}\n──────────\n❯ \n──────────\n${footer}`;
+}
+
+test("test_isChatBusy_true_for_task_list_header_without_time_and_busy_footer", () => {
+  // Scenario: the chat is in a turn. The task list header shows no time.
+  // Step: check a screen with the header, an empty box and the busy footer. Check for true.
+  const screen = buildScreen("✢ Watch files and run the type check…\n  ⎿  ◼ Watch files and run the type check\n     … +194 tasks (9 open, 185 done)", BUSY_FOOTER);
+  assert.equal(isChatBusy(screen), true);
+});
+
+test("test_isChatBusy_true_for_busy_line_without_time_and_busy_footer", () => {
+  // Scenario: the busy line shows no time in brackets.
+  // Step: check a screen with that line and the busy footer. Check for true.
+  const screen = buildScreen("✳ Working…", BUSY_FOOTER);
+  assert.equal(isChatBusy(screen), true);
+});
+
+test("test_isChatBusy_true_for_no_busy_line_and_busy_footer", () => {
+  // Scenario: a tool runs and the screen has no busy line.
+  // Step: check a screen with tool output only and the busy footer. Check for true.
+  const screen = buildScreen("  ⎿  $ bun test tests/views/rows.test.ts", BUSY_FOOTER);
+  assert.equal(isChatBusy(screen), true);
+});
+
+test("test_isChatBusy_true_for_busy_line_with_hours_and_busy_footer", () => {
+  // Scenario: the turn is longer than one hour.
+  // Step: check a screen with the hours busy line and the busy footer. Check for true.
+  const screen = buildScreen("✻ Working… (1h 2m 3s · ↓ 9k tokens)", BUSY_FOOTER);
+  assert.equal(isChatBusy(screen), true);
+});
+
+test("test_isChatBusy_false_for_idle_footer", () => {
+  // Scenario: the turn is over.
+  // Step: check a screen with an empty box and the idle footer. Check for false.
+  const screen = buildScreen("⏺ Done.", IDLE_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_false_while_only_a_background_command_runs", () => {
+  // Scenario: the turn is over and a background command still runs.
+  // Step: check a screen with the shell footer. Check for false.
+  const screen = buildScreen("⏺ The command runs in the background.", SHELL_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_false_when_only_the_chat_text_says_esc_to_interrupt", () => {
+  // Scenario: the chat text above the input box holds the phrase.
+  // Step: check that screen with the idle footer. Check for false.
+  const screen = buildScreen("⏺ The footer says esc to interrupt.", IDLE_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_looks_only_below_the_last_prompt_line", () => {
+  // Scenario: an old prompt stays in the scrollback, and text after it holds the phrase.
+  // Step: check that screen with the idle footer. Check for false.
+  const screen = buildScreen("❯ what does the footer say?\n⏺ It says esc to interrupt.", IDLE_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_false_for_a_screen_without_a_prompt_line", () => {
+  // Scenario: a dialog hides the input box.
+  // Step: check a screen with no prompt line that holds the phrase. Check for false.
+  assert.equal(isChatBusy("Do you want to proceed?\n  1. Yes\n  esc to interrupt"), false);
+});
+
+test("test_isChatBusy_true_for_busy_line_with_seconds_and_a_cut_footer", () => {
+  // Scenario: a narrow pane cuts the phrase out of the footer.
+  // Step: check a screen with the timed busy line and the cut footer. Check for true.
+  const screen = buildScreen("✻ Working… (12s)", "  ⏵⏵ auto mode on (shift+tab to cycle) · esc to…");
+  assert.equal(isChatBusy(screen), true);
+});
+
+test("test_isChatBusy_false_when_indented_chat_text_quotes_a_time", () => {
+  // Scenario: the chat is idle and its reply quotes a busy time.
+  // Step: check that screen with the idle footer. Check for false.
+  const screen = buildScreen("⏺ Found it.\n  - Cause: the code looks for a time like …(12s in the status line.", IDLE_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_false_when_chat_text_holds_an_indented_busy_line", () => {
+  // Scenario: the chat is idle and its reply shows a whole busy line, indented.
+  // Step: check that screen with the idle footer. Check for false.
+  const screen = buildScreen("⏺ An example:\n  ✳ Working… (12s)", IDLE_FOOTER);
+  assert.equal(isChatBusy(screen), false);
+});
+
+test("test_isChatBusy_true_for_a_busy_line_with_each_spinner_mark", () => {
+  // Scenario: the spinner mark changes while the chat works. The footer is cut.
+  // Step: check a busy line with each mark. Check each for true.
+  for (const spinnerMark of ["✻", "✽", "✶", "✳", "✢", "·"]) {
+    const screen = buildScreen(`${spinnerMark} Run the stranger test after the reader move… (12s)`, "  ⏵⏵ auto mode on · esc to…");
+    assert.equal(isChatBusy(screen), true, spinnerMark);
+  }
+});
+
+test("test_isChatBusy_false_for_busy_line_with_hours_and_a_cut_footer", () => {
+  // Scenario: the time pattern does not read hours. This keeps the old answer.
+  // Step: check the hours busy line with a cut footer. Check for false.
+  const screen = buildScreen("✻ Working… (1h 2m 3s · ↓ 9k tokens)", "  ⏵⏵ auto mode on · esc to…");
+  assert.equal(isChatBusy(screen), false);
+});
+
 test("test_isInputBoxEmpty_true_for_empty_box", () => {
   // Scenario: the last ❯ line holds no text.
   // Step: check a screen with an empty box, a rule line and a status line. Check for true.

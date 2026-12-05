@@ -91,6 +91,7 @@ removeHandoffPathMarker(DISPATCHER_DIR, teamLeaderSessionId);
 //     tmux_lib.sleep(2);
 // }
 // tmux_lib.sleep(5);
+// waitForIdleChat(teamLeader.pane, teamLeader.chatName, handoffWaitSeconds);
 
 const statusResult = tmux_lib.run(["git", "-C", jobTeam.workDirectory, "status", "--short"], { capture_output: true, text: true, check: true });
 // kill-session reads a dot in the name as a pane separator, so kill by session id
