@@ -252,6 +252,91 @@ function assertTwoEntriesWithOnePromptStartShareTheFirstMatch(): void {
     assert.equal(items[1]!.time, "10:23");
 }
 
+function createThreePromptLog(): object[] {
+    return [
+        createTypedPromptLine(createTimestamp(1, 9, 0), "add the button"),
+        createTypedPromptLine(createTimestamp(1, 10, 0), "change the color"),
+        createTypedPromptLine(createTimestamp(1, 11, 0), "write the notes"),
+    ];
+}
+
+function assertEntryWithAnEarlierPromptGetsItsTime(): void {
+    // the second entry names a prompt before the prompt of the first entry
+    const additions = buildAdditions(createThreePromptLog(), ["change the color", "add the button"]);
+    assert.equal(additions[0]!.session.items[1]!.time, "09:00");
+}
+
+function assertEntryAfterABackwardMatchGetsTheLaterPrompt(): void {
+    // the second entry goes back; the third entry names a later prompt
+    const additions = buildAdditions(createThreePromptLog(), ["change the color", "add the button", "write the notes"]);
+    assert.equal(additions[0]!.session.items[2]!.time, "11:00");
+}
+
+function createQuotePrompt(timestamp: string): object {
+    return createTypedPromptLine(timestamp, "<!-- attach -->\n> quoted text\n\nThis assumption is wrong.");
+}
+
+function assertPromptWithAQuoteFirstIsMatched(): void {
+    // the wanted words are after a quote block
+    const lines = [createTypedPromptLine(createTimestamp(1, 9, 0), "hello"), createQuotePrompt(createTimestamp(1, 9, 30))];
+    assert.equal(getFirstItemTime(lines, "This assumption is wrong."), "09:30");
+}
+
+function assertEntryWithAnEarlierQuotePromptGetsItsTime(): void {
+    // the second entry names a quote prompt before the prompt of the first entry
+    const lines = [createQuotePrompt(createTimestamp(1, 9, 0)), createTypedPromptLine(createTimestamp(1, 10, 0), "change the color")];
+    const additions = buildAdditions(lines, ["change the color", "This assumption is wrong."]);
+    assert.equal(additions[0]!.session.items[1]!.time, "09:00");
+}
+
+function assertLaterQuotePromptWinsOverAnEarlierOne(): void {
+    // two quote prompts hold the wanted words; an entry between them moves the search forward
+    const lines = [
+        createQuotePrompt(createTimestamp(1, 9, 0)),
+        createTypedPromptLine(createTimestamp(1, 10, 0), "change the color"),
+        createQuotePrompt(createTimestamp(1, 11, 0)),
+    ];
+    const additions = buildAdditions(lines, ["change the color", "This assumption is wrong."]);
+    assert.equal(additions[0]!.session.items[1]!.time, "11:00");
+}
+
+function assertPromptThatStartsWithTheWordsWins(): void {
+    // an earlier prompt only includes the words; a later prompt starts with them
+    const lines = [
+        createQuotePrompt(createTimestamp(1, 9, 0)),
+        createTypedPromptLine(createTimestamp(1, 10, 0), "This assumption is wrong. Fix it."),
+    ];
+    assert.equal(getFirstItemTime(lines, "This assumption is wrong."), "10:00");
+}
+
+function createPluginPromptLine(timestamp: string, content: string, asUser?: boolean): object {
+    return { type: "user", timestamp, origin: { kind: "plugin", name: "x", asUser }, message: { role: "user", content } };
+}
+
+function assertPluginPromptSentAsUserIsMatched(): void {
+    // a plugin sends the prompt as the user
+    const lines = [createPluginPromptLine(createTimestamp(1, 9, 40), "check the open tasks", true)];
+    assert.equal(getFirstItemTime(lines, "check the open tasks"), "09:40");
+}
+
+function assertPluginPromptWithoutAsUserIsNotMatched(): void {
+    // the plugin line has no asUser key
+    const lines = [createPluginPromptLine(createTimestamp(1, 9, 40), "check the open tasks")];
+    function buildWithPluginStart(): void {
+        buildAdditions(lines, ["check the open tasks"]);
+    }
+    assert.throws(buildWithPluginStart, /check the open tasks/);
+}
+
+function assertPluginPromptWithAsUserFalseIsNotMatched(): void {
+    // the plugin says the prompt is not from the user
+    const lines = [createPluginPromptLine(createTimestamp(1, 9, 40), "check the open tasks", false)];
+    function buildWithPluginStart(): void {
+        buildAdditions(lines, ["check the open tasks"]);
+    }
+    assert.throws(buildWithPluginStart, /check the open tasks/);
+}
+
 function assertChatWithoutANameIsNamedByItsFirstPrompt(): void {
     // the log has no custom title line
     const lines = [createTypedPromptLine(createTimestamp(1, 9, 0), "please  fix the login page now today")];
@@ -380,6 +465,15 @@ test("test_extra_spaces_do_not_change_the_match", assertExtraSpacesDoNotChangeTh
 test("test_lines_that_are_not_prompts_are_not_matched", assertLinesThatAreNotPromptsAreNotMatched);
 test("test_later_entry_searches_forward", assertLaterEntrySearchesForward);
 test("test_two_entries_with_one_prompt_start_share_the_first_match", assertTwoEntriesWithOnePromptStartShareTheFirstMatch);
+test("test_entry_with_an_earlier_prompt_gets_its_time", assertEntryWithAnEarlierPromptGetsItsTime);
+test("test_entry_after_a_backward_match_gets_the_later_prompt", assertEntryAfterABackwardMatchGetsTheLaterPrompt);
+test("test_prompt_with_a_quote_first_is_matched", assertPromptWithAQuoteFirstIsMatched);
+test("test_entry_with_an_earlier_quote_prompt_gets_its_time", assertEntryWithAnEarlierQuotePromptGetsItsTime);
+test("test_later_quote_prompt_wins_over_an_earlier_one", assertLaterQuotePromptWinsOverAnEarlierOne);
+test("test_prompt_that_starts_with_the_words_wins", assertPromptThatStartsWithTheWordsWins);
+test("test_plugin_prompt_sent_as_user_is_matched", assertPluginPromptSentAsUserIsMatched);
+test("test_plugin_prompt_without_as_user_is_not_matched", assertPluginPromptWithoutAsUserIsNotMatched);
+test("test_plugin_prompt_with_as_user_false_is_not_matched", assertPluginPromptWithAsUserFalseIsNotMatched);
 test("test_chat_without_a_name_is_named_by_its_first_prompt", assertChatWithoutANameIsNamedByItsFirstPrompt);
 test("test_main_project_folder_of_a_main_folder_is_itself", assertMainProjectFolderOfAMainFolderIsItself);
 test("test_main_project_folder_of_a_worktree_is_the_main_folder", assertMainProjectFolderOfAWorktreeIsTheMainFolder);

@@ -40,6 +40,7 @@ export interface PromptOrigin {
     kind: string;
     body?: string;
     senderTaskId?: string;
+    asUser?: boolean;
 }
 
 export interface ContentPart {
@@ -105,6 +106,10 @@ function getPromptText(origin: PromptOrigin | undefined, content: string | Conte
         return undefined;
     if (origin.kind === "human")
         return getContentText(content);
+    if (origin.kind === "plugin") {
+        if (origin.asUser === true)
+            return getContentText(content);
+    }
     if (origin.kind !== "peer")
         return undefined;
     if (origin.senderTaskId !== undefined)
@@ -135,6 +140,21 @@ function findPromptIndex(prompts: ChatPrompt[], promptStart: string, firstIndex:
     const wantedStart = normalizeSpaces(promptStart);
     for (let index = firstIndex; index < prompts.length; index++) {
         const isMatch = prompts[index]!.text.startsWith(wantedStart);
+        if (isMatch)
+            return index;
+    }
+    for (let index = 0; index < prompts.length; index++) {
+        const isMatch = prompts[index]!.text.startsWith(wantedStart);
+        if (isMatch)
+            return index;
+    }
+    for (let index = firstIndex; index < prompts.length; index++) {
+        const isMatch = prompts[index]!.text.includes(wantedStart);
+        if (isMatch)
+            return index;
+    }
+    for (let index = 0; index < prompts.length; index++) {
+        const isMatch = prompts[index]!.text.includes(wantedStart);
         if (isMatch)
             return index;
     }
