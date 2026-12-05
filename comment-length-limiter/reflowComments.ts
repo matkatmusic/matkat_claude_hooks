@@ -1,6 +1,9 @@
 // clang-format for `//` prose: rejoin wrapped comment runs onto one line, leaving commented-out code untouched.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+// import { dirname } from "node:path";
+import { dirname, extname } from "node:path";
+// import ts from "typescript";
+import type ts from "typescript";
 import { applyQuota } from "./reflowQuota.ts";
 import {
   BODY_LOOKS_LIKE_CODE,
@@ -114,6 +117,11 @@ function buildReflowBlock(lines: string[], start: number, outLen: number) {
   }
   if (!foundClose)
     return null;
+  // `stripClose` needs the tag at the line end; text after it would be pulled into the comment.
+  const closeIndex = lines[end].indexOf(kind.closeTag);
+  const hasTextAfterClose = lines[end].slice(closeIndex + kind.closeTag.length).trim() !== "";
+  if (hasTextAfterClose)
+    return null;
 
   const raw = lines.slice(start, end + 1);
   const bodies: string[] = [];
@@ -179,12 +187,95 @@ function buildReflowBlock(lines: string[], start: number, outLen: number) {
   return { end, out, runs };
 }
 
-export function applyReflowToSource(source: string): { text: string; runs: Reflow[] } {
+// ponytail: strings inside HTML `<script>` blocks are not covered; parse those blocks if one breaks.
+const SCRIPT_PATH = /\.[cm]?[jt]sx?$/;
+const COMMENT_CANDIDATE = /^\s*(\/\/|\/\*|<!--)/;
+
+// Loading is slow, so only a script file with a comment pays it. `require` keeps every caller synchronous.
+function loadTypescript(): typeof ts {
+  return require("typescript");
+}
+
+export function listLineIndexesInsideStrings(path: string, lines: string[]): Set<number> {
+  const lineIndexes = new Set<number>();
+  const isScript = SCRIPT_PATH.test(path);
+  if (!isScript)
+    return lineIndexes;
+  let hasCommentCandidate = false;
+  for (const line of lines) {
+    const isCommentCandidate = COMMENT_CANDIDATE.test(line);
+    if (isCommentCandidate) {
+      hasCommentCandidate = true;
+      break;
+    }
+  }
+  if (!hasCommentCandidate)
+    return lineIndexes;
+  const typescript = loadTypescript();
+  const stringKinds = [
+    typescript.SyntaxKind.StringLiteral, typescript.SyntaxKind.NoSubstitutionTemplateLiteral,
+    typescript.SyntaxKind.TemplateHead, typescript.SyntaxKind.TemplateMiddle,
+    typescript.SyntaxKind.TemplateTail, typescript.SyntaxKind.JsxText,
+  ];
+  const lineStarts: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    lineStarts.push(offset);
+    offset += line.length + 1;
+  }
+  const sourceFile = typescript.createSourceFile(path, lines.join("\n"), typescript.ScriptTarget.Latest);
+  const scanNode = (node: ts.Node): void => {
+    const isString = stringKinds.includes(node.kind);
+    if (isString) {
+      // JsxText starts at `pos`: getStart() would read its leading `//` text as a comment.
+      const isJsxText = node.kind === typescript.SyntaxKind.JsxText;
+      const start = isJsxText ? node.pos : node.getStart(sourceFile);
+      for (let n = 0; n < lineStarts.length; n += 1) {
+        const startsAfterOpen = lineStarts[n] > start;
+        const startsBeforeClose = lineStarts[n] < node.end;
+        const isInside = startsAfterOpen && startsBeforeClose;
+        if (isInside)
+          lineIndexes.add(n);
+      }
+    }
+    typescript.forEachChild(node, scanNode);
+  };
+  scanNode(sourceFile);
+  return lineIndexes;
+}
+
+function countSyntaxErrors(path: string, source: string): number {
+  // Only the extension is passed on: transpileModule crashes on a `.d.ts` name.
+  const fileName = `joined${extname(path)}`;
+  return loadTypescript().transpileModule(source, { fileName, reportDiagnostics: true }).diagnostics!.length;
+}
+
+export function assertJoinKeepsParse(path: string, source: string, joined: string): void {
+  const isScript = SCRIPT_PATH.test(path);
+  if (!isScript)
+    return;
+  const parsedBefore = countSyntaxErrors(path, source) === 0;
+  if (!parsedBefore)
+    return;
+  const parsesAfter = countSyntaxErrors(path, joined) === 0;
+  if (!parsesAfter)
+    throw new Error(`The comment join breaks the parse, so the file keeps its old text: ${path}`);
+}
+
+// export function applyReflowToSource(source: string): { text: string; runs: Reflow[] } {
+export function applyReflowToSource(source: string, path = ""): { text: string; runs: Reflow[] } {
   const lines = source.split("\n");
   const out: string[] = [];
   const runs: Reflow[] = [];
   let i = 0;
+  const lineIndexesInsideStrings = listLineIndexesInsideStrings(path, lines);
   while (i < lines.length) {
+    const isInsideString = lineIndexesInsideStrings.has(i);
+    if (isInsideString) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
     const block = buildReflowBlock(lines, i, out.length);
     if (block) {
       out.push(...block.out);
@@ -320,10 +411,15 @@ export function applyReflowToFile(path: string): Reflow[] {
       return [];
   }
   const source = readFileSync(path, "utf8");
-  const { text, runs } = applyReflowToSource(source);
+  // const { text, runs } = applyReflowToSource(source);
+  const { text, runs } = applyReflowToSource(source, path);
   const needsWrite = runs.length > 0 && text !== source;
-  if (needsWrite)
+  // if (needsWrite)
+  //   writeFileSync(path, text);
+  if (needsWrite) {
+    assertJoinKeepsParse(path, source, text);
     writeFileSync(path, text);
+  }
   return runs;
 }
 
