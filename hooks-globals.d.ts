@@ -8,6 +8,7 @@ declare const Bun: {
   sleepSync(milliseconds: number): void;
   gunzipSync(data: Uint8Array): Uint8Array;
   serve(options: { port: number; fetch(request: Request): Promise<Response> }): void;
+  Transpiler: new (options: { loader: "ts" }) => { scan(code: string): { exports: string[] } };
 };
 declare namespace Bun {
   type SyncSubprocess = { stdout: Uint8Array | undefined; stderr: Uint8Array | undefined; exitCode: number; signalCode?: string };

@@ -69,7 +69,7 @@ Some hooks are mods that handle the `prompt.submit` event. This event fires when
 
 Run the install steps once, in your clone.
 
-Run `npm install` in the clone. The `debt-ratchet` hook needs eslint. `--plugin-dir` does not install packages.
+Run `npm install` in the clone. The `debt-ratchet` hook needs eslint. The `comment-length-limiter` hooks need typescript. `--plugin-dir` does not install packages.
 
 In every example, `/path/to/claude_hooks` must be the real path of your clone. The folder must exist. Use the same path you gave to `git clone`.
 
