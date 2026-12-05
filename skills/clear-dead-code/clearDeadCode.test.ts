@@ -154,3 +154,13 @@ test("removes blank comment lines between commented-out code", removesBlankComme
 test("removes a block comment that is mostly code", removesBlockOfCommentedOutCode);
 test("keeps a block comment that is mostly prose", keepsBlockOfMostlyProse);
 test("removes a commented-out list of names", removesCommentedOutNameList);
+
+function keepsCommentLinesInsideTemplateStrings() {
+  const path = join(mkdtempSync(join(tmpdir(), "clear-dead-code-")), "style.ts");
+  const source = "const a = `\n// doThing();\n/*\nconst b = 1;\n*/\n`;\n";
+  writeFileSync(path, source);
+  clearDeadCodeInPath(path);
+  assert.equal(readFileSync(path, "utf8"), source);
+}
+
+test("keeps comment lines inside a template string", keepsCommentLinesInsideTemplateStrings);

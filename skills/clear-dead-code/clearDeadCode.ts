@@ -3,7 +3,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
-import { isBodyCode } from "../../comment-length-limiter/reflowComments.ts";
+// import { isBodyCode } from "../../comment-length-limiter/reflowComments.ts";
+import { isBodyCode, listLineIndexesInsideStrings } from "../../comment-length-limiter/reflowComments.ts";
 import { BODY_LOOKS_LIKE_CODE } from "../../comment-length-limiter/resultCodes.ts";
 
 const SLASH_COMMENT = /^\s*\/\/(?!\/)/;
@@ -47,15 +48,19 @@ function findLineKind(line: string, isMermaid: boolean): LineKind {
   return isCode ? "code" : "prose";
 }
 
-export function clearDeadCode(source: string, isMermaid: boolean): { text: string; removed: number } {
+// export function clearDeadCode(source: string, isMermaid: boolean): { text: string; removed: number } {
+export function clearDeadCode(source: string, isMermaid: boolean, path = ""): { text: string; removed: number } {
   const lines = source.split("\n");
+  const lineIndexesInsideStrings = listLineIndexesInsideStrings(path, lines);
   const isRemoved: boolean[] = [];
   let firstCode = -1;
   let lastCode = -1;
   let removed = 0;
   for (let index = 0; index <= lines.length; index++) {
     isRemoved.push(false);
-    const kind = index < lines.length ? findLineKind(lines[index], isMermaid) : "other";
+    // const kind = index < lines.length ? findLineKind(lines[index], isMermaid) : "other";
+    const isCommentCandidate = index < lines.length && !lineIndexesInsideStrings.has(index);
+    const kind = isCommentCandidate ? findLineKind(lines[index], isMermaid) : "other";
     if (kind === "code") {
       const isFirstCode = firstCode === -1;
       if (isFirstCode)
@@ -78,6 +83,9 @@ export function clearDeadCode(source: string, isMermaid: boolean): { text: strin
   for (let blockStart = 0; blockStart < lines.length && !isMermaid; blockStart++) {
     const isBlockStart = lines[blockStart].trim() === "/*";
     if (!isBlockStart)
+      continue;
+    const isInsideString = lineIndexesInsideStrings.has(blockStart);
+    if (isInsideString)
       continue;
     let blockEnd = blockStart + 1;
     while (blockEnd < lines.length && lines[blockEnd].trim() !== "*/")
@@ -140,7 +148,8 @@ export function clearDeadCodeInPath(path: string): void {
     if (isMarkdown)
       continue;
     const isMermaid = extension === ".mmd";
-    const result = clearDeadCode(readFileSync(file, "utf8"), isMermaid);
+    // const result = clearDeadCode(readFileSync(file, "utf8"), isMermaid);
+    const result = clearDeadCode(readFileSync(file, "utf8"), isMermaid, file);
     const isChanged = result.removed > 0;
     if (!isChanged)
       continue;
