@@ -22,6 +22,7 @@ export interface FixWorkflowValues {
     // Each job is the source path and the prompt path.
     fixJobs: [string, string][];
     maxHelpers: number;
+    filesPerAgent: number;
 }
 
 function listValuesByPlaceholder(values: FixWorkflowValues): Record<string, unknown> {
@@ -30,6 +31,7 @@ function listValuesByPlaceholder(values: FixWorkflowValues): Record<string, unkn
         // __FIX_FILES__: values.fixFiles,
         __FIX_JOBS__: values.fixJobs,
         __MAX_HELPERS__: values.maxHelpers,
+        __FILES_PER_AGENT__: values.filesPerAgent,
         // __ESLINT_PROGRAM_PATH__: values.eslintProgramPath,
         // __ESLINT_CONFIG_PATH__: values.eslintConfigPath,
     };
@@ -157,9 +159,13 @@ function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]):
 //     return `${workingFolder}/.claude_hooks/clear-debt-ratchet/clearDebtFixFiles.workflow.js`;
 // }
 
-export function writeFixWorkflowCopy(maxHelpers: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number } {
+// export function writeFixWorkflowCopy(maxHelpers: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number } {
+export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number } {
     const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
+    // A fix helper edits only its own files, so it cannot do a new file name.
+    if (log.isFileNameLayer)
+        throw new Error(`The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.`);
     addGitignoreLine(projectTop);
     const fixJobs = writePromptFiles(projectTop, log, fixFiles);
     // const filledWorkflow = buildFixWorkflow(template, {
@@ -169,7 +175,8 @@ export function writeFixWorkflowCopy(maxHelpers: number, projectTop: string, log
     //     eslintProgramPath: resolve(import.meta.dirname, "../../node_modules/.bin/eslint"),
     //     eslintConfigPath: resolve(import.meta.dirname, "../../debt-ratchet/eslint.config.js"),
     // });
-    const filledWorkflow = buildFixWorkflow(template, { fixJobs, maxHelpers });
+    // const filledWorkflow = buildFixWorkflow(template, { fixJobs, maxHelpers });
+    const filledWorkflow = buildFixWorkflow(template, { fixJobs, maxHelpers, filesPerAgent });
     const scriptPath = getFixWorkflowCopyPath(projectTop);
     const copyFolder = dirname(scriptPath);
     mkdirSync(copyFolder, { recursive: true });
@@ -184,11 +191,16 @@ function main(): void {
     const isPositiveWholeNumber = positiveWholeNumber.test(maxHelpersText);
     if (!isPositiveWholeNumber)
         throw new Error(`writeFixWorkflow.ts needs the max number of helpers, 1 or more, got: ${maxHelpersText}`);
+    const filesPerAgentText = process.argv[3] ?? "1";
+    const isPositiveFileCount = positiveWholeNumber.test(filesPerAgentText);
+    if (!isPositiveFileCount)
+        throw new Error(`writeFixWorkflow.ts needs the number of files per agent, 1 or more, got: ${filesPerAgentText}`);
     // console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText))));
     const { logPath, fixFiles } = readDebtOrder();
     // console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText), process.cwd(), logPath, fixFiles)));
     const { repoRoot } = readDebtPaths(process.cwd());
-    console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText), repoRoot, logPath, fixFiles)));
+    // console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText), repoRoot, logPath, fixFiles)));
+    console.log(JSON.stringify(writeFixWorkflowCopy(Number(maxHelpersText), Number(filesPerAgentText), repoRoot, logPath, fixFiles)));
 }
 
 if (import.meta.main)

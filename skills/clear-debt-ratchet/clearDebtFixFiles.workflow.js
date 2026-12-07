@@ -1,10 +1,13 @@
 export const meta = {
     name: 'clear-debt-fix-files',
-    description: 'Fix the style debt of each file in fixFiles with one agent per file, a pool of maxHelpers agents at a time',
+    description: 'Fix the style debt of each file in fixFiles with one agent per group of filesPerAgent files, a pool of maxHelpers agents at a time',
     phases: [
-        { title: 'Fix', detail: 'one agent per file, worker pool of maxHelpers', model: 'sonnet' },
+        { title: 'Fix', detail: 'one agent per group of files, worker pool of maxHelpers', model: 'sonnet' },
     ],
 }
+// Old meta lines:
+//     description: 'Fix the style debt of each file in fixFiles with one agent per file, a pool of maxHelpers agents at a time',
+//         { title: 'Fix', detail: 'one agent per file, worker pool of maxHelpers', model: 'sonnet' },
 // This file is a template. writeFixWorkflow.ts replaces each placeholder and writes the copy that runs.
 // args: { logPath, fixFiles: string[], maxHelpers: number, eslintProgramPath, eslintConfigPath }
 // const logPath = args.logPath
@@ -19,6 +22,7 @@ export const meta = {
 // Each job is [source path, prompt path].
 const fixJobs = __FIX_JOBS__
 const maxHelpers = __MAX_HELPERS__
+const filesPerAgent = __FILES_PER_AGENT__
 // const FIX_REPORT_SCHEMA = {
 //     type: 'object',
 //     properties: {
@@ -64,8 +68,16 @@ function buildFixPrompt(path) {
 - Do not commit and do not stage.`
 }
 */
-function buildFixPrompt(promptPath) {
-    return `Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`
+// function buildFixPrompt(promptPath) {
+//     return `Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`
+// }
+function buildFixPrompt(promptPaths) {
+    const lines = []
+    if (promptPaths.length > 1)
+        lines.push('Do the files below one at a time, in this order. The rules of each prompt file apply only to its own file.')
+    for (const promptPath of promptPaths)
+        lines.push(`Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`)
+    return lines.join('\n')
 }
 // const reports = []
 const filesWithoutReport = []
@@ -74,19 +86,31 @@ let nextIndex = 0
 async function runWorker() {
     // while (nextIndex < fixFiles.length) {
     while (nextIndex < fixJobs.length) {
-        const index = nextIndex
-        nextIndex = nextIndex + 1
+        // const index = nextIndex
+        // nextIndex = nextIndex + 1
+        // No await between these two lines, so two workers never take the same job.
+        const group = fixJobs.slice(nextIndex, nextIndex + filesPerAgent)
+        nextIndex = nextIndex + filesPerAgent
         // const path = fixFiles[index]
-        const [path, promptPath] = fixJobs[index]
+        // const [path, promptPath] = fixJobs[index]
+        const paths = []
+        const promptPaths = []
+        for (const [path, promptPath] of group) {
+            paths.push(path)
+            promptPaths.push(promptPath)
+        }
         // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet', schema: FIX_REPORT_SCHEMA })
         // reports.push({ path, report })
         // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
-        const report = await agent(buildFixPrompt(promptPath), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
+        // const report = await agent(buildFixPrompt(promptPath), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
+        const report = await agent(buildFixPrompt(promptPaths), { label: `fix:${paths[0]}`, phase: 'Fix', model: 'sonnet' })
         if (report === null) {
-            filesWithoutReport.push(path)
+            // filesWithoutReport.push(path)
+            filesWithoutReport.push(...paths)
             continue
         }
-        fixedFileCount = fixedFileCount + 1
+        // fixedFileCount = fixedFileCount + 1
+        fixedFileCount = fixedFileCount + group.length
     }
 }
 const workers = []

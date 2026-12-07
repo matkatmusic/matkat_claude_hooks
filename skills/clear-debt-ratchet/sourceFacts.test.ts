@@ -200,6 +200,54 @@ test("test_every_blocked_export_is_listed_and_a_free_one_is_not", () => {
     assert.deepEqual(facts.untestable.map((entry) => entry.functionName), ["a", "b"]);
 });
 
+// The code names itself again and again. The tracer must stop at the second visit and still keep the reason of the cycle.
+const CYCLE_BODIES: [string, BlockReason | undefined, string, string][] = [
+    ["a_function_that_calls_itself", undefined, "function again() { again(); }", "again();"],
+    ["two_functions_that_call_each_other_and_start_tmux", BlockReason.Blocked, `${CHILD}function ping() { pong(); }\nfunction pong() { ping(); spawnSync("tmux"); }`, "ping();"],
+    ["a_cycle_of_three_functions_that_starts_tmux", BlockReason.Blocked, `${CHILD}function a() { b(); }\nfunction b() { c(); }\nfunction c() { a(); spawnSync("tmux"); }`, "a();"],
+    ["an_object_member_that_calls_its_own_object", undefined, "const tools = { again() { tools.again(); } };", "tools.again();"],
+    ["an_object_member_that_calls_its_own_object_and_starts_tmux", BlockReason.Blocked, `${CHILD}const tools = { again() { tools.again(); spawnSync("tmux"); } };`, "tools.again();"],
+    ["two_values_that_name_each_other", undefined, "const first: any = second;\nconst second: any = first;", "first();"],
+    ["a_function_whose_argument_grows_in_a_cycle", undefined, "function grow(text: string) { grow(text + 'a'); }", "grow('');"],
+    ["a_class_that_builds_itself_in_a_static_property", undefined, "class Pane { private static instance = new Pane(); }", "new Pane();"],
+    ["a_class_that_builds_itself_in_a_static_property_and_starts_tmux", BlockReason.Blocked, `${CHILD}class Pane { private static instance = new Pane(); constructor() { spawnSync("tmux"); } }`, "new Pane();"],
+    ["two_classes_that_build_each_other", undefined, "class A { b = new B(); }\nclass B { a = new A(); }", "new A();"],
+    ["a_cycle_of_three_classes", undefined, "class A { b = new B(); }\nclass B { c = new C(); }\nclass C { a = new A(); }", "new A();"],
+    ["a_cycle_of_classes_that_starts_tmux_in_a_property", BlockReason.Blocked, `${CHILD}class A { b = new B(); }\nclass B { a = new A(); c = spawnSync("tmux"); }`, "new A();"],
+    // A second call of the same code with another argument is not a loop and must still be traced.
+    ["a_function_declaration_that_calls_itself_with_tmux", BlockReason.Blocked, `${CHILD}function start(program: string): void { start("tmux"); spawnSync(program); }`, `start("git");`],
+    ["an_arrow_function_that_calls_itself_with_tmux", BlockReason.Blocked, `${CHILD}const start = (program: string): void => { start("tmux"); spawnSync(program); };`, `start("git");`],
+    ["an_arrow_function_in_an_object_that_calls_itself_with_tmux", BlockReason.Blocked, `${CHILD}const panes = { open: (program: string): void => { panes.open("tmux"); spawnSync(program); } };`, `panes.open("git");`],
+    ["a_class_that_builds_itself_with_tmux_in_a_static_property", BlockReason.Blocked, `${CHILD}class Pane { private static instance = new Pane("tmux"); constructor(program: string) { spawnSync(program); } }`, `new Pane("git");`],
+    ["a_function_that_calls_itself_through_an_alias_with_tmux", BlockReason.Blocked, `${CHILD}const alias = start;\nfunction start(program: string): void { if (program === "x") alias("tmux"); spawnSync(program); }`, `start("git");`],
+];
+
+for (const [caseName, reason, before, body] of CYCLE_BODIES) {
+    test(`test_${caseName}_is_traced_once`, () => {
+        assert.equal(findRunReason(body, before), reason);
+    });
+}
+
+test("test_an_exported_class_that_builds_itself_in_a_static_property_is_traced", () => {
+    const facts = traceSource(`export class Pane { private static instance = new Pane(); public open() {} }\n`);
+    assert.deepEqual(facts.untestable, []);
+});
+
+test("test_the_same_function_reached_by_two_paths_gives_one_answer", () => {
+    const source = `${CHILD}function leaf() { spawnSync("tmux"); }\nfunction left() { leaf(); }\nfunction right() { leaf(); }\nexport function run() { left(); right(); }\n`;
+    assert.deepEqual(traceSource(source).untestable, [{ functionName: "run", reason: BlockReason.Blocked }]);
+});
+
+// The tracer walks a chain with recursion: 1500 calls deep works and 2000 overflows the stack.
+test("test_a_straight_chain_of_1000_calls_is_traced", () => {
+    const chainLength = 1000;
+    const functions: string[] = [`${CHILD}`];
+    for (let index = 0; index < chainLength - 1; index++)
+        functions.push(`function step${index}() { step${index + 1}(); }`);
+    functions.push(`function step${chainLength - 1}() { spawnSync("tmux"); }`);
+    assert.equal(findRunReason("step0();", functions.join("\n")), BlockReason.Blocked);
+});
+
 test("test_a_top_level_value_that_starts_tmux_is_a_blocked_initializer", () => {
     assert.equal(traceSource(`${CHILD}const panes = spawnSync("tmux");\n`).hasBlockedInitializer, true);
 });

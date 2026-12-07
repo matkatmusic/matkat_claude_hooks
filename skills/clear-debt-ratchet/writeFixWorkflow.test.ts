@@ -155,6 +155,17 @@ test("test_a_folder_outside_git_throws_and_gets_no_gitignore", () => {
     assert.equal(existsSync(`${folder}/.gitignore`), false);
 });
 
+test("test_the_second_argument_is_the_files_per_agent_of_the_copy", () => {
+    const { run } = executeScript(["2", "3"], ["a.ts"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(readFileSync(JSON.parse(run.stdout).scriptPath, "utf8").includes("const filesPerAgent = 3\n"));
+});
+
+test("test_a_second_argument_of_zero_throws", () => {
+    const { run } = executeScript(["2", "0"], ["a.ts"]);
+    assert.notEqual(run.status, 0);
+});
+
 test("test_a_log_file_that_no_longer_exists_throws", () => {
     const repo = createRepo();
     const logPath = getLogPath(repo);

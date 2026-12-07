@@ -13,9 +13,11 @@ function wrapShellWord(text: string): string {
 }
 
 // function formatWorkflowStep(scriptPath: string, maxHelpers: number): string {
-function formatWorkflowStep(scriptPath: string, maxHelpers: number, promptsFolder: string): string {
+// function formatWorkflowStep(scriptPath: string, maxHelpers: number, promptsFolder: string): string {
+function formatWorkflowStep(scriptPath: string, maxHelpers: number, filesPerAgent: number, promptsFolder: string): string {
+    // Old line: The workflow starts one helper for each file. It never runs more than ${maxHelpers} helpers at the same time.
     return `Call the Workflow tool with only the input below. This skill is the opt-in of the user. Launch the workflow at once.
-The workflow starts one helper for each file. It never runs more than ${maxHelpers} helpers at the same time.
+The workflow starts one helper for each group of ${filesPerAgent} file(s). It never runs more than ${maxHelpers} helpers at the same time.
 \`\`\`json
 ${JSON.stringify({ scriptPath })}
 \`\`\`
@@ -28,14 +30,37 @@ rm -rf ${wrapShellWord(promptsFolder)}
 Then run the full test suite one time yourself. Fix the failures.`;
 }
 
+function formatFileNameBody(workingFolder: string, fileCount: number): string {
+    return `# clear-debt-ratchet
+The debt log holds only file names that break the naming rule: ${fileCount} file(s). Start no workflow and no helper.
+## Steps
+### Step 1
+Run this command in the folder \`${workingFolder}\`. It renames the files and changes the import text.
+\`\`\`bash
+bun "${import.meta.dirname}/renameDebtFiles.ts"
+\`\`\`
+The output can be long. Tell the user how many files got a new name. Show every line that starts with \`left for you:\`. If the command fails, show the error and stop.
+### Step 2
+Tell the user to run \`/debt-ratchet\` again. It then finds the other debt.
+## Rules
+- Do not commit and do not stage. The user commits.
+`;
+}
+
 export function buildSkillBody(commandText: string, workingFolder: string, logPath: string, maxFileLines: number): string {
-    const firstWord = commandText.trim().split(/\s+/)[0];
+    // const firstWord = commandText.trim().split(/\s+/)[0];
+    const [firstWord, secondWord] = commandText.trim().split(/\s+/);
     const hasNoWord = firstWord === "";
     const maxHelpersText = hasNoWord ? String(DEFAULT_MAX_HELPERS) : firstWord;
     const isPositiveWholeNumber = /^[1-9]\d*$/.test(maxHelpersText);
     if (!isPositiveWholeNumber)
         throw new Error(`The max number of helpers is a whole number of 1 or more, got: ${firstWord}`);
     const maxHelpers = Number(maxHelpersText);
+    const filesPerAgentText = secondWord ?? "1";
+    const isPositiveFileCount = /^[1-9]\d*$/.test(filesPerAgentText);
+    if (!isPositiveFileCount)
+        throw new Error(`The number of files per agent is a whole number of 1 or more, got: ${secondWord}`);
+    const filesPerAgent = Number(filesPerAgentText);
     const projectTop = readDebtPaths(workingFolder).repoRoot;
     addGitignoreLine(projectTop);
     const promptsFolder = getPromptsFolder(projectTop);
@@ -49,6 +74,8 @@ Tell the user to run \`/debt-ratchet\` first. Then stop. Do nothing else.
 `;
 
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
+    if (log.isFileNameLayer)
+        return formatFileNameBody(workingFolder, Object.keys(log.files).length);
     const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
     const reportCommand = `bun "${resolve(import.meta.dirname, "../../debt-ratchet/debtRatchetReport.ts")}"`;
     const splitList: string[] = [];
@@ -82,16 +109,19 @@ ${reportCommand}
         // steps.push(`Write the workflow copy. Run this command in the folder \`${workingFolder}\`. It writes the copy into that folder.
         steps.push(`Write the workflow copy. Run this command in the folder \`${workingFolder}\`. It writes the copy into the project folder \`${projectTop}\`.
 \`\`\`bash
-bun "${import.meta.dirname}/writeFixWorkflow.ts" ${maxHelpers}
+bun "${import.meta.dirname}/writeFixWorkflow.ts" ${maxHelpers} ${filesPerAgent}
 \`\`\``);
         // steps.push(formatWorkflowStep(getFixWorkflowCopyPath(workingFolder), maxHelpers));
-        steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, promptsFolder));
+        // steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, promptsFolder));
+        steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, filesPerAgent, promptsFolder));
     }
     else if (hasFixFiles) {
         // const { scriptPath } = writeFixWorkflowCopy(maxHelpers, workingFolder, logPath, fixFiles);
-        const { scriptPath } = writeFixWorkflowCopy(maxHelpers, projectTop, logPath, fixFiles);
+        // const { scriptPath } = writeFixWorkflowCopy(maxHelpers, projectTop, logPath, fixFiles);
+        const { scriptPath } = writeFixWorkflowCopy(maxHelpers, filesPerAgent, projectTop, logPath, fixFiles);
         // steps.push(formatWorkflowStep(scriptPath, maxHelpers));
-        steps.push(formatWorkflowStep(scriptPath, maxHelpers, promptsFolder));
+        // steps.push(formatWorkflowStep(scriptPath, maxHelpers, promptsFolder));
+        steps.push(formatWorkflowStep(scriptPath, maxHelpers, filesPerAgent, promptsFolder));
     }
     else {
         steps.push("There is no file to fix. Go to the next step.");
@@ -116,6 +146,7 @@ ${reportCommand}
     return `# clear-debt-ratchet
 
 - Max helpers at the same time: ${maxHelpers}
+- Files for one helper: ${filesPerAgent}
 - Project folder: \`${projectTop}\`
 - Debt log: \`${logPath}\`
 - Max lines of a file: ${maxFileLines}

@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
 // import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { writeFileNameLayer } from "./fileNameLayer.ts";
 import { basename, resolve } from "node:path";
 // import { buildLedger, computeDebt, isLongFileWithEnoughDebt } from "./debtCompute.ts";
 import { buildLedger, computeDebtForFiles, isLongFileWithEnoughDebt } from "./debtCompute.ts";
@@ -64,10 +66,19 @@ if (import.meta.main) {
       const existsOnDisk = existsSync(absolutePath);
       if (!existsOnDisk)
         continue;
-      absolutePaths.push(absolutePath);
+      // absolutePaths.push(absolutePath);
+      // git keeps the old name after a change of letter case only, so take that name from the disk.
+      const diskPath = realpathSync.native(absolutePath);
+      const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
+      absolutePaths.push(isSameButCase ? diskPath : absolutePath);
     }
   }
   const files = filterUniqueDebtCheckedFiles(absolutePaths);
+
+  // File names come first: while one is bad, no other check runs and no file changes.
+  const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
+  if (hasBadFileNames)
+    process.exit(0);
 
   const maxFileLines = Number(getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
   const overLimitFiles: string[] = [];

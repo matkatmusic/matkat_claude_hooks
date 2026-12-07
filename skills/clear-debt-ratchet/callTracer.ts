@@ -14,6 +14,10 @@ export class CallTracer {
     private readonly suppliedFunctions = new Set<ts.Node>();
     private readonly argumentByParameter = new Map<ts.Symbol, ts.Expression>();
     private readonly followedParameters = new Set<ts.Symbol>();
+    // A property initializer does not depend on the call that reaches it, so it is scanned one time.
+    private readonly scannedProperties = new Set<ts.PropertyDeclaration>();
+    // The names that are being followed to their value now.
+    private readonly activeReferences = new Set<ts.Expression>();
 
     public constructor(private readonly compiler: Compiler, private readonly runsOnImport: boolean = false) {}
 
@@ -139,6 +143,10 @@ export class CallTracer {
     private scanProperty(member: ts.PropertyDeclaration): void {
         if (member.initializer === undefined)
             return;
+        const isScanned = this.scannedProperties.has(member);
+        if (isScanned)
+            return;
+        this.scannedProperties.add(member);
         const isFunction = this.compiler.typescript.isFunctionLike(member.initializer);
         if (!isFunction)
             this.scanNode(member.initializer, new Map());
@@ -369,6 +377,16 @@ export class CallTracer {
         this.scanValue(initializer, args, bindings);
     }
 
+    // A name that leads back to itself, as in two values that name each other, has no value to follow.
+    private scanReferenceUnlessActive(reference: ts.Expression, args: readonly ts.Expression[], bindings: Bindings): void {
+        const isActive = this.activeReferences.has(reference);
+        if (isActive)
+            return;
+        this.activeReferences.add(reference);
+        this.scanCallee(reference, args, bindings);
+        this.activeReferences.delete(reference);
+    }
+
     private scanValue(initializer: ts.Expression, args: readonly ts.Expression[], bindings: Bindings): void {
         const { typescript } = this.compiler;
         const value = getInnerValue(this.compiler, initializer);
@@ -383,8 +401,10 @@ export class CallTracer {
         const isIdentifier = typescript.isIdentifier(value);
         const isMember = typescript.isPropertyAccessExpression(value);
         const isReference = isIdentifier || isMember;
+        // if (isReference)
+        //     return this.scanCallee(value, args, bindings);
         if (isReference)
-            return this.scanCallee(value, args, bindings);
+            return this.scanReferenceUnlessActive(value, args, bindings);
         this.reasons.add(BlockReason.Untraced);
     }
 

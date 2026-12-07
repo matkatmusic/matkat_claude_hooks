@@ -110,7 +110,8 @@ test("test_two split files are listed with absolute paths and no copy is written
     assert.ok(body.includes(String(MAX_FILE_LINES)));
     // the commands to run after the splits are complete
     assert.ok(body.includes(`bun "${REPORT_PATH}"`));
-    assert.ok(body.includes(`bun "${WRITE_PATH}" 7`));
+    // assert.ok(body.includes(`bun "${WRITE_PATH}" 7`));
+    assert.ok(body.includes(`bun "${WRITE_PATH}" 7 1`));
     assert.ok(body.includes(JSON.stringify({ scriptPath: getCopyPath(repo) })));
     assert.ok(body.includes(`rm -rf '${getPromptsFolder(repo)}'`));
     assert.equal(existsSync(getCopyPath(repo)), false);
@@ -123,7 +124,29 @@ test("test_no file to fix writes no copy and keeps the rename step", () => {
     assert.ok(body.includes(`bun "${ORDER_PATH}" --renames`));
 });
 
-const HELPER_COUNTS: [string, number][] = [["7", 7], ["", 4], ["\n", 4], ["3 extra words\n", 3]];
+// The second word is now the number of files per agent, so "3 extra words" throws.
+// const HELPER_COUNTS: [string, number][] = [["7", 7], ["", 4], ["\n", 4], ["3 extra words\n", 3]];
+const HELPER_COUNTS: [string, number][] = [["7", 7], ["", 4], ["\n", 4], ["3 5 extra words\n", 3]];
+
+const FILE_COUNTS: [string, number][] = [["", 1], ["5", 1], ["2 3", 3], ["2 3 extra\n", 3]];
+
+for (const [commandText, filesPerAgent] of FILE_COUNTS) {
+    test(`test_command text ${JSON.stringify(commandText)} gives ${filesPerAgent} files per agent`, () => {
+        const { repo } = buildBodyFromLog(commandText, ["a.ts"], []);
+        assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const filesPerAgent = ${filesPerAgent}\n`));
+    });
+}
+
+for (const commandText of ["2 0", "2 -1", "2 2.5", "2 abc"]) {
+    test(`test_command text ${JSON.stringify(commandText)} throws for the files per agent`, () => {
+        assert.throws(() => buildBodyFromLog(commandText, ["a.ts"], []), /files per agent/);
+    });
+}
+
+test("test_the_split_step_command_carries_the_files_per_agent", () => {
+    const { body } = buildBodyFromLog("7 3", [], ["b.ts"]);
+    assert.ok(body.includes(`bun "${WRITE_PATH}" 7 3`));
+});
 
 for (const [commandText, maxHelpers] of HELPER_COUNTS) {
     test(`test_command text ${JSON.stringify(commandText)} gives ${maxHelpers} helpers`, () => {

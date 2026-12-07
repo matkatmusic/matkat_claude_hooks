@@ -18,6 +18,8 @@ export type DebtLog = {
     [path: string]: { eslintLines: number[]; eslintMessages?: EslintMessage[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
   };
   exportedFunctionsToRename?: { path: string; functionName: string }[];
+  // The log holds only file name items. They are renamed before any other debt is checked.
+  isFileNameLayer?: boolean;
 };
 
 export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles: string[]; fixFiles: string[] } {

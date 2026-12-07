@@ -34,11 +34,13 @@ interface WorkflowRun {
 // function makeValues(fixFiles: string[], maxHelpers: number): FixWorkflowValues {
 //     return { logPath: "/log.json", fixFiles, maxHelpers, eslintProgramPath: "/eslint", eslintConfigPath: "/eslint.config.js" };
 // }
-function makeValues(fixFiles: string[], maxHelpers: number): FixWorkflowValues {
+// function makeValues(fixFiles: string[], maxHelpers: number): FixWorkflowValues {
+function makeValues(fixFiles: string[], maxHelpers: number, filesPerAgent = 1): FixWorkflowValues {
     const fixJobs: [string, string][] = [];
     for (const path of fixFiles)
         fixJobs.push([path, `${path}.prompt.md`]);
-    return { fixJobs, maxHelpers };
+    // return { fixJobs, maxHelpers };
+    return { fixJobs, maxHelpers, filesPerAgent };
 }
 function makeFilledWorkflow(values: FixWorkflowValues): string {
     const template = readFileSync(join(import.meta.dirname, "clearDebtFixFiles.workflow.js"), "utf8");
@@ -151,6 +153,54 @@ test("a file whose agent gave no report is listed in filesWithoutReport", async 
     const run = await runWorkflow(makeValues(["/e1.ts", "/e2.ts"], 2), ["/e2.ts"]);
     // Verification: only the second file is listed, and it does not count as fixed.
     assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1 });
+});
+// The prompt files that each agent message names, in the order of the message.
+function listPromptPathsByAgent(prompts: string[]): string[][] {
+    const groups: string[][] = [];
+    for (const prompt of prompts) {
+        const group: string[] = [];
+        for (const match of prompt.matchAll(/\/read-file "([^"]+)"/g))
+            group.push(match[1]);
+        groups.push(group);
+    }
+    return groups;
+}
+function listPromptPaths(files: string[]): string[] {
+    const promptPaths: string[] = [];
+    for (const file of files)
+        promptPaths.push(`${file}.prompt.md`);
+    return promptPaths;
+}
+const GROUPS_OF_THREE = [["/a1.ts", "/a2.ts", "/a3.ts"], ["/a4.ts", "/a5.ts", "/a6.ts"], ["/a7.ts"]];
+test("with 3 files per agent, groups follow the fix list order and the last group is smaller", async () => {
+    // Action: 7 files, 3 helpers, 3 files per agent.
+    const run = await runWorkflow(makeValues(SEVEN_FILES, 3, 3));
+    // Verification: no file is lost, no file is there twice.
+    const expected = [listPromptPaths(GROUPS_OF_THREE[0]), listPromptPaths(GROUPS_OF_THREE[1]), listPromptPaths(GROUPS_OF_THREE[2])];
+    assert.deepEqual(listPromptPathsByAgent(run.prompts), expected);
+    assert.equal(run.result.fixedFileCount, 7);
+});
+test("workers that run at the same time never take the same file", async () => {
+    // Action: 7 files, 3 helpers, 2 files per agent.
+    const run = await runWorkflow(makeValues(SEVEN_FILES, 3, 2));
+    // Verification: 4 agents, at most 3 at once, each prompt file one time.
+    assert.equal(run.prompts.length, 4);
+    assert.equal(run.maxInFlight, 3);
+    assert.deepEqual(listPromptPathsByAgent(run.prompts).flat(), listPromptPaths(SEVEN_FILES));
+});
+test("with more files per agent than files, one agent gets all files", async () => {
+    const run = await runWorkflow(makeValues(["/b1.ts", "/b2.ts"], 4, 9));
+    assert.deepEqual(listPromptPathsByAgent(run.prompts), [listPromptPaths(["/b1.ts", "/b2.ts"])]);
+});
+test("with more helpers than groups, no agent starts with zero files", async () => {
+    const run = await runWorkflow(makeValues(["/b1.ts", "/b2.ts", "/b3.ts", "/b4.ts"], 5, 2));
+    assert.equal(run.prompts.length, 2);
+    assert.deepEqual(listPromptPathsByAgent(run.prompts).flat().length, 4);
+});
+test("every file of a group whose agent gave no report is listed in filesWithoutReport", async () => {
+    // Setup: the agent of the second group gives no report.
+    const run = await runWorkflow(makeValues(SEVEN_FILES, 1, 3), ["/a4.ts"]);
+    assert.deepEqual(run.result, { filesWithoutReport: GROUPS_OF_THREE[1], fixedFileCount: 4 });
 });
 test("an empty fixFiles list starts no agent", async () => {
     // Setup: no files.
