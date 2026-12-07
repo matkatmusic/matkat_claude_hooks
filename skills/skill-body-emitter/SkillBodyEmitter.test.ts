@@ -73,6 +73,31 @@ function getBackupPath(repo: string, name = "demo skill"): string {
     return join(repo, ".claude_hooks", "skill-body-emitter", `${name}-SKILL.md`);
 }
 
+function getNewBodyPath(repo: string, name = "demo skill"): string {
+    return join(repo, ".claude_hooks", "skill-body-emitter", `${name}-new-body.md`);
+}
+
+function createPlugin(folder: string): void {
+    mkdirSync(join(folder, ".claude-plugin"), { recursive: true });
+    writeFileSync(join(folder, ".claude-plugin", "plugin.json"), "{}\n");
+}
+
+function readSection(body: string, heading: string, nextHeading: string): string {
+    return body.slice(body.indexOf(`\n${heading}\n`), body.indexOf(`\n${nextHeading}\n`));
+}
+
+function assertNewSkillBlock(body: string, scriptPath: string): void {
+    const section = body.slice(body.indexOf("\n## New SKILL.md\n"));
+    const blockLines: string[] = [];
+    for (const match of section.matchAll(/^bun ".*$/gm))
+        blockLines.push(match[0]);
+    assert.deepEqual(blockLines, [`bun "${scriptPath}" <<'HEREDOC'`], section);
+    const entries: string[] = [];
+    for (const match of section.matchAll(/Bash\(bun [^`]*\)/g))
+        entries.push(match[0]);
+    assert.deepEqual(entries, [`Bash(bun "${scriptPath}" *)`], section);
+}
+
 function assertStopped(body: string, repo: string, reasonPath: string): void {
     assert.ok(!body.includes(FULL_BODY_MARK), body);
     assert.ok(body.includes(reasonPath), body);
@@ -256,10 +281,11 @@ test("test_every_printed_path_of_an_existing_file_exists", { timeout: 30000 }, (
     assert.ok(paths.includes(join(skillFolder, "SKILL.md")), body);
     assert.ok(paths.includes(join(skillFolder, "SkillBodyEmitter.ts")), body);
     assert.ok(paths.includes(getBackupPath(repo)), body);
-    // the target script is the one file that the conversion has not written yet
+    // the conversion has not written these files yet
+    const newFiles = [join(skillFolder, "SkillBodyEmitter.ts"), join(skillFolder, "SkillBodyEmitter.test.ts"), getNewBodyPath(repo)];
     for (const path of paths) {
-        const isNewScript = path === join(skillFolder, "SkillBodyEmitter.ts");
-        if (!isNewScript)
+        const isNewFile = newFiles.includes(path);
+        if (!isNewFile)
             assert.ok(existsSync(path), path);
     }
 });
@@ -282,6 +308,7 @@ test("test_instructions_file_removes_nothing", { timeout: 30000 }, () => {
     const repo = createRepo();
     const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
     assert.ok(!body.includes("rm '"), body);
+    assert.ok(!body.includes("rm -f '"), body);
 });
 
 for (const model of ["claude-opus-5-5", "claude-fable-5-2"]) {
@@ -312,8 +339,8 @@ for (const model of ["claude-opus-5-5", "claude-sonnet-5-5"]) {
         const repo = createRepo();
         const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
         assert.ok(existsSync(getInstructionsPath(repo)) && existsSync(getBackupPath(repo)), note);
-        // run the printed remove command
-        executeShell(readPrintedCommand(note, "rm '"));
+        // run the printed remove command, with no new body file
+        executeShell(readPrintedCommand(note, "rm -f '"));
         // both files are gone
         assert.ok(!existsSync(getInstructionsPath(repo)), note);
         assert.ok(!existsSync(getBackupPath(repo)), note);
@@ -444,4 +471,141 @@ test("test_skill_file_block_matches_its_allowed_tools_entry_and_runs", { timeout
     // the script runs and names the path
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(missingPath), result.stdout);
+});
+
+test("test_the_steps_name_the_full_path_of_the_new_test_file", { timeout: 30000 }, () => {
+    // build a full body
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    // the test file is named with its full path
+    assert.ok(buildBody(skillFolder, repo).includes(`\`${join(skillFolder, "SkillBodyEmitter.test.ts")}\``));
+});
+
+test("test_printed_diff_command_shows_the_change_from_the_old_skill_to_the_new_body", { timeout: 30000 }, () => {
+    // the folder name has a quote and a dollar sign
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL, "it's $HOME");
+    const body = buildBody(skillFolder, repo);
+    // save a new body where the steps say
+    writeFileSync(getNewBodyPath(repo, "it's $HOME"), "The date is today.\n");
+    // run the printed command: git diff exits with 1 when the files differ
+    const result = spawnSync("bash", ["-c", readPrintedCommand(body, "git diff --no-index ")], { encoding: "utf8" });
+    assert.equal(result.status, 1, result.stderr);
+    assert.ok(result.stdout.includes("+The date is today."), result.stdout);
+});
+
+for (const model of ["claude-opus-5-5", "claude-sonnet-5-5"]) {
+    test(`test_the_remove_command_for_${model}_removes_the_new_body_file`, { timeout: 30000 }, () => {
+        // run the program, then save a new body as the conversion does
+        const repo = createRepo();
+        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        writeFileSync(getNewBodyPath(repo), "new body\n");
+        // run the printed remove command
+        executeShell(readPrintedCommand(note, "rm -f '"));
+        // the new body file is gone
+        assert.ok(!existsSync(getNewBodyPath(repo)), note);
+    });
+}
+
+test("test_the_test_rules_name_the_script_to_run", { timeout: 30000 }, () => {
+    // build a full body
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    // the test rules name the script of the target skill
+    const testRules = readSection(buildBody(skillFolder, repo), "## Test rules", "## Script rules");
+    assert.ok(testRules.includes(`\`${join(skillFolder, "SkillBodyEmitter.ts")}\``), testRules);
+});
+
+test("test_skill_outside_a_plugin_gets_only_the_skill_folder_block", { timeout: 30000 }, () => {
+    // the skill is in no plugin
+    const repo = createRepo();
+    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    // one block and one entry, both with the skill folder name of Claude Code
+    assertNewSkillBlock(body, "${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts");
+});
+
+test("test_plugin_skill_gets_only_the_plugin_block_with_its_real_folder", { timeout: 30000 }, () => {
+    // the skill is two folders below skills/, and the names have spaces
+    const repo = createRepo();
+    createPlugin(join(repo, "plugin"));
+    const body = buildBody(createSkill(join(repo, "plugin", "skills", "a group"), COMPUTING_SKILL), repo);
+    // one block and one entry, both with the folder path below the plugin
+    assertNewSkillBlock(body, "${CLAUDE_PLUGIN_ROOT}/skills/a group/skills/demo skill/SkillBodyEmitter.ts");
+});
+
+test("test_skill_folder_that_is_the_plugin_folder_gets_no_extra_slash", { timeout: 30000 }, () => {
+    // the plugin file is in the skill folder itself
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    createPlugin(skillFolder);
+    // the path has one slash
+    assertNewSkillBlock(buildBody(skillFolder, repo), "${CLAUDE_PLUGIN_ROOT}/SkillBodyEmitter.ts");
+});
+
+// Runs the printed test lines and returns the copy folder, as a path below the copy of the plugin.
+function runPrintedCopyFolder(body: string, repo: string, skillFolder: string): string {
+    writeFileSync(join(skillFolder, "SkillBodyEmitter.ts"), "process.stdout.write('ok');\n");
+    const printedLines = body.split("```ts\nconst pluginRoot")[1]!.split("\n```")[0]!;
+    const testFile = join(repo, "printed.ts");
+    writeFileSync(testFile, `import { strict as assert } from "node:assert";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+const pluginRoot${printedLines}
+process.stdout.write(relative(pluginRoot, skillFolder));
+`);
+    const result = spawnSync("bun", [testFile], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+}
+
+function assertRootNameAfterTheTestLines(body: string, presentName: string, absentName: string): void {
+    const testRules = readSection(body, "## Test rules", "## Script rules");
+    const afterTheLines = testRules.split("```ts\nconst pluginRoot")[1]!.split("\n```")[1]!;
+    assert.ok(afterTheLines.includes(`\`\${${presentName}}\``), afterTheLines);
+    assert.ok(!afterTheLines.includes(`\`\${${absentName}}\``), afterTheLines);
+}
+
+test("test_plugin_skill_test_lines_copy_the_skill_to_its_real_folder", { timeout: 30000 }, () => {
+    // the skill is two folders below skills/, and the names have spaces
+    const repo = createRepo();
+    createPlugin(join(repo, "plugin"));
+    const skillFolder = createSkill(join(repo, "plugin", "skills", "a group"), COMPUTING_SKILL);
+    // the printed lines use the same folder path below the plugin
+    assert.equal(runPrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "skills/a group/skills/demo skill");
+});
+
+test("test_plugin_folder_skill_test_lines_copy_the_skill_to_the_plugin_root", { timeout: 30000 }, () => {
+    // the plugin file is in the skill folder itself
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    createPlugin(skillFolder);
+    // the copy folder is the copy of the plugin
+    assert.equal(runPrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "");
+});
+
+test("test_skill_outside_a_plugin_test_lines_copy_the_skill_below_skills", { timeout: 30000 }, () => {
+    // the skill is in no plugin
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    // the copy folder is skills/<name>
+    assert.equal(runPrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "skills/demo skill");
+});
+
+test("test_plugin_skill_gets_the_plugin_root_name_after_the_test_lines", { timeout: 30000 }, () => {
+    // the skill is in a plugin
+    const repo = createRepo();
+    createPlugin(join(repo, "plugin"));
+    const body = buildBody(createSkill(join(repo, "plugin"), COMPUTING_SKILL), repo);
+    // the plugin root is the name to replace
+    assertRootNameAfterTheTestLines(body, "CLAUDE_PLUGIN_ROOT", "CLAUDE_SKILL_DIR");
+});
+
+test("test_skill_outside_a_plugin_gets_the_skill_folder_name_after_the_test_lines", { timeout: 30000 }, () => {
+    // the skill is in no plugin
+    const repo = createRepo();
+    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    // the skill folder is the name to replace
+    assertRootNameAfterTheTestLines(body, "CLAUDE_SKILL_DIR", "CLAUDE_PLUGIN_ROOT");
 });

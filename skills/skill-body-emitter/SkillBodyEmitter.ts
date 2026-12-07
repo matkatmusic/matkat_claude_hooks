@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { isBlockedParentModel } from "../../block-parent-edits/blockParentEdits.ts";
 
 // The shell does not see the typed text, so the outer quote marks and `~/` are handled here.
@@ -143,10 +143,40 @@ function addGitignoreLine(projectTop: string): void {
 // Step 8 of the steps file, disabled on 2026-12-07. The two notes in main now do the cleanup.
 // 8. When the conversion is complete, remove the backup file.
 
+// Old lines of the steps file, disabled on 2026-12-07 after the user's review.
+// Steps 3 to 5:
+// 3. Write `SkillBodyEmitter.test.ts` in the skill folder.
+// 4. Write `${targetScript}` in the skill folder.
+// 5. Compare the printed body with the old body, with the old values filled in. Show the user every difference.
+// Step 7:
+// 7. Do one real run yourself in a test chat with permission mode `default`. Do not leave this run to the user. For a skill in a plugin, start the test chat with `--plugin-dir <plugin folder>`. Close the test chat after the run. When the run fails, put the copy of step 2 back at once: `${restoreCommand}`. When the skill sends, pushes or deletes something, ask the user before this run. When you cannot do the run, say that the run is not done. Give the user the full command that starts the test chat.
+//     Start the test chat: `${startCommand}`
+//     Close the test chat: `tmux kill-session -t ${sessionName}`
+//     Wait a few seconds. Then run the check. The check must print nothing: `pgrep -fl 'name ${sessionName}'`
+// Test rules:
+// - Call the exported build function of the script, as `buildSkillBody` in `${handoffFolder}`. The build function gets its inputs as parameters and returns the body.
+// - Run the script as a program only for the exit code tests and for the printed command test.
+// How to write a test body:
+// - Read the function body first. Then you know the value to expect.
+// - Test one behavior in each test. Write many small tests, not one large test.
+// - Write one plain-language comment for each step.
+// - Call the real function.
+// - Assert on a real value that the function returns or writes.
+// - Use boundary inputs and edge case inputs.
+// 4. Put the skill folder of the copy in place of `${CLAUDE_SKILL_DIR}`.
+// 5. Assert the number of entries. Then assert that the printed body holds each command.
+// New SKILL.md:
+// For a skill in a plugin (a folder above it holds `.claude-plugin/plugin.json`):
+//     bun "${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" <<'HEREDOC'
+// For a skill outside a plugin:
+//     bun "${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" <<'HEREDOC'
+// - Outside a plugin, use `${CLAUDE_SKILL_DIR}` for the path.
+
 export interface Instructions {
     stopBody: string;
     instructionsPath: string;
     backupPath: string;
+    newBodyPath: string;
 }
 
 // An empty path means no log: the first message of a chat runs before its log exists.
@@ -178,7 +208,7 @@ export function generateInstructionsFile(typedText: string, workingFolder: strin
 Stop. ${stopReason}
 Tell the user why. Change nothing.
 `;
-        return { stopBody, instructionsPath: "", backupPath: "" };
+        return { stopBody, instructionsPath: "", backupPath: "", newBodyPath: "" };
     }
 
     const skillName = basename(skillFolder);
@@ -194,6 +224,8 @@ Tell the user why. Change nothing.
     const exampleFolder = `${import.meta.dirname}/example`;
     const handoffFolder = resolve(import.meta.dirname, "../handoff-state");
     const restoreCommand = `cp ${wrapInQuotes(backupPath)} ${wrapInQuotes(skillFile)}`;
+    const newBodyPath = `${backupFolder}/${skillName}-new-body.md`;
+    const diffCommand = `git diff --no-index ${wrapInQuotes(backupPath)} ${wrapInQuotes(newBodyPath)}`;
     const searchCommand = `rg -n --hidden -g '!.git' -F -e ${wrapInQuotes(skillName)} ${wrapInQuotes(gitTop)}`;
     const sessionName = `skill-test-${skillName.replace(/[^A-Za-z0-9_-]/g, "-")}`;
     let startCommand = `tmux new-session -d -s ${sessionName} -x 200 -y 2000 -c ${wrapInQuotes(gitTop)} claude --permission-mode default --name ${sessionName}`;
@@ -201,6 +233,15 @@ Tell the user why. Change nothing.
     const isPluginSkill = pluginFolder !== "";
     if (isPluginSkill)
         startCommand += ` --plugin-dir ${wrapInQuotes(pluginFolder)}`;
+    let blockScriptPath = "${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts";
+    let copyFolderParts = `"skills", ${JSON.stringify(skillName)}`;
+    let replaceSentence = "Then put the skill folder of the copy in place of `${CLAUDE_SKILL_DIR}`.";
+    if (isPluginSkill) {
+        const folderInPlugin = relative(pluginFolder, skillFolder);
+        blockScriptPath = `\${CLAUDE_PLUGIN_ROOT}/${join(folderInPlugin, "SkillBodyEmitter.ts")}`;
+        copyFolderParts = JSON.stringify(folderInPlugin);
+        replaceSentence = "Then put the plugin root of the copy in place of `${CLAUDE_PLUGIN_ROOT}`.";
+    }
 
     const instructionsPath = `${backupFolder}/${skillName}-instructions.md`;
     writeFileSync(instructionsPath, `# Convert a skill to the SkillBodyEmitter format
@@ -238,35 +279,42 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 
 1. Accept a skill folder or its \`SKILL.md\`. Do the stop checks.
 2. The script already copied \`${skillFile}\` to \`${backupPath}\`. Git cannot restore changes that are not committed. Run \`${searchCommand}\` to find tests and code that read this \`${skillFile}\`.
-3. Write \`SkillBodyEmitter.test.ts\` in the skill folder. Follow the rules of the section \`Test rules\`. Run it and see it fail. Give each test \`{ timeout: 30000 }\`. Test these behaviors:
+3. Write \`${skillFolder}/SkillBodyEmitter.test.ts\`. Follow the rules of the section \`Test rules\`. Run it and see it fail. Give each test \`{ timeout: 30000 }\`. Test these behaviors:
     - The body holds no value that is not filled in.
     - Each computed value is correct.
     - Each printed command matches an \`allowed-tools\` pattern.
     - The script throws only when a necessary input is missing.
-4. Write \`${targetScript}\` in the skill folder. Follow the rules of the section \`Script rules\`. Run the tests until they pass.
-5. Compare the printed body with the old body, with the old values filled in. Show the user every difference.
+4. Write \`${targetScript}\`. Follow the rules of the section \`Script rules\`. Run the tests until they pass.
+5. Save the body that the new script prints to \`${newBodyPath}\`. Then give the user this command to run in the terminal. The command shows the differences from the old skill: \`${diffCommand}\`
 6. Change \`${skillFile}\` last. The skill can be live now. Follow the section \`New SKILL.md\`. Run the tests again.
-7. Do one real run yourself in a test chat with permission mode \`default\`. Do not leave this run to the user. For a skill in a plugin, start the test chat with \`--plugin-dir <plugin folder>\`. Close the test chat after the run. When the run fails, put the copy of step 2 back at once: \`${restoreCommand}\`. When the skill sends, pushes or deletes something, ask the user before this run. When you cannot do the run, say that the run is not done. Give the user the full command that starts the test chat.
+7. Do one real run in a test chat. Do these sub-steps in order:
 
-    Start the test chat:
-    \`\`\`bash
-    ${startCommand}
-    \`\`\`
-    Close the test chat:
-    \`\`\`bash
-    tmux kill-session -t ${sessionName}
-    \`\`\`
-    Wait a few seconds. Then run the check. The check must print nothing:
-    \`\`\`bash
-    pgrep -fl 'name ${sessionName}'
-    \`\`\`
+    a. When the skill sends, pushes or deletes something, ask the user before this run.
+    b. Start the test chat. The command sets permission mode \`default\`:
+       \`\`\`bash
+       ${startCommand}
+       \`\`\`
+    c. Do one real run of the skill yourself in the test chat. Do not leave this run to the user.
+    d. When the run fails, put the copy of step 2 back at once:
+       \`\`\`bash
+       ${restoreCommand}
+       \`\`\`
+    e. Close the test chat:
+       \`\`\`bash
+       tmux kill-session -t ${sessionName}
+       \`\`\`
+       Wait a few seconds. Then run the check. The check must print nothing:
+       \`\`\`bash
+       pgrep -fl 'name ${sessionName}'
+       \`\`\`
+    f. When you cannot do the run, say that the run is not done. Give the user the command of sub-step b.
 
 ## Test rules
 
 Which function a test calls:
 
-- Call the exported build function of the script, as \`buildSkillBody\` in \`${handoffFolder}\`. The build function gets its inputs as parameters and returns the body.
-- Run the script as a program only for the exit code tests and for the printed command test.
+- Call the exported build function of the script, as demonstrated with \`buildSkillBody\` in \`${handoffFolder}/SkillBodyEmitter.ts\`. The build function gets its inputs as parameters and returns the body.
+- Run \`${targetScript}\` as a program only for the exit code tests and for the printed command test.
 
 Which inputs a test gives:
 
@@ -275,22 +323,25 @@ Which inputs a test gives:
 - Fixed system values, for example a fixed session id.
 - Typed text, when the skill takes typed text.
 
-How to write a test body:
-
-- Read the function body first. Then you know the value to expect.
-- Test one behavior in each test. Write many small tests, not one large test.
-- Write one plain-language comment for each step.
-- Call the real function.
+For each function that needs to have a test written for it:
+- Read the function body before you think of what to test, so you can test for an expected value.
+- Test one behavior only per test function.
+- Write many small tests, do not write one large test.
+- Write one plain-language comment for each step in the test body.
+- Call the real function being tested in the test body.
 - Assert on a real value that the function returns or writes.
-- Use boundary inputs and edge case inputs.
+- Assert on boundary value inputs and edge-case inputs to ensure expected behavior.
+- Do not assert on prompt wording or message wording.
 - Assert on the computed values in the body, not on the fixed sentences of the body.
 - Name each test \`test_<behavior>\`.
 
 How to check that the printed commands match the \`allowed-tools\` entries, as \`assertPrintedCommandsMatchTheAllowedTools\` does in \`${handoffFolder}/SkillBodyEmitter.test.ts\`:
 
+This code goes in the test file. It collects each bun command of the \`allowed-tools\` entries of SKILL.md. The test then checks that the printed body holds each command.
+
 \`\`\`ts
 const pluginRoot = join(realpathSync(mkdtempSync(join(tmpdir(), "plugin test "))), "plugin copy");
-const skillFolder = join(pluginRoot, "skills", ${JSON.stringify(skillName)});
+const skillFolder = join(pluginRoot, ${copyFolderParts});
 mkdirSync(skillFolder, { recursive: true });
 cpSync(${JSON.stringify(targetScript)}, join(skillFolder, "SkillBodyEmitter.ts"));
 // Copy each other file that the script reads in the same way.
@@ -304,8 +355,8 @@ for (const match of skillText.matchAll(/Bash\\((bun "[^"]+") \\*\\)/g)) {
         commands.push(match[1]!);
 }
 \`\`\`
-4. Put the skill folder of the copy in place of \`\${CLAUDE_SKILL_DIR}\`.
-5. Assert the number of entries. Then assert that the printed body holds each command.
+${replaceSentence}
+Then assert the number of entries. Then assert that the printed body holds each command.
 
 ## Script rules
 
@@ -329,38 +380,23 @@ Keep the frontmatter. Add only one \`allowed-tools\` entry, for the block. Do no
 
 The body is only this block. When the script needs a system value, for example the session id, put the value as an argument before \`<<\`, as \`${handoffFolder}/SKILL.md\` does.
 
-For a skill in a plugin (a folder above it holds \`.claude-plugin/plugin.json\`):
-
 \`\`\`\`ts
 \`\`\`!
-bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" <<'HEREDOC'
+bun "${blockScriptPath}" <<'HEREDOC'
 $ARGUMENTS
 HEREDOC
 \`\`\`
 \`\`\`\`
 
-The entry is \`Bash(bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" *)\`. The entry also matches the command with the heredoc.
-
-For a skill outside a plugin:
-
-\`\`\`\`ts
-\`\`\`!
-bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" <<'HEREDOC'
-$ARGUMENTS
-HEREDOC
-\`\`\`
-\`\`\`\`
-
-The entry is \`Bash(bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" *)\`. The entry also matches the command with the heredoc.
+The entry is \`Bash(bun "${blockScriptPath}" *)\`. The entry also matches the command with the heredoc.
 
 - Put system values before \`<<\`.
-- Outside a plugin, use \`\${CLAUDE_SKILL_DIR}\` for the path.
 - The quotes around the end word keep quotes, \`$\` and backticks in the typed text unchanged.
 - Claude Code still replaces names such as \`\${CLAUDE_SESSION_ID}\` in the typed text.
 - The typed text must not hold the end word on its own line. The heredoc ends there, and the shell reads the next lines as commands.
 - Known limit: three backticks in the typed text end the block early.
 `);
-    return { stopBody: "", instructionsPath, backupPath };
+    return { stopBody: "", instructionsPath, backupPath, newBodyPath };
 }
 
 if (import.meta.main) {
@@ -369,17 +405,20 @@ if (import.meta.main) {
     const isStopped = output !== "";
     if (!isStopped) {
         const instructionsPath = instructions.instructionsPath;
-        const removeCommand = `rm ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)}`;
+        // const removeCommand = `rm ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)}`;
+        // -f: the new body file does not exist when the work stopped before step 5.
+        const removeCommand = `rm -f ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)} ${wrapInQuotes(instructions.newBodyPath)}`;
         const chatLog = findChatLog(process.argv[2]!);
         const hasChatLog = chatLog !== "";
         // With no known model, use the helper note, as the parent-edit hook does.
         let isFableOrOpus = true;
         if (hasChatLog)
             isFableOrOpus = isBlockedParentModel(chatLog);
+        // Old sentences: "Once approved, remove ..." and "When the work is done, remove ...". They broke the user's diff command.
         if (isFableOrOpus)
-            output = `Tell a helper agent to read and follow \`${instructionsPath}\`. You review the work after. Once approved, remove the instructions file and the backup file: \`${removeCommand}\`\n`;
+            output = `Tell a helper agent to read and follow \`${instructionsPath}\`. You review the work after. Only after the user has looked at the differences and approved, remove the instructions file, the backup file and the new body file: \`${removeCommand}\`\n`;
         else
-            output = `Read and follow \`${instructionsPath}\`. When the work is done, remove the instructions file and the backup file: \`${removeCommand}\`\n`;
+            output = `Read and follow \`${instructionsPath}\`. Only after the user has looked at the differences and approved, remove the instructions file, the backup file and the new body file: \`${removeCommand}\`\n`;
     }
     process.stdout.write(output);
 }
