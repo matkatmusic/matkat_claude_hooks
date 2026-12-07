@@ -2,7 +2,7 @@
 // Removes the dead code of the typed path, then prints the /clear-dead-code skill body with the output.
 // Use: bun SkillBodyEmitter.ts, with the typed path on stdin.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 
 // Old SKILL.md body, disabled on 2026-12-07. The live text is in buildSkillBody.
@@ -29,8 +29,12 @@ export function buildSkillBody(typedText: string): string {
     if (!hasPath)
         return "Tell the user to type `/clear-dead-code <path>` again with the path of a file or a folder. Then stop.\n";
     
+    const hasExistingPath = existsSync(typedPath);
+    if (!hasExistingPath)
+        throw new Error(`Path does not exist: ${typedPath}`);
+    
     const intro = "# clear-dead-code\n\nRemove commented-out code from a file or a folder.";
-    const output = execFileSync("bun", [`${import.meta.dirname}/clearDeadCode.ts`, typedPath], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+    const output = execFileSync("bun",[`${import.meta.dirname}/clearDeadCode.ts`, typedPath], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
     return `${intro}
 
 The script already ran on the typed path. Its output:
