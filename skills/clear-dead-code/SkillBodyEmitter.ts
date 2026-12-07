@@ -25,10 +25,11 @@ function readTypedPath(typedText: string): string {
 
 export function buildSkillBody(typedText: string): string {
     const typedPath = readTypedPath(typedText);
-    const intro = "# clear-dead-code\n\nRemove commented-out code from a file or a folder.";
     const hasPath = typedPath !== "";
     if (!hasPath)
-        return `${intro}\n\nThe user typed no path. Tell the user to type \`/clear-dead-code\` again with the path of a file or a folder. Then stop.\n`;
+        return "Tell the user to type `/clear-dead-code <path>` again with the path of a file or a folder. Then stop.\n";
+    
+    const intro = "# clear-dead-code\n\nRemove commented-out code from a file or a folder.";
     const output = execFileSync("bun", [`${import.meta.dirname}/clearDeadCode.ts`, typedPath], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
     return `${intro}
 
