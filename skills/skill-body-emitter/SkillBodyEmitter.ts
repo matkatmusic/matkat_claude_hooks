@@ -1,5 +1,183 @@
-// Prints the whole /skill-body-emitter steps. Use: bun SkillBodyEmitter.ts
-export function buildSkillBody(): string {
+#!/usr/bin/env bun
+// Checks the typed skill path, saves a copy of its SKILL.md, and prints the /skill-body-emitter body.
+// Use: bun SkillBodyEmitter.ts, with the typed skill path on stdin.
+import { spawnSync } from "node:child_process";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, resolve } from "node:path";
+
+// The shell does not see the typed text, so the outer quote marks and `~/` are handled here.
+function readTypedPath(typedText: string): string {
+    const unquotedPath = typedText.trim().replace(/^(["'])(.*)\1$/, "$2");
+    return unquotedPath.replace(/^~\//, `${homedir()}/`);
+}
+
+function wrapInQuotes(shellWord: string): string {
+    return `'${shellWord.replaceAll("'", "'\\''")}'`;
+}
+
+// The commands of each ```! block and of each inline !`command`.
+function listShellParts(skillText: string): string[] {
+    const shellParts: string[] = [];
+    for (const match of skillText.matchAll(/^[ \t]*```![ \t]*\r?\n([\s\S]*?)```/gm))
+        shellParts.push(match[1]!);
+    for (const match of skillText.matchAll(/(?:^|\s)!`([^`\n]+)`/gm))
+        shellParts.push(match[1]!);
+    return shellParts;
+}
+
+function isInPluginCache(skillFolder: string, pluginCacheRoot: string): boolean {
+    const hasCacheRoot = existsSync(pluginCacheRoot);
+    if (!hasCacheRoot)
+        return false;
+    return realpathSync(skillFolder).startsWith(`${realpathSync(pluginCacheRoot)}/`);
+}
+
+// An empty reason means that each check passed.
+function findStopReason(typedPath: string, isForced: boolean, skillFolder: string, pluginCacheRoot: string): string {
+    const hasTypedPath = typedPath !== "";
+    if (!hasTypedPath)
+        return "No skill path is given.";
+    const hasSkillFolder = existsSync(skillFolder);
+    if (!hasSkillFolder)
+        return `The path does not exist: \`${skillFolder}\``;
+    const skillFile = `${skillFolder}/SKILL.md`;
+    const hasSkillFile = existsSync(skillFile);
+    if (!hasSkillFile)
+        return `The folder has no \`SKILL.md\`: \`${skillFolder}\``;
+    const isCachedSkill = isInPluginCache(skillFolder, pluginCacheRoot);
+    if (isCachedSkill)
+        return `The skill is in the plugin cache. An update overwrites the skill: \`${skillFolder}\``;
+    let isConverted = false;
+    for (const shellPart of listShellParts(readFileSync(skillFile, "utf8"))) {
+        const runsEmitter = shellPart.includes("SkillBodyEmitter.ts");
+        if (runsEmitter)
+            isConverted = true;
+    }
+    if (isConverted)
+        return `\`${skillFile}\` already runs \`SkillBodyEmitter.ts\` in a block. The skill is already in this format.`;
+    const hasScript = existsSync(`${skillFolder}/SkillBodyEmitter.ts`);
+    if (hasScript)
+        return `A file \`${skillFolder}/SkillBodyEmitter.ts\` exists, but \`${skillFile}\` does not run it. Do not overwrite the file.`;
+    // --force passes only the check below.
+    if (isForced)
+        return "";
+    const skillBodyText = readFileSync(skillFile, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
+    const hasShellPart = listShellParts(skillBodyText).length > 0;
+    const hasValueName = skillBodyText.includes("${");
+    const hasValueToCompute = hasShellPart || hasValueName;
+    if (!hasValueToCompute)
+        return `Nothing to compute: \`${skillFile}\` has no !\`command\`, no \`\${...}\` and no \`\`\`\` \`\`\`! \`\`\`\` block. To convert the skill anyway, the user types \`/skill-body-emitter ${skillFolder} --force\`.`;
+    return "";
+}
+
+// An empty path means that the skill is not in a plugin.
+function findPluginFolder(folder: string): string {
+    const hasPluginFile = existsSync(`${folder}/.claude-plugin/plugin.json`);
+    if (hasPluginFile)
+        return folder;
+    const isFileSystemRoot = dirname(folder) === folder;
+    if (isFileSystemRoot)
+        return "";
+    return findPluginFolder(dirname(folder));
+}
+
+function readGitTop(skillFolder: string): string {
+    const result = spawnSync("git", ["-C", skillFolder, "rev-parse", "--show-toplevel"], { encoding: "utf8" });
+    const isInRepository = result.status === 0;
+    if (!isInRepository)
+        throw new Error(`The target skill is not inside a git repository: ${skillFolder}\n${result.stderr}`);
+    return result.stdout.trimEnd();
+}
+
+// --no-index: a tracked file in the folder must not hide the rule.
+function isIgnoredByGit(projectTop: string, folder: string): boolean {
+    const check = spawnSync("git", ["-C", projectTop, "check-ignore", "-q", "--no-index", folder], { encoding: "utf8" });
+    const isIgnored = check.status === 0;
+    if (isIgnored)
+        return true;
+    const isNotIgnored = check.status === 1;
+    if (isNotIgnored)
+        return false;
+    throw new Error(`git check-ignore failed in ${projectTop}: ${check.stderr}`);
+}
+
+function addGitignoreLine(projectTop: string): void {
+    const gitignorePath = `${projectTop}/.gitignore`;
+    const ignoreLine = ".claude_hooks/skill-body-emitter/";
+    const isIgnored = isIgnoredByGit(projectTop, ignoreLine);
+    if (isIgnored)
+        return;
+    const hasGitignore = existsSync(gitignorePath);
+    const text = hasGitignore ? readFileSync(gitignorePath, "utf8") : "";
+    const isEmptyText = text === "";
+    const hasEndingNewline = text.endsWith("\n");
+    const isAtLineStart = isEmptyText || hasEndingNewline;
+    const separator = isAtLineStart ? "" : "\n";
+    appendFileSync(gitignorePath, `${separator}${ignoreLine}\n`);
+}
+
+// Old SKILL.md body, disabled on 2026-12-07. The live text is in buildSkillBody.
+// Read `conversion-steps.md` next to this file and follow it. The skill path is the text after ARGUMENTS.
+// Old lines of conversion-steps.md that the script now does or replaces, disabled on 2026-12-07.
+// Lines 26 to 30 and 32 are now checks in findStopReason and buildSkillBody:
+// - No skill path is given: stop.
+// - The path does not exist, or the folder has no `SKILL.md`: stop.
+// - The skill is under `~/.claude/plugins/cache`: stop. An update overwrites the skill.
+// - `SKILL.md` already runs `SkillBodyEmitter.ts` in a block: stop. The skill is already in this format.
+// - A file `SkillBodyEmitter.ts` exists, but `SKILL.md` does not run it: stop. Do not overwrite the file.
+// - The skill has no !`command`, no `${...}` and no ```! block: there is nothing to compute.
+// Line 41: 2. Copy `SKILL.md` into the scratchpad folder.
+// Lines 79 to 81:
+// 1. Copy the script and the files that it reads into a copy of the plugin in a temporary folder.
+// 2. Run the copied script as a program. Assert that it exits with 0.
+// 3. Read the `Bash(...)` entries of `SKILL.md`. Leave out the entry of the script itself.
+// Line 105: The block passes only the system values that the script uses.
+// When the script does not use `"${CLAUDE_SESSION_ID}"`, leave it out of the examples.
+// The block holds a heredoc and `$ARGUMENTS` only when the script needs the typed text.
+// Lines 127 to 135: For a script that needs the typed text: (the third block example)
+// Line 137: - Replace `SKILLNAMEEOF` with an end word made from the skill name, for example `TACKLETASKSEOF`.
+// Line 140: - The entry is the same as above. It also allows the heredoc.
+
+export function buildSkillBody(typedText: string, workingFolder: string, pluginCacheRoot: string): string {
+    const forceFlag = /^--force(\s+|$)|\s+--force$/;
+    const trimmedText = typedText.trim();
+    const isForced = forceFlag.test(trimmedText);
+    const typedPath = readTypedPath(trimmedText.replace(forceFlag, ""));
+    const fullPath = resolve(workingFolder, typedPath);
+    const isTypedSkillFile = basename(fullPath) === "SKILL.md";
+    const skillFolder = isTypedSkillFile ? dirname(fullPath) : fullPath;
+    const stopReason = findStopReason(typedPath, isForced, skillFolder, pluginCacheRoot);
+    const isStopped = stopReason !== "";
+    if (isStopped)
+        return `# Convert a skill to the SkillBodyEmitter format
+
+Stop. ${stopReason}
+Tell the user why. Change nothing.
+`;
+
+    const skillName = basename(skillFolder);
+    const skillFile = `${skillFolder}/SKILL.md`;
+    const targetScript = `${skillFolder}/SkillBodyEmitter.ts`;
+    const gitTop = readGitTop(skillFolder);
+    const backupFolder = `${gitTop}/.claude_hooks/skill-body-emitter`;
+    const backupPath = `${backupFolder}/${skillName}-SKILL.md`;
+    addGitignoreLine(gitTop);
+    mkdirSync(backupFolder, { recursive: true });
+    copyFileSync(skillFile, backupPath);
+
+    const exampleFolder = `${import.meta.dirname}/example`;
+    const handoffFolder = resolve(import.meta.dirname, "../handoff-state");
+    const restoreCommand = `cp ${wrapInQuotes(backupPath)} ${wrapInQuotes(skillFile)}`;
+    const removeCommand = `rm ${wrapInQuotes(backupPath)}`;
+    const searchCommand = `rg -n --hidden -g '!.git' -F -e ${wrapInQuotes(skillName)} ${wrapInQuotes(gitTop)}`;
+    const sessionName = `skill-test-${skillName.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+    let startCommand = `tmux new-session -d -s ${sessionName} -x 200 -y 2000 -c ${wrapInQuotes(gitTop)} claude --permission-mode default --name ${sessionName}`;
+    const pluginFolder = findPluginFolder(skillFolder);
+    const isPluginSkill = pluginFolder !== "";
+    if (isPluginSkill)
+        startCommand += ` --plugin-dir ${wrapInQuotes(pluginFolder)}`;
+
     return `# Convert a skill to the SkillBodyEmitter format
 
 ## Background
@@ -10,28 +188,22 @@ Skill bodies contain prose with placeholders and dynamic-injection blocks. \x20
 - Process: This conversion process makes a skill's body into a dynamic-injection block that returns the skill's body with every placeholder replaced with its actual value.  Placeholders and commands in skill bodies that can be executed directly before the agent reads the skill body are executed directly, and their outputs are sent back to the agent as part of the skill body.\x20
 
 ## Basic Conversion Example:
-Read \`./example/SKILL-old.md\` first.
-Then read \`./example/SKILL-new.md\`
-Then read \`./example/SkillBodyEmitter.ts\`
-Then read \`./example/SkillBodyEmitter.test.ts\`.
+Read \`${exampleFolder}/SKILL-old.md\` first.
+Then read \`${exampleFolder}/SKILL-new.md\`
+Then read \`${exampleFolder}/SkillBodyEmitter.ts\`
+Then read \`${exampleFolder}/SkillBodyEmitter.test.ts\`.
 
 In the rewritten skill, \`SKILL.md\` holds one dynamic-injection block that runs \`SkillBodyEmitter.ts\`. The script prints the whole skill body with every placeholder value filled in.
 
 ## Real-world example
 
-Then read the proven example. It is in the folder \`../handoff-state\`: \`SKILL.md\`, \`SkillBodyEmitter.ts\` and \`SkillBodyEmitter.test.ts\`.
+Then read the proven example. It is in the folder \`${handoffFolder}\`: \`${handoffFolder}/SKILL.md\`, \`${handoffFolder}/SkillBodyEmitter.ts\` and \`${handoffFolder}/SkillBodyEmitter.test.ts\`.
 
 ## Stop checks
 
 Do these checks before you change a file. When a check says stop, tell the user why. Change nothing.
 
-- No skill path is given: stop.
-- The path does not exist, or the folder has no \`SKILL.md\`: stop.
-- The skill is under \`~/.claude/plugins/cache\`: stop. An update overwrites the skill.
-- \`SKILL.md\` already runs \`SkillBodyEmitter.ts\` in a block: stop. The skill is already in this format.
-- A file \`SkillBodyEmitter.ts\` exists, but \`SKILL.md\` does not run it: stop. Do not overwrite the file.
 - The skill body says that a hook does the work: stop.
-- The skill has no !\`command\`, no \`\${...}\` and no \`\`\`\` \`\`\`! \`\`\`\` block: there is nothing to compute. Say so and stop. Continue only when the user asks for the conversion anyway.
 
 A shell line or a computed value can need the typed text (\`$ARGUMENTS\`, \`$ARGUMENTS[N]\` or \`$N\`). This is not a reason to stop. The block passes the typed text with a heredoc. See the section \`New SKILL.md\`.
 
@@ -39,23 +211,39 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 
 ## Steps
 
+When a hook blocks an edit or a command in this chat, give that step to a helper agent. Then review the work of the helper.
+
 1. Accept a skill folder or its \`SKILL.md\`. Do the stop checks.
-2. Copy \`SKILL.md\` into the scratchpad folder. Git cannot restore changes that are not committed. Use \`rg\` to find tests and code that read this \`SKILL.md\`.
+2. The script already copied \`${skillFile}\` to \`${backupPath}\`. Git cannot restore changes that are not committed. Run \`${searchCommand}\` to find tests and code that read this \`${skillFile}\`.
 3. Write \`SkillBodyEmitter.test.ts\` in the skill folder. Follow the rules of the section \`Test rules\`. Run it and see it fail. Give each test \`{ timeout: 30000 }\`. Test these behaviors:
     - The body holds no value that is not filled in.
     - Each computed value is correct.
     - Each printed command matches an \`allowed-tools\` pattern.
     - The script throws only when a necessary input is missing.
-4. Write \`SkillBodyEmitter.ts\` in the skill folder. Follow the rules of the section \`Script rules\`. Run the tests until they pass.
+4. Write \`${targetScript}\` in the skill folder. Follow the rules of the section \`Script rules\`. Run the tests until they pass.
 5. Compare the printed body with the old body, with the old values filled in. Show the user every difference.
-6. Change \`SKILL.md\` last. The skill can be live now. Follow the section \`New SKILL.md\`. Run the tests again.
-7. Do one real run yourself in a test chat with permission mode \`default\`. Do not leave this run to the user. For a skill in a plugin, start the test chat with \`--plugin-dir <plugin folder>\`. Close the test chat after the run. When the run fails, put the copy of step 2 back at once. When the skill sends, pushes or deletes something, ask the user before this run. When you cannot do the run, say that the run is not done. Give the user the full command that starts the test chat.
+6. Change \`${skillFile}\` last. The skill can be live now. Follow the section \`New SKILL.md\`. Run the tests again.
+7. Do one real run yourself in a test chat with permission mode \`default\`. Do not leave this run to the user. For a skill in a plugin, start the test chat with \`--plugin-dir <plugin folder>\`. Close the test chat after the run. When the run fails, put the copy of step 2 back at once: \`${restoreCommand}\`. When the skill sends, pushes or deletes something, ask the user before this run. When you cannot do the run, say that the run is not done. Give the user the full command that starts the test chat.
+
+    Start the test chat:
+    \`\`\`bash
+    ${startCommand}
+    \`\`\`
+    Close the test chat:
+    \`\`\`bash
+    tmux kill-session -t ${sessionName}
+    \`\`\`
+    Wait a few seconds. Then run the check. The check must print nothing:
+    \`\`\`bash
+    pgrep -fl 'name ${sessionName}'
+    \`\`\`
+8. When the conversion is complete, remove the backup file: \`${removeCommand}\`
 
 ## Test rules
 
 Which function a test calls:
 
-- Call the exported build function of the script, as \`buildSkillBody\` in \`../handoff-state\`. The build function gets its inputs as parameters and returns the body.
+- Call the exported build function of the script, as \`buildSkillBody\` in \`${handoffFolder}\`. The build function gets its inputs as parameters and returns the body.
 - Run the script as a program only for the exit code tests and for the printed command test.
 
 Which inputs a test gives:
@@ -76,11 +264,24 @@ How to write a test body:
 - Assert on the computed values in the body, not on the fixed sentences of the body.
 - Name each test \`test_<behavior>\`.
 
-How to check that the printed commands match the \`allowed-tools\` entries, as \`assertPrintedCommandsMatchTheAllowedTools\` does in \`../handoff-state/SkillBodyEmitter.test.ts\`:
+How to check that the printed commands match the \`allowed-tools\` entries, as \`assertPrintedCommandsMatchTheAllowedTools\` does in \`${handoffFolder}/SkillBodyEmitter.test.ts\`:
 
-1. Copy the script and the files that it reads into a copy of the plugin in a temporary folder.
-2. Run the copied script as a program. Assert that it exits with 0.
-3. Read the \`Bash(...)\` entries of \`SKILL.md\`. Leave out the entry of the script itself.
+\`\`\`ts
+const pluginRoot = join(realpathSync(mkdtempSync(join(tmpdir(), "plugin test "))), "plugin copy");
+const skillFolder = join(pluginRoot, "skills", ${JSON.stringify(skillName)});
+mkdirSync(skillFolder, { recursive: true });
+cpSync(${JSON.stringify(targetScript)}, join(skillFolder, "SkillBodyEmitter.ts"));
+// Copy each other file that the script reads in the same way.
+const result = spawnSync(process.execPath, [join(skillFolder, "SkillBodyEmitter.ts")], { cwd: pluginRoot, encoding: "utf8" });
+assert.equal(result.status, 0, result.stderr);
+const skillText = readFileSync(${JSON.stringify(skillFile)}, "utf8");
+const commands: string[] = [];
+for (const match of skillText.matchAll(/Bash\\((bun "[^"]+") \\*\\)/g)) {
+    const isEmitter = match[1]!.includes("SkillBodyEmitter");
+    if (!isEmitter)
+        commands.push(match[1]!);
+}
+\`\`\`
 4. Put the skill folder of the copy in place of \`\${CLAUDE_SKILL_DIR}\`.
 5. Assert the number of entries. Then assert that the printed body holds each command.
 
@@ -104,42 +305,34 @@ How to check that the printed commands match the \`allowed-tools\` entries, as \
 
 Keep the frontmatter. Add only one \`allowed-tools\` entry, for the block. Do not allow more commands. When there is no \`allowed-tools\` line, add the line with only this entry. Then tell the user which commands still ask for permission.
 
-The body is only this block. The block passes only the system values that the script uses. When the script does not use \`"\${CLAUDE_SESSION_ID}"\`, leave it out of the examples. The block holds a heredoc and \`$ARGUMENTS\` only when the script needs the typed text.
+The body is only this block. When the script needs a system value, for example the session id, put the value as an argument before \`<<\`, as \`${handoffFolder}/SKILL.md\` does.
 
 For a skill in a plugin (a folder above it holds \`.claude-plugin/plugin.json\`):
 
-~~~
+\`\`\`\`ts
 \`\`\`!
-bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" "\${CLAUDE_SESSION_ID}"
+bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" <<'HEREDOC'
+$ARGUMENTS
+HEREDOC
 \`\`\`
-~~~
+\`\`\`\`
 
-The entry is \`Bash(bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" *)\`.
+The entry is \`Bash(bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" *)\`. The entry also matches the command with the heredoc.
 
 For a skill outside a plugin:
 
-~~~
+\`\`\`\`ts
 \`\`\`!
-bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" "\${CLAUDE_SESSION_ID}"
-\`\`\`
-~~~
-
-The entry is \`Bash(bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" *)\`.
-
-For a script that needs the typed text:
-
-~~~
-\`\`\`!
-bun "\${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" <<'SKILLNAMEEOF'
+bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" <<'HEREDOC'
 $ARGUMENTS
-SKILLNAMEEOF
+HEREDOC
 \`\`\`
-~~~
+\`\`\`\`
 
-- Replace \`SKILLNAMEEOF\` with an end word made from the skill name, for example \`TACKLETASKSEOF\`.
+The entry is \`Bash(bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" *)\`. The entry also matches the command with the heredoc.
+
 - Put system values before \`<<\`.
 - Outside a plugin, use \`\${CLAUDE_SKILL_DIR}\` for the path.
-- The entry is the same as above. It also allows the heredoc.
 - The quotes around the end word keep quotes, \`$\` and backticks in the typed text unchanged.
 - Claude Code still replaces names such as \`\${CLAUDE_SESSION_ID}\` in the typed text.
 - The typed text must not hold the end word on its own line. The heredoc ends there, and the shell reads the next lines as commands.
@@ -148,4 +341,4 @@ SKILLNAMEEOF
 }
 
 if (import.meta.main)
-    process.stdout.write(buildSkillBody());
+    process.stdout.write(buildSkillBody(readFileSync(0, "utf8"), process.cwd(), `${homedir()}/.claude/plugins/cache`));

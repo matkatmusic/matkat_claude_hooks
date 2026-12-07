@@ -6,7 +6,7 @@ allowed-tools: Bash(bun "${CLAUDE_PLUGIN_ROOT}/skills/say-hello/SkillBodyEmitter
 ---
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/say-hello/SkillBodyEmitter.ts" <<'SAYHELLOEOF'
+bun "${CLAUDE_PLUGIN_ROOT}/skills/say-hello/SkillBodyEmitter.ts" <<'HEREDOC'
 $ARGUMENTS
-SAYHELLOEOF
+HEREDOC
 ```
