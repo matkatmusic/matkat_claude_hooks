@@ -2,20 +2,17 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { buildSkillBody } from "./SkillBodyEmitter.ts";
 
-test("test empty username throws an error", { timeout: 30000 }, () => {
-    //asserts forgetting to provide the <username> argument throws an error
-    try {
-        const result = buildSkillBody("");
-    } catch(Exception: e) {
-        assert.throws(Error);
-    }
+test("test_empty_username_throws_an_error", { timeout: 30000 }, () => {
+    // forgetting to provide the <username> argument throws an error
+    assert.throws(() => buildSkillBody(""), Error);
 });
 
-test("test provided username is in output", {timeout: 30000}, () => {
-    //asserts the provided username appears in the generated skill body.
+test("test_provided_username_is_in_output", { timeout: 30000 }, () => {
+    // the provided username appears in the generated skill body
     const name = "sam";
     const result = buildSkillBody(name);
-    assert.contains(result, name);
+    assert.ok(result.includes(name));
+    // only this simple example asserts on a fixed sentence; in real tests follow the Test rules
     const helloText = "hello";
-    assert.contains(result, helloText);
+    assert.ok(result.includes(helloText));
 });

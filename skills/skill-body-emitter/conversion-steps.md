@@ -1,8 +1,23 @@
 # Convert a skill to the SkillBodyEmitter format
 
-In this format, `SKILL.md` holds one block that runs `SkillBodyEmitter.ts`. The script prints the whole skill body with every value filled in.
+## Background
 
-Read the proven example first. It is in the folder `../handoff-state`: `SKILL.md`, `SkillBodyEmitter.ts` and `SkillBodyEmitter.test.ts`.
+Skill bodies contain prose with placeholders and dynamic-injection blocks.  
+- Problem statement: Prose containing placeholders can be interpreted incorrectly.  
+- Solution statement: Executable code cannot be interpreted incorrectly.  
+- Process: This conversion process makes a skill's body into a dynamic-injection block that returns the skill's body with every placeholder replaced with its actual value.  Placeholders and commands in skill bodies that can be executed directly before the agent reads the skill body are executed directly, and their outputs are sent back to the agent as part of the skill body. 
+
+## Basic Conversion Example:
+Read `./example/SKILL-old.md` first.
+Then read `./example/SKILL-new.md`
+Then read `./example/SkillBodyEmitter.ts`
+Then read `./example/SkillBodyEmitter.test.ts`.
+
+In the rewritten skill, `SKILL.md` holds one dynamic-injection block that runs `SkillBodyEmitter.ts`. The script prints the whole skill body with every placeholder value filled in.
+
+## Real-world example
+
+Then read the proven example. It is in the folder `../handoff-state`: `SKILL.md`, `SkillBodyEmitter.ts` and `SkillBodyEmitter.test.ts`.
 
 ## Stop checks
 
