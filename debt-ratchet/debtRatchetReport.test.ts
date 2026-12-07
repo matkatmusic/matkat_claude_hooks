@@ -4,6 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { readWordLimit } from "../comment-length-limiter/reflowComments.ts";
 
 function runReport(repo: string): string {
   const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`], { cwd: repo, encoding: "utf8" });
@@ -206,9 +207,11 @@ test("test_report_logs_each_exported_function_that_needs_a_new_name", () => {
   rmSync(logPath);
 });
 
-test("test_report_logs_line_of_comment_with_20_or_more_words", () => {
-  // Steps: a repo has a .ts file with a 25 word comment on line 1 and clean code after it.
-  const longComment = `// ${"word ".repeat(25).trim()}\n`;
+// test("test_report_logs_line_of_comment_with_20_or_more_words", () => {
+test("test_report_logs_line_of_comment_at_the_word_limit", () => {
+  // Steps: a repo has a .ts file with a comment at the word limit on line 1 and clean code after it.
+  // const longComment = `// ${"word ".repeat(25).trim()}\n`;
+  const longComment = `// ${"word ".repeat(readWordLimit()).trim()}\n`;
   const repo = setUpRepo(`${longComment}export const value = 1;\n`);
   const subjectPath = realpathSync(`${repo}/subject.ts`);
   // The log names line 1 as a long comment line.

@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { ESLINT_LINE_END, listTestFileCandidates, type EslintMessage } from "../../debt-ratchet/debtCompute.ts";
 import { BlockReason, type SourceFacts, type UntestableFunction } from "./sourceFacts.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
+import { readWordLimit } from "../../comment-length-limiter/reflowComments.ts";
 
 export interface LongLine {
     line: number;
@@ -198,7 +199,8 @@ function formatLongLineSection(facts: FixFacts): string[] {
     const hasLongLines = facts.longLines.length > 0;
     if (!hasLongLines)
         return [];
-    const lines = ["", "## Long comment lines", "Rewrite the following lines. Make each line shorter than 20 words."];
+    // const lines = ["", "## Long comment lines", "Rewrite the following lines. Make each line shorter than 20 words."];
+    const lines = ["", "## Long comment lines", `Rewrite the comments below to under ${readWordLimit()} words, keeping each on one line.`];
     for (const entry of facts.longLines)
         lines.push(`- line ${entry.line}: ${entry.text}`);
     return lines;

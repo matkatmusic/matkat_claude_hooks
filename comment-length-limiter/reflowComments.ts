@@ -5,6 +5,7 @@ import { dirname, extname } from "node:path";
 // import ts from "typescript";
 import type ts from "typescript";
 import { applyQuota } from "./reflowQuota.ts";
+import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import {
   BODY_LOOKS_LIKE_CODE,
   BODY_LOOKS_LIKE_PROSE,
@@ -34,7 +35,14 @@ const BLOCK_KINDS = [
   },
 ];
 const KEYWORD = /^(const|let|var|function|if|else|for|while|do|return|import|export|class|await|try|catch|switch|case|throw|new|type|interface)(?=[\s;({]|$)/;
-const WORD_LIMIT = 20;
+// const WORD_LIMIT = 20;
+export function readWordLimit(): number {
+  const text = getValues(readSettings(DISPATCHER_DIR), "commentLengthLimiter").CLAUDE_HOOKS_REFLOW_WORD_LIMIT;
+  const isPositiveWholeNumber = /^[1-9]\d*$/.test(text);
+  if (!isPositiveWholeNumber)
+    throw new Error(`CLAUDE_HOOKS_REFLOW_WORD_LIMIT in values.commentLengthLimiter must be a whole number of 1 or more, got: ${text}`);
+  return Number(text);
+}
 
 export type Reflow = {
   start: number; end: number; line: number; words: number; joined: boolean; capped: boolean;
@@ -177,9 +185,11 @@ function buildReflowBlock(lines: string[], start: number, outLen: number) {
       changed = true;
   }
   const runs: Reflow[] = [];
+  const wordLimit = readWordLimit();
   for (const { paragraph, line } of placed) {
     const words = joinBodies(paragraph.bodies).split(/\s+/).length;
-    const isUnderCap = !changed && words < WORD_LIMIT;
+    // const isUnderCap = !changed && words < WORD_LIMIT;
+    const isUnderCap = !changed && words < wordLimit;
     if (isUnderCap)
       continue;
     runs.push({ start: paragraph.start, end: paragraph.end, line, words, joined: changed, capped: true });
@@ -269,6 +279,7 @@ export function applyReflowToSource(source: string, path = ""): { text: string; 
   const runs: Reflow[] = [];
   let i = 0;
   const lineIndexesInsideStrings = listLineIndexesInsideStrings(path, lines);
+  const wordLimit = readWordLimit();
   while (i < lines.length) {
     const isInsideString = lineIndexesInsideStrings.has(i);
     if (isInsideString) {
@@ -316,7 +327,8 @@ export function applyReflowToSource(source: string, path = ""): { text: string; 
       const joined = bodies.length > 1;
       const capped = !PARAGRAPH_MARK.test(bodies[0]);
       // An already-flat comment is only worth reporting when it busts the cap.
-      const bustsCap = capped && words >= WORD_LIMIT;
+      // const bustsCap = capped && words >= WORD_LIMIT;
+      const bustsCap = capped && words >= wordLimit;
       const isWorthReporting = joined || bustsCap;
       if (isWorthReporting) {
         runs.push({ start: i + 1, end: end + 1, line: out.length + 1, words, joined, capped });
@@ -342,8 +354,10 @@ function buildShowCommand(path: string, lines: number[]): string {
 
 export function listOverCapLines({ path, runs }: FileReflow) {
   const lines: number[] = [];
+  const wordLimit = readWordLimit();
   for (const run of runs) {
-    const isOverCap = run.capped && run.words >= WORD_LIMIT;
+    // const isOverCap = run.capped && run.words >= WORD_LIMIT;
+    const isOverCap = run.capped && run.words >= wordLimit;
     if (isOverCap)
       lines.push(run.line);
   }
@@ -393,7 +407,8 @@ export function formatReflows(
       rewritten,
     }),
     ...(overCap.length > 0 && {
-      instruction: `Spawn one sonnet-5 subagent per file to rewrite up to ${maxRewrites} of the comments below to under ${WORD_LIMIT} words, keeping each on one line. Return to your primary task after finishing the comment rewrites.  The hook will track when any flagged comments pass the word-length restriction and stop blocking you.`,
+      // instruction: `Spawn one sonnet-5 subagent per file to rewrite up to ${maxRewrites} of the comments below to under ${WORD_LIMIT} words, keeping each on one line. Return to your primary task after finishing the comment rewrites.  The hook will track when any flagged comments pass the word-length restriction and stop blocking you.`,
+      instruction: `Spawn one sonnet-5 subagent per file to rewrite up to ${maxRewrites} of the comments below to under ${readWordLimit()} words, keeping each on one line. Return to your primary task after finishing the comment rewrites.  The hook will track when any flagged comments pass the word-length restriction and stop blocking you.`,
       files: shownFiles,
     }),
   });
