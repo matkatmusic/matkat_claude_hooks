@@ -73,6 +73,9 @@ export function createFakeEngine(messages: unknown[]) {
     const isKeyPush = argv[0] === 'python3';
     if (isKeyPush)
       return { ...NO_PROCESS_FOUND, exitCode: 0 };
+    const isProofCheck = argv[1]?.endsWith('/checkJournalProofs.ts');
+    if (isProofCheck)
+      return { ...NO_PROCESS_FOUND, exitCode: 0 };
     const isJournalScript = argv[0] === 'bun';
     if (isJournalScript) {
       if (fake.journalScriptError === '')

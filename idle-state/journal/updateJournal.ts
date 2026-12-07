@@ -31,6 +31,7 @@ export interface JournalEntry {
     kind: EntryKind;
     kindUncertain?: boolean;
     proof: string;
+    notVerified?: string;
 }
 
 export interface JournalSession {
@@ -146,7 +147,11 @@ function getTimePattern(): RegExp {
 function validateEntry(entry: JournalEntry): void {
     validatePattern(entry.time, getTimePattern(), "time");
     validateText(entry.sentence, "sentence");
-    validateText(entry.proof, "proof");
+    // a marked entry failed the proof check, so its proof may be empty or missing
+    if (entry.notVerified === undefined)
+        validateText(entry.proof, "proof");
+    else
+        validateText(entry.notVerified, "notVerified");
     const kinds: string[] = Object.values(EntryKind);
     const isKnownKind = kinds.includes(entry.kind);
     if (!isKnownKind)
@@ -340,14 +345,24 @@ function addQuestion(diagram: Diagram, question: Question): void {
 }
 
 function addEntryBox(diagram: Diagram, date: string, entryId: string, entry: JournalEntry): void {
-    let note = `date: ${date}<br/>proof: ${entry.proof}`;
+    let note = `date: ${date}`;
+    if (entry.proof)
+        note += `<br/>proof: ${entry.proof}`;
     if (entry.kindUncertain)
         note += "<br/>(kind uncertain)";
+    let labelText = `${entry.time} ${entry.sentence}`;
+    if (entry.notVerified !== undefined) {
+        note += `<br/>not verified: ${entry.notVerified}`;
+        labelText = `NOT VERIFIED ${labelText}`;
+    }
     const props = { blockId: entryId, note, alignment: "center", justification: "left" };
-    const label = encodeLabel(`${entry.time} ${entry.sentence}`);
+    const label = encodeLabel(labelText);
     diagram.boxLines.push(`    %% ==props==: ${JSON.stringify(props)}`);
     diagram.boxLines.push(`    ${entryId}["${label}"]`);
     addClass(diagram, entryId, entry.kind);
+    // a style line, not a second class: the Mermaid Editor allows one color name for each box
+    if (entry.notVerified !== undefined)
+        diagram.boxLines.push(`    style ${entryId} stroke:#ff0000,stroke-width:6px`);
 }
 
 // Returns the id of the last entry box.

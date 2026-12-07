@@ -34,8 +34,8 @@ Rules for populating the template:
 - In \`journal\`, add only work since the last handoff of this chat. Put the entries in time order.
 - In each \`journal\` entry, \`promptStart\` is the first 12 words of the prompt that started the work. The prompt is a user prompt or a message from another chat. For a message from another chat, use the first 12 words of the text inside the cross-session-message tag, not the line before the tag. Copy the words exactly.
 - For a slash command, do not use the first 12 words: \`promptStart\` is only the first tag of the stored text, for example \`<command-message>matkat-hooks:handoff-state</command-message>\`. The name in this tag has no first \`/\` and keeps the plugin prefix. Do not write the typed \`/\` line.
-- In each \`journal\` entry, \`sentence\` is one sentence of what was worked on, and \`proof\` is a commit hash, task number or file name.
-- Never leave \`proof\` empty. When there is no commit hash, task number or file name, write \`none\`.
+- In each \`journal\` entry, \`sentence\` is one sentence of what was worked on, and \`proof\` is a commit hash, a task number that exists in the task list now (\`task 12\`), or a file name.
+- Never leave \`proof\` empty. Write \`none\` only when \`kind\` is distraction, blocked or dropped. An entry of kind work or finished needs a real proof.
 - In each \`journal\` entry, \`kind\` is one of: work, distraction (work off the starting goal of this chat), blocked (stopped by something outside the control of this chat), dropped (an idea the user abandoned), finished.
 - When there is no work to add, \`journal\` is an empty array.`;
   // await writeStopHooksOffMarker($);
@@ -174,10 +174,28 @@ async function readCustomTitleFromTranscript($: EngineInterface, transcriptPath:
   return JSON.parse(lastLine).customTitle;
 }
 
+// bun prints a code frame first; a nested script puts its real message in the last "error: " line.
+function findErrorMessage(stderr: string) {
+  let errorMessage = stderr;
+  for (const line of stderr.split('\n')) {
+    const isErrorLine = line.startsWith('error: ');
+    if (isErrorLine)
+      errorMessage = line.slice('error: '.length);
+  }
+  return errorMessage;
+}
+
+// The state turn has no tools, so there is no correction round: --final marks bad entries at once.
+async function markUnprovenJournalEntries($: EngineInterface, statePath: string, root: string) {
+  const checked = await $.process.run(['bun', `${$.plugin.root}/../journal/checkJournalProofs.ts`, statePath, root, '--final']);
+  if (checked.exitCode !== 0)
+    throw new Error(`idle-state: journal proof check failed: ${findErrorMessage(checked.stderr)}`);
+}
+
 async function addJournalFromStateFile($: EngineInterface, statePath: string, transcriptPath: string, root: string) {
   const added = await $.process.run(['bun', `${$.plugin.root}/../journal/addJournalFromState.ts`, statePath, transcriptPath, root]);
   if (added.exitCode !== 0)
-    throw new Error(`idle-state: journal update failed: ${added.stderr}`);
+    throw new Error(`idle-state: journal update failed: ${findErrorMessage(added.stderr)}`);
 }
 
 export async function writeStateFileAndExit($: EngineInterface, isAborted: boolean | undefined) {
@@ -252,6 +270,7 @@ export async function writeStateFileAndExit($: EngineInterface, isAborted: boole
   await $.fs.write(path, JSON.stringify({ customTitle, sessionId, ...state }, null, 2) + '\n');
 
   idleState.stateFilePath = path;
+  await markUnprovenJournalEntries($, path, root);
   await addJournalFromStateFile($, path, idleState.transcriptPath, root);
   void $.command.run({ command: 'exit' });
   if (programsAreRunning) {

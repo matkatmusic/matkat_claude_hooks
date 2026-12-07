@@ -82,3 +82,10 @@ test("test_buildSubjectListForStatus_says_none_for_no_match", () => {
     // Verify: the in_progress sentence uses a space, not an underscore.
     assert.equal(buildSubjectListForStatus(taskFolder, "in_progress"), "No in progress tasks.");
 });
+
+test("test_buildSubjectListForStatus_says_none_when_the_task_folder_does_not_exist", () => {
+    // Setup: a task list that has no folder yet.
+    const taskFolder = `${makeTaskFolder([])}/missing`;
+    // Verify: a list with no folder has no tasks.
+    assert.equal(buildSubjectListForStatus(taskFolder, "pending"), "No pending tasks.");
+});

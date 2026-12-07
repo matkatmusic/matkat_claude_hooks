@@ -451,6 +451,90 @@ function assertStartTimeIsTheFirstLogLineOfTheDate(): void {
     assert.equal(additions[0]!.session.startTime, "00:05");
 }
 
+function createLocalLine(content: string): object {
+    return { type: "user", timestamp: createTimestamp(1, 9, 0), rowSource: "local", message: { role: "user", content } };
+}
+
+function createPermissionsCommandText(): string {
+    return "<command-name>/permissions</command-name>\n            <command-message>permissions</command-message>\n            <command-args></command-args>";
+}
+
+function assertLineIsNotMatched(line: object, promptStart: string): void {
+    function getTimeOfTheLine(): string {
+        return getFirstItemTime([line], promptStart);
+    }
+    assert.throws(getTimeOfTheLine, /no prompt in the chat log/);
+}
+
+function assertLocalCommandLineIsMatchedByItsCommandMessage(): void {
+    // a built-in command has no origin, and the handoff names its command-message tag
+    const line = createLocalLine(createPermissionsCommandText());
+    assert.equal(getFirstItemTime([line], "<command-message>permissions</command-message>"), "09:00");
+}
+
+function assertLocalCommandOutputIsNotMatched(): void {
+    assertLineIsNotMatched(createLocalLine("<local-command-stdout>Set model to Opus</local-command-stdout>"), "<local-command-stdout>");
+}
+
+function assertPluginCommandLineIsNotMatched(): void {
+    const line = { ...createLocalLine(createPermissionsCommandText()), origin: { kind: "plugin", name: "idle-state" } };
+    assertLineIsNotMatched(line, "<command-message>permissions</command-message>");
+}
+
+function assertCommandLineWithoutRowSourceIsNotMatched(): void {
+    const line = { ...createLocalLine(createPermissionsCommandText()), rowSource: undefined };
+    assertLineIsNotMatched(line, "<command-message>permissions</command-message>");
+}
+
+function assertChatNameSkipsACommandPrompt(): void {
+    const lines = [createLocalLine(createPermissionsCommandText()), createTypedPromptLine(createTimestamp(1, 9, 5), "one two three four five six seven")];
+    const additions = buildAdditions(lines, ["one two"]);
+    assert.equal(additions[0]!.session.sessionName, "one two three four five six");
+}
+
+function assertChatWithOnlyCommandPromptsIsNamedByItsId(): void {
+    const additions = buildAdditions([createLocalLine(createPermissionsCommandText())], ["<command-message>permissions</command-message>"]);
+    assert.equal(additions[0]!.session.sessionName, "chat abcdef12");
+}
+
+function assertLogWithoutPromptsStillThrows(): void {
+    function buildTheAdditions(): void {
+        buildAdditions([], ["hello"]);
+    }
+    assert.throws(buildTheAdditions, /no prompt in the chat log/);
+}
+
+function assertCustomTitleStaysWithACommandFirst(): void {
+    const lines = [createTitleLine("my chat"), createLocalLine(createPermissionsCommandText())];
+    const additions = buildAdditions(lines, ["<command-message>permissions</command-message>"]);
+    assert.equal(additions[0]!.session.sessionName, "my chat");
+}
+
+test("test_chat_name_skips_a_command_prompt", assertChatNameSkipsACommandPrompt);
+test("test_chat_with_only_command_prompts_is_named_by_its_id", assertChatWithOnlyCommandPromptsIsNamedByItsId);
+test("test_log_without_prompts_still_throws", assertLogWithoutPromptsStillThrows);
+test("test_custom_title_stays_with_a_command_first", assertCustomTitleStaysWithACommandFirst);
+test("test_local_command_line_is_matched_by_its_command_message", assertLocalCommandLineIsMatchedByItsCommandMessage);
+test("test_local_command_output_is_not_matched", assertLocalCommandOutputIsNotMatched);
+test("test_plugin_command_line_is_not_matched", assertPluginCommandLineIsNotMatched);
+test("test_command_line_without_row_source_is_not_matched", assertCommandLineWithoutRowSourceIsNotMatched);
+function buildMarkedAdditions(): JournalAddition[] {
+    const entry = { ...createEntry("late work"), notVerified: "no commit with this hash" };
+    const state = { sessionId: getSessionId(), journal: [entry], proofCorrectionRounds: 2 };
+    return buildJournalAdditions(state, buildLogText(createTwoDateLog()));
+}
+
+function assertTheNotVerifiedMarkReachesTheJournalItem(): void {
+    const item = buildMarkedAdditions()[0]!.session.items[0]!;
+    assert.equal((item as { notVerified?: string }).notVerified, "no commit with this hash");
+}
+
+function assertTheRoundCountDoesNotReachTheJournal(): void {
+    assert.doesNotMatch(JSON.stringify(buildMarkedAdditions()), /proofCorrectionRounds/);
+}
+
+test("test_not_verified_mark_reaches_the_journal_item", assertTheNotVerifiedMarkReachesTheJournalItem);
+test("test_round_count_does_not_reach_the_journal", assertTheRoundCountDoesNotReachTheJournal);
 test("test_script_adds_the_entries_of_each_date_to_the_journal", assertScriptAddsTheEntriesOfEachDate);
 test("test_script_in_a_worktree_writes_the_journal_of_the_main_folder", assertScriptInAWorktreeWritesTheMainJournal);
 test("test_script_with_an_empty_journal_writes_nothing", assertScriptWithAnEmptyJournalWritesNothing);

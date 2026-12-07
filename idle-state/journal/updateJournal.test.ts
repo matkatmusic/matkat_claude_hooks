@@ -314,6 +314,81 @@ function test_updateRunsFromCommandLine(): void {
 test("a new date gets a date question with session titles", test_addDrawsDateQuestionWithSessionTitles);
 test("a new session gets a session question", test_addDrawsSessionQuestion);
 test("a new session gets a subgraph with an entry box and a note", test_addDrawsSubgraphWithEntryBoxAndNote);
+function createMarkedAddition(): JournalAddition {
+    const addition = createFirstAddition();
+    addition.session.items[0].notVerified = "no commit with this hash";
+    return addition;
+}
+
+function test_assertMarkedEntryShowsTheReasonInItsNote(): void {
+    const diagram = renderAdditions([createMarkedAddition()]);
+    assert.ok(diagram.includes("proof: abc1234<br/>not verified: no commit with this hash"));
+}
+
+// the reason is enough: a marked entry with no proof shows no empty proof text
+function test_assertMarkedEntryWithAnEmptyProofIsDrawn(): void {
+    const addition = createMarkedAddition();
+    addition.session.items[0].proof = "";
+    const diagram = renderAdditions([addition]);
+    assert.ok(diagram.includes("date: 2030-01-01<br/>not verified:"));
+}
+
+function test_assertMarkedEntryWithoutAProofKeyIsDrawn(): void {
+    const addition = createMarkedAddition();
+    delete (addition.session.items[0] as Partial<JournalEntry>).proof;
+    const diagram = renderAdditions([addition]);
+    assert.ok(diagram.includes("date: 2030-01-01<br/>not verified:"));
+}
+
+function test_assertMarkedEntryLabelStartsWithNotVerified(): void {
+    const diagram = renderAdditions([createMarkedAddition()]);
+    assertHasLines(diagram, ['    B_2030_01_01_aaaaaaaa_1["NOT VERIFIED 09:05 Did the first thing."]']);
+}
+
+function test_assertMarkedEntryKeepsItsKindColorAndGetsARedBorder(): void {
+    const diagram = renderAdditions([createMarkedAddition()]);
+    assertHasLines(diagram, [
+        "    style B_2030_01_01_aaaaaaaa_1 stroke:#ff0000,stroke-width:6px",
+        "  class B_2030_01_01_aaaaaaaa_1 work",
+    ]);
+}
+
+function test_assertDiagramWithoutAMarkHasNoStyleLine(): void {
+    assertLacksText(renderAdditions([createFirstAddition()]), "    style ");
+}
+
+function test_assertUnmarkedEntryWithAnEmptyProofThrows(): void {
+    const addition = createFirstAddition();
+    addition.session.items[0].proof = "";
+    assertAdditionsThrow([addition], /proof/);
+}
+
+function test_assertMarkThatIsNotTextThrows(): void {
+    const addition = createFirstAddition();
+    (addition.session.items[0] as { notVerified: unknown }).notVerified = 5;
+    assertAdditionsThrow([addition], /notVerified/);
+}
+
+function test_assertRepeatedEntryWithANewMarkIsStoredOneTime(): void {
+    const journal = buildJournal([createFirstAddition(), createMarkedAddition()]);
+    assert.equal(journal.days[0].sessions[0].items.length, 1);
+}
+
+function test_assertRepeatedEntryWithoutItsMarkIsStoredOneTime(): void {
+    const journal = buildJournal([createMarkedAddition(), createFirstAddition()]);
+    assert.equal(journal.days[0].sessions[0].items.length, 1);
+}
+
+test("a marked entry shows the reason in its note", test_assertMarkedEntryShowsTheReasonInItsNote);
+test("a marked entry with an empty proof is drawn", test_assertMarkedEntryWithAnEmptyProofIsDrawn);
+test("a marked entry without a proof key is drawn", test_assertMarkedEntryWithoutAProofKeyIsDrawn);
+test("a marked entry label starts with NOT VERIFIED", test_assertMarkedEntryLabelStartsWithNotVerified);
+test("a marked entry keeps its kind color and gets a red border", test_assertMarkedEntryKeepsItsKindColorAndGetsARedBorder);
+test("a diagram without a mark has no style line", test_assertDiagramWithoutAMarkHasNoStyleLine);
+test("an unmarked entry with an empty proof throws", test_assertUnmarkedEntryWithAnEmptyProofThrows);
+test("a mark that is not text throws", test_assertMarkThatIsNotTextThrows);
+test("a repeated entry with a new mark is stored one time", test_assertRepeatedEntryWithANewMarkIsStoredOneTime);
+test("a repeated entry without its mark is stored one time", test_assertRepeatedEntryWithoutItsMarkIsStoredOneTime);
 test("an uncertain kind shows in the note", test_addWritesUncertainKindInNote);
 test("a second add to a session updates the entry count", test_addToSameSessionUpdatesEntryCount);
 test("entries draw in time order", test_addSortsEntriesByTime);

@@ -52,6 +52,7 @@ export interface LogLine {
     type?: string;
     timestamp?: string;
     customTitle?: string;
+    rowSource?: string;
     origin?: PromptOrigin;
     message?: { content: string | ContentPart[] };
     attachment?: { type: string; origin?: PromptOrigin; prompt?: string | ContentPart[] };
@@ -117,9 +118,23 @@ function getPromptText(origin: PromptOrigin | undefined, content: string | Conte
     return origin.body;
 }
 
+// A built-in command such as /permissions has no origin on its log line.
+function getLocalCommandText(logLine: LogLine): string | undefined {
+    if (logLine.rowSource !== "local")
+        return undefined;
+    const text = getContentText(logLine.message!.content);
+    const isCommand = text.startsWith("<command-name>");
+    if (isCommand)
+        return text;
+    return undefined;
+}
+
 function getLinePromptText(logLine: LogLine): string | undefined {
-    if (logLine.type === "user")
+    if (logLine.type === "user") {
+        if (logLine.origin === undefined)
+            return getLocalCommandText(logLine);
         return getPromptText(logLine.origin, logLine.message!.content);
+    }
     if (logLine.attachment?.type === "queued_command")
         return getPromptText(logLine.attachment.origin, logLine.attachment.prompt!);
     return undefined;
@@ -161,17 +176,30 @@ function findPromptIndex(prompts: ChatPrompt[], promptStart: string, firstIndex:
     throw new Error(`no prompt in the chat log, in time order, starts with: ${promptStart}`);
 }
 
-// A chat with no name uses the first 6 words of its first prompt.
-function findSessionName(logLines: LogLine[], prompts: ChatPrompt[]): string {
+// The last title line wins.
+function findCustomTitle(logLines: LogLine[]): string | undefined {
     let customTitle: string | undefined = undefined;
     for (const logLine of logLines) {
         if (logLine.type === "custom-title")
             customTitle = logLine.customTitle;
     }
+    return customTitle;
+}
+
+// A chat with no name uses the first 6 words of its first prompt that is not a built-in command, else its id.
+function findSessionName(logLines: LogLine[], prompts: ChatPrompt[], sessionId: string): string {
+    const customTitle = findCustomTitle(logLines);
     if (customTitle !== undefined)
         return customTitle;
-    const words = prompts[0]!.text.split(" ");
-    return words.slice(0, 6).join(" ");
+    for (const prompt of prompts) {
+        const isCommand = prompt.text.startsWith("<command-name>");
+        if (isCommand)
+            continue;
+        const words = prompt.text.split(" ");
+        return words.slice(0, 6).join(" ");
+    }
+    // throw new Error("the chat has no name: it has no custom title and every prompt is a built-in command");
+    return `chat ${sessionId.slice(0, 8)}`;
 }
 
 function findStartTime(logLines: LogLine[], date: string): string {
@@ -198,7 +226,7 @@ function getAddition(additions: JournalAddition[], date: string, sessionId: stri
     const found = findAddition(additions, date);
     if (found !== undefined)
         return found;
-    const sessionName = findSessionName(logLines, prompts);
+    const sessionName = findSessionName(logLines, prompts, sessionId);
     const startTime = findStartTime(logLines, date);
     const addition: JournalAddition = { date, session: { sessionId, sessionName, startTime, items: [] } };
     additions.push(addition);
@@ -210,7 +238,7 @@ function createJournalItem(entry: HandoffJournalEntry, sentAt: Date): JournalIte
     return { time: formatLocalTime(sentAt), ...entryFields };
 }
 
-function readGitOutput(folder: string, args: string[]): string {
+export function readGitOutput(folder: string, args: string[]): string {
     const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
     if (result.status !== 0)
         throw new Error(`git ${args.join(" ")} failed in ${folder}: ${result.stderr}`);

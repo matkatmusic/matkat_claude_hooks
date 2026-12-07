@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 export const TASK_LIST_ID_NOT_SET_REASON = "CLAUDE_CODE_TASK_LIST_ID is not set, so the task list is unknown.";
 
@@ -25,7 +25,9 @@ function compareTaskNumbers(first: { taskNumber: number }, second: { taskNumber:
 
 export function buildSubjectListForStatus(taskFolder: string, status: string): string {
     const matchingTasks: { taskNumber: number; subject: string }[] = [];
-    for (const fileName of readdirSync(taskFolder)) {
+    // a task list with no tasks yet has no folder
+    const fileNames = existsSync(taskFolder) ? readdirSync(taskFolder) : [];
+    for (const fileName of fileNames) {
         if (!fileName.endsWith(".json"))
             continue;
         const task = JSON.parse(readFileSync(`${taskFolder}/${fileName}`, "utf8"));
