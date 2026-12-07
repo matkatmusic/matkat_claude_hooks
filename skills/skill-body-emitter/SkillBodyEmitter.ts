@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
-// Checks the typed skill path, saves a copy of its SKILL.md, and prints the /skill-body-emitter body.
-// Use: bun SkillBodyEmitter.ts, with the typed skill path on stdin.
+// Checks the typed skill path, saves a copy of its SKILL.md, writes the steps file, and prints a short note.
+// Use: bun SkillBodyEmitter.ts <session id>, with the typed skill path on stdin.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
+import { isBlockedParentModel } from "../../block-parent-edits/blockParentEdits.ts";
 
 // The shell does not see the typed text, so the outer quote marks and `~/` are handled here.
 function readTypedPath(typedText: string): string {
@@ -139,7 +140,29 @@ function addGitignoreLine(projectTop: string): void {
 // Line 137: - Replace `SKILLNAMEEOF` with an end word made from the skill name, for example `TACKLETASKSEOF`.
 // Line 140: - The entry is the same as above. It also allows the heredoc.
 
-export function buildSkillBody(typedText: string, workingFolder: string, pluginCacheRoot: string): string {
+// Step 8 of the steps file, disabled on 2026-12-07. The two notes in main now do the cleanup.
+// 8. When the conversion is complete, remove the backup file.
+
+export interface Instructions {
+    stopBody: string;
+    instructionsPath: string;
+    backupPath: string;
+}
+
+// An empty path means no log: the first message of a chat runs before its log exists.
+function findChatLog(sessionId: string): string {
+    const projectsFolder = `${homedir()}/.claude/projects`;
+    for (const projectName of readdirSync(projectsFolder)) {
+        const chatLog = `${projectsFolder}/${projectName}/${sessionId}.jsonl`;
+        const hasChatLog = existsSync(chatLog);
+        if (hasChatLog)
+            return chatLog;
+    }
+    return "";
+}
+
+// A failed check gives a stop body and writes no file.
+export function generateInstructionsFile(typedText: string, workingFolder: string, pluginCacheRoot: string): Instructions {
     const forceFlag = /^--force(\s+|$)|\s+--force$/;
     const trimmedText = typedText.trim();
     const isForced = forceFlag.test(trimmedText);
@@ -149,12 +172,14 @@ export function buildSkillBody(typedText: string, workingFolder: string, pluginC
     const skillFolder = isTypedSkillFile ? dirname(fullPath) : fullPath;
     const stopReason = findStopReason(typedPath, isForced, skillFolder, pluginCacheRoot);
     const isStopped = stopReason !== "";
-    if (isStopped)
-        return `# Convert a skill to the SkillBodyEmitter format
+    if (isStopped) {
+        const stopBody = `# Convert a skill to the SkillBodyEmitter format
 
 Stop. ${stopReason}
 Tell the user why. Change nothing.
 `;
+        return { stopBody, instructionsPath: "", backupPath: "" };
+    }
 
     const skillName = basename(skillFolder);
     const skillFile = `${skillFolder}/SKILL.md`;
@@ -169,7 +194,6 @@ Tell the user why. Change nothing.
     const exampleFolder = `${import.meta.dirname}/example`;
     const handoffFolder = resolve(import.meta.dirname, "../handoff-state");
     const restoreCommand = `cp ${wrapInQuotes(backupPath)} ${wrapInQuotes(skillFile)}`;
-    const removeCommand = `rm ${wrapInQuotes(backupPath)}`;
     const searchCommand = `rg -n --hidden -g '!.git' -F -e ${wrapInQuotes(skillName)} ${wrapInQuotes(gitTop)}`;
     const sessionName = `skill-test-${skillName.replace(/[^A-Za-z0-9_-]/g, "-")}`;
     let startCommand = `tmux new-session -d -s ${sessionName} -x 200 -y 2000 -c ${wrapInQuotes(gitTop)} claude --permission-mode default --name ${sessionName}`;
@@ -178,7 +202,8 @@ Tell the user why. Change nothing.
     if (isPluginSkill)
         startCommand += ` --plugin-dir ${wrapInQuotes(pluginFolder)}`;
 
-    return `# Convert a skill to the SkillBodyEmitter format
+    const instructionsPath = `${backupFolder}/${skillName}-instructions.md`;
+    writeFileSync(instructionsPath, `# Convert a skill to the SkillBodyEmitter format
 
 ## Background
 
@@ -211,8 +236,6 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 
 ## Steps
 
-When a hook blocks an edit or a command in this chat, give that step to a helper agent. Then review the work of the helper.
-
 1. Accept a skill folder or its \`SKILL.md\`. Do the stop checks.
 2. The script already copied \`${skillFile}\` to \`${backupPath}\`. Git cannot restore changes that are not committed. Run \`${searchCommand}\` to find tests and code that read this \`${skillFile}\`.
 3. Write \`SkillBodyEmitter.test.ts\` in the skill folder. Follow the rules of the section \`Test rules\`. Run it and see it fail. Give each test \`{ timeout: 30000 }\`. Test these behaviors:
@@ -237,7 +260,6 @@ When a hook blocks an edit or a command in this chat, give that step to a helper
     \`\`\`bash
     pgrep -fl 'name ${sessionName}'
     \`\`\`
-8. When the conversion is complete, remove the backup file: \`${removeCommand}\`
 
 ## Test rules
 
@@ -337,8 +359,27 @@ The entry is \`Bash(bun "\${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" *)\`. The ent
 - Claude Code still replaces names such as \`\${CLAUDE_SESSION_ID}\` in the typed text.
 - The typed text must not hold the end word on its own line. The heredoc ends there, and the shell reads the next lines as commands.
 - Known limit: three backticks in the typed text end the block early.
-`;
+`);
+    return { stopBody: "", instructionsPath, backupPath };
 }
 
-if (import.meta.main)
-    process.stdout.write(buildSkillBody(readFileSync(0, "utf8"), process.cwd(), `${homedir()}/.claude/plugins/cache`));
+if (import.meta.main) {
+    const instructions = generateInstructionsFile(readFileSync(0, "utf8"), process.cwd(), `${homedir()}/.claude/plugins/cache`);
+    let output = instructions.stopBody;
+    const isStopped = output !== "";
+    if (!isStopped) {
+        const instructionsPath = instructions.instructionsPath;
+        const removeCommand = `rm ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)}`;
+        const chatLog = findChatLog(process.argv[2]!);
+        const hasChatLog = chatLog !== "";
+        // With no known model, use the helper note, as the parent-edit hook does.
+        let isFableOrOpus = true;
+        if (hasChatLog)
+            isFableOrOpus = isBlockedParentModel(chatLog);
+        if (isFableOrOpus)
+            output = `Tell a helper agent to read and follow \`${instructionsPath}\`. You review the work after. Once approved, remove the instructions file and the backup file: \`${removeCommand}\`\n`;
+        else
+            output = `Read and follow \`${instructionsPath}\`. When the work is done, remove the instructions file and the backup file: \`${removeCommand}\`\n`;
+    }
+    process.stdout.write(output);
+}

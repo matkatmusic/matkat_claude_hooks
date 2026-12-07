@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { generateInstructionsFile } from "./SkillBodyEmitter.ts";
 
 // Retired on 2026-12-07: step 2 fills real values into the text, so it is no longer a copy of conversion-steps.md.
 // test("test_printed_skill_body_is_an_exact_copy_of_conversion_steps", { timeout: 30000 }, () => {
@@ -18,6 +18,9 @@ const EMITTER = join(import.meta.dirname, "SkillBodyEmitter.ts");
 const PLUGIN_ROOT = resolve(import.meta.dirname, "../..");
 // Only the full body holds the block examples, so this text tells a full body from a stop body.
 const FULL_BODY_MARK = "<<'HEREDOC'";
+// Only the note for Opus and Fable chats names a helper agent.
+const HELPER_MARK = "helper agent";
+const SESSION_ID = "abcdef12-3456-7890-abcd-ef1234567890";
 const COMPUTING_SKILL = "---\nname: demo\n---\nThe date is !`date`.\n";
 const PLAIN_SKILL = "---\nname: demo\nallowed-tools: Bash(bun \"${CLAUDE_SKILL_DIR}/x.ts\" *)\n---\nprint out \"hello <username>\".\n";
 
@@ -40,7 +43,30 @@ function createSkill(parent: string, skillText: string, name = "demo skill"): st
 }
 
 function buildBody(typedText: string, workingFolder: string, pluginCacheRoot = join(createFolder(), "no cache")): string {
-    return buildSkillBody(typedText, workingFolder, pluginCacheRoot);
+    const instructions = generateInstructionsFile(typedText, workingFolder, pluginCacheRoot);
+    const isStopped = instructions.stopBody !== "";
+    if (isStopped)
+        return instructions.stopBody;
+    return readFileSync(instructions.instructionsPath, "utf8");
+}
+
+function getInstructionsPath(repo: string): string {
+    return join(repo, ".claude_hooks", "skill-body-emitter", "demo skill-instructions.md");
+}
+
+// The program reads the model of the chat from the chat log in the home folder.
+function writeChatLog(home: string, model: string): void {
+    const projectFolder = join(home, ".claude", "projects", "demo");
+    mkdirSync(projectFolder, { recursive: true });
+    writeFileSync(join(projectFolder, `${SESSION_ID}.jsonl`), `${JSON.stringify({ type: "assistant", message: { model } })}\n`);
+}
+
+function runProgram(repo: string, skillFolder: string, model: string): string {
+    const home = createFolder();
+    writeChatLog(home, model);
+    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: repo, input: `${skillFolder}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
 }
 
 function getBackupPath(repo: string, name = "demo skill"): string {
@@ -251,14 +277,66 @@ test("test_printed_copy_command_puts_the_skill_file_back", { timeout: 30000 }, (
     assert.equal(readFileSync(join(skillFolder, "SKILL.md"), "utf8"), COMPUTING_SKILL);
 });
 
-test("test_printed_remove_command_removes_the_backup", { timeout: 30000 }, () => {
-    // build the body, which makes the copy
+test("test_instructions_file_removes_nothing", { timeout: 30000 }, () => {
+    // the notes of the program own the cleanup, so the backup stays until the work is checked
     const repo = createRepo();
     const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
-    // run the printed remove command
-    executeShell(readPrintedCommand(body, "rm '"));
-    // the copy is gone
-    assert.ok(!existsSync(getBackupPath(repo)));
+    assert.ok(!body.includes("rm '"), body);
+});
+
+for (const model of ["claude-opus-5-5", "claude-fable-5-2"]) {
+    test(`test_${model}_chat_is_told_to_use_a_helper`, { timeout: 30000 }, () => {
+        // run the program in a chat of this model
+        const repo = createRepo();
+        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        // the note names the file and a helper
+        assert.ok(note.includes(getInstructionsPath(repo)), note);
+        assert.ok(note.includes(HELPER_MARK), note);
+    });
+}
+
+for (const model of ["claude-sonnet-5-5", "claude-opus-4-8", "claude-haiku-5-5"]) {
+    test(`test_${model}_chat_is_told_to_follow_the_file_itself`, { timeout: 30000 }, () => {
+        // run the program in a chat of this model
+        const repo = createRepo();
+        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        // the note names the file and no helper
+        assert.ok(note.includes(getInstructionsPath(repo)), note);
+        assert.ok(!note.includes(HELPER_MARK), note);
+    });
+}
+
+for (const model of ["claude-opus-5-5", "claude-sonnet-5-5"]) {
+    test(`test_the_remove_command_for_${model}_removes_both_files`, { timeout: 30000 }, () => {
+        // run the program, which writes both files
+        const repo = createRepo();
+        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        assert.ok(existsSync(getInstructionsPath(repo)) && existsSync(getBackupPath(repo)), note);
+        // run the printed remove command
+        executeShell(readPrintedCommand(note, "rm '"));
+        // both files are gone
+        assert.ok(!existsSync(getInstructionsPath(repo)), note);
+        assert.ok(!existsSync(getBackupPath(repo)), note);
+    });
+}
+
+test("test_chat_with_no_chat_log_yet_is_told_to_use_a_helper", { timeout: 30000 }, () => {
+    // the first message of a chat: the projects folder exists, but this chat has no log
+    const repo = createRepo();
+    const home = createFolder();
+    mkdirSync(join(home, ".claude", "projects", "demo"), { recursive: true });
+    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: repo, input: `${createSkill(repo, COMPUTING_SKILL)}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
+    // the run works and names a helper
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(HELPER_MARK), result.stdout);
+});
+
+test("test_a_stopped_run_prints_the_stop_body_and_writes_no_file", { timeout: 30000 }, () => {
+    // run the program on a skill with nothing to compute
+    const repo = createRepo();
+    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    // the stop body comes back as the output
+    assertStopped(runProgram(repo, skillFolder, "claude-opus-5-5"), repo, join(skillFolder, "SKILL.md"));
 });
 
 test("test_printed_search_command_finds_a_file_that_names_the_skill", { timeout: 30000 }, () => {
@@ -304,10 +382,11 @@ test("test_program_reads_the_typed_path_from_stdin_and_expands_the_home_folder",
     // run the script as a program, with a temporary home folder
     const repo = createRepo();
     const skillFolder = createSkill(repo, COMPUTING_SKILL);
-    const result = spawnSync("bun", [EMITTER], { cwd: createFolder(), input: "~/skills/demo skill\n", env: { ...process.env, HOME: repo }, encoding: "utf8" });
+    writeChatLog(repo, "claude-sonnet-5-5");
+    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: createFolder(), input: "~/skills/demo skill\n", env: { ...process.env, HOME: repo }, encoding: "utf8" });
     // it finds the skill and makes the copy
     assert.equal(result.status, 0, result.stderr);
-    assert.ok(result.stdout.includes(join(skillFolder, "SKILL.md")), result.stdout);
+    assert.ok(readFileSync(getInstructionsPath(repo), "utf8").includes(join(skillFolder, "SKILL.md")), result.stdout);
     assert.ok(existsSync(getBackupPath(repo)));
 });
 

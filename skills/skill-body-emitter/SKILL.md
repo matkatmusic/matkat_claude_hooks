@@ -6,7 +6,7 @@ argument-hint: <skill path> [--force]
 ---
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/skill-body-emitter/SkillBodyEmitter.ts" <<'HEREDOC'
+bun "${CLAUDE_PLUGIN_ROOT}/skills/skill-body-emitter/SkillBodyEmitter.ts" "${CLAUDE_SESSION_ID}" <<'HEREDOC'
 $ARGUMENTS
 HEREDOC
 ```
