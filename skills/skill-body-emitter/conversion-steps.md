@@ -15,7 +15,8 @@ Do these checks before you change a file. When a check says stop, tell the user 
 - A file `SkillBodyEmitter.ts` exists, but `SKILL.md` does not run it: stop. Do not overwrite the file.
 - The skill body says that a hook does the work: stop.
 - The skill has no !`command`, no `${...}` and no ```` ```! ```` block: there is nothing to compute. Say so and stop. Continue only when the user asks for the conversion anyway.
-- A shell line or a computed value needs `$ARGUMENTS`, `$ARGUMENTS[N]` or `$N`: stop and ask the user. The block does not pass the words of the user to the script.
+
+A shell line or a computed value can need the typed text (`$ARGUMENTS`, `$ARGUMENTS[N]` or `$N`). This is not a reason to stop. The block passes the typed text with a heredoc. See the section `New SKILL.md`.
 
 When the skill folder is a symbolic link, warn the user: the printed paths can differ from the `allowed-tools` patterns.
 
@@ -23,7 +24,7 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 
 1. Accept a skill folder or its `SKILL.md`. Do the stop checks.
 2. Copy `SKILL.md` into the scratchpad folder. Git cannot restore changes that are not committed. Use `rg` to find tests and code that read this `SKILL.md`.
-3. Write `SkillBodyEmitter.test.ts` in the skill folder. Run it and see it fail. Give each test `{ timeout: 30000 }`. Test these behaviors:
+3. Write `SkillBodyEmitter.test.ts` in the skill folder. Follow the rules of the section `Test rules`. Run it and see it fail. Give each test `{ timeout: 30000 }`. Test these behaviors:
     - The body holds no value that is not filled in.
     - Each computed value is correct.
     - Each printed command matches an `allowed-tools` pattern.
@@ -32,6 +33,39 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 5. Compare the printed body with the old body, with the old values filled in. Show the user every difference.
 6. Change `SKILL.md` last. The skill can be live now. Follow the section `New SKILL.md`. Run the tests again.
 7. Do one real run yourself in a test chat with permission mode `default`. Do not leave this run to the user. For a skill in a plugin, start the test chat with `--plugin-dir <plugin folder>`. Close the test chat after the run. When the run fails, put the copy of step 2 back at once. When the skill sends, pushes or deletes something, ask the user before this run. When you cannot do the run, say that the run is not done. Give the user the full command that starts the test chat.
+
+## Test rules
+
+Which function a test calls:
+
+- Call the exported build function of the script, as `buildSkillBody` in `../handoff-state`. The build function gets its inputs as parameters and returns the body.
+- Run the script as a program only for the exit code tests and for the printed command test.
+
+Which inputs a test gives:
+
+- A temporary folder.
+- A fixed date.
+- Fixed system values, for example a fixed session id.
+- Typed text, when the skill takes typed text.
+
+How to write a test body:
+
+- Read the function body first. Then you know the value to expect.
+- Test one behavior in each test. Write many small tests, not one large test.
+- Write one plain-language comment for each step.
+- Call the real function.
+- Assert on a real value that the function returns or writes.
+- Use boundary inputs and edge case inputs.
+- Assert on the computed values in the body, not on the fixed sentences of the body.
+- Name each test `test_<behavior>`.
+
+How to check that the printed commands match the `allowed-tools` entries, as `assertPrintedCommandsMatchTheAllowedTools` does in `../handoff-state/SkillBodyEmitter.test.ts`:
+
+1. Copy the script and the files that it reads into a copy of the plugin in a temporary folder.
+2. Run the copied script as a program. Assert that it exits with 0.
+3. Read the `Bash(...)` entries of `SKILL.md`. Leave out the entry of the script itself.
+4. Put the skill folder of the copy in place of `${CLAUDE_SKILL_DIR}`.
+5. Assert the number of entries. Then assert that the printed body holds each command.
 
 ## Script rules
 
@@ -44,13 +78,16 @@ When the skill folder is a symbolic link, warn the user: the printed paths can d
 - Print each path in the same unresolved shape as the `allowed-tools` pattern. For example, keep `/../../` in the path.
 - Keep helper files and workflow files where they are. Print their full paths.
 - Use only Node modules, unless the old skill needs more.
-- When the prose names `$ARGUMENTS` or `$0`, write "the text after ARGUMENTS" or "its first word". For `$1`, write "its second word": the count starts at `$0`. Claude Code adds the text after the body. Also say what to do when the text is absent.
+- When the script does not need the typed text and the prose names `$ARGUMENTS` or `$0`, write "the text after ARGUMENTS" or "its first word". For `$1`, write "its second word": the count starts at `$0`. Claude Code adds the text after the body. Also say what to do when the text is absent.
+- When the block uses the heredoc, Claude Code does not add the text after the body. The script reads the typed text with `readFileSync(0, "utf8")` and trims it. The script prints the typed text where the body needs it.
+- When the script needs one word (`$N` or `$ARGUMENTS[N]`), split the typed text as Claude Code does. A part in quotes is one word. A backslash keeps a space inside a word. `$0` is the first word. Say in the body what to do when the word is absent.
+- When the typed text is empty, the script gets one empty line. Say in the body what to do then.
 
 ## New SKILL.md
 
 Keep the frontmatter. Add only one `allowed-tools` entry, for the block. Do not allow more commands. When there is no `allowed-tools` line, add the line with only this entry. Then tell the user which commands still ask for permission.
 
-The body is only this block. The block passes only system values. It holds no heredoc and no `$ARGUMENTS`. The block passes only the system values that the script uses. When the script does not use `"${CLAUDE_SESSION_ID}"`, leave it out of the two examples.
+The body is only this block. The block passes only the system values that the script uses. When the script does not use `"${CLAUDE_SESSION_ID}"`, leave it out of the examples. The block holds a heredoc and `$ARGUMENTS` only when the script needs the typed text.
 
 For a skill in a plugin (a folder above it holds `.claude-plugin/plugin.json`):
 
@@ -71,3 +108,22 @@ bun "${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" "${CLAUDE_SESSION_ID}"
 ~~~
 
 The entry is `Bash(bun "${CLAUDE_SKILL_DIR}/SkillBodyEmitter.ts" *)`.
+
+For a script that needs the typed text:
+
+~~~
+```!
+bun "${CLAUDE_PLUGIN_ROOT}/skills/<skill folder>/SkillBodyEmitter.ts" <<'SKILLNAMEEOF'
+$ARGUMENTS
+SKILLNAMEEOF
+```
+~~~
+
+- Replace `SKILLNAMEEOF` with an end word made from the skill name, for example `TACKLETASKSEOF`.
+- Put system values before `<<`.
+- Outside a plugin, use `${CLAUDE_SKILL_DIR}` for the path.
+- The entry is the same as above. It also allows the heredoc.
+- The quotes around the end word keep quotes, `$` and backticks in the typed text unchanged.
+- Claude Code still replaces names such as `${CLAUDE_SESSION_ID}` in the typed text.
+- The typed text must not hold the end word on its own line. The heredoc ends there, and the shell reads the next lines as commands.
+- Known limit: three backticks in the typed text end the block early.
