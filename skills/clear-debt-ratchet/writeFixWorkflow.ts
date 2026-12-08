@@ -33,7 +33,7 @@ export function buildFixWorkflow(templateText: string, values: FixWorkflowValues
     return templateText.replace(/__[A-Z_]+__/g, formatPlaceholderValue);
 }
 
-export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number } {
+export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number; fixJobCount: number } {
     const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
     // A fix helper edits only its own files, so it cannot do a new file name.
@@ -46,7 +46,7 @@ export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, 
     const copyFolder = dirname(scriptPath);
     mkdirSync(copyFolder, { recursive: true });
     writeFileSync(scriptPath, filledWorkflow);
-    return { scriptPath, fixFileCount: fixFiles.length };
+    return { scriptPath, fixFileCount: fixFiles.length, fixJobCount: fixJobs.length };
 }
 
 function main(): void {

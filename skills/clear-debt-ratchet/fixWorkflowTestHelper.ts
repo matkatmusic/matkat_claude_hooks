@@ -15,6 +15,7 @@ interface WorkflowTracker {
 interface WorkflowResult {
     filesWithoutReport: string[];
     fixedFileCount: number;
+    proposedRenames: { path: string; oldName: string; newName: string }[];
 }
 interface WorkflowRun {
     result: WorkflowResult;
@@ -32,7 +33,7 @@ export function createFilledWorkflow(values: FixWorkflowValues): string {
     const template = readFileSync(join(import.meta.dirname, "clearDebtFixFiles.workflow.js"), "utf8");
     return buildFixWorkflow(template, values);
 }
-async function executeFakeAgent(tracker: WorkflowTracker, pathsWithoutReport: string[], prompt: string, options: { label: string }): Promise<string | null> {
+async function executeFakeAgent(tracker: WorkflowTracker, pathsWithoutReport: string[], reportsByPath: Record<string, string>, prompt: string, options: { label: string }): Promise<string | null> {
     const path = options.label.slice("fix:".length);
     tracker.startedPaths.push(path);
     tracker.prompts.push(prompt);
@@ -43,7 +44,7 @@ async function executeFakeAgent(tracker: WorkflowTracker, pathsWithoutReport: st
     const hasNoReport = pathsWithoutReport.includes(path);
     if (hasNoReport)
         return null;
-    return "done";
+    return reportsByPath[path] ?? "done";
 }
 async function executeInParallel(thunks: (() => Promise<unknown>)[]): Promise<unknown[]> {
     const promises: Promise<unknown>[] = [];
@@ -51,10 +52,10 @@ async function executeInParallel(thunks: (() => Promise<unknown>)[]): Promise<un
         promises.push(thunk());
     return Promise.all(promises);
 }
-export async function executeWorkflow(values: FixWorkflowValues, pathsWithoutReport: string[] = []): Promise<WorkflowRun> {
+export async function executeWorkflow(values: FixWorkflowValues, pathsWithoutReport: string[] = [], reportsByPath: Record<string, string> = {}): Promise<WorkflowRun> {
     const workflowBody = createFilledWorkflow(values).replace("export const meta", "const meta");
     const tracker: WorkflowTracker = { startedPaths: [], prompts: [], inFlight: 0, maxInFlight: 0 };
-    const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport);
+    const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport, reportsByPath);
     const AsyncFunction = getAsyncFunctionConstructor();
     // The filled copy gets no args.
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", workflowBody);

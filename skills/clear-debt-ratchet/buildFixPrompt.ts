@@ -4,6 +4,8 @@ import { getEslintLineEnd, type EslintMessage } from "../../debt-ratchet/debtEsl
 import type { SourceFacts, UntestableFunction } from "./sourceFacts.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
+import { listExportedValueNames, listLocalMessages } from "./exportedValueMessages.ts";
+import { listExportedFunctionsToName, type RenameEntry } from "./exportedFunctionsToName.ts";
 
 export interface LongLine {
     line: number;
@@ -22,6 +24,8 @@ export interface FixFacts {
     hasImportWork: boolean;
     functionsToTest: string[];
     untestable: UntestableFunction[];
+    exportedValueNames: string[];
+    exportedFunctionsToName: string[];
 }
 
 interface EslintRules {
@@ -29,7 +33,7 @@ interface EslintRules {
     TOP_LEVEL_CODE_MESSAGE: string;
 }
 
-function loadEslintRules(): EslintRules {
+export function loadEslintRules(): EslintRules {
     return require("../../debt-ratchet/eslint.config.js");
 }
 
@@ -118,10 +122,10 @@ function getTestFacts(detail: DebtLog["details"][string], facts: SourceFacts, ha
     };
 }
 
-export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined): FixFacts {
+export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[]): FixFacts {
     const rules = loadEslintRules();
-    const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
-    const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false };
+    const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
+    const eslintMessages = listLocalMessages(listEslintMessagesOfDetail(sourcePath, detail), facts.exportedValues);
     const hasTopLevelMessage = containsMessage(eslintMessages, rules.TOP_LEVEL_CODE_MESSAGE);
     const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
     return {
@@ -129,5 +133,7 @@ export function collectFixFacts(sourcePath: string, projectTop: string, detail: 
         ...getVerbFacts(eslintMessages, rules, facts),
         hasImportWork,
         ...getTestFacts(detail, facts, hasImportWork),
+        exportedValueNames: listExportedValueNames(facts.exportedValues),
+        exportedFunctionsToName: listExportedFunctionsToName(sourcePath, projectTop, renameEntries),
     };
 }

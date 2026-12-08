@@ -69,12 +69,13 @@ function assertBuildBodyFromLogGivesABodyThatHoldsTheRepoFolder(): void {
     assert.ok(body.includes(repo));
 }
 
-function assertBuildBodyFromLogWritesTheWorkflowCopyForAShortPath(): void {
-    // Build a body for one short path.
-    const { repo } = buildBodyFromLog("", ["a.ts"], []);
-    // The workflow copy exists.
-    assert.equal(existsSync(getCopyPath(repo)), true);
-}
+// Obsolete: the skill body writes no workflow copy.
+// function assertBuildBodyFromLogWritesTheWorkflowCopyForAShortPath(): void {
+//     // Build a body for one short path.
+//     const { repo } = buildBodyFromLog("", ["a.ts"], []);
+//     // The workflow copy exists.
+//     assert.equal(existsSync(getCopyPath(repo)), true);
+// }
 
 function assertBuildBodyFromLogWritesNoWorkflowCopyForALongPath(): void {
     // Build a body for one long path.
@@ -83,12 +84,13 @@ function assertBuildBodyFromLogWritesNoWorkflowCopyForALongPath(): void {
     assert.equal(existsSync(getCopyPath(repo)), false);
 }
 
-function assertBuildBodyFromLogNamesTheLongPathInTheBody(): void {
-    // Build a body for one long path.
-    const { body, repo } = buildBodyFromLog("", [], ["long.ts"]);
-    // The body names the long file with its full path.
-    assert.ok(body.includes(`${repo}/long.ts`));
-}
+// Obsolete: startLap.ts lists the files to split.
+// function assertBuildBodyFromLogNamesTheLongPathInTheBody(): void {
+//     // Build a body for one long path.
+//     const { body, repo } = buildBodyFromLog("", [], ["long.ts"]);
+//     // The body names the long file with its full path.
+//     assert.ok(body.includes(`${repo}/long.ts`));
+// }
 
 function assertBuildBodyFromLogDoesNotNameAShortPathAsAFileToSplit(): void {
     // Build a body for one short path.
@@ -118,11 +120,11 @@ test("test_build_body_from_log_gives_a_log_path_next_to_the_repo", assertBuildBo
 
 test("test_build_body_from_log_gives_a_body_that_holds_the_repo_folder", assertBuildBodyFromLogGivesABodyThatHoldsTheRepoFolder);
 
-test("test_build_body_from_log_writes_the_workflow_copy_for_a_short_path", assertBuildBodyFromLogWritesTheWorkflowCopyForAShortPath);
+// test("test_build_body_from_log_writes_the_workflow_copy_for_a_short_path", assertBuildBodyFromLogWritesTheWorkflowCopyForAShortPath);
 
 test("test_build_body_from_log_writes_no_workflow_copy_for_a_long_path", assertBuildBodyFromLogWritesNoWorkflowCopyForALongPath);
 
-test("test_build_body_from_log_names_the_long_path_in_the_body", assertBuildBodyFromLogNamesTheLongPathInTheBody);
+// test("test_build_body_from_log_names_the_long_path_in_the_body", assertBuildBodyFromLogNamesTheLongPathInTheBody);
 
 test("test_build_body_from_log_does_not_name_a_short_path_as_a_file_to_split", assertBuildBodyFromLogDoesNotNameAShortPathAsAFileToSplit);
 

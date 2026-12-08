@@ -4,6 +4,7 @@ import type ts from "typescript";
 import { CallTracer } from "./callTracer.ts";
 import type { Compiler } from "./callOrigins.ts";
 import { listExportedFunctions, type ExportedFunction } from "./exportedFunctions.ts";
+import { listExportedValues, type ExportedValue } from "./exportedValues.ts";
 
 // The first reason of a function wins, so the certain reasons come first.
 export enum BlockReason {
@@ -22,6 +23,7 @@ export interface SourceFacts {
     exportedNames: string[];
     untestable: UntestableFunction[];
     hasBlockedInitializer: boolean;
+    exportedValues: ExportedValue[];
 }
 
 export interface SourceProgram {
@@ -85,5 +87,5 @@ export function listSourceFacts(source: SourceProgram, filePath: string): Source
         if (reason !== undefined)
             untestable.push({ functionName: exported.functionName, reason });
     }
-    return { exportedNames, untestable, hasBlockedInitializer: containsBlockedInitializer(compiler, sourceFile) };
+    return { exportedNames, untestable, hasBlockedInitializer: containsBlockedInitializer(compiler, sourceFile), exportedValues: listExportedValues(sourceFile) };
 }

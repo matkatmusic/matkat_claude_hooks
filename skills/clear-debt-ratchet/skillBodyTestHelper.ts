@@ -35,7 +35,7 @@ export function writeDebtLog(repo: string, logPath: string, shortPaths: string[]
         writeFileSync(`${repo}/${path}`, "x\n");
         const lineCount = longPaths.includes(path) ? getMaxFileLines() + 1 : 10;
         files[path] = 1;
-        details[path] = { eslintLines: [1], eslintMessages: [], longCommentLines: [], lineCount, missingTest: false };
+        details[path] = { eslintLines: [1], eslintMessages: [{ line: 1, column: 1, message: "x" }], longCommentLines: [], lineCount, missingTest: false };
     }
     writeFileSync(logPath, JSON.stringify({ files, total: Object.keys(files).length, details }));
 }

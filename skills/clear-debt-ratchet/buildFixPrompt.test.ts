@@ -35,13 +35,34 @@ function createDetail(values: Partial<Detail>): Detail {
 }
 
 function createSourceFacts(values: Partial<SourceFacts>): SourceFacts {
-    return { exportedNames: [], untestable: [], hasBlockedInitializer: false, ...values };
+    return { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [], ...values };
+}
+
+function assertFixFactsHoldExportedValueNames(): void {
+    // The file exports two values, and a debt message sits on the first value only.
+    const repo = createRepo({ "a.ts": "x\nx\n" });
+    const exportedValues = [{ name: "LIMIT", firstLine: 1, lastLine: 1 }, { name: "NAME", firstLine: 2, lastLine: 2 }];
+    const detail = createDetail({ eslintMessages: [{ line: 1, column: 1, message: "debt" }] });
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({ exportedValues }), []);
+    // The facts hold the name of every exported value.
+    assert.deepEqual(facts.exportedValueNames, ["LIMIT", "NAME"]);
+}
+
+function assertFixFactsHoldNoMessageOfAnExportedValue(): void {
+    // Line 1 holds an exported value and line 2 does not, and each line has a debt message.
+    const repo = createRepo({ "a.ts": "x\nx\n" });
+    const eslintMessages = [{ line: 1, column: 1, message: "debt" }, { line: 2, column: 1, message: "debt" }];
+    const sourceFacts = createSourceFacts({ exportedValues: [{ name: "LIMIT", firstLine: 1, lastLine: 1 }] });
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ eslintMessages }), sourceFacts, []);
+    // Only the message of line 2 is in the facts.
+    assert.equal(facts.eslintMessages.length, 1);
+    assert.equal(facts.eslintMessages[0].line, 2);
 }
 
 function assertVerbMessageGivesRealVerbListAndExportedNames(): void {
     const repo = createRepo({ "a.ts": "x\n" });
     const detail = createDetail({ eslintMessages: [{ line: 1, column: 1, message: getVerbMessage() }] });
-    const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({ exportedNames: ["oldName"] }));
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({ exportedNames: ["oldName"] }), []);
     assert.ok(facts.verbs.includes("compute"));
     assert.deepEqual(facts.exportedNames, ["oldName"]);
     const prompt = formatFixPrompt(facts);
@@ -51,14 +72,14 @@ function assertVerbMessageGivesRealVerbListAndExportedNames(): void {
 
 function assertNoVerbMessageMeansNoVerbList(): void {
     const repo = createRepo({ "a.ts": "x\n" });
-    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({}), createSourceFacts({ exportedNames: ["oldName"] }));
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({}), createSourceFacts({ exportedNames: ["oldName"] }), []);
     assert.deepEqual(facts.verbs, []);
     assert.deepEqual(facts.exportedNames, []);
 }
 
 function assertLongCommentLinePastEndOfFileThrows(): void {
     const repo = createRepo({ "a.ts": "x\n" });
-    const collectPastEnd = collectFixFacts.bind(null, `${repo}/a.ts`, repo, createDetail({ longCommentLines: [9] }), createSourceFacts({}));
+    const collectPastEnd = collectFixFacts.bind(null, `${repo}/a.ts`, repo, createDetail({ longCommentLines: [9] }), createSourceFacts({}), []);
     assert.throws(collectPastEnd, /debtRatchetReport/);
 }
 
@@ -66,7 +87,7 @@ function assertExportsAreSplitIntoFunctionsToTestAndFunctionsWithNoTest(): void 
     const repo = createRepo({ "a.ts": "x\n" });
     const untestable = [{ functionName: "startPane", reason: BlockReason.Blocked }];
     const sourceFacts = createSourceFacts({ exportedNames: ["addNumbers", "startPane"], untestable });
-    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ missingTest: true }), sourceFacts);
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ missingTest: true }), sourceFacts, []);
     assert.deepEqual(facts.functionsToTest, ["addNumbers"]);
     assert.deepEqual(facts.untestable, untestable);
     const prompt = formatFixPrompt(facts);
@@ -78,7 +99,7 @@ function assertImportWorkMeansNoFunctionToTest(detailValues: object, sourceValue
     const repo = createRepo({ "a.ts": "x\n" });
     const detail = createDetail({ missingTest: true, ...detailValues } as Partial<Detail>);
     const sourceFacts = createSourceFacts({ exportedNames: ["addNumbers"], ...sourceValues });
-    const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, sourceFacts);
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, sourceFacts, []);
     assert.equal(facts.hasImportWork, true);
     assert.deepEqual(facts.functionsToTest, []);
     assert.equal(formatFixPrompt(facts).includes("- addNumbers"), false);
@@ -87,7 +108,7 @@ function assertImportWorkMeansNoFunctionToTest(detailValues: object, sourceValue
 function assertLogWithoutEslintMessagesThrows(): void {
     const repo = createRepo({ "a.ts": "x\n" });
     const detail = createDetail({ eslintMessages: undefined });
-    const collectWithoutMessages = collectFixFacts.bind(null, `${repo}/a.ts`, repo, detail, createSourceFacts({}));
+    const collectWithoutMessages = collectFixFacts.bind(null, `${repo}/a.ts`, repo, detail, createSourceFacts({}), []);
     assert.throws(collectWithoutMessages, /debtRatchetReport/);
 }
 
@@ -112,6 +133,8 @@ function main(): void {
     test("test_exports_are_split_into_functions_to_test_and_functions_with_no_test", assertExportsAreSplitIntoFunctionsToTestAndFunctionsWithNoTest);
     registerImportWorkTests();
     test("test_a_log_without_eslint_messages_throws", assertLogWithoutEslintMessagesThrows);
+    test("test_fix_facts_hold_exported_value_names", assertFixFactsHoldExportedValueNames);
+    test("test_fix_facts_hold_no_message_of_an_exported_value", assertFixFactsHoldNoMessageOfAnExportedValue);
 }
 
 if (import.meta.main) {

@@ -1,6 +1,7 @@
 // Writes the facts of one fix prompt as the prompt text.
 import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
+import { formatExportedValueSection } from "./formatExportedValueSection.ts";
 import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
 
 function formatEslintSection(facts: FixFacts): string[] {
@@ -22,6 +23,9 @@ function formatRenameSection(facts: FixFacts): string[] {
     const hasExportedNames = facts.exportedNames.length > 0;
     if (hasExportedNames)
         lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
+    const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
+    if (hasNamesToPick)
+        lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}. Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);
     return lines;
 }
 
@@ -122,6 +126,7 @@ export function formatFixPrompt(facts: FixFacts): string {
     lines.push(
         ...formatEslintSection(facts),
         ...formatRenameSection(facts),
+        ...formatExportedValueSection(facts),
         ...formatLoopSection(facts),
         ...formatLongLineSection(facts),
         ...formatNewTestSection(facts),

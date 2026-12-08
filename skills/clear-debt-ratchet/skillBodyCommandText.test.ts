@@ -1,26 +1,30 @@
 // The command text gives the number of helpers and the number of files per agent.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
-import { buildBodyFromLog, getCopyPath, getWritePath } from "./skillBodyTestHelper.ts";
+// import { readFileSync } from "node:fs";
+// import { buildBodyFromLog, getCopyPath, getWritePath } from "./skillBodyTestHelper.ts";
+import { buildBodyFromLog } from "./skillBodyTestHelper.ts";
 
 function assertCommandTextGivesTheFilesPerAgent(commandText: string, filesPerAgent: number): void {
-    const { repo } = buildBodyFromLog(commandText, ["a.ts"], []);
-    assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const filesPerAgent = ${filesPerAgent}\n`));
+    const { body } = buildBodyFromLog(commandText, ["a.ts"], []);
+    // assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const filesPerAgent = ${filesPerAgent}\n`));
+    assert.match(body, new RegExp(`startLap\\.ts" \\d+ ${filesPerAgent}\n`));
 }
 
 function assertCommandTextThrowsForTheFilesPerAgent(commandText: string): void {
     assert.throws(buildBodyFromLog.bind(null, commandText, ["a.ts"], []), /files per agent/);
 }
 
-function assertTheSplitStepCommandCarriesTheFilesPerAgent(): void {
-    const { body } = buildBodyFromLog("7 3", [], ["b.ts"]);
-    assert.ok(body.includes(`bun "${getWritePath()}" 7 3`));
-}
+// Obsolete: the split step runs no copy writer. startLap.ts gets the numbers.
+// function assertTheSplitStepCommandCarriesTheFilesPerAgent(): void {
+//     const { body } = buildBodyFromLog("7 3", [], ["b.ts"]);
+//     assert.ok(body.includes(`bun "${getWritePath()}" 7 3`));
+// }
 
 function assertCommandTextGivesTheMaxHelpers(commandText: string, maxHelpers: number): void {
-    const { repo } = buildBodyFromLog(commandText, ["a.ts"], []);
-    assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const maxHelpers = ${maxHelpers}\n`));
+    const { body } = buildBodyFromLog(commandText, ["a.ts"], []);
+    // assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const maxHelpers = ${maxHelpers}\n`));
+    assert.match(body, new RegExp(`startLap\\.ts" ${maxHelpers} \\d+\n`));
 }
 
 function assertCommandTextThrowsForTheNumberOfHelpers(commandText: string): void {
@@ -37,7 +41,7 @@ test(`test_command text "2 -1" throws for the files per agent`, assertCommandTex
 test(`test_command text "2 2.5" throws for the files per agent`, assertCommandTextThrowsForTheFilesPerAgent.bind(null, "2 2.5"));
 test(`test_command text "2 abc" throws for the files per agent`, assertCommandTextThrowsForTheFilesPerAgent.bind(null, "2 abc"));
 
-test("test_the_split_step_command_carries_the_files_per_agent", assertTheSplitStepCommandCarriesTheFilesPerAgent);
+// test("test_the_split_step_command_carries_the_files_per_agent", assertTheSplitStepCommandCarriesTheFilesPerAgent);
 
 // The second word is now the number of files per agent, so "3 extra words" throws.
 test(`test_command text "7" gives 7 helpers`, assertCommandTextGivesTheMaxHelpers.bind(null, "7", 7));

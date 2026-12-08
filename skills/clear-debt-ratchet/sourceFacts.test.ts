@@ -80,3 +80,11 @@ function assertTopLevelFunctionValueDoesNotRunOnImport(): void {
     assert.equal(getTracedSourceFacts(source).hasBlockedInitializer, false);
 }
 test("test_a_top_level_function_value_does_not_run_on_import", assertTopLevelFunctionValueDoesNotRunOnImport);
+
+function assertSourceFactsHoldExportedValues(): void {
+    // The traced source exports one value.
+    const facts = getTracedSourceFacts("export const LIMIT = 3;\n");
+    // The facts list the value with its lines.
+    assert.deepEqual(facts.exportedValues, [{ name: "LIMIT", firstLine: 1, lastLine: 1 }]);
+}
+test("test_source_facts_hold_the_exported_values", assertSourceFactsHoldExportedValues);

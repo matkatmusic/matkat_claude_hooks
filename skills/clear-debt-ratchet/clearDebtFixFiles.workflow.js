@@ -56,6 +56,7 @@ function buildFixPrompt(promptPaths) {
     return lines.join('\n')
 }
 const filesWithoutReport = []
+const proposedRenames = []
 let fixedFileCount = 0
 let nextIndex = 0
 async function runWorker() {
@@ -78,6 +79,8 @@ async function runWorker() {
         }
         // fixedFileCount = fixedFileCount + 1
         fixedFileCount = fixedFileCount + group.length
+        for (const [, path, oldName, newName] of report.matchAll(/^rename: (\S+) (\w+) -> (\w+)$/gm))
+            proposedRenames.push({ path, oldName, newName })
     }
 }
 const workers = []
@@ -86,4 +89,5 @@ for (let i = 0; i < maxHelpers; i++)
 phase('Fix')
 await parallel(workers)
 log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
-return { filesWithoutReport, fixedFileCount }
+// return { filesWithoutReport, fixedFileCount }
+return { filesWithoutReport, fixedFileCount, proposedRenames }

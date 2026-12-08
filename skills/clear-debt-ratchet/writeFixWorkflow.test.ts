@@ -13,7 +13,8 @@ function assertCopyAndPromptsAreInProjectTopFolder(): void {
     const { run, repo } = executeScript(["3"], ["a.ts", "b.ts"]);
     assert.equal(run.status, 0, run.stderr);
     const printed = JSON.parse(run.stdout);
-    assert.deepEqual(Object.keys(printed), ["scriptPath", "fixFileCount"]);
+    // assert.deepEqual(Object.keys(printed), ["scriptPath", "fixFileCount"]);
+    assert.deepEqual(Object.keys(printed), ["scriptPath", "fixFileCount", "fixJobCount"]);
     assert.equal(printed.fixFileCount, 2);
     assert.equal(printed.scriptPath, `${repo}/.claude_hooks/clear-debt-ratchet/clearDebtFixFiles.workflow.js`);
     assert.equal(listPromptFiles(repo).length, 2);

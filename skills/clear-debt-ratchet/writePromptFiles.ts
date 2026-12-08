@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
-import { collectFixFacts } from "./buildFixPrompt.ts";
+import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPrompt.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
 
@@ -14,20 +14,22 @@ function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: str
     return promptPath;
 }
 
-// Only a .ts file that needs a new test or a rename needs the function names.
+// A .ts file needs facts when it lacks a test or has debt on an exported value.
 function isTraceNeeded(sourcePath: string, detail: DebtLog["details"][string]): boolean {
     const isTsName = sourcePath.endsWith(".ts");
     const isDeclarationName = sourcePath.endsWith(".d.ts");
     const isTsFile = isTsName && !isDeclarationName;
     if (!isTsFile)
         return false;
-    let hasVerbMessage = false;
-    for (const entry of detail.eslintMessages ?? []) {
-        const isVerbMessage = entry.message.startsWith("Function names need a verb");
-        if (isVerbMessage)
-            hasVerbMessage = true;
-    }
-    const isNeeded = detail.missingTest || hasVerbMessage;
+    // let hasVerbMessage = false;
+    // for (const entry of detail.eslintMessages ?? []) {
+    //     const isVerbMessage = entry.message.startsWith("Function names need a verb");
+    //     if (isVerbMessage)
+    //         hasVerbMessage = true;
+    // }
+    // const isNeeded = detail.missingTest || hasVerbMessage;
+    const hasMessages = (detail.eslintMessages ?? []).length > 0;
+    const isNeeded = detail.missingTest || hasMessages;
     return isNeeded;
 }
 
@@ -43,7 +45,7 @@ function listTracedPaths(projectTop: string, log: DebtLog, fixFiles: string[]): 
 }
 
 // One TypeScript program for all files, because building it is the slow part.
-function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]): Map<string, SourceFacts> {
+export function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]): Map<string, SourceFacts> {
     const tracedPaths = listTracedPaths(projectTop, log, fixFiles);
     const factsByPath = new Map<string, SourceFacts>();
     const hasTracedPaths = tracedPaths.length > 0;
@@ -72,6 +74,25 @@ function validateSourceFilesExist(projectTop: string, fixFiles: string[]): void 
     }
 }
 
+// A file with only exported value debt has no local work.
+function containsLocalWork(facts: FixFacts): boolean {
+    const hasMessages = facts.eslintMessages.length > 0;
+    if (hasMessages)
+        return true;
+    const hasLongLines = facts.longLines.length > 0;
+    if (hasLongLines)
+        return true;
+    if (facts.isNewTestFile)
+        return true;
+    return false;
+}
+
+function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFacts): [string, string] {
+    const promptPath = getPromptPath(promptsFolder, jobNumber, facts.sourcePath);
+    writeFileSync(promptPath, formatFixPrompt(facts));
+    return [facts.sourcePath, promptPath];
+}
+
 export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
     const promptsFolder = createEmptyPromptsFolder(projectTop);
     validateSourceFilesExist(projectTop, fixFiles);
@@ -79,10 +100,11 @@ export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: str
     const fixJobs: [string, string][] = [];
     for (const logKey of fixFiles) {
         const sourcePath = resolve(projectTop, logKey);
-        const promptPath = getPromptPath(promptsFolder, fixJobs.length + 1, sourcePath);
-        const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath));
-        writeFileSync(promptPath, formatFixPrompt(facts));
-        fixJobs.push([sourcePath, promptPath]);
+        const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? []);
+        const hasLocalWork = containsLocalWork(facts);
+        if (!hasLocalWork)
+            continue;
+        fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts));
     }
     return fixJobs;
 }

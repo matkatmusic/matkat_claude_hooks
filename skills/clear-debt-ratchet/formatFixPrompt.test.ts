@@ -27,7 +27,7 @@ function createDetail(values: Partial<Detail>): Detail {
 }
 
 function createSourceFacts(values: Partial<SourceFacts>): SourceFacts {
-    return { exportedNames: [], untestable: [], hasBlockedInitializer: false, ...values };
+    return { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [], ...values };
 }
 
 // The facts and the prompt of a file with one eslint message on each given line.
@@ -36,14 +36,14 @@ function buildEslintPrompt(fileText: string, lineNumbers: number[]): string {
     const eslintMessages = [];
     for (const line of lineNumbers)
         eslintMessages.push({ line, column: 1, message: "Unexpected any." });
-    return formatFixPrompt(collectFixFacts(`${repo}/a.ts`, repo, createDetail({ eslintMessages }), createSourceFacts({})));
+    return formatFixPrompt(collectFixFacts(`${repo}/a.ts`, repo, createDetail({ eslintMessages }), createSourceFacts({}), []));
 }
 
 function assertEachEslintMessageReachesThePromptWithLineAndColumn(): void {
     // A line past the end now throws, so the file needs 3 lines.
     const repo = createRepo({ "a.ts": "x\nx\nx\n" });
     const detail = createDetail({ eslintMessages: [{ line: 3, column: 7, message: "Unexpected any." }] });
-    const prompt = formatFixPrompt(collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({})));
+    const prompt = formatFixPrompt(collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({}), []));
     assert.ok(prompt.includes("line 3, column 7: Unexpected any."));
     assert.ok(prompt.includes(`${repo}/a.ts`));
 }
@@ -88,7 +88,7 @@ function assertAnEslintMessagePastTheEndOfTheFileThrows(): void {
 function assertLongCommentLinesAreReadFromTheFileUnchanged(): void {
     // Line 2 holds a backtick and ${.
     const repo = createRepo({ "a.ts": "const a = 1;\n// uses `x` and ${y}\n" });
-    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ longCommentLines: [2] }), createSourceFacts({}));
+    const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ longCommentLines: [2] }), createSourceFacts({}), []);
     assert.deepEqual(facts.longLines, [{ line: 2, text: "// uses `x` and ${y}" }]);
     assert.ok(formatFixPrompt(facts).includes("// uses `x` and ${y}"));
 }

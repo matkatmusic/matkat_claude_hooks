@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import ts from "typescript";
 
-function listImportTargets(importerPath: string, specifier: string): string[] {
+export function listImportTargets(importerPath: string, specifier: string): string[] {
     const target = resolve(dirname(importerPath), specifier);
     const targets = [target, `${target}.ts`, `${target}.d.ts`];
     // "./name.js" means name.ts when there is no name.js.
