@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
 import { sendTextToChat } from "./chatSend.ts";
 

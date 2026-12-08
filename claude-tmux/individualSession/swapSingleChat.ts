@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffFilePath, fillTemplate, isWindowOfPaneActive, removeHandoffDoneMarker, removeHandoffPathMarker, selectWindowOfPane, sendExitToChat, sendHandoffCommandAndWaitForFile, startChatInNewWindow, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, openTrackerOfPane, updateTrackerWithNextChatNumber, writeSwapRecord } from "./singleChat.ts";
 

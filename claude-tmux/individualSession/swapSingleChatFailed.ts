@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffDoneMarkerPath, closePaneIfOpen, fillTemplate, removeHandoffPathMarker, writeSwapFailedMarker } from "../shared/chatSwap.ts";
 import { buildSingleChatName, buildSwapRecordPath, getSwapFailedAction, openTrackerOfPane, readSwapRecord, resetTrackerAfterFailedSwap } from "./singleChat.ts";
 import type { SingleChatSwapRecord } from "./singleChat.ts";

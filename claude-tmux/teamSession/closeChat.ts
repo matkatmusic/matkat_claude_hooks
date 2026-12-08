@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandle, buildTeamFilePath, findChatWithStatus, listReplacedNoticeChats, lockTeamFile, readTeamFile, removeChat, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
 import { fillTemplate, removeHandoffDoneMarker, waitForIdleChatAndClearInputBox, wrapShellWord } from "../shared/chatSwap.ts";

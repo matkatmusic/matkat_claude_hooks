@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, resolve } from "node:path";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 
 const MAX_FILE_LINES = 100;

@@ -2,7 +2,7 @@
 // Prints the prune-papercuts skill body with the project folder, the log path, the date, and the commands filled in.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { getRepoTopLevelFolder } from "../prune-shared-tasklist/SkillBodyEmitter.ts";
+import { getRepoTopLevelFolder } from "../prune-shared-tasklist/skillBodyEmitter.ts";
 
 function countLines(text: string): number {
     const lines = text.split("\n");

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { CONTEXT_LEVEL_SPACING, FILLER_FILES, type Row, type Session, TOAST_BOX_RE } from "./strangerConstants.ts";
 import { getPaneContextPercent, readWarningLevel, waitForToastGone, writeFillerFiles } from "./strangerContextScreen.ts";
 import { setEnablement, setValue } from "./strangerDispatch.ts";

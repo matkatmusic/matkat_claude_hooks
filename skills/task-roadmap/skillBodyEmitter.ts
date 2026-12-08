@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { findTaskFolder, TASK_LIST_ID_NOT_SET_REASON } from "../../shared/sessionTasks.ts";
-import { getRepoTopLevelFolder, listRepoFolders } from "../prune-shared-tasklist/SkillBodyEmitter.ts";
+import { getRepoTopLevelFolder, listRepoFolders } from "../prune-shared-tasklist/skillBodyEmitter.ts";
 import { readTaskFiles } from "./collectTaskFacts.ts";
 
 export function parseWorktreePaths(porcelainText: string): string[] {

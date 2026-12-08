@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { IDLE_PROGRAM_PATTERN, IDLE_PROGRAM_SCRIPT, NO_ENABLEMENT_MESSAGE, NOT_WIRED_TEXT, type Row, type Session, SONNET, TASK_LIST_ID_MESSAGE, TURN_COUNTER_EVENTS, TURNS_RE, UNKNOWN_HOOK_MESSAGE, UNKNOWN_HOOK_NAME } from "./strangerConstants.ts";
 import { addUnknownHook, readDispatchTexts, removeEnablement, setEnablement, writeDispatchTexts } from "./strangerDispatch.ts";
 import { addHookRow, addRow, findEvidence } from "./strangerEvidence.ts";

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 
 test("test_empty_username_throws_an_error", { timeout: 30000 }, () => {
     // forgetting to provide the <username> argument throws an error

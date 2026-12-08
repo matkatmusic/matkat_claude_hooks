@@ -1,4 +1,4 @@
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { hasBackgroundWorkDialog, hasOpenDialog, inputBoxHoldsMessage } from "./chatScreen.ts";
 
 const SUBMIT_PASSES = 6;

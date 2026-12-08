@@ -1,5 +1,5 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildDetachedSizeFlags } from "./teamCommand.ts";
 import { buildTeamFilePath, findChatWithStatus, readTeamFile } from "./teamFile.ts";
 import { startHelperChats } from "./teamStart.ts";

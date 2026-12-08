@@ -74,7 +74,7 @@ test("setValue changes one value and keeps the enablements", () => {
 });
 
 test("exits with an error when --bed is missing", () => {
-  const scriptPath = `${import.meta.dirname}/run_stranger.ts`;
+  const scriptPath = `${import.meta.dirname}/runStranger.ts`;
   const result = spawnSync("bun", [scriptPath], {
     encoding: "utf8",
     env: { ...process.env, TMUX_PANE: "%999", BUN_JSC_useTailCalls: "0" },

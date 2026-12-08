@@ -4,7 +4,7 @@ import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { wrapShellWord } from "../shared/chatSwap.ts";
 import { lockTeamFile, unlockTeamFile } from "../teamSession/teamFile.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 
 export type SingleChatSwapRecord = { newChatName: string; newPane: string; isNewChatReady: boolean };
 

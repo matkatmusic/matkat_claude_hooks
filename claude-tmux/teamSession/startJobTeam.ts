@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildChatName, buildDetachedSizeFlags, buildDirectorPaneCommand } from "./teamCommand.ts";
 import { buildHandle, buildHandleList, buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, countLiveJobTeams, findChatWithStatus, findTeamLeader, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team, TeamChat } from "./teamFile.ts";

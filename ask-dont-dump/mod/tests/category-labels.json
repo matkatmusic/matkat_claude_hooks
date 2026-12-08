@@ -198,7 +198,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -983,7 +983,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -1592,7 +1592,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -1936,10 +1936,10 @@
         "- `tests/stranger_direct_mod_rows.ts`: 2 rows (the fake mod engine)",
         "- `tests/stranger_direct_support.ts`: shared helpers",
         "**The run order matters**",
-        "- The direct rows run first (`run_stranger.ts:560`), so the fake-engine crash stopped the whole run.",
+        "- The direct rows run first (`runStranger.ts:560`), so the fake-engine crash stopped the whole run.",
         "- No real Claude session started this time. The 14 live rows did not run.",
         "**Also found**",
-        "- `tests/stranger_test.py` is an older Python version of the same test. `run_stranger.ts` is the one in use."
+        "- `tests/stranger_test.py` is an older Python version of the same test. `runStranger.ts` is the one in use."
       ],
       "taskList": [
         {
@@ -2044,7 +2044,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -2362,7 +2362,7 @@
         },
         {
           "category": [],
-          "text": "- The direct rows run first (`run_stranger.ts:560`), so the fake-engine crash stopped the whole run."
+          "text": "- The direct rows run first (`runStranger.ts:560`), so the fake-engine crash stopped the whole run."
         },
         {
           "category": [],
@@ -2374,7 +2374,7 @@
         },
         {
           "category": [],
-          "text": "- `tests/stranger_test.py` is an older Python version of the same test. `run_stranger.ts` is the one in use."
+          "text": "- `tests/stranger_test.py` is an older Python version of the same test. `runStranger.ts` is the one in use."
         }
       ],
       "modelSays": [],
@@ -2395,12 +2395,12 @@
         "  3. Turn it off again. The message must disappear.",
         "- This runs inside one session, so it also proves that switching works without a restart.",
         "",
-        "**2. Load all three mods in the live sessions** (`run_stranger.ts:217`)",
+        "**2. Load all three mods in the live sessions** (`runStranger.ts:217`)",
         "- Today only `idle-state/mod` is loaded. `context-exit/mod` and `ask-dont-dump/mod` never run in a real session.",
         "",
         "**3. Replace the fake mod engine with live rows** (`tests/stranger_direct_mod_rows.ts`)",
         "- **context-exit:** The first warning comes at 30% of the context window, which means about 300,000 words of chat. A real test needs that number to come from `dispatch.json`, so the test can set it to 1%.",
-        "- **idle-state:** The test now edits the mod's code to change `IDLE_MINUTES` (`run_stranger.ts:136`). Move that number into `dispatch.json` too, so the test sets it through JSON instead.",
+        "- **idle-state:** The test now edits the mod's code to change `IDLE_MINUTES` (`runStranger.ts:136`). Move that number into `dispatch.json` too, so the test sets it through JSON instead.",
         "- **ask-dont-dump:** It has no row at all. Add a live row: one prompt that makes Claude dump a list of issues, then check the mod's reply.",
         "- Comment out the fake engine and its test file.",
         "",
@@ -2529,7 +2529,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -2827,7 +2827,7 @@
           "category": [
             "describesApproach"
           ],
-          "text": "**2. Load all three mods in the live sessions** (`run_stranger.ts:217`)"
+          "text": "**2. Load all three mods in the live sessions** (`runStranger.ts:217`)"
         },
         {
           "category": [
@@ -2855,7 +2855,7 @@
           "category": [
             "describesApproach"
           ],
-          "text": "- **idle-state:** The test now edits the mod's code to change `IDLE_MINUTES` (`run_stranger.ts:136`). Move that number into `dispatch.json` too, so the test sets it through JSON instead."
+          "text": "- **idle-state:** The test now edits the mod's code to change `IDLE_MINUTES` (`runStranger.ts:136`). Move that number into `dispatch.json` too, so the test sets it through JSON instead."
         },
         {
           "category": [
@@ -3018,7 +3018,7 @@
         "Five changes cover it. The base is already in place: the dispatcher reads `dispatch.json` and `user-dispatch.json` again on every hook call, and the mods re-read them on every event. A file write in the middle of a run takes effect on the next hook call, with no restart.",
         "",
         "**1. Run the mods in real sessions**",
-        "- Today the runner starts Claude with only two plugin folders: the clone and `idle-state/mod` (`run_stranger.ts:216`).",
+        "- Today the runner starts Claude with only two plugin folders: the clone and `idle-state/mod` (`runStranger.ts:216`).",
         "- The `context-exit` and `ask-dont-dump` mods never load in a real session. `ask-dont-dump` has no row at all, live or fake.",
         "- Add `--plugin-dir` for both mods.",
         "- Comment out the two fake-engine rows in `stranger_direct_mod_rows.ts`.",
@@ -3044,7 +3044,7 @@
         "- Remove one enablement. The session must show the \"no enablement\" error.",
         "",
         "**5. Stop editing source code in the test bed**",
-        "- `modifyIdleMinutes` (`run_stranger.ts:136`) rewrites `IDLE_MINUTES = 55` in the mod file.",
+        "- `modifyIdleMinutes` (`runStranger.ts:136`) rewrites `IDLE_MINUTES = 55` in the mod file.",
         "- Move `IDLE_MINUTES` into `dispatch.json` values. Then the test sets it in json, like every other value.",
         "",
         "**Rows with no live coverage today**",
@@ -3166,7 +3166,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -3449,7 +3449,7 @@
           "category": [
             "describesCurrentBehavior"
           ],
-          "text": "- Today the runner starts Claude with only two plugin folders: the clone and `idle-state/mod` (`run_stranger.ts:216`)."
+          "text": "- Today the runner starts Claude with only two plugin folders: the clone and `idle-state/mod` (`runStranger.ts:216`)."
         },
         {
           "category": [
@@ -3598,7 +3598,7 @@
           "category": [
             "describesApproach"
           ],
-          "text": "- `modifyIdleMinutes` (`run_stranger.ts:136`) rewrites `IDLE_MINUTES = 55` in the mod file."
+          "text": "- `modifyIdleMinutes` (`runStranger.ts:136`) rewrites `IDLE_MINUTES = 55` in the mod file."
         },
         {
           "category": [
@@ -3841,7 +3841,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -4343,7 +4343,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -4811,7 +4811,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -5266,12 +5266,12 @@
         "**What the code shows today**",
         "- `dispatch.ts` reads `dispatch.json` and `user-dispatch.json` on every hook call. The 3 mods read them on every event. So a change to `user-dispatch.json` takes effect on the next turn, with no restart.",
         "- The runner writes `user-dispatch.json` one time, in `writeUserDispatch` (`tests/run_stranger.ts:108`). It turns every hook on and never changes the file after that.",
-        "- Live sessions load only the hooks folder and the idle-state mod (`run_stranger.ts:217`). The context-exit and ask-dont-dump mods never run in a real session.",
+        "- Live sessions load only the hooks folder and the idle-state mod (`runStranger.ts:217`). The context-exit and ask-dont-dump mods never run in a real session.",
         "- No row tests ask-dont-dump, catch-up, handoff-state, or turn-counter's `SessionEnd`/`StopFailure` events.",
         "- No row checks that a hook stays silent when it is turned off.",
         "**Changes**",
         "1. **Move the 2 mod rows to live sessions.** Comment out `validateContextExitMod` and `validateIdleStateMod` and the fake engines in `tests/stranger_direct_mod_rows.ts`. Add live rows for both in their place. This also fixes the crash that stopped today's run.",
-        "2. **Load all 3 mods in live sessions.** Add `--plugin-dir` for `context-exit/mod` and `ask-dont-dump/mod` at `run_stranger.ts:217`.",
+        "2. **Load all 3 mods in live sessions.** Add `--plugin-dir` for `context-exit/mod` and `ask-dont-dump/mod` at `runStranger.ts:217`.",
         "3. **Add an ask-dont-dump live row.** Ask Claude for a reply that dumps a list of issues. Check that the mod sends its follow-up prompt.",
         "4. **Add a helper that rewrites `user-dispatch.json` during a run.** It sets one hook or one event on or off, or changes one value.",
         "5. **Add an off/on pair for each hook.** In one session:",
@@ -5283,7 +5283,7 @@
         "8. **Add live rows for the 2 skills and the missing turn-counter events.** Run `/catch-up` and `/handoff-state` in a real session. Cover turn-counter `SessionEnd` with the session-close step that already runs for idle-state.",
         "**Open questions for you**",
         "- **context-exit in a real session.** It warns at 30%, 50%, and 80% of the context window. On a 1M model, 30% is 300,000 tokens per run. One option is a small-window model. Another is a threshold value in `dispatch.json`. That second option adds a setting you did not ask for, so it needs your call.",
-        "- **idle-state wait time.** `modifyIdleMinutes` (`run_stranger.ts:136`) edits `register.ts` source to shorten the 55-minute wait. A `dispatch.json` value could replace that edit. That also adds a setting, so it is your call too.",
+        "- **idle-state wait time.** `modifyIdleMinutes` (`runStranger.ts:136`) edits `register.ts` source to shorten the 55-minute wait. A `dispatch.json` value could replace that edit. That also adds a setting, so it is your call too.",
         "**Next action:** Tell me to write this as a plan file in `plans/`, and answer the two open questions.",
         "**Also found**",
         "- An `undefined/` folder sits at the repo root and holds a `typecheck-blocks-*.json` file. My guess is that a setting path came through as `undefined`."
@@ -5391,7 +5391,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -5641,7 +5641,7 @@
         },
         {
           "category": [],
-          "text": "- Live sessions load only the hooks folder and the idle-state mod (`run_stranger.ts:217`). The context-exit and ask-dont-dump mods never run in a real session."
+          "text": "- Live sessions load only the hooks folder and the idle-state mod (`runStranger.ts:217`). The context-exit and ask-dont-dump mods never run in a real session."
         },
         {
           "category": [],
@@ -5661,7 +5661,7 @@
         },
         {
           "category": [],
-          "text": "2. **Load all 3 mods in live sessions.** Add `--plugin-dir` for `context-exit/mod` and `ask-dont-dump/mod` at `run_stranger.ts:217`."
+          "text": "2. **Load all 3 mods in live sessions.** Add `--plugin-dir` for `context-exit/mod` and `ask-dont-dump/mod` at `runStranger.ts:217`."
         },
         {
           "category": [],
@@ -5709,7 +5709,7 @@
         },
         {
           "category": [],
-          "text": "- **idle-state wait time.** `modifyIdleMinutes` (`run_stranger.ts:136`) edits `register.ts` source to shorten the 55-minute wait. A `dispatch.json` value could replace that edit. That also adds a setting, so it is your call too."
+          "text": "- **idle-state wait time.** `modifyIdleMinutes` (`runStranger.ts:136`) edits `register.ts` source to shorten the 55-minute wait. A `dispatch.json` value could replace that edit. That also adds a setting, so it is your call too."
         },
         {
           "category": [],
@@ -5849,7 +5849,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -6309,7 +6309,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -6649,11 +6649,11 @@
       "id": "s2-next-phases",
       "userPrompt": "start on the stranger test tasks",
       "originalReply": [
-        "I started phase 1 of the stranger test work. The phases run one after another, because almost every task edits `run_stranger.ts`.",
+        "I started phase 1 of the stranger test work. The phases run one after another, because almost every task edits `runStranger.ts`.",
         "",
         "**Phase 1 (running now)**",
         "- #136: Run the live sessions before the direct rows.",
-        "- #137: Comment out the old `stranger_test.py`, and point any README mention to `run_stranger.ts`.",
+        "- #137: Comment out the old `stranger_test.py`, and point any README mention to `runStranger.ts`.",
         "- #127: Add `setEnablement` and `setValue`. Row 4 uses them as the first proof: hook off means no message, hook on means the message shows.",
         "- At the end, the helper runs the full live stranger test.",
         "",
@@ -6768,7 +6768,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -7069,7 +7069,7 @@
           "category": [
             "describesStartingMultiStepWork"
           ],
-          "text": "I started phase 1 of the stranger test work. The phases run one after another, because almost every task edits `run_stranger.ts`."
+          "text": "I started phase 1 of the stranger test work. The phases run one after another, because almost every task edits `runStranger.ts`."
         },
         {
           "category": [],
@@ -7093,7 +7093,7 @@
             "describesWorkInProgress",
             "describesSpecificTask"
           ],
-          "text": "- #137: Comment out the old `stranger_test.py`, and point any README mention to `run_stranger.ts`."
+          "text": "- #137: Comment out the old `stranger_test.py`, and point any README mention to `runStranger.ts`."
         },
         {
           "category": [
@@ -7283,7 +7283,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {
@@ -7797,7 +7797,7 @@
         },
         {
           "id": "81",
-          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten run_stranger.ts line 1",
+          "subject": "Add test files for 9 stranger_direct_*.ts modules; shorten runStranger.ts line 1",
           "status": "completed"
         },
         {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildTeamFilePath, buildTranscriptDirectory, findPlanAuditorToWaitFor, findSessionIdOfChat, findTeamLeader, listChatsInSwap, listIdleStateDirectories, readTeamFile } from "./teamFile.ts";
 import { buildHandoffFilePath, fillTemplate, removeHandoffPathMarker, sendHandoffCommandAndWaitForFile, waitForIdleChat, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 

@@ -5,7 +5,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 
 const PLUGIN_ROOT = `${import.meta.dirname}/../..`;
 const EMITTER = `${import.meta.dirname}/SkillBodyEmitter.ts`;

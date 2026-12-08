@@ -99,7 +99,7 @@ function formatEndSteps(projectRoot: string): string[] {
 
 export function buildSkillBody(sessionId: string, workingFolder: string, now: Date, templatePath: string): string {
     if (sessionId === "")
-        throw new Error("the session id is missing: run bun SkillBodyEmitter.ts <session id>");
+        throw new Error("the session id is missing: run bun skillBodyEmitter.ts <session id>");
     const template = readFileSync(templatePath, "utf8").trim();
     const projectRoot = getProjectRoot(workingFolder);
     const steps = [...formatSetupSteps(sessionId, projectRoot, formatStamp(now)), ...formatScriptSteps(sessionId), ...formatEndSteps(projectRoot)];

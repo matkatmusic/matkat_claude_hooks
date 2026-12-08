@@ -5,11 +5,11 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { generateInstructionsFile } from "./SkillBodyEmitter.ts";
+import { generateInstructionsFile } from "./skillBodyEmitter.ts";
 
 // Retired on 2026-12-07: step 2 fills real values into the text, so it is no longer a copy of conversion-steps.md.
 
-const EMITTER = join(import.meta.dirname, "SkillBodyEmitter.ts");
+const EMITTER = join(import.meta.dirname, "skillBodyEmitter.ts");
 const PLUGIN_ROOT = resolve(import.meta.dirname, "../..");
 // Only the full body holds the block examples, so this text tells a full body from a stop body.
 const FULL_BODY_MARK = "<<'HEREDOC'";
@@ -176,15 +176,15 @@ test("test_emitter_file_that_the_skill_does_not_run_gives_the_stop_body", { time
     // a script file exists, but SKILL.md does not run it
     const repo = createRepo();
     const skillFolder = createSkill(repo, COMPUTING_SKILL);
-    writeFileSync(join(skillFolder, "SkillBodyEmitter.ts"), "export {};\n");
+    writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "export {};\n");
     // the stop body names the script file
-    assertStopped(buildBody(skillFolder, repo), repo, join(skillFolder, "SkillBodyEmitter.ts"));
+    assertStopped(buildBody(skillFolder, repo), repo, join(skillFolder, "skillBodyEmitter.ts"));
 });
 
 test("test_emitter_name_in_prose_does_not_stop", { timeout: 30000 }, () => {
     // SKILL.md only talks about the script name
     const repo = createRepo();
-    const skillFolder = createSkill(repo, "---\nname: demo\n---\nA `SkillBodyEmitter.ts` file is a script. !`date`\n");
+    const skillFolder = createSkill(repo, "---\nname: demo\n---\nA `skillBodyEmitter.ts` file is a script. !`date`\n");
     // the full body comes
     assert.ok(buildBody(skillFolder, repo).includes(FULL_BODY_MARK));
 });
@@ -222,9 +222,9 @@ test("test_force_does_not_pass_the_other_stop_checks", { timeout: 30000 }, () =>
     // a script file exists, but SKILL.md does not run it
     const repo = createRepo();
     const skillFolder = createSkill(repo, PLAIN_SKILL);
-    writeFileSync(join(skillFolder, "SkillBodyEmitter.ts"), "export {};\n");
+    writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "export {};\n");
     // the stop stays, with --force and with --force alone
-    assertStopped(buildBody(`${skillFolder} --force`, repo), repo, join(skillFolder, "SkillBodyEmitter.ts"));
+    assertStopped(buildBody(`${skillFolder} --force`, repo), repo, join(skillFolder, "skillBodyEmitter.ts"));
     assertStopped(buildBody("--force", repo), repo, "");
 });
 
@@ -274,10 +274,10 @@ test("test_every_printed_path_of_an_existing_file_exists", { timeout: 30000 }, (
     // the example file, the target files and the backup are named
     assert.ok(paths.includes(join(import.meta.dirname, "example", "SKILL-old.md")), body);
     assert.ok(paths.includes(join(skillFolder, "SKILL.md")), body);
-    assert.ok(paths.includes(join(skillFolder, "SkillBodyEmitter.ts")), body);
+    assert.ok(paths.includes(join(skillFolder, "skillBodyEmitter.ts")), body);
     assert.ok(paths.includes(getBackupPath(repo)), body);
     // the conversion has not written these files yet
-    const newFiles = [join(skillFolder, "SkillBodyEmitter.ts"), join(skillFolder, "SkillBodyEmitter.test.ts"), getNewBodyPath(repo)];
+    const newFiles = [join(skillFolder, "skillBodyEmitter.ts"), join(skillFolder, "skillBodyEmitter.test.ts"), getNewBodyPath(repo)];
     for (const path of paths) {
         const isNewFile = newFiles.includes(path);
         if (!isNewFile)
@@ -434,7 +434,7 @@ test("test_printed_test_lines_run_and_collect_the_other_commands", { timeout: 30
     const skillFolder = createSkill(repo, COMPUTING_SKILL);
     const body = buildBody(skillFolder, repo);
     // write the files that exist after the conversion
-    writeFileSync(join(skillFolder, "SkillBodyEmitter.ts"), "process.stdout.write('ok');\n");
+    writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "process.stdout.write('ok');\n");
     writeFileSync(join(skillFolder, "SKILL.md"), "allowed-tools: Bash(bun \"${CLAUDE_PLUGIN_ROOT}/SkillBodyEmitter.ts\" *), Bash(bun \"${CLAUDE_SKILL_DIR}/other.ts\" *)\n");
     // run the printed lines as a test file would
     const printedLines = body.split("```ts\nconst pluginRoot")[1]!.split("\n```")[0]!;
@@ -473,7 +473,7 @@ test("test_the_steps_name_the_full_path_of_the_new_test_file", { timeout: 30000 
     const repo = createRepo();
     const skillFolder = createSkill(repo, COMPUTING_SKILL);
     // the test file is named with its full path
-    assert.ok(buildBody(skillFolder, repo).includes(`\`${join(skillFolder, "SkillBodyEmitter.test.ts")}\``));
+    assert.ok(buildBody(skillFolder, repo).includes(`\`${join(skillFolder, "skillBodyEmitter.test.ts")}\``));
 });
 
 test("test_printed_diff_command_shows_the_change_from_the_old_skill_to_the_new_body", { timeout: 30000 }, () => {
@@ -508,7 +508,7 @@ test("test_the_test_rules_name_the_script_to_run", { timeout: 30000 }, () => {
     const skillFolder = createSkill(repo, COMPUTING_SKILL);
     // the test rules name the script of the target skill
     const testRules = readSection(buildBody(skillFolder, repo), "## Test rules", "## Script rules");
-    assert.ok(testRules.includes(`\`${join(skillFolder, "SkillBodyEmitter.ts")}\``), testRules);
+    assert.ok(testRules.includes(`\`${join(skillFolder, "skillBodyEmitter.ts")}\``), testRules);
 });
 
 test("test_skill_outside_a_plugin_gets_only_the_skill_folder_block", { timeout: 30000 }, () => {
@@ -539,7 +539,7 @@ test("test_skill_folder_that_is_the_plugin_folder_gets_no_extra_slash", { timeou
 
 // Runs the printed test lines and returns the copy folder, as a path below the copy of the plugin.
 function runPrintedCopyFolder(body: string, repo: string, skillFolder: string): string {
-    writeFileSync(join(skillFolder, "SkillBodyEmitter.ts"), "process.stdout.write('ok');\n");
+    writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "process.stdout.write('ok');\n");
     const printedLines = body.split("```ts\nconst pluginRoot")[1]!.split("\n```")[0]!;
     const testFile = join(repo, "printed.ts");
     writeFileSync(testFile, `import { strict as assert } from "node:assert";

@@ -51,12 +51,12 @@ function findStopReason(typedPath: string, isForced: boolean, skillFolder: strin
         return `The skill is in the plugin cache. An update overwrites the skill: \`${skillFolder}\``;
     let isConverted = false;
     for (const shellPart of listShellParts(readFileSync(skillFile, "utf8"))) {
-        const runsEmitter = shellPart.includes("SkillBodyEmitter.ts");
+        const runsEmitter = shellPart.includes("skillBodyEmitter.ts");
         if (runsEmitter)
             isConverted = true;
     }
     if (isConverted)
-        return `\`${skillFile}\` already runs \`SkillBodyEmitter.ts\` in a block. The skill is already in this format.`;
+        return `\`${skillFile}\` already runs \`skillBodyEmitter.ts\` in a block. The skill is already in this format.`;
     const hasScript = existsSync(`${skillFolder}/SkillBodyEmitter.ts`);
     if (hasScript)
         return `A file \`${skillFolder}/SkillBodyEmitter.ts\` exists, but \`${skillFile}\` does not run it. Do not overwrite the file.`;
@@ -238,7 +238,7 @@ Tell the user why. Change nothing.
     let replaceSentence = "Then put the skill folder of the copy in place of `${CLAUDE_SKILL_DIR}`.";
     if (isPluginSkill) {
         const folderInPlugin = relative(pluginFolder, skillFolder);
-        blockScriptPath = `\${CLAUDE_PLUGIN_ROOT}/${join(folderInPlugin, "SkillBodyEmitter.ts")}`;
+        blockScriptPath = `\${CLAUDE_PLUGIN_ROOT}/${join(folderInPlugin, "skillBodyEmitter.ts")}`;
         copyFolderParts = JSON.stringify(folderInPlugin);
         replaceSentence = "Then put the plugin root of the copy in place of `${CLAUDE_PLUGIN_ROOT}`.";
     }
@@ -259,7 +259,7 @@ Then read \`${exampleFolder}/SKILL-new.md\`
 Then read \`${exampleFolder}/SkillBodyEmitter.ts\`
 Then read \`${exampleFolder}/SkillBodyEmitter.test.ts\`.
 
-In the rewritten skill, \`SKILL.md\` holds one dynamic-injection block that runs \`SkillBodyEmitter.ts\`. The script prints the whole skill body with every placeholder value filled in.
+In the rewritten skill, \`SKILL.md\` holds one dynamic-injection block that runs \`skillBodyEmitter.ts\`. The script prints the whole skill body with every placeholder value filled in.
 
 ## Real-world example
 
@@ -343,9 +343,9 @@ This code goes in the test file. It collects each bun command of the \`allowed-t
 const pluginRoot = join(realpathSync(mkdtempSync(join(tmpdir(), "plugin test "))), "plugin copy");
 const skillFolder = join(pluginRoot, ${copyFolderParts});
 mkdirSync(skillFolder, { recursive: true });
-cpSync(${JSON.stringify(targetScript)}, join(skillFolder, "SkillBodyEmitter.ts"));
+cpSync(${JSON.stringify(targetScript)}, join(skillFolder, "skillBodyEmitter.ts"));
 // Copy each other file that the script reads in the same way.
-const result = spawnSync(process.execPath, [join(skillFolder, "SkillBodyEmitter.ts")], { cwd: pluginRoot, encoding: "utf8" });
+const result = spawnSync(process.execPath, [join(skillFolder, "skillBodyEmitter.ts")], { cwd: pluginRoot, encoding: "utf8" });
 assert.equal(result.status, 0, result.stderr);
 const skillText = readFileSync(${JSON.stringify(skillFile)}, "utf8");
 const commands: string[] = [];

@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { buildBed } from "./strangerBed.ts";
 import { IDLE_MARGIN_S, IDLE_MS, IDLE_PROGRAM_PATTERN, type Row } from "./strangerConstants.ts";
 import { addRow, printTable } from "./strangerEvidence.ts";

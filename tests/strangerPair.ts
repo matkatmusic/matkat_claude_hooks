@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { type HookRow, PROMPT_FILES, REMAKE_NOTE, REMAKE_ROWS, type Row, type Session, type TurnRunner, TURNS_RE } from "./strangerConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, findEvidence } from "./strangerEvidence.ts";

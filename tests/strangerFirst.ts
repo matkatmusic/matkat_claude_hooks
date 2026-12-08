@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { ASK_DONT_DUMP_PROMPT, CHECKER_WAIT_S, HOOK_FLUSH_S, type Row, SETTLE_S, type Session, SONNET, STRANGER_TASK_LIST_ID, SUBAGENT_LINE_RE } from "./strangerConstants.ts";
 import { executeContextExitRow } from "./strangerContextExit.ts";
 import { setEnablement } from "./strangerDispatch.ts";

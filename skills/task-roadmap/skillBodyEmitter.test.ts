@@ -5,9 +5,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isChatInProject, listPeerChatNames, listTranscriptFolders, parseWorktreePaths } from "./SkillBodyEmitter.ts";
+import { isChatInProject, listPeerChatNames, listTranscriptFolders, parseWorktreePaths } from "./skillBodyEmitter.ts";
 
-const emitterPath = join(import.meta.dirname, "SkillBodyEmitter.ts");
+const emitterPath = join(import.meta.dirname, "skillBodyEmitter.ts");
 
 function runGit(workingFolder: string, gitArguments: string[]): void {
     const result = spawnSync("git", gitArguments, { cwd: workingFolder, encoding: "utf8" });

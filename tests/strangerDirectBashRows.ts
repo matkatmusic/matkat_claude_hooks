@@ -1,7 +1,7 @@
 // Direct rows 16 to 20: block-bash-edits and block-npm-test, run on the bed clone with crafted input.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { type DirectContext, type DirectResult, buildResult, countOccurrences, formatFlag, isHookDenied, readDenyReason, executeHook, writeFiles } from "./strangerDirectSupport.ts";
 
 enum HookScript {

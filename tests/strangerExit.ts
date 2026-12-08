@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { BOGUS_MODEL, CANCEL_RULE_PROMPT, EXIT_NOTICE, HOOK_FLUSH_S, type Row, type Session, STANDING_RULE_PROMPT, TOOL_DENY_MESSAGE } from "./strangerConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, findEvidence } from "./strangerEvidence.ts";

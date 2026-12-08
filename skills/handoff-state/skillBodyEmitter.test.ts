@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 
 function getSessionId(): string {
     return "abcdef12-3456-7890-abcd-ef1234567890";
@@ -16,7 +16,7 @@ function getTemplatePath(): string {
 }
 
 function getEmitterPath(): string {
-    return join(import.meta.dirname, "SkillBodyEmitter.ts");
+    return join(import.meta.dirname, "skillBodyEmitter.ts");
 }
 
 function createFolder(): string {
@@ -119,7 +119,7 @@ function createPluginCopy(): string {
     const pluginRoot = join(createFolder(), "plugin copy");
     mkdirSync(join(pluginRoot, "skills", "handoff-state"), { recursive: true });
     mkdirSync(join(pluginRoot, "shared"));
-    cpSync(getEmitterPath(), join(pluginRoot, "skills", "handoff-state", "SkillBodyEmitter.ts"));
+    cpSync(getEmitterPath(), join(pluginRoot, "skills", "handoff-state", "skillBodyEmitter.ts"));
     cpSync(getTemplatePath(), join(pluginRoot, "shared", "idle-state-template.json"));
     return pluginRoot;
 }
@@ -137,7 +137,7 @@ function readAllowedScriptCommands(skillFolder: string): string[] {
 
 function assertPrintedCommandsMatchTheAllowedTools(): void {
     const skillFolder = join(createPluginCopy(), "skills", "handoff-state");
-    const result = spawnSync(process.execPath, [join(skillFolder, "SkillBodyEmitter.ts"), getSessionId()], { cwd: createRepo(), encoding: "utf8" });
+    const result = spawnSync(process.execPath, [join(skillFolder, "skillBodyEmitter.ts"), getSessionId()], { cwd: createRepo(), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const commands = readAllowedScriptCommands(skillFolder);
     assert.equal(commands.length, 3);

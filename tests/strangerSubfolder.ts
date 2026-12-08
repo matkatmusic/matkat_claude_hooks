@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { ANSI_RE, type JsonRecord, RED_UNKNOWN_MODEL_RE, type Row, type Session, SETTLE_S, SONNET, SUBAGENT_LINE_WAIT_S, SUBFOLDER_PROMPT, TURN_TIMEOUT_S, UNKNOWN_MODEL_ID, UNKNOWN_MODEL_ROW_RE, UNKNOWN_MODEL_SUBAGENT_PROMPT } from "./strangerConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, countEvidence, findEvidence } from "./strangerEvidence.ts";

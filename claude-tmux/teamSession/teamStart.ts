@@ -1,4 +1,4 @@
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { startChatInNewWindow } from "../shared/chatSwap.ts";
 import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
 import { buildJobValueKey, buildPaneEnvironmentFlags, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";

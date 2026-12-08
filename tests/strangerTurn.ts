@@ -1,5 +1,5 @@
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { BUSY_RE, HOOK_FLUSH_S, type JsonRecord, PROMPT_WAIT_S, SETTLE_S, type Session, TURN_TIMEOUT_S } from "./strangerConstants.ts";
 import { clearToIdlePrompt, getJsonlSize, isScreenIdle, readRecords } from "./strangerSession.ts";
 

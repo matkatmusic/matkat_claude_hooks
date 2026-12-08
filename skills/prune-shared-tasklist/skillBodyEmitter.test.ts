@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const emitterPath = join(import.meta.dirname, "SkillBodyEmitter.ts");
+const emitterPath = join(import.meta.dirname, "skillBodyEmitter.ts");
 
 function runGit(workingFolder: string, gitArguments: string[]): void {
     const result = spawnSync("git", ["-c", "protocol.file.allow=always", ...gitArguments], { cwd: workingFolder, encoding: "utf8" });

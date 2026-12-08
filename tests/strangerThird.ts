@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { IDLE_CHECK_PROMPT, MOVED_BLOCKED_EDITS_FOLDER, OPUS, PARENT_DENY_TEXT, REDIRECT_FILE, type Row, type Session, TASK_LIST_ID_MESSAGE, TURN_COUNTER_EVENTS, TWO_DAYS_SECONDS } from "./strangerConstants.ts";
 import { setEnablement, setValue } from "./strangerDispatch.ts";
 import { addHookRow, addRow, findEvidence } from "./strangerEvidence.ts";

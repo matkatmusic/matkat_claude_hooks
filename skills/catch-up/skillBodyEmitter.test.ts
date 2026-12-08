@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 
 async function buildThrowsWhenTaskListIdIsUnset() {
   const saved = process.env.CLAUDE_CODE_TASK_LIST_ID;

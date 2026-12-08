@@ -8,7 +8,7 @@ import { basename, dirname } from "node:path";
 import { scanSourceText, listMessagesWithRuleId } from "../../debt-ratchet/lintRuleTestHelper.ts";
 import { getCamelCaseFileName } from "./renameDebtFiles.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { buildSkillBody } from "./SkillBodyEmitter.ts";
+import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { writeFixWorkflowCopy, getPromptsFolder } from "./writeFixWorkflow.ts";
 
 const REPORT_PATH = `${import.meta.dirname}/../../debt-ratchet/debtRatchetReport.ts`;
@@ -19,7 +19,7 @@ const NAME_CASES: [string, string][] = [
     ["diagram-parts.ts", "diagramParts.ts"],
     ["diagram-parts.test.ts", "diagramParts.test.ts"],
     ["my-HTML_file.v2.ts", "myHTMLFile.v2.ts"],
-    ["SkillBodyEmitter.ts", "skillBodyEmitter.ts"],
+    ["skillBodyEmitter.ts", "skillBodyEmitter.ts"],
     ["HTMLParser.ts", "htmlParser.ts"],
     ["URL.ts", "url.ts"],
     ["_private_helpers.ts", "privateHelpers.ts"],

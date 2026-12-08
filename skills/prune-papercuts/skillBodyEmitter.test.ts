@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildSkillBody, computeHelperLineRanges } from "./SkillBodyEmitter.ts";
+import { buildSkillBody, computeHelperLineRanges } from "./skillBodyEmitter.ts";
 
 function makeProjectFolderWithLog(logText: string | undefined): string {
     const projectFolder = mkdtempSync(join(tmpdir(), "prune-papercuts-"));

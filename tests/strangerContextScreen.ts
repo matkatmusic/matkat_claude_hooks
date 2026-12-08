@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { CONTEXT_PERCENT_RE, CONTEXT_WARNING_RE, FILLER_COLUMNS, FILLER_FILES, FILLER_LINES, TOAST_BOX_RE, TOAST_GONE_WAIT_S, TOAST_POLL_S } from "./strangerConstants.ts";
 
 export function getPaneContextPercent(name: string): number {

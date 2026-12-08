@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { CHAIN_BLOCKS, CHAIN_DEBT_PROMPT, CHAIN_TYPE_PROMPT, HOOK_FLUSH_S, type JsonRecord, type Row, type Session } from "./strangerConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, countEvidence, findEvidence } from "./strangerEvidence.ts";

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { BUSY_RE, CLEAR_ATTEMPTS, type JsonRecord, type Session } from "./strangerConstants.ts";
 import { getTmuxPane, listFilesWithSuffix, wrapShellWord } from "./strangerHelpers.ts";
 

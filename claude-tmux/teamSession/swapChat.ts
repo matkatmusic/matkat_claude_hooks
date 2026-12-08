@@ -1,5 +1,5 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildDirectorPaneCommand } from "./teamCommand.ts";
 import { addReplacementChat, buildHandle, buildHandleList, buildJobValueKey, buildPaneEnvironmentFlags, buildTeamFilePath, findChatWithStatus, findDirectorChatOfJobTeam, findTeamLeader, getReplacementChatModel, listIdleStateDirectories, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
