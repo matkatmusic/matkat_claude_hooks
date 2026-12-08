@@ -4,7 +4,6 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-// import { isLongFileWithEnoughDebt } from "../../debt-ratchet/debtCompute.ts";
 import { isLongFileWithEnoughDebt, type EslintMessage } from "../../debt-ratchet/debtCompute.ts";
 
 const SPLIT_MIN_FILE_DEBT = 0;
@@ -40,7 +39,6 @@ export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles
 }
 
 // The debt log of the git repo that holds the folder. The log itself may not exist.
-// export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number } {
 export function readDebtPaths(folder: string): { logPath: string; maxFileLines: number; repoRoot: string } {
   const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: folder, encoding: "utf8" });
   if (gitRoot.error)
@@ -52,19 +50,11 @@ export function readDebtPaths(folder: string): { logPath: string; maxFileLines: 
   const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
   const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
   const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
-  // return { logPath, maxFileLines };
   return { logPath, maxFileLines, repoRoot };
 }
 
 // Reads the debt log of the git repo that holds the current folder, and orders its files.
 export function readDebtOrder(): { logPath: string; maxFileLines: number; log: DebtLog; splitFiles: string[]; fixFiles: string[] } {
-  // const gitRoot = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: process.cwd(), encoding: "utf8" });
-  // if (gitRoot.error)
-  //   throw gitRoot.error;
-  // const repoRoot = gitRoot.stdout.trim();
-  // const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
-  // const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
-  // const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
   const { logPath, maxFileLines } = readDebtPaths(process.cwd());
   const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
   const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
@@ -81,7 +71,6 @@ if (import.meta.main) {
     console.log(JSON.stringify(log.exportedFunctionsToRename, null, 2));
   }
   else {
-    // console.log(JSON.stringify({ logPath, maxFileLines, splitFiles, fixFiles }, null, 2));
     console.log(JSON.stringify({ logPath, maxFileLines, fixFileCount: fixFiles.length, splitFiles }, null, 2));
   }
 }

@@ -63,7 +63,6 @@ test("isRunner: every suite form", test_isRunnerForEverySuiteForm);
 
 function test_isRunnerForNonRunners() {
     // "make test" is now a test command.
-    // for (const command of ["", "npm run build", "npm tester", "node script.js", "make test", "ctest", "phpunit", "npx tsc"]) {
     for (const command of ["", "npm run build", "npm tester", "node script.js", "ctest", "phpunit", "npx tsc"]) {
         const words: string[] = [];
         for (const word of command.split(" ")) {

@@ -36,13 +36,7 @@ test("test_parseTeamArguments_uses_given_model", () => {
   assert.equal(parseTeamArguments(["--name", "feature X", "--model", "opus"], "fable").model, "opus");
 });
 
-// test("test_parseTeamArguments_returns_given_parent", () => {
-//   assert.equal(parseTeamArguments(["--name", "feature X jobA", "--parent", "feature X"], "fable").parent, "feature X");
-// });
 
-// test("test_parseTeamArguments_has_no_parent_by_default", () => {
-//   assert.equal(parseTeamArguments(["--name", "feature X"], "fable").parent, undefined);
-// });
 test("test_parseTeamArguments_rejects_the_parent_flag", () => {
   // Scenario: startJobTeam.ts replaces --parent.
   // Step: parse --parent. Check that it throws.

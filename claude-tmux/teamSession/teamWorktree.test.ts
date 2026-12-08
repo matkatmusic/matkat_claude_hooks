@@ -2,7 +2,6 @@ import { after, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-// import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -63,30 +62,10 @@ test("test_addJobWorktree_copies_user_dispatch_file_into_the_worktree", () => {
 });
 
 // Obsolete: the script decides the worktree folder.
-// test("test_addJobWorktree_puts_the_worktree_in_the_worktree_directory_of_the_repository_root", () => {
-//   // Scenario: the worktree path is root, worktree directory, safe team name, safe job name.
-//   // Step: add the worktree. Check that the path ends with the expected text.
-//   const repository = makeRepositoryOnBranchWork();
-//   const result = addJobWorktree(repository, ".claude/worktrees", "plan check", "jobA", []);
-//   assert.equal(result.worktreePath.endsWith("/.claude/worktrees/plan-check-jobA"), true);
-// });
 
 // Obsolete: the script runs the setup, not setup commands.
-// test("test_addJobWorktree_runs_each_setup_command_in_the_worktree", () => {
-//   // Scenario: a setup command writes a file in its folder.
-//   // Step: add the worktree with that command. Check that the file is in the worktree.
-//   const repository = makeRepositoryOnBranchWork();
-//   const result = addJobWorktree(repository, ".claude/worktrees", "plan check", "jobA", ["touch setup-ran.txt"]);
-//   assert.equal(existsSync(join(result.worktreePath, "setup-ran.txt")), true);
-// });
 
 // Obsolete: the script runs the setup, not setup commands.
-// test("test_addJobWorktree_throws_when_a_setup_command_fails", () => {
-//   // Scenario: the setup command exits with 3.
-//   // Step: add the worktree. Check that it throws.
-//   const repository = makeRepositoryOnBranchWork();
-//   assert.throws(() => addJobWorktree(repository, ".claude/worktrees", "plan check", "jobA", ["exit 3"]), /setup command failed/);
-// });
 
 test("test_addJobWorktree_throws_on_a_detached_head", () => {
   // Scenario: the repository has no checked-out branch.
@@ -110,13 +89,3 @@ test("test_addJobWorktree_uses_the_existing_work_folder_of_the_job", () => {
 });
 
 // Obsolete: the script runs the setup, not setup commands.
-// test("test_addJobWorktree_skips_the_setup_commands_for_an_existing_work_folder", () => {
-//   // Scenario: the setup command appends one line to a file.
-//   // Step 1: add the worktree with that command, then add it a second time with the same arguments.
-//   const repository = makeRepositoryOnBranchWork();
-//   const setupCommands = ["echo ran >> setup-ran.txt"];
-//   const firstResult = addJobWorktree(repository, ".claude/worktrees", "plan check", "jobA", setupCommands);
-//   addJobWorktree(repository, ".claude/worktrees", "plan check", "jobA", setupCommands);
-//   // Step 2: check that the file holds exactly one line.
-//   assert.equal(readFileSync(join(firstResult.worktreePath, "setup-ran.txt"), "utf8"), "ran\n");
-// });

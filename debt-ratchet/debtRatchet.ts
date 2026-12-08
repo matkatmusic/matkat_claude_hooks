@@ -37,10 +37,6 @@ if (import.meta.main) {
     const hasAgentTranscript = existsSync(input.agent_transcript_path);
     if (!hasAgentTranscript)
       process.exit(0);
-    // if (!hasAgentTranscript) {
-    //   mkdirSync(dirname(input.agent_transcript_path), { recursive: true });
-    //   writeFileSync(input.agent_transcript_path, "");
-    // }
     const agentTranscript = readFileSync(input.agent_transcript_path, "utf8");
     files = findEditedFilePaths(agentTranscript).files;
   }
@@ -90,7 +86,6 @@ if (import.meta.main) {
     const testSource = readFileSync(testFiles[i], "utf8");
     const trimmedSource = testSource.trimEnd();
     const lineCount = trimmedSource.split("\n").length;
-    // debts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false });
     debts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false, misnamedFunctionNames: [] });
   }
 

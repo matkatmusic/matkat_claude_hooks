@@ -370,14 +370,6 @@ function assertMainProjectFolderOfASubmoduleWorktreeIsTheSubmoduleFolder(): void
     assert.equal(findMainProjectFolder(worktree), submodule);
 }
 
-// function assertMainProjectFolderOutsideARepositoryThrows(): void {
-//     // the error of git reaches the caller
-//     const folder = createFolder();
-//     function findOutsideRepository(): void {
-//         findMainProjectFolder(folder);
-//     }
-//     assert.throws(findOutsideRepository, /not a git repository/);
-// }
 
 function assertMainProjectFolderOutsideARepositoryIsTheFolderItself(): void {
     // the root is a folder with no git data
@@ -563,7 +555,6 @@ test("test_main_project_folder_of_a_main_folder_is_itself", assertMainProjectFol
 test("test_main_project_folder_of_a_worktree_is_the_main_folder", assertMainProjectFolderOfAWorktreeIsTheMainFolder);
 test("test_main_project_folder_of_a_submodule_is_the_submodule_folder", assertMainProjectFolderOfASubmoduleIsTheSubmoduleFolder);
 test("test_main_project_folder_of_a_submodule_worktree_is_the_submodule_folder", assertMainProjectFolderOfASubmoduleWorktreeIsTheSubmoduleFolder);
-// test("test_main_project_folder_outside_a_repository_throws", assertMainProjectFolderOutsideARepositoryThrows);
 test("test_main_project_folder_outside_a_repository_is_the_folder_itself", assertMainProjectFolderOutsideARepositoryIsTheFolderItself);
 test("test_script_outside_a_repository_writes_the_journal_in_the_folder", assertScriptOutsideARepositoryWritesTheJournalInTheFolder);
 test("test_main_project_folder_of_a_missing_folder_throws", assertMainProjectFolderOfAMissingFolderThrows);

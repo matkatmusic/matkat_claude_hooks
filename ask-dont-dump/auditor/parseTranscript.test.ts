@@ -32,7 +32,6 @@ function makeNewFormatLines(hasReadResult: boolean) {
 test('a new-format nudge maps the details file to the checks and keeps the phrases', () => {
   const first = parseTranscript(makeNewFormatLines(true)).rows[0];
   const states = first.checks.map(check => check.state);
-  // expect(states).toEqual(['quiet', 'fired', 'quiet', 'fired', 'quiet', 'quiet']);
   expect(states).toEqual(['quiet', 'fired', 'quiet', 'fired', 'quiet', 'quiet', 'quiet']);
   expect(first.checks[1].phrase).toBe('first phrase');
   expect(first.checks[3].phrase).toBe('second phrase');

@@ -246,15 +246,7 @@ function test_assertEmptyProofThrows(): void {
 }
 
 // User ruling 2026-11-29: a repeated entry is skipped, and a renamed chat takes its new name.
-// function test_assertRepeatedEntryThrows(): void {
-//     assertAdditionsThrow([createFirstAddition(), createFirstAddition()], /already/);
-// }
 
-// function test_assertChangedSessionNameThrows(): void {
-//     const renamed = createLaterEntryAddition("09:10");
-//     renamed.session.sessionName = "other name";
-//     assertAdditionsThrow([createFirstAddition(), renamed], /sessionName/);
-// }
 
 function test_addSkipsRepeatedEntry(): void {
     const journal = buildJournal([createFirstAddition(), createFirstAddition()]);
@@ -408,8 +400,6 @@ test("a wrong start time throws", test_assertWrongStartTimeThrows);
 test("a wrong session id throws", test_assertWrongSessionIdThrows);
 test("a session with no entries throws", test_assertSessionWithNoEntriesThrows);
 test("an empty proof throws", test_assertEmptyProofThrows);
-// test("a repeated entry throws", test_assertRepeatedEntryThrows);
-// test("a changed session name throws", test_assertChangedSessionNameThrows);
 test("a repeated entry is skipped", test_addSkipsRepeatedEntry);
 test("a renamed session takes the new name", test_addTakesTheNewSessionName);
 test("two chats with the same short id throw", test_assertTwoChatsWithSameShortIdThrow);

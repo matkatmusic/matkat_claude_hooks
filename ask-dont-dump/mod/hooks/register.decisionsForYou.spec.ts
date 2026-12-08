@@ -6,10 +6,7 @@ import { REPLY_CHECKS, buildPrompt } from "./register";
 import { parseYesPhrase } from "./nudgeFile";
 
 const TIMEOUT_MS = 60000;
-// const QUESTION_OR_CHOICE_CHECK = REPLY_CHECKS[1];
 const QUESTION_OR_CHOICE_CHECK = REPLY_CHECKS[2];
-// if (QUESTION_OR_CHOICE_CHECK === undefined)
-//   throw new Error('REPLY_CHECKS has no second check');
 
 function fetchHaikuReply(prompt: string): string {
   const proc = spawnSync(

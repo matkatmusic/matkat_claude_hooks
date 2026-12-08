@@ -1,7 +1,6 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-// import { mkdtempSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { mkdtempSync, readdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";

@@ -1,11 +1,8 @@
 #!/usr/bin/env bun
 import { spawnSync } from "node:child_process";
-// import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-// import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { writeFileNameLayer } from "./fileNameLayer.ts";
 import { basename, resolve } from "node:path";
-// import { buildLedger, computeDebt, isLongFileWithEnoughDebt } from "./debtCompute.ts";
 import { buildLedger, computeDebtForFiles, isLongFileWithEnoughDebt } from "./debtCompute.ts";
 import { applyReflowToFile, listOverCapLines } from "../comment-length-limiter/reflowComments.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
@@ -66,7 +63,6 @@ if (import.meta.main) {
       const existsOnDisk = existsSync(absolutePath);
       if (!existsOnDisk)
         continue;
-      // absolutePaths.push(absolutePath);
       // git keeps the old name after a change of letter case only, so take that name from the disk.
       const diskPath = realpathSync.native(absolutePath);
       const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
@@ -84,13 +80,9 @@ if (import.meta.main) {
   const overLimitFiles: string[] = [];
   const debtLines: string[] = [];
   const fileDebtCounts: Record<string, number> = {};
-  // const details: Record<string, { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> = {};
   const details: DebtLog["details"] = {};
   const exportedFunctionsToRename: { path: string; functionName: string }[] = [];
   let fileCount = 0;
-  // for (let i = 0; i < files.length; i++) {
-  //   applyReflowToFile(files[i]);
-  //   const debt = computeDebt(files[i]);
   for (let i = 0; i < files.length; i++)
     applyReflowToFile(files[i]);
   const debts = computeDebtForFiles(files);
@@ -124,7 +116,6 @@ if (import.meta.main) {
   const logFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
   mkdirSync(logFolder, { recursive: true });
   const logPath = `${logFolder}/repo-${basename(repoRoot)}.json`;
-  // writeFileSync(logPath, JSON.stringify({ ...ledger, details }, null, 2));
   writeFileSync(logPath, JSON.stringify({ ...ledger, details, exportedFunctionsToRename }, null, 2));
 
   const hasOverLimitFiles = overLimitFiles.length > 0;

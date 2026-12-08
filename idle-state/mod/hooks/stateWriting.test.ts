@@ -219,7 +219,6 @@ async function assertWriteStateFileAndExitSetsChangedFolderWithEndSlashToFalse()
     fake.gitStatusLines['/work/p/sub/lib/.'] = '?? new.mmd\n';
   }
   const { doneItem, fake } = await getWrittenDoneItem(['sub/lib/'], setUntrackedFile);
-  // expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/sub', 'status', '--porcelain', '--', 'lib']);
   expect(fake.argvs).toContainEqual(['git', '-C', '/work/p/sub/lib', 'status', '--porcelain', '--', '.']);
   expect(doneItem.isCommitted).toBe(false);
 }
@@ -398,7 +397,6 @@ async function assertWriteStateFileAndExitWritesTheStateFileBeforeTheJournalScri
   const writtenCountsAtScriptRun: number[] = [];
   const runProcess = engine.process.run;
   async function appendWrittenCount(argv: readonly string[]) {
-    // if (argv[0] === 'bun')
     // the proof check is a bun script too, so only the journal script counts here
     const isJournalScript = argv[1]?.endsWith('/addJournalFromState.ts');
     if (isJournalScript)

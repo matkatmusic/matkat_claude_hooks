@@ -55,25 +55,16 @@ test('test_disabled_in_dispatch_json_skips_the_checker', async ($, on) => {
 test('test_user_dispatch_json_true_overrides_default_false', async ($, on) => {
   const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ['yes', 'yes', 'yes'], DISPATCH_OFF_TEXT, '{ "enablements": { "ask-dont-dump": { "turn.complete": true } } }');
   await executeTurnAndWait($);
-  // expect(modelCalls.count).toBe(6);
   expect(modelCalls.count).toBe(7);
   expect(submittedTexts).toHaveLength(1);
 });
 
 // test_use_typesafe_true_makes_the_hook_throw_before_any_model_call: obsolete, the TypeSafe path is built
-// test('test_use_typesafe_true_makes_the_hook_throw_before_any_model_call', async ($, on) => {
-//   const { modelCalls, fileWrites } = setUpCheckerStubs(on, ['yes', 'yes', 'yes'], DISPATCH_TEXT, '{ "enablements": {}, "values": { "ask-dont-dump": { "useTypesafe": true } } }');
-//   on('clock.now', () => ({ value: Date.UTC(2026, 0, 2, 3, 4, 5) }));
-//   await executeTurnAndWait($);
-//   expect(modelCalls.count).toBe(0);
-//   expect(fileWrites).toEqual([{ path: '/work/p/.claude_hooks/logs/2026-01-02/ask-dont-dump.log', text: '2026-01-02T03:04:05.000Z session=sess-9 event=turn.complete throw: ask-dont-dump: useTypesafe is true, but TypeSafe checks are not built yet\n' }]);
-// });
 
 test('test_repo_state_claim_yes_writes_the_repo_state_item_to_the_nudge_file', async ($, on) => {
   const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['no', 'no', 'no', 'yes']);
   await executeTurnAndWait($);
   expect(submittedTexts).toHaveLength(1);
-  // const repoStateCheck = REPLY_CHECKS[3];
   const repoStateCheck = REPLY_CHECKS[4];
   if (repoStateCheck === undefined)
     throw new Error('REPLY_CHECKS has no fifth check');
@@ -83,7 +74,6 @@ test('test_repo_state_claim_yes_writes_the_repo_state_item_to_the_nudge_file', a
 test('test_missing_functionality_yes_writes_the_missing_functionality_item_to_the_nudge_file', async ($, on) => {
   const { fileWrites } = setUpCheckerStubs(on, ['no', 'no', 'no', 'no', 'no', 'yes']);
   await executeTurnAndWait($);
-  // const missingFunctionalityCheck = REPLY_CHECKS[5];
   const missingFunctionalityCheck = REPLY_CHECKS[6];
   if (missingFunctionalityCheck === undefined)
     throw new Error('REPLY_CHECKS has no seventh check');

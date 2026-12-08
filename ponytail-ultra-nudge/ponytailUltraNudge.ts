@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-// import { getSessionStatePath, readSessionState, writeSessionState, type SessionState } from "../shared/sessionState.ts";
 import { getSessionStatePath, readSessionState, updateSessionState, type SessionState } from "../shared/sessionState.ts";
 import { getSetting } from "../shared/settings.ts";
 // UserPromptSubmit and PostToolUse(Skill) hook: nudges the agent on every prompt until ponytail ultra is invoked.
@@ -85,8 +84,6 @@ if (import.meta.main) {
   if (isPostToolUse) {
     const isUltraSkillRun = isPonytailUltraSkillCall(input.tool_name, input.tool_input);
     if (isUltraSkillRun) {
-      // state.ponytailUltraInvoked = true;
-      // writeSessionState(path, state);
       updateSessionState<NudgeState>(path, (freshState) => {
         freshState.ponytailUltraInvoked = true;
       });
@@ -105,9 +102,6 @@ if (import.meta.main) {
     isPonytailUltraInvoked = isPonytailUltraInTranscript(completeBytes.toString("utf8"));
     state.ponytailTranscriptOffset = offset + completeBytes.length;
   }
-  // if (isPonytailUltraInvoked)
-  //   state.ponytailUltraInvoked = true;
-  // writeSessionState(path, state);
   updateSessionState<NudgeState>(path, (freshState) => {
     freshState.ponytailTranscriptOffset = state.ponytailTranscriptOffset;
     if (isPonytailUltraInvoked)

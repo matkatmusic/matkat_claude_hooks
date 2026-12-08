@@ -5,9 +5,7 @@ import { REPLY_CHECKS } from './register'
 test('test_reply_naming_an_open_task_skips_the_two_task_checks', async ($, on) => {
   const { submittedTexts, modelCalls, modelPrompts, fileWrites } = setUpCheckerStubs(on, ['yes', 'yes', 'yes'])
   await executeTurnAndWait($, 'I will do #290 next')
-  // expect(modelCalls.count).toBe(4)
   expect(modelCalls.count).toBe(5)
-  // expect(modelPrompts[0]).toContain('question or choice')
   expect(modelPrompts[0]).toContain('a list of open items')
   expect(submittedTexts).toHaveLength(1)
   expect(readNudgeFile(fileWrites)).toHaveLength(1)
@@ -16,33 +14,26 @@ test('test_reply_naming_an_open_task_skips_the_two_task_checks', async ($, on) =
 test('test_reply_naming_an_in_progress_task_skips_the_two_task_checks', async ($, on) => {
   const { modelCalls } = setUpCheckerStubs(on, ['no', 'no', 'no'])
   await executeTurnAndWait($, 'still working on #292')
-  // expect(modelCalls.count).toBe(4)
   expect(modelCalls.count).toBe(5)
 })
 
 test('test_reply_naming_two_open_tasks_skips_the_two_task_checks', async ($, on) => {
   const { modelCalls } = setUpCheckerStubs(on, ['no', 'no', 'no'])
   await executeTurnAndWait($, 'doing #290 then #292')
-  // expect(modelCalls.count).toBe(4)
   expect(modelCalls.count).toBe(5)
 })
 
-// test('test_reply_naming_an_open_and_a_completed_task_asks_the_model_about_all_six_checks', async ($, on) => {
 test('test_reply_naming_an_open_and_a_completed_task_asks_the_model_about_all_seven_checks', async ($, on) => {
   const { modelCalls } = setUpCheckerStubs(on, ['no', 'no', 'no'])
   await executeTurnAndWait($, 'doing #290, and #291 is done')
-  // expect(modelCalls.count).toBe(6)
   expect(modelCalls.count).toBe(7)
 })
 
-// test('test_reply_naming_only_a_completed_task_asks_the_model_about_all_six_checks', async ($, on) => {
 test('test_reply_naming_only_a_completed_task_asks_the_model_about_all_seven_checks', async ($, on) => {
   const { submittedTexts, modelCalls, fileWrites } = setUpCheckerStubs(on, ['no', 'yes', 'no'])
   await executeTurnAndWait($, 'finished #291')
-  // expect(modelCalls.count).toBe(6)
   expect(modelCalls.count).toBe(7)
   expect(submittedTexts).toHaveLength(1)
-  // const unfinishedWorkCheck = REPLY_CHECKS[2]
   const unfinishedWorkCheck = REPLY_CHECKS[3]
   if (unfinishedWorkCheck === undefined)
     throw new Error('REPLY_CHECKS has no fourth check')

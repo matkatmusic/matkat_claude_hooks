@@ -23,14 +23,6 @@ function executeHook(command: string, cwd = "/work/myRepo") {
     return undefined;
 }
 
-// function assertCommandChange(command: string, expectedCommand: string): void {
-//     const output = executeHook(command);
-//     assert.equal(output.permissionDecision, "allow");
-//     assert.equal(output.updatedInput.command, expectedCommand);
-//     assert.equal(output.updatedInput.description, "make a commit");
-//     const syntaxCheck = spawnSync("bash", ["-n", "-c", output.updatedInput.command], { encoding: "utf8" });
-//     assert.equal(syntaxCheck.status, 0, syntaxCheck.stderr);
-// }
 
 function assertDeny(command: string, cwd?: string): void {
     const output = executeHook(command, cwd);
@@ -67,9 +59,6 @@ function test_isSilentForCommitWithNoLine(): void {
     assert.equal(executeHook(`git commit -m "Fix bug"`), undefined);
 }
 
-// function test_isSilentForNameInsideSentence(): void {
-//     assert.equal(executeHook(`git commit -m "Remove Co-Authored-By: lines"`), undefined);
-// }
 
 function test_denyNameInsideSentence(): void {
     assertDeny(`git commit -m "Remove Co-Authored-By: lines"`);
@@ -86,7 +75,6 @@ test("denies the line in a second -m flag", test_denySecondMessageFlag);
 test("denies the line when git runs with -C after cd", test_denyLineWhenGitRunsInAnotherFolder);
 test("denies the line in a --trailer flag with no quotes", test_denyTrailerFlagWithNoQuotes);
 test("gives no output for a git commit with no such line", test_isSilentForCommitWithNoLine);
-// test("gives no output for a git commit that only names Co-Authored-By: inside a sentence", test_isSilentForNameInsideSentence);
 test("denies a git commit that names Co-Authored-By: inside a sentence", test_denyNameInsideSentence);
 test("gives no output for a command that is not git commit", test_isSilentForOtherCommand);
 
@@ -161,15 +149,6 @@ function test_denyMessageFileOfOtherGitMessageCommands(): void {
     ], folder);
 }
 
-// function test_denyMessageFileFoundThroughCdAndGitFolder(): void {
-//     const folder = writeMessageFolder();
-//     assertDenyForEach([
-//         "cd sub && git commit -F sub.txt",
-//         `cd sub && git commit -F "my message.txt"`,
-//         "git -C sub commit -F sub.txt",
-//         "cd sub && git -C repo commit -F inner.txt",
-//     ], folder);
-// }
 
 function test_denyMessageFileFoundThroughGitFolder(): void {
     const folder = writeMessageFolder();
@@ -242,11 +221,6 @@ function test_isSilentForCommandThatOnlyHoldsTheText(): void {
     ]);
 }
 
-// function test_isLoudForMissingMessageFile(): void {
-//     const hook = spawnHook("git commit -F missing.txt", writeMessageFolder());
-//     assert.notEqual(hook.status, 0);
-//     assert.match(hook.stderr, /ENOENT/);
-// }
 
 function assertDenyDecisionForEach(commands: string[], cwd: string): void {
     for (let i = 0; i < commands.length; i++)
@@ -277,19 +251,7 @@ function test_denyMessageFilePathThatHookCannotResolve(): void {
     ], writeMessageFolder());
 }
 
-// function test_denyMessageFileAfterFolderChangeThatHookCannotFollow(): void {
-//     assertDenyDecisionForEach([
-//         "cd ~ && git commit -F clean.txt",
-//         "cd - && git commit -F clean.txt",
-//         "cd && git commit -F clean.txt",
-//         "(cd sub) && git commit -F clean.txt",
-//         "( cd sub && git commit -F clean.txt )",
-//     ], writeMessageFolder());
-// }
 
-// function test_isSilentForSubshellWithNoMessageFile(): void {
-//     assertSilentForEach([`(cd sub) && git commit -m "Fix bug"`], writeMessageFolder());
-// }
 
 function test_isLoudForMessageFileThatCannotBeRead(): void {
     const hook = spawnHook("git commit -F sub", writeMessageFolder());
@@ -301,7 +263,6 @@ test("denies the line when any global flag stands before commit", test_denyCommi
 test("denies the line in other git message commands", test_denyOtherGitMessageCommands);
 test("denies a message or template file that holds the line", test_denyMessageFileThatHoldsTheLine);
 test("denies a message file of other git message commands", test_denyMessageFileOfOtherGitMessageCommands);
-// test("finds a relative message file through cd and git -C", test_denyMessageFileFoundThroughCdAndGitFolder);
 test("finds a relative message file through git -C", test_denyMessageFileFoundThroughGitFolder);
 test("denies a message file in a command with many parts", test_denyMessageFileInCommandWithManyParts);
 test("gives no output for one command with a clean message file", test_isSilentForOneCommandWithCleanMessageFile);
@@ -312,9 +273,6 @@ test("gives no output for a stdin message with no line", test_isSilentForStdinWi
 test("gives no output for an amend with no new message", test_isSilentForAmendWithNoNewMessage);
 test("denies the line in upper case", test_denyUpperCaseLine);
 test("gives no output for a command that only holds the text", test_isSilentForCommandThatOnlyHoldsTheText);
-// test("fails loudly when the message file is missing", test_isLoudForMissingMessageFile);
 test("denies a message file that is missing", test_denyMissingMessageFile);
 test("denies a message file path that the hook cannot resolve", test_denyMessageFilePathThatHookCannotResolve);
-// test("denies a message file after a folder change that the hook cannot follow", test_denyMessageFileAfterFolderChangeThatHookCannotFollow);
-// test("gives no output for a subshell with no message file", test_isSilentForSubshellWithNoMessageFile);
 test("fails loudly when the message file cannot be read", test_isLoudForMessageFileThatCannotBeRead);

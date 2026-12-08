@@ -2,7 +2,6 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-// import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

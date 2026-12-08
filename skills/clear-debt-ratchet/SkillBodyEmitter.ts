@@ -3,7 +3,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { orderDebtFixes, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
-// import { getFixWorkflowCopyPath, writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
 import { addGitignoreLine, getFixWorkflowCopyPath, getPromptsFolder, writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
 
 const DEFAULT_MAX_HELPERS = 4;
@@ -12,8 +11,6 @@ function wrapShellWord(text: string): string {
     return `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-// function formatWorkflowStep(scriptPath: string, maxHelpers: number): string {
-// function formatWorkflowStep(scriptPath: string, maxHelpers: number, promptsFolder: string): string {
 function formatWorkflowStep(scriptPath: string, maxHelpers: number, filesPerAgent: number, promptsFolder: string): string {
     // Old line: The workflow starts one helper for each file. It never runs more than ${maxHelpers} helpers at the same time.
     return `Call the Workflow tool with only the input below. This skill is the opt-in of the user. Launch the workflow at once.
@@ -48,7 +45,6 @@ Tell the user to run \`/debt-ratchet\` again. It then finds the other debt.
 }
 
 export function buildSkillBody(commandText: string, workingFolder: string, logPath: string, maxFileLines: number): string {
-    // const firstWord = commandText.trim().split(/\s+/)[0];
     const [firstWord, secondWord] = commandText.trim().split(/\s+/);
     const hasNoWord = firstWord === "";
     const maxHelpersText = hasNoWord ? String(DEFAULT_MAX_HELPERS) : firstWord;
@@ -79,8 +75,6 @@ Tell the user to run \`/debt-ratchet\` first. Then stop. Do nothing else.
     const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
     const reportCommand = `bun "${resolve(import.meta.dirname, "../../debt-ratchet/debtRatchetReport.ts")}"`;
     const splitList: string[] = [];
-    // for (const path of splitFiles)
-    //     splitList.push(`- \`${path}\``);
     const absoluteSplitFiles: string[] = [];
     for (const path of splitFiles)
         absoluteSplitFiles.push(resolve(projectTop, path));
@@ -91,7 +85,6 @@ Tell the user to run \`/debt-ratchet\` first. Then stop. Do nothing else.
     const steps: string[] = [];
     if (hasSplitFiles) {
         const jobs: string[] = [];
-        // for (const path of splitFiles)
         for (const path of absoluteSplitFiles)
             jobs.push(`Job for \`${path}\`:
 - Split \`${path}\` into files that each have fewer than ${maxFileLines} lines.
@@ -111,16 +104,10 @@ ${reportCommand}
 \`\`\`bash
 bun "${import.meta.dirname}/writeFixWorkflow.ts" ${maxHelpers} ${filesPerAgent}
 \`\`\``);
-        // steps.push(formatWorkflowStep(getFixWorkflowCopyPath(workingFolder), maxHelpers));
-        // steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, promptsFolder));
         steps.push(formatWorkflowStep(getFixWorkflowCopyPath(projectTop), maxHelpers, filesPerAgent, promptsFolder));
     }
     else if (hasFixFiles) {
-        // const { scriptPath } = writeFixWorkflowCopy(maxHelpers, workingFolder, logPath, fixFiles);
-        // const { scriptPath } = writeFixWorkflowCopy(maxHelpers, projectTop, logPath, fixFiles);
         const { scriptPath } = writeFixWorkflowCopy(maxHelpers, filesPerAgent, projectTop, logPath, fixFiles);
-        // steps.push(formatWorkflowStep(scriptPath, maxHelpers));
-        // steps.push(formatWorkflowStep(scriptPath, maxHelpers, promptsFolder));
         steps.push(formatWorkflowStep(scriptPath, maxHelpers, filesPerAgent, promptsFolder));
     }
     else {

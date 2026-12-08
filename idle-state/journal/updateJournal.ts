@@ -13,9 +13,6 @@ function getLockWaitMilliseconds(): number {
     return 30000;
 }
 
-// function getLockRetryMilliseconds(): number {
-//     return 50;
-// }
 
 export enum EntryKind {
     Work = "work",
@@ -234,8 +231,6 @@ function validateSameSession(stored: JournalSession, added: JournalSession): voi
     if (stored.sessionId !== added.sessionId)
         throw new Error(`sessionId ${added.sessionId} starts with the same 8 characters as ${stored.sessionId}`);
     // A renamed chat takes its new name (renameSession), so a new name is not an error.
-    // if (stored.sessionName !== added.sessionName)
-    //     throw new Error(`sessionName is "${added.sessionName}", but the journal holds "${stored.sessionName}"`);
     if (stored.startTime !== added.startTime)
         throw new Error(`startTime is ${added.startTime}, but the journal holds ${stored.startTime}`);
 }
@@ -465,21 +460,7 @@ export function renderJournal(journal: Journal): string {
     return lines.join("\n");
 }
 
-// function readJournal(journalFile: string): Journal {
-//     const isNewJournal = !existsSync(journalFile);
-//     if (isNewJournal)
-//         return { days: [] };
-//     return JSON.parse(readFileSync(journalFile, "utf8"));
-// }
 
-// export function updateJournalFiles(journalFile: string, diagramFile: string, inputFile: string): void {
-//     const journal = readJournal(journalFile);
-//     const addition: JournalAddition = JSON.parse(readFileSync(inputFile, "utf8"));
-//     addToJournal(journal, addition);
-//     const diagram = renderJournal(journal);
-//     writeFileSync(journalFile, `${JSON.stringify(journal, null, 4)}\n`);
-//     writeFileSync(diagramFile, diagram);
-// }
 
 export function getWeekStart(date: string): string {
     const day = new Date(`${date}T00:00:00Z`);
@@ -635,20 +616,6 @@ function addToWeekFiles(folder: string, addition: JournalAddition): void {
 }
 
 // The folder lock failed: Bun's recursive mkdirSync throws EEXIST when another run changes the folder.
-// function createFolderLock(folder: string): Disposable {
-//     const lockFolder = join(folder, "lock");
-//     const deadline = Date.now() + getLockWaitMilliseconds();
-//     while (mkdirSync(lockFolder, { recursive: true }) === undefined) {
-//         const currentTime = Date.now();
-//         if (currentTime > deadline)
-//             throw new Error(`another run holds the journal lock. If no run is active, remove this folder: ${lockFolder}`);
-//         Bun.sleepSync(getLockRetryMilliseconds());
-//     }
-//     function removeLock(): void {
-//         rmdirSync(lockFolder);
-//     }
-//     return { [Symbol.dispose]: removeLock };
-// }
 
 // The database lock waits for other runs. The system frees it when a run is killed.
 function createFolderLock(folder: string): Database {

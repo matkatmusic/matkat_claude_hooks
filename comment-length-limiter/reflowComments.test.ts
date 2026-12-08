@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-// import { applyReflowToFile, formatReflows, isRewriteNeeded, applyReflowToSource, listOverCapLines } from "./reflowComments.ts";
 import { applyReflowToFile, formatReflows, isRewriteNeeded, applyReflowToSource, listOverCapLines, readWordLimit } from "./reflowComments.ts";
 import { REWRITE_NOT_NEEDED } from "./resultCodes.ts";
 
@@ -94,7 +93,6 @@ test("a ponytail: note is joined like prose but never flagged for truncation", (
 });
 
 test("a long single-line ponytail: note is not reported at all", () => {
-  // const flat = `// ponytail: ${Array.from({ length: 25 }, (_, n) => `word${n}`).join(" ")}`;
   const flat = `// ponytail: ${WORDS_AT_LIMIT}`;
   const { text, runs } = applyReflowToSource([flat, "const x = 1;"].join("\n"));
   assert.equal(text, [flat, "const x = 1;"].join("\n"));
@@ -102,11 +100,9 @@ test("a long single-line ponytail: note is not reported at all", () => {
 });
 
 test("an already-flat comment over the cap is reported but not rewritten", () => {
-  // const flat = `// ${Array.from({ length: 25 }, (_, n) => `word${n}`).join(" ")}`;
   const flat = `// ${WORDS_AT_LIMIT}`;
   const { text, runs } = applyReflowToSource([flat, "const x = 1;"].join("\n"));
   assert.equal(text, [flat, "const x = 1;"].join("\n"));
-  // assert.deepEqual(runs, [{ start: 1, end: 1, line: 1, words: 25, joined: false, capped: true }]);
   assert.deepEqual(runs, [{ start: 1, end: 1, line: 1, words: LIMIT, joined: false, capped: true }]);
 
   const payload = JSON.parse(formatReflows([{ path: "/tmp/a.ts", runs }]));
@@ -117,9 +113,7 @@ test("an already-flat comment over the cap is reported but not rewritten", () =>
   ]);
 });
 
-// test("test_listOverCapLines_returns_line_of_comment_with_20_or_more_words", () => {
 test("test_listOverCapLines_returns_line_of_comment_at_the_word_limit", () => {
-  // const flat = `// ${Array.from({ length: 25 }, (_, n) => `word${n}`).join(" ")}`;
   const flat = `// ${WORDS_AT_LIMIT}`;
   const { runs } = applyReflowToSource([flat, "const x = 1;"].join("\n"));
   assert.deepEqual(listOverCapLines({ path: "/tmp/a.ts", runs }), { path: "/tmp/a.ts", lines: [1] });
@@ -172,10 +166,6 @@ test("single-line comments, blank lines, and directives are untouched", () => {
 });
 
 // weak test (4): same as "mermaid %% lines are never joined"
-// test("mermaid %% comments are left unchanged", () => {
-//   const source = ["%% one idea", "%% split over two lines"].join("\n");
-//   assert.equal(applyReflowToSource(source).text, source);
-// });
 
 test("mermaid %% lines are never joined", () => {
   const source =
@@ -198,7 +188,6 @@ test("describeReflows reports every rewritten line plus the over-cap ones", () =
   const payload = JSON.parse(formatReflows([{ path: "/tmp/a.ts", runs }]));
   assert.equal(payload.information, "the following lines were rewritten by a hook after your edit");
   assert.deepEqual(payload.rewritten, [{ file: "/tmp/a.ts", lines: [1, 8] }]);
-  // assert.match(payload.instruction, /under 20 words/);
   assert.match(payload.instruction, new RegExp(`under ${LIMIT} words`));
   assert.deepEqual(payload.files, [
     { path: "/tmp/a.ts", lines: [1], show: "nl -ba '/tmp/a.ts' | sed -n '1p'" },
@@ -230,7 +219,6 @@ test("an active tackle-tasks worktree is skipped", () => {
 });
 
 test("the show command lists every over-cap line in order", () => {
-  // const runs = [12, 40, 7].map((line) => ({ start: line, end: line + 1, line, words: 30, joined: true, capped: true }));
   const runs = [12, 40, 7].map((line) => ({ start: line, end: line + 1, line, words: LIMIT, joined: true, capped: true }));
   const [file] = JSON.parse(formatReflows([{ path: "/a b/c.ts", runs }])).files;
   assert.equal(file.show, "nl -ba '/a b/c.ts' | sed -n '12p;40p;7p'");
@@ -271,10 +259,6 @@ test("prose that starts with return or import still joins", () => {
 });
 
 // weak test (4): same as "a JSDoc-style block is left alone" in comment-length-limiter/reflowBlockComments.test.ts
-// test("a /** block is left exactly as written", () => {
-//   const source = ["/**", " * first line of a long doc comment that wraps", " * second line", " */"].join("\n");
-//   assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-// });
 
 test("a /// run is left exactly as written", () => {
   const source = ["/// first line of a long doc comment that wraps", "/// second line"].join("\n");

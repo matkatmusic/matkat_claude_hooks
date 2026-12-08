@@ -1,15 +1,8 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-// import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
-// import { buildTeamFilePath, buildTranscriptDirectory, fillTemplate, findNewHandoffFile, findSessionIdOfChat, findTeamLeader, listChatsInSwap, listHandoffFiles, listIdleStateDirectories, readTeamFile } from "./teamFile.ts";
-// import { buildTeamFilePath, buildTranscriptDirectory, fillTemplate, findSessionIdOfChat, findTeamLeader, listChatsInSwap, listIdleStateDirectories, readTeamFile } from "./teamFile.ts";
 import { buildTeamFilePath, buildTranscriptDirectory, findPlanAuditorToWaitFor, findSessionIdOfChat, findTeamLeader, listChatsInSwap, listIdleStateDirectories, readTeamFile } from "./teamFile.ts";
-// import { sendTextToChat } from "./teamSend.ts";
-// import { sendHandoffCommandAndWaitForFile } from "../chat-swap/chatSwap.ts";
-// import { fillTemplate, sendHandoffCommandAndWaitForFile, waitForIdleChat } from "../shared/chatSwap.ts";
 import { buildHandoffFilePath, fillTemplate, removeHandoffPathMarker, sendHandoffCommandAndWaitForFile, waitForIdleChat, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 
 const scriptArguments = process.argv.slice(2);
@@ -65,37 +58,17 @@ if (teamLeaderSessionId === undefined)
 const dialogWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]);
 const projectRootResult = tmux_lib.run(["git", "-C", jobTeam.workDirectory, "rev-parse", "--show-toplevel"], { capture_output: true, text: true, check: true });
 const idleStateDirectories = listIdleStateDirectories(jobTeam, projectRootResult.stdout.trim());
-// const handoffFilesBefore: string[] = [];
-// for (const idleStateDirectory of idleStateDirectories)
-//   handoffFilesBefore.push(...listHandoffFiles(idleStateDirectory, teamLeaderSessionId));
 const chatIdleStateDirectory = idleStateDirectories[idleStateDirectories.length - 1];
 const expectedHandoffFilePath = buildHandoffFilePath(chatIdleStateDirectory, teamLeaderSessionId, new Date());
 writeHandoffPathMarker(DISPATCHER_DIR, teamLeaderSessionId, expectedHandoffFilePath);
-// const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND"], { sessionId: teamLeaderSessionId });
 const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND"], { sessionId: teamLeaderSessionId, handoffPath: expectedHandoffFilePath });
-// sendTextToChat(teamLeader.pane, teamLeader.chatName, handoffCommand, dialogWaitSeconds);
 
 const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_WAIT_SECONDS"]);
 const handoffFilePath = sendHandoffCommandAndWaitForFile(teamLeader.pane, teamLeader.chatName, handoffCommand, idleStateDirectories, teamLeaderSessionId, dialogWaitSeconds, handoffWaitSeconds);
 removeHandoffPathMarker(DISPATCHER_DIR, teamLeaderSessionId);
-// const handoffStartedAt = Date.now();
-// let handoffFilePath: string | undefined;
-// while (handoffFilePath === undefined) {
-//   if (Date.now() - handoffStartedAt > handoffWaitSeconds * 1000)
-//     throw new Error(`"${teamLeader.chatName}" did not write a handoff file`);
-//   const handoffFilesNow: string[] = [];
-//   for (const idleStateDirectory of idleStateDirectories)
-//     handoffFilesNow.push(...listHandoffFiles(idleStateDirectory, teamLeaderSessionId));
-//   handoffFilePath = findNewHandoffFile(handoffFilesBefore, handoffFilesNow);
-//   if (handoffFilePath === undefined)
-//     tmux_lib.sleep(2);
-// }
-// tmux_lib.sleep(5);
-// waitForIdleChat(teamLeader.pane, teamLeader.chatName, handoffWaitSeconds);
 
 const statusResult = tmux_lib.run(["git", "-C", jobTeam.workDirectory, "status", "--short"], { capture_output: true, text: true, check: true });
 // kill-session reads a dot in the name as a pane separator, so kill by session id
-// tmux_lib.run(["tmux", "kill-session", "-t", `=${jobTeamName}`], { capture_output: true, text: true, check: true });
 const sessionIdListResult = tmux_lib.run(["tmux", "list-sessions", "-F", "#{session_id} #{session_name}"], { capture_output: true, text: true, check: true });
 let jobTeamSessionId: string | undefined;
 for (const sessionLine of sessionIdListResult.stdout.split("\n")) {

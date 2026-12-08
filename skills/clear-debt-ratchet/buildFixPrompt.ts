@@ -199,7 +199,6 @@ function formatLongLineSection(facts: FixFacts): string[] {
     const hasLongLines = facts.longLines.length > 0;
     if (!hasLongLines)
         return [];
-    // const lines = ["", "## Long comment lines", "Rewrite the following lines. Make each line shorter than 20 words."];
     const lines = ["", "## Long comment lines", `Rewrite the comments below to under ${readWordLimit()} words, keeping each on one line.`];
     for (const entry of facts.longLines)
         lines.push(`- line ${entry.line}: ${entry.text}`);

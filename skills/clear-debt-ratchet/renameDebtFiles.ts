@@ -235,19 +235,6 @@ function containsOldName(line: string, oldStems: Set<string>): boolean {
 }
 
 // A line that still names an old file: a script, a page, a document or a string.
-// function listLeftoverLines(shownPath: string, text: string, oldStems: Set<string>): string[] {
-//     const isBinary = text.includes("\u0000");
-//     if (isBinary)
-//         return [];
-//     const leftovers: string[] = [];
-//     const lines = text.split("\n");
-//     for (let index = 0; index < lines.length; index++) {
-//         const hasOldName = containsOldName(lines[index], oldStems);
-//         if (hasOldName)
-//             leftovers.push(`left for you: ${shownPath}:${index + 1}: ${lines[index].trim().slice(0, 160)}`);
-//     }
-//     return leftovers;
-// }
 
 type TextRange = [number, number];
 
@@ -410,13 +397,6 @@ function formatPathText(holderPath: string, repoRoot: string, text: string, rena
     return newText + text.slice(position);
 }
 
-// function formatNewText(filePath: string, text: string, renames: Map<string, string>): string {
-//     const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-//     const isScript = scriptPattern.test(filePath);
-//     if (!isScript)
-//         return text;
-//     return formatImportText(filePath, text, renames);
-// }
 
 function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>): string {
     const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -428,10 +408,6 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
     return formatPathText(filePath, repoRoot, importedText, renames, newBaseNames);
 }
 
-// interface RepoChanges {
-//     newTexts: Map<string, string>;
-//     leftovers: string[];
-// }
 
 interface RepoChanges {
     newTexts: Map<string, string>;
@@ -452,7 +428,6 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>): Rep
     const newBaseNames = new Map<string, string>();
     for (const [oldPath, newPath] of renames)
         newBaseNames.set(basename(oldPath), basename(newPath));
-    // const changes: RepoChanges = { newTexts: new Map(), leftovers: [] };
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     for (const filePath of listRepoFiles(repoRoot)) {
         const text = readFileSync(filePath, "utf8");
@@ -462,7 +437,6 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>): Rep
             changes.newTexts.set(filePath, newText);
         const shownPath = relative(repoRoot, renames.get(filePath) ?? filePath);
         const leftoverLines = listLeftoverLines(filePath, shownPath, newText, oldStems);
-        // changes.leftovers.push(...listLeftoverLines(shownPath, newText, oldStems));
         changes.leftovers.push(...leftoverLines.liveLines);
         changes.commentLineCount += leftoverLines.commentLineCount;
     }
@@ -480,8 +454,6 @@ function renameFile(oldPath: string, newPath: string): void {
         }
     }
     renameSync(oldPath, newPath);
-    // if (isCaseChangeOnly)
-    //     console.log(`git does not see this change of letter case. Stage it with: git -C '${dirname(oldPath)}' mv -f '${basename(oldPath)}' '${basename(newPath)}'`);
 }
 
 function readFileNameLog(logPath: string): DebtLog {

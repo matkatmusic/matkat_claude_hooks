@@ -5,7 +5,6 @@ import { buildChatName, buildDetachedSizeFlags, buildDirectorPaneCommand, parseT
 import { buildHandle, buildJobValueKey, buildPaneEnvironmentFlags, buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
-// import { fillTemplate } from "../shared/chatSwap.ts";
 import { addSendMessageAllowRuleToProjectSettings, fillTemplate, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
 import { startHelperChats } from "./teamStart.ts";
 import { isTmuxSessionNameTaken } from "../individualSession/singleChat.ts";
@@ -19,8 +18,6 @@ const directorChatName = buildChatName(team.name, directorJob, 1);
 const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.name);
 
 if (existsSync(teamFilePath)) {
-  // const hasSessionCode = tmux_lib.tmux_hasSession(team.name);
-  // if (hasSessionCode === 0)
   if (isTmuxSessionNameTaken(team.name))
     throw new Error(`team ${team.name} already exists: ${teamFilePath}`);
 }
@@ -36,29 +33,6 @@ const directorStartPrompt = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_D
 });
 
 // The old Director start text and the --parent path. startJobTeam.ts replaces them.
-// const directorTextFields: Record<string, string> = {
-//   chatName: directorChatName,
-//   teamName: team.name,
-//   job: directorJob,
-//   jobs: `${directorJob},${values["CLAUDE_HOOKS_CLAUDE_TEAM_JOBS"]}`,
-//   sendScript: `${import.meta.dirname}/sendToJob.ts`,
-//   startScript: `${import.meta.dirname}/startClaudeTeam.ts`,
-//   helpersScript: `${import.meta.dirname}/startTeamHelpers.ts`,
-//   maxTeams: values["CLAUDE_HOOKS_CLAUDE_TEAM_MAX_TEAMS"],
-//   maxRounds: values["CLAUDE_HOOKS_CLAUDE_TEAM_MAX_REVIEW_ROUNDS"],
-// };
-// let startedByPrompt = values["CLAUDE_HOOKS_CLAUDE_TEAM_DIRECTOR_USER_STARTED_PROMPT"];
-// if (team.parent !== undefined) {
-//   const parentTeamFile = readTeamFile(buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.parent));
-//   const parentDirectorChat = findChatWithStatus(parentTeamFile, directorJob, "active");
-//   if (parentDirectorChat === undefined)
-//     throw new Error(`team ${team.parent} has no active ${directorJob} chat`);
-//   directorTextFields.parentTeam = team.parent;
-//   directorTextFields.parentDirectorChat = parentDirectorChat.chatName;
-//   startedByPrompt = values["CLAUDE_HOOKS_CLAUDE_TEAM_DIRECTOR_PARENT_STARTED_PROMPT"];
-// }
-// Object.assign(directorTextFields, buildJobChatFields(newTeamFile, jobs));
-// const roleText = fillTemplate(`${values["CLAUDE_HOOKS_CLAUDE_TEAM_DIRECTOR_PROMPT"]}\n${startedByPrompt}\n${values["CLAUDE_HOOKS_CLAUDE_TEAM_SEND_INSTRUCTIONS"]}`, directorTextFields);
 
 const newTeamFile: Team = {
   teamName: team.name,

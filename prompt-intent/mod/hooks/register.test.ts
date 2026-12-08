@@ -85,11 +85,6 @@ async function assertThreeYesAnswersAddThreeDifferentBlocks($: any, on: any) {
 }
 
 // weak test (4): same as test_no_items_add_no_context
-// async function assertAllNoAddsNoContext($: any, on: any) {
-//   const seen = setUpStubs(on, [NO, NO, NO]);
-//   await $.prompt.submit(TYPED);
-//   expect(seen.context).toBeUndefined();
-// }
 
 async function assertDisabledHooksAskNoModel($: any, on: any) {
   const seen = setUpStubs(on, [YES, YES, YES], ALL_OFF);
@@ -305,7 +300,6 @@ test('test_feature_request_yes_adds_one_context_block', assertFeatureRequestYesA
 test('test_change_request_yes_adds_one_context_block', assertChangeRequestYesAddsOneBlock);
 test('test_three_yes_answers_add_three_different_blocks', assertThreeYesAnswersAddThreeDifferentBlocks);
 // weak test (4): same as test_no_items_add_no_context
-// test('test_all_no_adds_no_context', assertAllNoAddsNoContext);
 test('test_disabled_hooks_add_no_context_and_ask_no_model', assertDisabledHooksAskNoModel);
 test('test_plugin_origin_prompt_is_not_classified', assertPluginOriginPromptIsNotClassified);
 test('test_prompt_starting_with_claude_tmux_is_skipped', assertClaudeTmuxPrefixedPromptIsNotClassified);

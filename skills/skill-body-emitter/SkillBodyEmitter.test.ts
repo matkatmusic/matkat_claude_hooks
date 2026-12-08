@@ -8,11 +8,6 @@ import { dirname, join, resolve } from "node:path";
 import { generateInstructionsFile } from "./SkillBodyEmitter.ts";
 
 // Retired on 2026-12-07: step 2 fills real values into the text, so it is no longer a copy of conversion-steps.md.
-// test("test_printed_skill_body_is_an_exact_copy_of_conversion_steps", { timeout: 30000 }, () => {
-//     const printedText = execFileSync("bun", [join(import.meta.dirname, "SkillBodyEmitter.ts")], { encoding: "utf8", input: "" });
-//     const stepsText = readFileSync(join(import.meta.dirname, "conversion-steps.md"), "utf8");
-//     assert.equal(printedText, stepsText);
-// });
 
 const EMITTER = join(import.meta.dirname, "SkillBodyEmitter.ts");
 const PLUGIN_ROOT = resolve(import.meta.dirname, "../..");

@@ -4,7 +4,6 @@ export const IDLE_MS = 3300000;
 export const STATE_OBJECT = {
   version: 2,
   work: ['built the idle-state mod'],
-  // done: ['tests pass; not committed'],
   done: [{ item: 'tests pass', files: [], isCommitted: true }],
   not_done: ['live test'],
   files: ['hooks/register.ts'],
@@ -113,10 +112,8 @@ export function setSessionStubs(on: any, recorded: RecordedCalls, getMessages: (
   on('session.id', getSessionId);
   on('fs.write', appendWrite);
   on('command.run', appendCommand);
-  // on('process.run', getProcessResult);
   on('process.run', getProcessResultWithJournalSuccess);
   on('session.messages', getMessages);
-  // setFsStubs(on);
   setFsStubs(on, dispatchText);
   setTurnStubs(on, recorded);
 }

@@ -1,19 +1,10 @@
-// import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
-// import { findNewHandoffFile, hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, listHandoffFiles } from "../claude-team/teamFile.ts";
-// import { hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty } from "./chatScreen.ts";
 import { hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
-// import { sendTextToChat } from "../claude-team/teamSend.ts";
 import { sendTextToChat } from "./chatSend.ts";
 
 // The bodies of these helpers stay in claude-team for now: see plan 2026-11-16, Risk R6.
-// export { fillTemplate } from "../claude-team/teamFile.ts";
-// export { sendExitToChat, sendTextToChat } from "../claude-team/teamSend.ts";
 export { sendExitToChat, sendTextToChat } from "./chatSend.ts";
-// export { startChatInNewWindow } from "../claude-team/teamStart.ts";
-// export { wrapShellWord } from "../claude-team/teamCommand.ts";
 
 export function listHandoffFiles(idleStateDirectory: string, sessionId: string): string[] {
   if (!existsSync(idleStateDirectory))
@@ -111,7 +102,6 @@ export function waitForNewHandoffFile(idleStateDirectories: string[], sessionId:
 export function sendHandoffCommandAndWaitForFile(pane: string, chatName: string, handoffCommand: string, idleStateDirectories: string[], sessionId: string, dialogWaitSeconds: number, handoffWaitSeconds: number): string {
   const handoffFilesBefore = listHandoffFilesInDirectories(idleStateDirectories, sessionId);
   sendTextToChat(pane, chatName, handoffCommand, dialogWaitSeconds);
-  // return waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
   const handoffFilePath = waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
   waitForIdleChatAndClearInputBox(pane, chatName, handoffWaitSeconds);
   return handoffFilePath;
@@ -198,7 +188,6 @@ export function waitForIdleChat(pane: string, chatName: string, waitSeconds: num
     assertPaneIsOpen(pane, chatName);
     const screen = tmux_lib.tmux_capturePane(pane);
     closeExitDialogIfOpen(pane, screen);
-    // isIdle = isChatIdle(screen);
     const isBusy = isChatBusy(screen);
     if (!isBusy)
       isIdle = isPaneInputBoxEmpty(pane);
@@ -217,12 +206,10 @@ export function waitForIdleChatAndClearInputBox(pane: string, chatName: string, 
     assertPaneIsOpen(pane, chatName);
     const screen = tmux_lib.tmux_capturePane(pane);
     closeExitDialogIfOpen(pane, screen);
-    // const isBoxEmpty = isInputBoxEmpty(screen);
     const isBoxEmpty = isPaneInputBoxEmpty(pane);
     // Claude Code docs: Ctrl-U deletes to the line start, and repeated it clears across lines; Ctrl-E first takes the text after the cursor
     if (!isBoxEmpty)
       tmux_lib.run(["tmux", "send-keys", "-t", pane, "C-e", "C-u"], { capture_output: true, text: true, check: true });
-    // isIdle = isChatIdle(screen);
     const isBusy = isChatBusy(screen);
     if (!isBusy)
       isIdle = isBoxEmpty;

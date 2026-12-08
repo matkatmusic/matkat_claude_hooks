@@ -51,13 +51,6 @@ const registerCommandOnSessionStart: Hook<'session.start'> = async ($, e, next) 
   return next(e);
 };
 
-// const sendPromptOnCommandRun: Hook<'command.run'> = async ($) => {
-//   function sendPromptNow() {
-//     void $.prompt.submit({ text: PROMPT_TEXT, asUser: true });
-//   }
-//   $.clock.after(0, sendPromptNow);
-//   return {};
-// };
 
 const registerCommandOnSessionStartWithDebugLog: Hook<'session.start'> = async ($, e, next) => {
   const debugLog = await wrapNextForDebugLog($, 'registerCommandOnSessionStart', 'session.start', e, next);
@@ -66,12 +59,6 @@ const registerCommandOnSessionStartWithDebugLog: Hook<'session.start'> = async (
   return returned;
 };
 
-// const sendPromptOnCommandRunWithDebugLog: Hook<'command.run'> = async ($, e, next) => {
-//   const debugLog = await wrapNextForDebugLog($, 'sendPromptOnCommandRun', 'command.run', e, next);
-//   const returned = await sendPromptOnCommandRun($, e, debugLog.next);
-//   await debugLog.finish(returned);
-//   return returned;
-// };
 
 const sendPromptOnCommandRunWithDebugLog: Hook<'command.run'> = async ($, e, next) => {
   const debugLog = await wrapNextForDebugLog($, 'sendPromptOnCommandRun', 'command.run', e, next);

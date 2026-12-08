@@ -112,7 +112,6 @@ function drawCount() {
   let totalCount = 0;
   for (const row of data.rows) {
     for (const check of row.checks) {
-      // if (check.state === 'not checked') continue;
       totalCount++;
       const mark = readMark(row.uuid, check.question);
       if (mark.verdict !== null) markedCount++;
@@ -191,7 +190,6 @@ function makeControls(row, check, rowIndex, checkIndex) {
   const controls = make('div', 'controls');
   const radioName = 'r' + rowIndex + '-' + checkIndex;
   const verdicts = [['correct', 'Correct'], ['wrong', 'Fired wrong'], ['missed', 'Missed']];
-  // const current = mark.verdict === null ? 'correct' : mark.verdict;
   const current = mark.verdict;
   const detail = make('span', 'controls');
   const select = makeSelect(current === 'missed' ? MISSED_REASONS : FIRED_WRONG_REASONS, mark.reason);
@@ -200,7 +198,6 @@ function makeControls(row, check, rowIndex, checkIndex) {
   note.placeholder = 'other / note';
   note.value = mark.note;
   detail.append(select, note);
-  // detail.hidden = current === 'correct';
   detail.hidden = current === null || current === 'correct';
   function sendCurrent(verdict) {
     saveMark(row, check.question, verdict, verdict === 'correct' ? '' : select.value, verdict === 'correct' ? '' : note.value);
@@ -236,13 +233,10 @@ function readChecked(controls) {
 }
 
 function makeCheckRow(row, check, rowIndex, checkIndex) {
-  // const isOff = check.state === 'not checked';
   const isFired = check.state.startsWith('fired');
-  // const box = make('div', 'check' + (isFired ? ' is-fired' : '') + (isOff ? ' is-off' : ''));
   const box = make('div', 'check' + (isFired ? ' is-fired' : ''));
   box.appendChild(make('div', 'question', check.question));
   box.appendChild(make('div', 'state ' + (isFired ? 'fired' : 'quiet'), check.state));
-  // if (!isOff) box.appendChild(makeControls(row, check, rowIndex, checkIndex));
   box.appendChild(makeControls(row, check, rowIndex, checkIndex));
   if (check.phrase !== '') box.appendChild(make('div', 'phrase', 'sentence: ' + check.phrase));
   return box;

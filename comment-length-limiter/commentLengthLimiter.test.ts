@@ -8,7 +8,6 @@ import { join } from "node:path";
 import { readWordLimit } from "./reflowComments.ts";
 
 const SCRIPT = join(import.meta.dirname, "commentLengthLimiter.ts");
-// const LONG_COMMENT = ["// A wrapped comment that runs well past the twenty word cap once it",
 //   "// has been joined back together into one single long line of prose here.",
 //   "const x = 1;"].join("\n");
 // The limit is a user setting, so the wrapped comment is built from it.

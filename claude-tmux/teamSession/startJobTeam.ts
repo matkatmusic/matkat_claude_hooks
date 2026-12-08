@@ -1,17 +1,11 @@
 import { readdirSync } from "node:fs";
-// import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
 import { buildChatName, buildDetachedSizeFlags, buildDirectorPaneCommand } from "./teamCommand.ts";
-// import { buildHandle, buildHandleList, buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, countLiveJobTeams, fillTemplate, findChatWithStatus, findTeamLeader, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import { buildHandle, buildHandleList, buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, countLiveJobTeams, findChatWithStatus, findTeamLeader, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
-// import { sendTextToChat } from "./teamSend.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
 // startChatInNewWindow replaces startChatPane
-// import { startChatPane, startHelperChats } from "./teamStart.ts";
-// import { startChatInNewWindow, startHelperChats } from "./teamStart.ts";
 import { fillTemplate, startChatInNewWindow } from "../shared/chatSwap.ts";
 import { startHelperChats } from "./teamStart.ts";
 import { addJobWorktree } from "./teamWorktree.ts";
@@ -65,14 +59,11 @@ if (!isFirstJob) {
     throw new Error(`team ${jobTeamName} already exists`);
 }
 
-// const setupCommands = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_SETUP_COMMANDS"].split("\n");
-// const { worktreePath, branch, baseBranch } = addJobWorktree(team.workDirectory, values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_DIRECTORY"], team.teamName, jobName, setupCommands);
 const { worktreePath, branch, baseBranch } = addJobWorktree(team.workDirectory, team.teamName, jobName);
 const worktreeSection = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_TEXT"], { worktreePath, branch, baseBranch });
 
 const jobTeamFilePath = buildTeamFilePath(stateDirectory, jobTeamName);
 const teamLeaderChatName = buildChatName(jobTeamName, teamLeaderJob, 1);
-// const teamLeaderChat: TeamChat = { job: teamLeaderJob, chatNumber: 1, chatName: teamLeaderChatName, pane: "", model: directorChat.model, status: "starting", needsRoleText: true, isTeamLeader: true };
 const teamLeaderChat: TeamChat = { job: teamLeaderJob, chatNumber: 1, chatName: teamLeaderChatName, pane: "", model: values[buildJobValueKey(teamLeaderJob, "MODEL")], status: "starting", needsRoleText: true, isTeamLeader: true };
 const teamLeaderEnvironmentFlags = buildPaneEnvironmentFlags(jobTeamName, teamLeaderJob, teamLeaderChatName);
 const teamLeaderPaneCommand = buildDirectorPaneCommand(teamLeaderChatName, teamLeaderChat.model, "");
@@ -86,12 +77,6 @@ if (isFirstJob) {
   writeTeamFile(teamFilePath, teamToAddLeader);
   unlockTeamFile(teamFilePath);
   // startChatPane replaces the split-window command and the tiled layout
-  // const splitCommand = ["tmux", "split-window", "-t", directorChat.pane, "-c", team.workDirectory, "-P", "-F", "#{pane_id}", ...teamLeaderEnvironmentFlags, teamLeaderPaneCommand];
-  // const splitResult = tmux_lib.run(splitCommand, { capture_output: true, text: true, check: true });
-  // teamLeaderChat.pane = splitResult.stdout.trim();
-  // tmux_lib.tmux_selectLayout(teamLeaderChat.pane, "tiled");
-  // startChatInNewWindow replaces startChatPane
-  // teamLeaderChat.pane = startChatPane(directorChat.pane, team.workDirectory, teamLeaderEnvironmentFlags, teamLeaderPaneCommand, values);
   teamLeaderChat.pane = startChatInNewWindow(directorChat.pane, team.workDirectory, teamLeaderEnvironmentFlags, teamLeaderPaneCommand);
   lockTeamFile(teamFilePath);
   const teamWithLeaderPane = readTeamFile(teamFilePath);
@@ -101,7 +86,6 @@ if (isFirstJob) {
 }
 if (!isFirstJob) {
   // jobTeam below also holds worktreePath and worktreeText
-  // const jobTeam: Team = { teamName: jobTeamName, workDirectory: worktreePath, parentTeam: team.teamName, chats: [teamLeaderChat] };
   const jobTeam: Team = { teamName: jobTeamName, workDirectory: worktreePath, parentTeam: team.teamName, worktreePath, worktreeText: worktreeSection, chats: [teamLeaderChat] };
   const newSessionCommand = ["tmux", "new-session", "-d", ...buildDetachedSizeFlags(values), "-P", "-F", "#{pane_id}", "-s", jobTeamName, "-c", worktreePath, ...teamLeaderEnvironmentFlags, teamLeaderPaneCommand];
   const newSessionResult = tmux_lib.run(newSessionCommand, { capture_output: true, text: true, check: true });
@@ -125,7 +109,6 @@ unlockTeamFile(jobTeamFilePath);
 const jobTeamToSend = readTeamFile(jobTeamFilePath);
 const jobSection = `${values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOB_HEADER"]}\n${jobText}`;
 // worktreeSection moved up, directly after addJobWorktree
-// const worktreeSection = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TEAM_WORKTREE_TEXT"], { worktreePath, branch, baseBranch });
 const handleSection = `${values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LIST_HEADER"]}\n${buildHandleList(jobTeamToSend, values, directorChat)}`;
 
 for (const job of values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"].split(",")) {

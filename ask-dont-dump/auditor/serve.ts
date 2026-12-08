@@ -131,7 +131,6 @@ export async function buildBatchState(transcriptPath: string) {
     const expectedAction = marks.expectedActions[row.uuid];
     if (expectedAction === undefined)
       throw new Error(`reply ${row.uuid} has no expectedAction`);
-    // batchState.push({ agentReply: row.replyText, userPrompt: row.promptText, openTasks, expectedAction });
     batchState.push({ agentReply: row.replyText, userPrompt: row.promptText, openTasks });
   }
   return batchState;

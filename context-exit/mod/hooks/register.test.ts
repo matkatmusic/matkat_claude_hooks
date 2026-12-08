@@ -1,12 +1,8 @@
 import { test, expect } from 'claude-code/testing'
 import { isSwapDue, getSwapMode, getSwapPercent } from './register'
 
-// const SWAP_DUE_INPUT = { teamName: 'team a', percent: 35, swapPercent: 30, backgroundTaskCount: 0, isSwapStarted: false }
 const SWAP_DUE_INPUT = { swapMode: 'team', percent: 35, swapPercent: 30, backgroundTaskCount: 0, isSwapStarted: false } as const
 
-// test('isSwapDue is false with no team name', () => {
-//   expect(isSwapDue({ ...SWAP_DUE_INPUT, teamName: undefined })).toBe(false)
-// })
 test('isSwapDue is false with no swap mode', () => {
   expect(isSwapDue({ ...SWAP_DUE_INPUT, swapMode: undefined })).toBe(false)
 })
@@ -276,16 +272,10 @@ test('dispatch.json without the percents value shows no message', async ($, on) 
 })
 
 // weak test (4): same as 'context over the limit shows one message and no repeat at the same level'
-// test('a new session warns again at the first level', async ($, on) => {
-//   const { toasts } = watchContext($, on, 31)
-//   await $.turn.complete(ANSWER)
-//   expect(toasts).toHaveLength(1)
-// })
 
 const SINGLE_CHAT_SWAP_TOAST_TEXT = 'single chat swap toast text'
 const SINGLE_CHAT_PROMPT_DROP_REASON_TEXT = 'single chat prompt drop reason text'
 const SINGLE_CHAT_SWAP_BLOCKED_NOTICE_TEXT = '{count} tasks block the swap: {tasks}'
-// const DISPATCH_WITH_SINGLE_CHAT_SWAP = '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true, "classic.Stop": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80", "CLAUDE_HOOKS_CONTEXT_EXIT_SWAP_PERCENT": "30", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST": "' + SINGLE_CHAT_SWAP_TOAST_TEXT + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON": "' + SINGLE_CHAT_PROMPT_DROP_REASON_TEXT + '" } } }'
 const DISPATCH_WITH_SINGLE_CHAT_SWAP = '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true, "classic.Stop": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80", "CLAUDE_HOOKS_CONTEXT_EXIT_SWAP_PERCENT": "30", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST": "' + SINGLE_CHAT_SWAP_TOAST_TEXT + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_BLOCKED_NOTICE": "' + SINGLE_CHAT_SWAP_BLOCKED_NOTICE_TEXT + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON": "' + SINGLE_CHAT_PROMPT_DROP_REASON_TEXT + '" } } }'
 const SINGLE_CHAT_ENVIRONMENT: Record<string, string> = { CLAUDE_TMUX_NAME: 'bed', CLAUDE_TMUX_CHAT_NUMBER: '1', CLAUDE_TMUX_MODEL: 'haiku', CLAUDE_TMUX_WORK_DIRECTORY: '/work/bed', TMUX_PANE: '%7' }
 
@@ -317,7 +307,6 @@ function watchSingleChatSwap($: any, on: any, environmentValues: Record<string, 
     toasts.push(e.text)
     return { value: undefined }
   })
-  // on('ui.status', () => ({ value: undefined }))
   on('ui.status', (_$: any, e: any) => {
     statuses.push(e.text)
     return { value: undefined }
@@ -326,7 +315,6 @@ function watchSingleChatSwap($: any, on: any, environmentValues: Record<string, 
     submittedTexts.push(e.text)
     return { text: e.text }
   })
-  // return { runCommands, toasts, submittedTexts, swapFailedMarker }
   return { runCommands, toasts, statuses, submittedTexts, swapFailedMarker }
 }
 

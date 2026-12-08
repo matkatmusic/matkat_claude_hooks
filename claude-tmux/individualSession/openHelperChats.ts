@@ -22,6 +22,5 @@ const supervisorChatName = buildSingleChatName(supervisorName, Number(supervisor
 const { helperCount, model } = parseNewHelperArguments(argumentText);
 const helperChatNames: string[] = [];
 for (let helperIndex = 0; helperIndex < helperCount; helperIndex++)
-    // helperChatNames.push(startHelperChat(tmuxPane, { cwd: process.cwd(), session_title: sessionTitle }, model));
     helperChatNames.push(startHelperChat(tmuxPane, { cwd: process.cwd(), session_title: sessionTitle }, model, supervisorChatName));
 console.log(JSON.stringify(helperChatNames));

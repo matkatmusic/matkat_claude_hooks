@@ -94,7 +94,3 @@ test("commented-out markup inside an HTML comment is left alone", () => {
 });
 
 // weak test (4): same as "html block @602: commented-out markup keeps its exact bytes"
-// test("a one-line commented-out element keeps its exact bytes", () => {
-//   const source = '  <!-- <button id="load">Load</button> -->';
-//   assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-// });

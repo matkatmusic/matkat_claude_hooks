@@ -1,16 +1,9 @@
-// import { rmSync } from "node:fs";
 import { readdirSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
-// import { buildHandle, buildTeamFilePath, fillTemplate, findChatWithStatus, hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, listNoticeChats, lockTeamFile, readTeamFile, removeChat, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
-// import { buildHandle, buildTeamFilePath, fillTemplate, findChatWithStatus, listReplacedNoticeChats, lockTeamFile, readTeamFile, removeChat, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import { buildHandle, buildTeamFilePath, findChatWithStatus, listReplacedNoticeChats, lockTeamFile, readTeamFile, removeChat, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
-// import { removeHandoffDoneMarker, waitForIdleChat } from "../chat-swap/chatSwap.ts";
-// import { fillTemplate, removeHandoffDoneMarker, waitForIdleChat } from "../shared/chatSwap.ts";
-// import { fillTemplate, removeHandoffDoneMarker, waitForIdleChatAndClearInputBox } from "../shared/chatSwap.ts";
 import { fillTemplate, removeHandoffDoneMarker, waitForIdleChatAndClearInputBox, wrapShellWord } from "../shared/chatSwap.ts";
-// import { sendExitToChat, sendTextToChat } from "./teamSend.ts";
 import { sendExitToChat, sendTextToChat } from "../shared/chatSend.ts";
 
 const scriptArguments = process.argv.slice(2);
@@ -57,18 +50,6 @@ const newChat = findChatWithStatus(team, job, "active");
 if (newChat === undefined)
   throw new Error(`job ${job} has no active chat`);
 const replacedNotice = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_REPLACED_NOTICE"], { oldHandle: buildHandle(oldChat.chatName), newHandle: buildHandle(newChat.chatName) });
-// for (const noticeChat of listNoticeChats(team, newChat.chatName))
-//   sendTextToChat(noticeChat.pane, noticeChat.chatName, replacedNotice, dialogWaitSeconds);
-// if (oldChat.isTeamLeader === true) {
-//   if (team.parentTeam !== undefined) {
-//     const directorJob = values["CLAUDE_HOOKS_CLAUDE_TEAM_DIRECTOR_JOB"];
-//     const parentTeam = readTeamFile(buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.parentTeam));
-//     const directorChat = findChatWithStatus(parentTeam, directorJob, "active");
-//     if (directorChat === undefined)
-//       throw new Error(`the Director of team ${team.parentTeam} has no active chat`);
-//     sendTextToChat(directorChat.pane, directorChat.chatName, replacedNotice, dialogWaitSeconds);
-//   }
-// }
 const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
 const stateDirectory = values["CLAUDE_HOOKS_SESSION_STATE_DIR"];
 let parentTeam: Team | undefined = undefined;
@@ -88,38 +69,11 @@ const liveSessionNames = sessionListResult.stdout.split("\n");
 for (const noticeChat of listReplacedNoticeChats(team, oldChat, newChat.chatName, parentTeam, childTeams, liveSessionNames, directorJob, values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"]))
   sendTextToChat(noticeChat.pane, noticeChat.chatName, replacedNotice, dialogWaitSeconds);
 
-// const readyWaitStartedAt = Date.now();
-// let isOldChatReadyForExit = false;
-// while (!isOldChatReadyForExit) {
-//   if (Date.now() - readyWaitStartedAt > handoffWaitSeconds * 1000)
-//     throw new Error(`"${oldChat.chatName}" is not ready for /exit: it is busy or its input box holds text`);
-//   const oldChatScreen = tmux_lib.tmux_capturePane(oldChat.pane);
-//   const isExitDialogOpen = hasBackgroundWorkDialog(oldChatScreen);
-//   if (isExitDialogOpen)
-//     tmux_lib.run(["tmux", "send-keys", "-t", oldChat.pane, "Escape"], { capture_output: true, text: true, check: true });
-//   const isOldChatBusy = isChatBusy(oldChatScreen);
-//   if (!isOldChatBusy)
-//     isOldChatReadyForExit = isInputBoxEmpty(oldChatScreen);
-//   if (!isOldChatReadyForExit)
-//     tmux_lib.sleep(1);
-// }
-// waitForIdleChat(oldChat.pane, oldChat.chatName, handoffWaitSeconds);
 // closeChat.ts runs in the background, so wait as long as the old chat needs; a closed pane still throws at once
 waitForIdleChatAndClearInputBox(oldChat.pane, oldChat.chatName, Number.POSITIVE_INFINITY);
 sendExitToChat(oldChat.pane, oldChat.chatName, handoffWaitSeconds, closeWaitSeconds);
-// sendTextToChat(oldChat.pane, oldChat.chatName, "/exit", dialogWaitSeconds);
 
 // // tmux_paneExists answers true for a missing pane, so list the panes instead
-// const closeStartedAt = Date.now();
-// let isPaneOpen = true;
-// while (isPaneOpen) {
-//   if (Date.now() - closeStartedAt > closeWaitSeconds * 1000)
-//     throw new Error(`"${oldChat.chatName}" did not close`);
-//   const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}"], { capture_output: true, text: true, check: true });
-//   isPaneOpen = paneListResult.stdout.split("\n").includes(oldChat.pane);
-//   if (isPaneOpen)
-//     tmux_lib.sleep(1);
-// }
 
 lockTeamFile(teamFilePath);
 const teamToShrink = readTeamFile(teamFilePath);
@@ -127,7 +81,6 @@ removeChat(teamToShrink, oldChat.chatName);
 writeTeamFile(teamFilePath, teamToShrink);
 unlockTeamFile(teamFilePath);
 
-// rmSync(`${DISPATCHER_DIR}/handoff-done/${oldSessionId}`);
 removeHandoffDoneMarker(DISPATCHER_DIR, oldSessionId);
 
 const activeChat = findChatWithStatus(teamToShrink, job, "active")!;

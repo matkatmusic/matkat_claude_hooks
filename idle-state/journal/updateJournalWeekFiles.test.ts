@@ -211,11 +211,6 @@ function test_updateWithRelativeProjectRootThrows(): void {
 }
 
 // User ruling 2026-11-29: the database lock keeps its file, so there is no lock to remove.
-// function test_updateRemovesTheLock(): void {
-//     const projectRoot = createProject();
-//     addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-//     assert.equal(existsSync(join(getJournalFolder(projectRoot), "lock")), false);
-// }
 
 function spawnUpdate(projectRoot: string, inputFile: string) {
     const script = join(import.meta.dirname, "updateJournal.ts");
@@ -288,7 +283,6 @@ test("an entry that an older file holds is skipped", test_updateSkipsAnEntryThat
 test("only repeated entries start no file", test_updateWithOnlyRepeatedEntriesStartsNoFile);
 test("a renamed chat shows the new name in every week file", test_updateShowsTheNewChatNameInEveryWeekFile);
 test("a relative project root is refused", test_updateWithRelativeProjectRootThrows);
-// test("the lock is gone after a run", test_updateRemovesTheLock);
 test("a run waits while the lock is held", test_updateWaitsWhileTheLockIsHeld);
 test("a killed run frees the lock", test_updateRunsAfterAKilledRunHeldTheLock);
 test("runs at one moment lose no entry", test_updateAtOneMomentLosesNoEntry);

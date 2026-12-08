@@ -15,7 +15,6 @@ function getAskedMessages() {
 test('test_earlier_ask_user_question_answers_are_sent_to_every_model_call', async ($, on) => {
   const { modelPrompts } = setUpCheckerStubs(on, ['no', 'no', 'no'], undefined, undefined, true, undefined, [], getAskedMessages())
   await executeTurnAndWait($, 'there is a crash in the viewer')
-  // expect(modelPrompts).toHaveLength(6)
   expect(modelPrompts).toHaveLength(7)
   for (const prompt of modelPrompts) {
     expect(prompt).toContain(SETTLED_QUESTION)
@@ -24,9 +23,3 @@ test('test_earlier_ask_user_question_answers_are_sent_to_every_model_call', asyn
 })
 
 // weak test (2): looks for a text that the test never gives, so it cannot fail
-// test('test_chat_without_ask_user_question_sends_no_answers_to_the_model', async ($, on) => {
-//   const { modelPrompts } = setUpCheckerStubs(on, ['no', 'no', 'no'], undefined, undefined, true, undefined, [], [{ role: 'user', text: 'hello', toolUses: [] }])
-//   await executeTurnAndWait($, 'there is a crash in the viewer')
-//   for (const prompt of modelPrompts)
-//     expect(prompt).not.toContain(SETTLED_ANSWER)
-// })

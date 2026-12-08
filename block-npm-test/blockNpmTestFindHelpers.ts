@@ -17,13 +17,11 @@ function collectEnvAssignments(words: string[], env: Record<string, string>): nu
 }
 
 function findTestFile(words: string[]): string | undefined {
-    // let file: string | undefined;
     for (const word of words) {
         const isTestFile = /\.(test|spec)\./.test(word);
         if (isTestFile) {
             const isGlob = word.includes("*");
             if (!isGlob) {
-                // file = word;
                 // break;
                 return word;
             }
@@ -60,8 +58,6 @@ function findExtraArgs(wordsWithoutRedirects: string[], file: string | undefined
         if (isKeptWord)
             rest.push(word);
     }
-    // if (rest.length > 0)
-    //     extraArgs = rest;
     return rest.length > 0 ? rest : undefined;
 }
 
@@ -84,19 +80,15 @@ function applyCdCommand(command: string[], cwd: string | undefined): string | un
     if (!hasTarget)
         // continue;
         return cwd;
-    // let target = commands[i][commands[i].length - 1];
     const target = replaceHomeShortcut(command[command.length - 1]);
     const isAbsoluteTarget = isAbsolute(target);
     if (isAbsoluteTarget)
-        // cwd = target;
         return target;
     // else
-    //     cwd = join(cwd ?? "", target);
     return join(cwd ?? "", target);
 }
 
 function computeRunDirectory(commands: string[][], index: number): string | undefined {
-    // let cwd: string | undefined;
     let cwd: string | undefined = undefined;
     for (let i = 0; i < index; i++)
         cwd = applyCdCommand(commands[i], cwd);
@@ -114,12 +106,8 @@ export function buildTestRun(commands: string[][], index: number): TestRun {
     const isBunTestCommand = coreWords[0] === "bun" && coreWords[1] === "test";
     const wordsWithoutRedirects: string[] = [];
     appendWordsWithoutRedirects(coreWords, wordsWithoutRedirects);
-    // let extraArgs: string[] | undefined;
     const takesExtraArgs = isNodeTestCommand || isBunTestCommand;
-    // if (takesExtraArgs) {
     const extraArgs = takesExtraArgs ? findExtraArgs(wordsWithoutRedirects, file) : undefined;
-    // }
-    // const keepsTypedRunner = file !== undefined && !takesExtraArgs;
     const keepsTypedRunner = true;
     return { file, cwd: computeRunDirectory(commands, index), env, ...(extraArgs ? { extraArgs } : {}), ...(isBunTestCommand ? { isBunTest: true } : {}), ...(keepsTypedRunner ? { runnerWords: wordsWithoutRedirects } : {}) };
 }

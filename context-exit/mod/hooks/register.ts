@@ -10,7 +10,6 @@ const SWAP_PERCENT_KEY = 'CLAUDE_HOOKS_CONTEXT_EXIT_SWAP_PERCENT';
 const SINGLE_CHAT_SWAP_TOAST_KEY = 'CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST';
 const SINGLE_CHAT_SWAP_BLOCKED_NOTICE_KEY = 'CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_BLOCKED_NOTICE';
 const SINGLE_CHAT_PROMPT_DROP_REASON_KEY = 'CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON';
-// const SINGLE_CHAT_ENVIRONMENT_NAMES = ['CLAUDE_TMUX_NAME', 'CLAUDE_TMUX_CHAT_NUMBER', 'CLAUDE_TMUX_MODEL', 'CLAUDE_TMUX_WORK_DIRECTORY', 'TMUX_PANE'];
 
 const warnedPercentRef = { plugin: 'context-exit', key: 'warnedPercent' } as const;
 const isSwapStartedRef = { plugin: 'context-exit', key: 'isSwapStarted' } as const;
@@ -90,9 +89,7 @@ export function getSwapPercent(swapMode: 'team' | 'single' | undefined, environm
   return Number(environmentSwapPercent);
 }
 
-// export function isSwapDue(input: { teamName: string | undefined; percent: number | undefined; swapPercent: number; backgroundTaskCount: number; isSwapStarted: boolean }): boolean {
 export function isSwapDue(input: { swapMode: 'team' | 'single' | undefined; percent: number | undefined; swapPercent: number; backgroundTaskCount: number; isSwapStarted: boolean }): boolean {
-  // if (input.teamName === undefined)
   if (input.swapMode === undefined)
     return false;
   if (input.percent === undefined)
@@ -204,12 +201,10 @@ const startSwapOnStop: Hook<'classic.Stop'> = async ($, e, next) => {
   const singleChatName = await $.env.get('CLAUDE_TMUX_NAME');
   const swapMode = getSwapMode(teamName, singleChatName);
   const usage = await $.session.usage();
-  // const swapPercent = Number(await readValue($, PLUGIN_NAME, SWAP_PERCENT_KEY));
   const dispatchSwapPercent = Number(await readValue($, PLUGIN_NAME, SWAP_PERCENT_KEY));
   const environmentSwapPercent = await $.env.get('CLAUDE_TMUX_SWAP_PERCENT');
   const swapPercent = getSwapPercent(swapMode, environmentSwapPercent, dispatchSwapPercent);
   const backgroundTaskCount = (e.background_tasks ?? []).length;
-  // const { value: isSwapStarted = false } = await $.state.get(isSwapStartedRef);
   const sessionId = await $.session.id();
   const { value: storedIsSwapStarted = false } = await $.state.get(isSwapStartedRef);
   let isSwapStarted = storedIsSwapStarted;
@@ -222,10 +217,7 @@ const startSwapOnStop: Hook<'classic.Stop'> = async ($, e, next) => {
       isSwapStarted = false;
     }
   }
-  // const isDue = isSwapDue({ teamName, percent: usage.context.percent, swapPercent, backgroundTaskCount, isSwapStarted });
   const isDue = isSwapDue({ swapMode, percent: usage.context.percent, swapPercent, backgroundTaskCount, isSwapStarted });
-  // if (!isDue)
-  //   return next(e);
   if (!isDue) {
     const isDueWithoutBackgroundTasks = isSwapDue({ swapMode, percent: usage.context.percent, swapPercent, backgroundTaskCount: 0, isSwapStarted });
     if (isDueWithoutBackgroundTasks) {
@@ -247,7 +239,6 @@ const startSwapOnStop: Hook<'classic.Stop'> = async ($, e, next) => {
   const scriptFolder = `${$.plugin.root}/../../claude-tmux/teamSession`;
   const logPath = `${$.plugin.root}/${DISPATCHER_DIR}/claude-tmux-team-swap.log`;
   const swapArguments = `${wrapShellWord(teamName!)} ${wrapShellWord(job!)} ${wrapShellWord(chatName!)}`;
-  // const sessionId = await $.session.id();
   const swapCommand = `bun ${scriptFolder}/swapChat.ts ${swapArguments} ${wrapShellWord(sessionId)} >> ${logPath} 2>&1`;
   const failedCommand = `bun ${scriptFolder}/swapFailed.ts ${swapArguments} ${wrapShellWord(sessionId)} >> ${logPath} 2>&1`;
   const result = await $.process.run(['tmux', 'run-shell', '-b', `${swapCommand} || ${failedCommand}`]);
@@ -286,20 +277,12 @@ const blockUserPromptDuringSingleChatSwap: Hook<'prompt.submit'> = async ($, e, 
 };
 
 const logTurnOffStopHooksOnHandoffPrompt: Hook<'prompt.submit'> = async ($, e, next) => {
-  // const debugLog = await wrapNextForDebugLog($, 'turnOffStopHooksOnHandoffPrompt', 'prompt.submit', e, next);
-  // const returned = await turnOffStopHooksOnHandoffPrompt($, e, debugLog.next);
   const debugLog = await wrapNextForDebugLog($, 'blockUserPromptDuringSingleChatSwap', 'prompt.submit', e, next);
   const returned = await blockUserPromptDuringSingleChatSwap($, e, debugLog.next);
   await debugLog.finish(returned);
   return returned;
 };
 
-// const logBlockUserPromptDuringSingleChatSwap: Hook<'prompt.submit'> = async ($, e, next) => {
-//   const debugLog = await wrapNextForDebugLog($, 'blockUserPromptDuringSingleChatSwap', 'prompt.submit', e, next);
-//   const returned = await blockUserPromptDuringSingleChatSwap($, e, debugLog.next);
-//   await debugLog.finish(returned);
-//   return returned;
-// };
 
 const reportContextUsageOnTurnCompleteWithDebugLog: Hook<'turn.complete'> = async ($, e, next) => {
   const debugLog = await wrapNextForDebugLog($, 'reportContextUsageOnTurnComplete', 'turn.complete', e, next);
@@ -310,7 +293,6 @@ const reportContextUsageOnTurnCompleteWithDebugLog: Hook<'turn.complete'> = asyn
 
 export const register: Register = on => {
   on('prompt.submit', logTurnOffStopHooksOnHandoffPrompt).catch(logAndRethrowHookFailure);
-  // on('prompt.submit', logBlockUserPromptDuringSingleChatSwap).catch(logAndRethrowHookFailure);
   on('turn.complete', reportContextUsageOnTurnCompleteWithDebugLog).catch(logAndRethrowHookFailure);
   on('classic.Stop', startSwapOnStopWithDebugLog).catch(logAndRethrowHookFailure);
 };

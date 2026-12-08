@@ -1,20 +1,11 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-// import { spawnSync } from "node:child_process";
 import { spawn, spawnSync } from "node:child_process";
-// import { mkdtempSync } from "node:fs";
-// import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-// import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// const { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord, readSwapRecord, getSwapFailedAction, validateSwapPercentText } = await import("./singleChat.ts");
-// const { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord, readSwapRecord, getSwapFailedAction, validateSwapPercentText, buildTrackerPath, computeNextChatNumber, updateTrackerWithNextChatNumber, openTrackerOfPane } = await import("./singleChat.ts");
-// const { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord, readSwapRecord, getSwapFailedAction, validateSwapPercentText, buildTrackerPath, computeNextChatNumber, updateTrackerWithNextChatNumber, openTrackerOfPane, resetTrackerAfterFailedSwap } = await import("./singleChat.ts");
-// const { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord, readSwapRecord, getSwapFailedAction, validateSwapPercentText, buildTrackerPath, computeNextChatNumber, updateTrackerWithNextChatNumber, openTrackerOfPane, resetTrackerAfterFailedSwap, removeSingleChatEnvironmentFromSession } = await import("./singleChat.ts");
 const { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, buildSwapRecordPath, writeSwapRecord, readSwapRecord, getSwapFailedAction, validateSwapPercentText, buildTrackerPath, computeNextChatNumber, updateTrackerWithNextChatNumber, openTrackerOfPane, resetTrackerAfterFailedSwap, removeSingleChatEnvironmentFromSession } = await import("./singleChat.ts");
-// const { buildDirectorPaneCommand } = await import("../teamSession/teamCommand.ts");
 
 test("test_parseSingleChatArguments_returns_the_given_name", () => {
   // Scenario: the arguments hold a name.
@@ -97,7 +88,6 @@ test("test_buildSingleChatName_joins_the_name_and_the_number", () => {
 test("test_buildSingleChatEnvironmentFlags_returns_four_pairs", () => {
   // Scenario: a session name, a chat number, a model, a work folder and an empty swap percent.
   // Step: build the flags. Check that each of the four values has its own -e pair and the empty swap percent adds none.
-  // assert.deepEqual(buildSingleChatEnvironmentFlags("bed", 2, "haiku", "/w"), ["-e", "CLAUDE_TMUX_NAME=bed", "-e", "CLAUDE_TMUX_CHAT_NUMBER=2", "-e", "CLAUDE_TMUX_MODEL=haiku", "-e", "CLAUDE_TMUX_WORK_DIRECTORY=/w"]);
   assert.deepEqual(buildSingleChatEnvironmentFlags("bed", 2, "haiku", "/w", ""), ["-e", "CLAUDE_TMUX_NAME=bed", "-e", "CLAUDE_TMUX_CHAT_NUMBER=2", "-e", "CLAUDE_TMUX_MODEL=haiku", "-e", "CLAUDE_TMUX_WORK_DIRECTORY=/w"]);
 });
 
@@ -108,26 +98,8 @@ test("test_buildSingleChatEnvironmentFlags_adds_the_swap_percent_when_given", ()
 });
 
 // weak test (2): compares a function with its own alias
-// test("test_buildSingleChatPaneCommand_gives_the_same_command_as_the_team_pane_command", () => {
-//   // Scenario: a starting text that has quotes and line breaks.
-//   // Step 1: make the text.
-//   const startingText = "say \"hi\" and 'bye'\nsecond line\nthird line";
-//   // Step 2: build the command with the single chat function and with the team function.
-//   const singleChatCommand = buildSingleChatPaneCommand("bed 1", "fable", startingText);
-//   const teamCommand = buildDirectorPaneCommand("bed 1", "fable", startingText);
-//   // Step 3: check that both commands are equal.
-//   assert.equal(singleChatCommand, teamCommand);
-// });
 
 // weak test (2): compares a function with its own alias
-// test("test_buildSingleChatPaneCommand_has_no_text_argument_for_an_empty_starting_text", () => {
-//   // Scenario: the starting text is empty.
-//   // Step 1: build the command with the single chat function and with the team function.
-//   const singleChatCommand = buildSingleChatPaneCommand("bed 1", "fable", "");
-//   const teamCommand = buildDirectorPaneCommand("bed 1", "fable", "");
-//   // Step 2: check that both commands are equal.
-//   assert.equal(singleChatCommand, teamCommand);
-// });
 
 test("test_buildSwapRecordPath_puts_the_session_file_in_the_claude_tmux_folder", () => {
   // Scenario: a state folder and an old session id.

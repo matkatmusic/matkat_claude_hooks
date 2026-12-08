@@ -97,7 +97,6 @@ test("test_a path that does not exist fails the emitter", { timeout: 30000 }, ()
     const result = runEmitter(createFolder(), "none.ts");
     assert.notEqual(result.status, 0);
     assert.equal(result.stdout, "");
-    // assert.ok(String(result.stderr).includes("ENOENT"));
     assert.ok(String(result.stderr).includes("Path does not exist: none.ts"));
 });
 

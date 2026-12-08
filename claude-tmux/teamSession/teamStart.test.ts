@@ -1,15 +1,12 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-// import { mkdtempSync } from "node:fs";
-// import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 
 const { startHelperChats, listHelperWindowJobs } = await import("./teamStart.ts");
-// const { writeTeamFile } = await import("./teamFile.ts");
 const { writeTeamFile, buildTeamFilePath } = await import("./teamFile.ts");
 
 test("test_startHelperChats_throws_when_a_helper_chat_exists", () => {
@@ -22,29 +19,6 @@ test("test_startHelperChats_throws_when_a_helper_chat_exists", () => {
 });
 
 // findWindowWithFreeSlot is no longer used: fixed window groups replace it.
-// test("test_findWindowWithFreeSlot_returns_the_window_that_has_room", () => {
-//   // Scenario: one window has fewer panes than the limit.
-//   // Step: ask for a free window. Check that it is the one window.
-//   assert.equal(findWindowWithFreeSlot(["@1 2"], 3), "@1");
-// });
-//
-// test("test_findWindowWithFreeSlot_skips_a_full_window", () => {
-//   // Scenario: the first window is full and the second has room.
-//   // Step: ask for a free window. Check that it is the second window.
-//   assert.equal(findWindowWithFreeSlot(["@1 3", "@2 1"], 3), "@2");
-// });
-//
-// test("test_findWindowWithFreeSlot_returns_undefined_when_every_window_is_full", () => {
-//   // Scenario: every window has the maximum number of panes.
-//   // Step: ask for a free window. Check that the answer is undefined.
-//   assert.equal(findWindowWithFreeSlot(["@1 3", "@2 3"], 3), undefined);
-// });
-//
-// test("test_findWindowWithFreeSlot_returns_the_first_window_that_has_room", () => {
-//   // Scenario: two windows have room.
-//   // Step: ask for a free window. Check that it is the earlier one.
-//   assert.equal(findWindowWithFreeSlot(["@1 3", "@2 2", "@3 1"], 3), "@2");
-// });
 
 test("test_listHelperWindowJobs_returns_the_roles_of_each_window", () => {
   // Scenario: the settings value has two lines, one for each window.

@@ -1,20 +1,7 @@
-// import { existsSync, readFileSync } from "node:fs";
-// import { basename, resolve } from "node:path";
 import { basename } from "node:path";
 import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
 import { buildTestRun, type TestRun } from "./blockNpmTestFindHelpers.ts";
 
-// const RUNNERS = new Set(["jest", "vitest", "mocha"]);
-// export const TEST_RUNNER_WORDS = [
-//     "jest", "vitest", "mocha", "pytest", "--test", "make test",
-//     "npm test", "npm t", "npm run test", "yarn test", "yarn run test",
-//     "pnpm test", "pnpm run test", "bun test", "bun run test",
-// ];
-// const NODE_FLAGS_WITH_VALUE = new Set(["--import", "--require", "-r", "--loader", "--experimental-loader"]);
-// const PACKAGE_MANAGERS = new Set(["npm", "yarn", "pnpm", "bun"]);
-// const PACKAGE_FLAGS_WITH_VALUE = new Set(["--cwd", "--prefix", "--dir", "-C", "--filter"]);
-// const PACKAGE_LAUNCH_WORDS = new Set(["exec", "x", "dlx"]);
-// const LEADING_WORDS = new Set(["!", "{", "if", "elif", "while", "until", "then", "do", "else", "time", "env", "exec", "nohup", "command", "rtk"]);
 
 function countSkippedWords(word: string): number {
     const leadingWords = new Set(["!", "{", "if", "elif", "while", "until", "then", "do", "else", "time", "env", "exec", "nohup", "command", "rtk"]);
@@ -34,18 +21,6 @@ function countSkippedWords(word: string): number {
 function removeLeadingWords(words: string[]): string[] {
     let start = 0;
     while (start < words.length) {
-        // const isAssignment = /^\w+=/.test(words[start]);
-        // const isLeadingWord = LEADING_WORDS.has(words[start]);
-        // const isSkippedWord = isAssignment || isLeadingWord;
-        // if (isSkippedWord) {
-        //     start += 1;
-        //     continue;
-        // }
-        // const isTimeout = words[start] === "timeout";
-        // if (isTimeout) {
-        //     start += 2;
-        //     continue;
-        // }
         const skippedCount = countSkippedWords(words[start]);
         const isCommandWord = skippedCount === 0;
         if (isCommandWord)
@@ -81,9 +56,6 @@ function matchRunnerWord(word: string, runnerWords: string[], i: number): boolea
     const isBaselineScript = word === "test:baseline";
     const isRunOfTestScript = followsRun && isNamedTestScript;
     const isRunOfUnfilteredTestScript = isRunOfTestScript && !isBaselineScript;
-    // if (isRunOfUnfilteredTestScript)
-    //     continue;
-    // return false;
     return isRunOfUnfilteredTestScript;
 }
 
@@ -127,68 +99,6 @@ export function containsTestRunnerWord(text: string): boolean {
 }
 
 // // Leading VAR=value words are skipped; then the first words must be a JavaScript test runner.
-// export function isRunner(words: string[]): boolean {
-//   let start = 0;
-//   for (; start < words.length; start++) {
-//     const isAssignment = /^\w+=/.test(words[start]);
-//     if (!isAssignment)
-//       break;
-//   }
-//   words = words.slice(start);
-//   const [first, second, third] = words;
-//   // test:baseline runs the suite itself and applies the known-failures filter, so it stays untouched.
-//   if (first === "npm") {
-//     const isTestWord = second === "test";
-//     const isTestAlias = second === "t";
-//     const isRunWord = second === "run";
-//     const isTestScript = /^test(:|$)/.test(third ?? "");
-//     const isBaselineScript = third === "test:baseline";
-//     const isRunOfTestScript = isRunWord && isTestScript;
-//     const isRunOfUnfilteredTestScript = isRunOfTestScript && !isBaselineScript;
-//     return isTestWord || isTestAlias || isRunOfUnfilteredTestScript;
-//   }
-//   const yarnLikeRunners = ["yarn", "pnpm", "bun"];
-//   let isYarnLikeRunner = false;
-//   for (let i = 0; i < yarnLikeRunners.length; i++) {
-//     if (first === yarnLikeRunners[i]) {
-//       isYarnLikeRunner = true;
-//       break;
-//     }
-//   }
-//   if (isYarnLikeRunner) {
-//     // return second === "test";
-//     const isTestWord = second === "test";
-//     const isRunWord = second === "run";
-//     const isTestScript = /^test(:|$)/.test(third ?? "");
-//     const isBaselineScript = third === "test:baseline";
-//     const isRunOfTestScript = isRunWord && isTestScript;
-//     const isRunOfUnfilteredTestScript = isRunOfTestScript && !isBaselineScript;
-//     return isTestWord || isRunOfUnfilteredTestScript;
-//   }
-//   const isNodeCommand = first === "node";
-//   const isTsxCommand = first === "tsx";
-//   const isNodeLikeCommand = isNodeCommand || isTsxCommand;
-//   if (isNodeLikeCommand) {
-//     // --test counts only before the script name, so node -e '... --test ...' stays untouched.
-//     for (let i = 1; i < words.length; i++) {
-//       const isTestFlag = words[i] === "--test";
-//       if (isTestFlag)
-//         return true;
-//       const takesValue = NODE_FLAGS_WITH_VALUE.has(words[i]);
-//       if (takesValue) {
-//         i++;
-//         continue;
-//       }
-//       const isFlag = words[i].startsWith("-");
-//       if (!isFlag)
-//         return false;
-//     }
-//     return false;
-//   }
-//   if (first === "npx")
-//     return RUNNERS.has(second ?? "");
-//   return RUNNERS.has(first ?? "");
-// }
 
 function countNodeFlagWords(word: string): number {
     const nodeFlagsWithValue = new Set(["--import", "--require", "-r", "--loader", "--experimental-loader"]);
@@ -203,19 +113,11 @@ function countNodeFlagWords(word: string): number {
 
 // --test counts only before the script name, so node -e '... --test ...' stays untouched.
 function containsNodeTestFlag(restWords: string[]): boolean {
-    // for (let i = 0; i < restWords.length; i++) {
     let i = 0;
     while (i < restWords.length) {
         const isTestFlag = restWords[i] === "--test";
         if (isTestFlag)
             return true;
-        // const takesValue = NODE_FLAGS_WITH_VALUE.has(restWords[i]);
-        // if (takesValue) {
-        //     i++;
-        //     continue;
-        // }
-        // const isFlag = restWords[i].startsWith("-");
-        // if (!isFlag)
         const flagWordCount = countNodeFlagWords(restWords[i]);
         const isScriptName = flagWordCount === 0;
         if (isScriptName)
@@ -368,19 +270,6 @@ function findPackageScript(words: string[], chatFolder: string): PackageScript |
 }
 
 // // "<manager> run <script>" is a test when the script text in package.json holds a test runner word.
-// function isPackageScriptTestRun(words: string[], folder: string): boolean {
-//     const [program, runWord, scriptName] = removeLeadingWords(words);
-//     const isPackageManager = PACKAGE_MANAGERS.has(basename(program ?? ""));
-//     if (isPackageManager) {
-//         const isRunWord = runWord === "run";
-//         if (isRunWord) {
-//             const isBaselineScript = scriptName === "test:baseline";
-//             if (!isBaselineScript)
-//                 return containsTestRunnerWord(readPackageScript(folder, scriptName));
-//         }
-//     }
-//     return false;
-// }
 
 // A package script run is a test when the script text in package.json holds a test runner word.
 function isPackageScriptTestRun(words: string[], chatFolder: string): boolean {
@@ -415,19 +304,11 @@ export function containsPackageScriptTestRun(command: string, folder: string): b
 // */
 
 // True when the typed words themselves start the test, not text inside bash -c or eval.
-// export function isTypedTestRun(command: string, folder: string): boolean {
-//     const typedWords = splitSimpleCommands(command)[0];
-//     const startsRunner = isRunner(typedWords);
-//     if (startsRunner)
-//         return true;
-//     return isPackageScriptTestRun(typedWords, folder);
-// }
 export function isTypedTestRun(command: string): boolean {
     const typedWords = splitSimpleCommands(command)[0];
     return isRunner(typedWords);
 }
 
-// const SHELLS = new Set(["bash", "sh", "zsh"]);
 
 function isShellScriptCommand(words: string[]): boolean {
     const shells = new Set(["bash", "sh", "zsh"]);

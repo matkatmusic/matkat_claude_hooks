@@ -32,8 +32,6 @@ function getFileCommitState(root: string, file: string): string {
   const isInsideGitFolder = path.split("/").includes(".git");
   if (isInsideGitFolder)
     return "outside a git repository";
-  // const folder = getNearestExistingFolder(path);
-  // const status = spawnSync("git", ["-C", folder, "status", "--porcelain", "--", path.slice(folder.length + 1)], { encoding: "utf8" });
   const { folder, pathspec } = getGitCheckTarget(path);
   const status = spawnSync("git", ["-C", folder, "status", "--porcelain", "--", pathspec], { encoding: "utf8" });
   if (status.status !== 0) {

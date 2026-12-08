@@ -1,13 +1,9 @@
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
-// import { hasBackgroundWorkDialog, hasOpenDialog, inputBoxHoldsMessage } from "./teamFile.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
 import { hasBackgroundWorkDialog, hasOpenDialog, inputBoxHoldsMessage } from "./chatScreen.ts";
 
-// const SUBMIT_PASSES = 5;
 const SUBMIT_PASSES = 6;
 const SUBMIT_WAIT_SECONDS = 10;
 const APPEAR_POLL_SECONDS = 0.25;
-// const APPEAR_POLLS = 20;
 const APPEAR_POLLS = 240;
 const EXIT_RETRY_SECONDS = 10;
 
@@ -22,7 +18,6 @@ export function sendTextToChat(pane: string, chatName: string, text: string, dia
   if (dialogIsOpen)
     throw new Error(`the chat "${chatName}" has an open dialog`);
 
-  // const bufferName = `claude-team-${process.pid}`;
   const bufferName = `claude-tmux-${process.pid}`;
   tmux_lib.run(["tmux", "set-buffer", "-b", bufferName, "--", text], { capture_output: true, text: true, check: true });
   tmux_lib.run(["tmux", "paste-buffer", "-p", "-d", "-b", bufferName, "-t", pane], { capture_output: true, text: true, check: true });
@@ -38,16 +33,6 @@ export function sendTextToChat(pane: string, chatName: string, text: string, dia
     throw new Error(`the text did not appear in the input box of "${chatName}"`);
 
   // The old loop gave up after about 7.5 seconds.
-  // for (let pass = 0; pass < SUBMIT_PASSES; pass++) {
-  //   tmux_lib.sleep(0.5);
-  //   const screen = tmux_lib.tmux_capturePane(pane);
-  //   if (hasOpenDialog(screen))
-  //     throw new Error(`a dialog opened in "${chatName}" during the send`);
-  //   if (!inputBoxHoldsMessage(screen, text))
-  //     return;
-  //   tmux_lib.tmux_sendEnter(pane);
-  //   tmux_lib.sleep(1);
-  // }
   for (let pass = 0; pass < SUBMIT_PASSES; pass++) {
     tmux_lib.tmux_sendEnter(pane);
     for (let waitedSeconds = 0; waitedSeconds < SUBMIT_WAIT_SECONDS; waitedSeconds++) {
@@ -90,7 +75,6 @@ export function sendExitToChat(pane: string, chatName: string, helperWaitSeconds
       }
       else {
         if (mustSendExit) {
-          // const bufferName = `claude-team-${process.pid}`;
           const bufferName = `claude-tmux-${process.pid}`;
           tmux_lib.run(["tmux", "set-buffer", "-b", bufferName, "--", "/exit"], { capture_output: true, text: true, check: true });
           tmux_lib.run(["tmux", "paste-buffer", "-p", "-d", "-b", bufferName, "-t", pane], { capture_output: true, text: true, check: false });

@@ -173,17 +173,7 @@ const saveTranscriptPathOnStop: Hook<'classic.Stop'> = async (_$, e, next) => {
   return next(e);
 };
 
-// const blockStopHooksWhileStatePromptPending: Hook<'classic.Stop'> = async ($, e, next) => {
-//   if (!idleState.isWritingState)
-//     return next(e);
-//   return {};
-// };
 
-// const blockSubagentStopHooksWhileStatePromptPending: Hook<'classic.SubagentStop'> = async ($, e, next) => {
-//   if (!idleState.isWritingState)
-//     return next(e);
-//   return {};
-// };
 
 const updateIdleStateOnTurnComplete: Hook<'turn.complete'> = async ($, e, next) => {
   const enabled = await isEventEnabled($, PLUGIN_NAME, 'turn.complete');
@@ -201,19 +191,6 @@ const updateIdleStateOnTurnComplete: Hook<'turn.complete'> = async ($, e, next) 
   return next(e);
 };
 
-// const writeIdleStateBeforeExit: Hook<'command.run'> = async ($, e, next) => {
-//   const enabled = await isEventEnabled($, PLUGIN_NAME, 'command.run');
-//   if (!enabled)
-//     return next(e);
-//   if (idleState.stateFilePath !== undefined)
-//     return next(e);
-//   idleState.idleTimer?.cancel();
-//   function sendStatePromptNow() {
-//     return sendStatePrompt($);
-//   }
-//   $.clock.after(0, sendStatePromptNow);
-//   return { text: 'Writing the idle-state file before exit.' };
-// };
 
 type ExitHookReturn = Awaited<ReturnType<Hook<'command.run'>>>;
 
@@ -282,12 +259,6 @@ const saveTranscriptPathOnStopWithDebugLog: Hook<'classic.Stop'> = async ($, e, 
   return returned;
 };
 
-// const writeIdleStateBeforeExitWithDebugLog: Hook<'command.run'> = async ($, e, next) => {
-//   const debugLog = await wrapNextForDebugLog($, 'writeIdleStateBeforeExit', 'command.run', e, next);
-//   const returned = await writeIdleStateBeforeExit($, e, debugLog.next);
-//   await debugLog.finish(returned);
-//   return returned;
-// };
 
 const writeIdleStateBeforeExitWithDebugLog: Hook<'command.run'> = async ($, e, next) => {
   const debugLog = await wrapNextForDebugLog($, 'writeIdleStateBeforeExit', 'command.run', e, next);
@@ -309,7 +280,5 @@ export const register: Register = on => {
   on('tool.call', denyToolsWhileStatePromptPendingWithDebugLog).catch(logAndRethrowHookFailure);
   on('turn.start', enableStateWriteOnStatePromptTurnWithDebugLog).catch(logAndRethrowHookFailure);
   on('classic.Stop', saveTranscriptPathOnStopWithDebugLog).catch(logAndRethrowHookFailure);
-  // on('classic.Stop', blockStopHooksWhileStatePromptPending).catch(logAndRethrowHookFailure);
-  // on('classic.SubagentStop', blockSubagentStopHooksWhileStatePromptPending).catch(logAndRethrowHookFailure);
   on('command.run', { command: 'exit' }, writeIdleStateBeforeExitWithDebugLog).catch(logAndRethrowHookFailure);
 };

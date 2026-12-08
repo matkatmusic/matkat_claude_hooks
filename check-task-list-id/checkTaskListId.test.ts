@@ -38,7 +38,3 @@ for (const goodId of goodIds) {
 }
 
 // weak test (4): same input and assert as the 'good id "my-project"' test
-// test("id set: prints nothing", () => {
-//   const result = runHook("my-project");
-//   assert.equal(result.stdout, "");
-// });

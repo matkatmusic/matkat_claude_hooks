@@ -76,11 +76,6 @@ test("main session on claude-fable-5-1, Bash ls: allowed", () => {
 });
 
 // weak test (4): same as "main session on claude-fable-5-1, Bash sd at the start: denied"
-// test("main session on claude-fable-5-1, Bash sd: denied", () => {
-//   const transcript_path = writeTranscript("claude-fable-5-1");
-//   const output = runHook({ session_id: "test-session", transcript_path, tool_name: "Bash", tool_input: { command: "sd foo bar x.ts" } });
-//   assert.match(output, /"permissionDecision":"deny"/);
-// });
 
 test("main session on claude-fable-5-1, Bash sd right after a single pipe: allowed", () => {
   const transcript_path = writeTranscript("claude-fable-5-1");

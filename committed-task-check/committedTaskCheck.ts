@@ -2,7 +2,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
-// import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
 import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
 import { buildSubjectListForStatus, findTaskFolder, writeBlockDecision } from "../shared/sessionTasks.ts";
 import { DISPATCHER_DIR, getSetting, getValues, readSettings } from "../shared/settings.ts";
@@ -53,9 +52,6 @@ function buildNewCommitsText(repoFolder: string, sinceSeconds: number): string {
     return sections.join("\n\n");
 }
 
-// function listNewCommitLines(folder: string, sinceSeconds: number): string {
-//     return execFileSync("git", ["-C", folder, "log", "--all", `--since=@${sinceSeconds}`, "--format=commit %h %s"], { encoding: "utf8" }).trim();
-// }
 
 type CommitEntry = { hash: string; message: string };
 
@@ -109,9 +105,6 @@ function buildNewCommitLinesText(repoFolder: string, sinceSeconds: number): stri
     return sections.join("\n\n");
 }
 
-// function listNewCommitMessages(folder: string, sinceSeconds: number): string {
-//     return execFileSync("git", ["-C", folder, "log", "--all", `--since=@${sinceSeconds}`, "--format=%B"], { encoding: "utf8" });
-// }
 
 function listTaskNumbersInCommitMessages(repoFolder: string, sinceSeconds: number): Set<number> {
     const taskNumbers = new Set<number>();
@@ -119,9 +112,6 @@ function listTaskNumbersInCommitMessages(repoFolder: string, sinceSeconds: numbe
     for (const submodulePath of listSubmodulePaths(repoFolder))
         folders.push(`${repoFolder}/${submodulePath}`);
     for (const folder of folders) {
-        // const messages = listNewCommitMessages(folder, sinceSeconds);
-        // for (const match of messages.matchAll(/#(\d+)/g))
-        //     taskNumbers.add(Number(match[1]));
         for (const entry of listNewCommitEntries(folder, sinceSeconds)) {
             for (const taskNumber of readTaskNumbersOfCommitMessage(entry.message))
                 taskNumbers.add(taskNumber);
@@ -248,9 +238,6 @@ function readLastCheckSeconds(markerSeconds: number | undefined, transcriptPath:
 }
 
 function writeLastCommitCheck(statePath: string, seconds: number): void {
-    // const state = readSessionState(statePath);
-    // state.lastCommitCheckSeconds = seconds;
-    // writeSessionState(statePath, state);
     updateSessionState(statePath, (state) => {
         state.lastCommitCheckSeconds = seconds;
     });
@@ -290,9 +277,6 @@ const statePath = getSessionStatePath(input.session_id, getSetting(input, "CLAUD
 const state = readSessionState(statePath);
 const lastCheckSeconds = readLastCheckSeconds(state.lastCommitCheckSeconds, input.transcript_path);
 
-// const newCommitsText = buildNewCommitsText(repoFolder, lastCheckSeconds);
-// if (newCommitsText === "")
-//     process.exit(0);
 const folderCommits = listNewFolderCommits(repoFolder, lastCheckSeconds);
 if (folderCommits.length === 0)
     process.exit(0);
@@ -313,27 +297,3 @@ if (roadmapInstruction !== "")
     messageSections.push(roadmapInstruction.trim());
 writeBlockDecision(messageSections.join("\n\n"));
 
-// if (teamJob !== undefined) {
-//     const namedTaskNumbers = listTaskNumbersInCommitMessages(repoFolder, lastCheckSeconds);
-//     const namedTasksText = buildNamedOpenTasksText(taskFolder, namedTaskNumbers);
-//     if (namedTasksText === "")
-//         process.exit(0);
-//     const newCommitLinesText = buildNewCommitLinesText(repoFolder, lastCheckSeconds);
-//     writeBlockDecision(
-//         `New commits exist since the last check:\n\n${newCommitLinesText}\n\nOpen tasks:\n${namedTasksText}\n\n` +
-//         "Mark a task as completed with TaskUpdate only when a listed commit clearly holds that task's work. " +
-//         "The task list is shared by all chats. Leave a task alone when you are unsure." +
-//         buildRoadmapInstruction(repoFolder, taskFolder),
-//     );
-// } else {
-//     const openTasksText = buildOpenTasksText(taskFolder);
-//     if (openTasksText === "")
-//         process.exit(0);
-//
-//     writeBlockDecision(
-//         `New commits exist since the last check:\n\n${newCommitsText}\n\nOpen tasks:\n${openTasksText}\n\n` +
-//         "Mark a task as completed with TaskUpdate only when a listed commit clearly holds that task's work. " +
-//         "The task list is shared by all chats. Leave a task alone when you are unsure." +
-//         buildRoadmapInstruction(repoFolder, taskFolder),
-//     );
-// }

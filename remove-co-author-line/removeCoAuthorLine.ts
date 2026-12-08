@@ -3,23 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { splitSimpleCommands } from "../block-npm-test/blockNpmTestSplit.ts";
 
-// function removeCoAuthorLines(command: string): string {
-//     const wholeLinePattern = /^[ \t]*Co-Authored-By:(?:[^\n<"]*<[^\n>]*>|[^\n"']*)[ \t]*(?:\n|$)/gim;
-//     // A line that also holds a quote or other command text: remove only the trailer, so the command stays valid.
-//     const sharedLinePattern = /(?<=^[ \t]*|["'])Co-Authored-By:(?:[^\n<"]*<[^\n>]*>|[^\n"']*)/gim;
-//     const commandWithoutWholeLines = command.replace(wholeLinePattern, "");
-//     return commandWithoutWholeLines.replace(sharedLinePattern, "");
-// }
 
-// function printCommandChange(toolInput: object, newCommand: string): void {
-//     const hookSpecificOutput = {
-//         hookEventName: "PreToolUse",
-//         permissionDecision: "allow",
-//         permissionDecisionReason: "The Co-Authored-By line was removed from the commit command.",
-//         updatedInput: { ...toolInput, command: newCommand },
-//     };
-//     console.log(JSON.stringify({ hookSpecificOutput }));
-// }
 
 function printDenyDecision(reason = "Remove the Co-Authored-By line from the commit message, then commit again."): void {
     const hookSpecificOutput = {
@@ -104,16 +88,10 @@ function findGitMessageFiles(words: string[], folder: string): string[] {
     return files;
 }
 
-// function findMessageFiles(command: string, cwd: string): string[] {
-//     const simpleCommands = splitSimpleCommands(command);
 function findMessageFiles(simpleCommands: string[][], cwd: string): string[] {
     const messageFiles: string[] = [];
-    // let folder = cwd;
     for (let i = 0; i < simpleCommands.length; i++) {
         const words = simpleCommands[i];
-        // const changesFolder = words[0] === "cd";
-        // if (changesFolder)
-        //     folder = resolve(folder, words[1] ?? "~");
         const runsGit = words.includes("git");
         if (runsGit)
             messageFiles.push(...findGitMessageFiles(words, cwd));
@@ -130,12 +108,9 @@ function containsCoAuthorLineInFiles(files: string[]): boolean {
     return false;
 }
 
-// function containsUnreadableFile(files: string[], hidesFolder: boolean): boolean {
 function containsUnreadableFile(files: string[]): boolean {
     for (let i = 0; i < files.length; i++) {
         const isMissing = !existsSync(files[i]);
-        // const isUnreadable = hidesFolder || isMissing;
-        // if (isUnreadable)
         if (isMissing)
             return true;
     }
@@ -159,8 +134,6 @@ function printMessageFileDecision(command: string, cwd: string): void {
 
 function printSingleCommandDecision(messageFiles: string[]): void {
     // // a "(cd x)" subshell hides which folder git reads the message file from
-    // const hidesFolder = /\(\s*cd\b/.test(command);
-    // const hasUnreadableFile = containsUnreadableFile(messageFiles, hidesFolder);
     const hasUnreadableFile = containsUnreadableFile(messageFiles);
     if (hasUnreadableFile) {
         printDenyDecision("The hook cannot read the commit message file. Write the message file first. Then commit in a separate command with a plain file path.");
@@ -174,33 +147,15 @@ function printSingleCommandDecision(messageFiles: string[]): void {
 function main(): void {
     const input = JSON.parse(readFileSync(0, "utf8"));
     const command: string = input.tool_input?.command ?? "";
-    // const gitCommitPattern = /\bgit\b(\s+-[Cc]\s+\S+)*\s+commit\b/;
-    // const runsGitCommit = gitCommitPattern.test(command);
-    // if (!runsGitCommit)
-    //     return;
     const runsGitMessageCommand = containsGitMessageCommand(command);
     if (!runsGitMessageCommand)
         return;
-    // const newCommand = removeCoAuthorLines(command);
-    // const isUnchanged = newCommand === command;
-    // if (isUnchanged)
-    //     return;
-    // printCommandChange(input.tool_input, newCommand);
-    // const coAuthorLinePattern = /(?<=^[ \t]*|["'])Co-Authored-By:/im;
-    // const coAuthorLinePattern = /co-authored-by:/i;
-    // const holdsCoAuthorLine = coAuthorLinePattern.test(command);
-    // if (!holdsCoAuthorLine)
-    //     return;
-    // printDenyDecision();
     const commandHoldsLine = containsCoAuthorLine(command);
     if (commandHoldsLine) {
         printDenyDecision();
         return;
     }
     // deny from the command text first: a heredoc that writes the message file leaves no file to read yet
-    // const messageFilesHoldLine = containsCoAuthorLineInFiles(findMessageFiles(command, input.cwd));
-    // if (messageFilesHoldLine)
-    //     printDenyDecision();
     printMessageFileDecision(command, input.cwd);
 }
 

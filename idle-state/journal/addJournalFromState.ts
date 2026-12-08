@@ -198,7 +198,6 @@ function findSessionName(logLines: LogLine[], prompts: ChatPrompt[], sessionId: 
         const words = prompt.text.split(" ");
         return words.slice(0, 6).join(" ");
     }
-    // throw new Error("the chat has no name: it has no custom title and every prompt is a built-in command");
     return `chat ${sessionId.slice(0, 8)}`;
 }
 

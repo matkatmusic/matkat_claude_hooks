@@ -33,18 +33,13 @@ const redirectToFile =
 const heredoc = "<<" + whitespaceStar + wordChar + oneOrMore;
 
 // A CLI `-o <path>` output flag that writes a file, excused right after `rg`/`grep` (their `-o` means something else).
-// const toolsWhoseOutputFlagIsNotAFile = matchAnyOf("rg", "grep", "ps");
 const toolsWhoseOutputFlagIsNotAFile = matchAnyOf("rg", "grep", "ps", "ssh", "find", "git" + whitespacePlus + "ls-files");
 const sameCommandChars = matchNoneOf("|;&") + zeroOrMore;
 // `-o /dev/null` and `-o -` (stdout) write no file.
 const outputTargetIsNotAFile = assertNoLookahead(matchAnyOf("/dev/null", "-") + matchAnyOf(whitespace, "$"));
-// const outputFlag = assertNoLookbehind(wordBoundary + toolsWhoseOutputFlagIsNotAFile + wordBoundary + sameCommandChars) + whitespace + "-o" + whitespacePlus + nonWhitespace + oneOrMore;
 const outputFlag = assertNoLookbehind(wordBoundary + toolsWhoseOutputFlagIsNotAFile + wordBoundary + sameCommandChars) + whitespace + "-o" + whitespacePlus + outputTargetIsNotAFile + nonWhitespace + oneOrMore;
 
 // Blocks `sd` as a command and `sed -i`; `sd` right after a single pipe (e.g. "ls | sd a b") is excused.
-// const singlePipeBoundary = assertNoLookbehind("\\|") + "\\|" + whitespaceStar;
-// const sdNotRightAfterSinglePipe = assertNoLookbehind(singlePipeBoundary);
-// const sdOrSedInPlace = matchAnyOf(sdNotRightAfterSinglePipe + wordBoundary + "sd" + wordBoundary, wordBoundary + "sed" + whitespacePlus + "-i");
 const sdCommandPosition = matchAnyOf("^", "&&", "\\|\\|", ";", "\\n", "\\(");
 const sdOrSedInPlace = matchAnyOf(sdCommandPosition + whitespaceStar + "sd" + wordBoundary, wordBoundary + "sed" + whitespacePlus + "-i");
 

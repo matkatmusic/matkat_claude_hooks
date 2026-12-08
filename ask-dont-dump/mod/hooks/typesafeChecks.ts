@@ -5,7 +5,6 @@ import { validateBacktickedKeys } from './typesafeSpellcheck';
 
 const TYPESAFE_URL = 'https://api.typesafe.ai/v1/systemone';
 const TYPESAFE_MODEL = 'jev-latest';
-// const HOOK_ONLY_FIELDS = ['enabled', 'cutoff', 'flagChoices', 'did', 'do'];
 
 type QuestionConfig = { enabled: unknown; activationThreshold: unknown; flagChoices?: unknown; did: unknown; do: unknown; expectedInputs?: unknown };
 type QuestionBody = { type: unknown; instructions?: unknown; criteria?: unknown; [field: string]: unknown };
@@ -47,16 +46,6 @@ function validateEnabledQuestion(name: string, entry: QuestionEntry): EnabledQue
   return { activationThreshold: config.activationThreshold as number, flagChoices, did: config.did as string, do: config.do as string, type: question.type as 'noul' | 'choice' };
 }
 
-// function buildRequestQuestion(question: TypesafeQuestion): Record<string, unknown> {
-//   const requestQuestion: Record<string, unknown> = {};
-//   for (const [field, value] of Object.entries(question)) {
-//     const isHookOnlyField = HOOK_ONLY_FIELDS.includes(field);
-//     if (isHookOnlyField)
-//       continue;
-//     requestQuestion[field] = value;
-//   }
-//   return requestQuestion;
-// }
 
 async function findLastUserPrompt($: EngineInterface): Promise<string> {
   const messages = await $.session.messages();

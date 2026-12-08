@@ -1,6 +1,3 @@
-// import { spawnSync } from "node:child_process";
-// import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from "node:fs";
-// import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fillTemplate } from "../shared/chatSwap.ts";
@@ -10,10 +7,6 @@ export type TeamChat = { job: string; chatNumber: number; chatName: string; pane
 export type Team = { teamName: string; workDirectory: string; parentTeam?: string; worktreePath?: string; worktreeText?: string; chats: TeamChat[] };
 
 // moved to shared/fileLock.ts
-// const LOCK_STALE_SECONDS = 30;
-// const LOCK_GIVE_UP_SECONDS = 60;
-// const LOCK_RETRY_SECONDS = 0.2;
-// const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
 
 export function buildTeamFilePath(stateDirectory: string, teamName: string): string {
   return `${stateDirectory}/claude-tmux-team/${encodeURIComponent(teamName)}.json`;
@@ -223,17 +216,6 @@ export function parseSendTarget(target: string): { job: string; isOldChat: boole
   return { job: target, isOldChat: false };
 }
 
-// export function listHandoffFiles(idleStateDirectory: string, sessionId: string): string[] {
-//   if (!existsSync(idleStateDirectory))
-//     return [];
-//   const fileNameEnd = `-${sessionId.slice(0, 8)}.json`;
-//   const handoffFiles: string[] = [];
-//   for (const fileName of readdirSync(idleStateDirectory).sort()) {
-//     if (fileName.endsWith(fileNameEnd))
-//       handoffFiles.push(`${idleStateDirectory}/${fileName}`);
-//   }
-//   return handoffFiles;
-// }
 
 export function listIdleStateDirectories(team: Team, projectRoot: string): string[] {
   const projectIdleStateDirectory = `${projectRoot}/.idleState`;
@@ -246,34 +228,12 @@ export function listIdleStateDirectories(team: Team, projectRoot: string): strin
   return idleStateDirectories;
 }
 
-// export function findNewHandoffFile(filesBefore: string[], filesNow: string[]): string | undefined {
-//   for (const filePath of filesNow) {
-//     if (!filesBefore.includes(filePath))
-//       return filePath;
-//   }
-//   return undefined;
-// }
 
-// export function fillTemplate(template: string, fields: Record<string, string>): string {
-//   let filled = template;
-//   const keysInTemplate = template.matchAll(/\{(\w+)\}/g);
-//   for (const keyMatch of keysInTemplate) {
-//     const key = keyMatch[1];
-//     if (!(key in fields))
-//       throw new Error(`template needs the field ${key}`);
-//     filled = filled.replaceAll(`{${key}}`, fields[key]);
-//   }
-//   return filled;
-// }
 
 export function buildJobValueKey(job: string, suffix: "MODEL" | "PROMPT"): string {
   return `CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_${job.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_${suffix}`;
 }
 
-// export function hasOpenDialog(screen: string): boolean {
-//   const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
-//   return screenWithoutWhiteSpace.includes("Esctocancel");
-// }
 
 export function buildPaneEnvironmentFlags(teamName: string, job: string, chatName: string): string[] {
   return ["-e", `CLAUDE_TMUX_TEAM_NAME=${teamName}`, "-e", `CLAUDE_TMUX_TEAM_JOB=${job}`, "-e", `CLAUDE_TMUX_TEAM_CHAT_NAME=${chatName}`];
@@ -304,7 +264,6 @@ export function lockTeamFile(teamFilePath: string): void {
       writeFileSync(`${lockPath}/pid`, String(process.pid));
       return;
     }
-    // const lockAgeSeconds = (Date.now() - statSync(lockPath).mtimeMs) / 1000;
     const lockStat = statSync(lockPath, { throwIfNoEntry: false });
     // the other writer removed the lock between mkdir and stat
     if (lockStat === undefined)
@@ -313,8 +272,6 @@ export function lockTeamFile(teamFilePath: string): void {
     const takeoverPath = `${lockPath}/takeover`;
     // cat fails when there is no pid file yet (owner between mkdir and pid write) or the lock is gone
     const ownerPidResult = spawnSync("cat", [pidPath], { encoding: "utf8" });
-    // if (existsSync(pidPath)) {
-    //   const ownerPidText = readFileSync(pidPath, "utf8");
     if (ownerPidResult.status === 0) {
       const ownerPidText = ownerPidResult.stdout;
       if (ownerPidText !== "") {
@@ -349,7 +306,6 @@ export function lockTeamFile(teamFilePath: string): void {
     }
     const lockAgeSeconds = (Date.now() - lockStat.mtimeMs) / 1000;
     if (lockAgeSeconds > LOCK_STALE_SECONDS) {
-      // rmdirSync(lockPath);
       // only the waiter that makes the takeover folder may remove this lock
       const takeoverResult = spawnSync("mkdir", [takeoverPath]);
       if (takeoverResult.status !== 0) {
@@ -383,45 +339,12 @@ export function lockTeamFile(teamFilePath: string): void {
 }
 
 export function unlockTeamFile(teamFilePath: string): void {
-  // rmdirSync(`${teamFilePath}.lock`);
   rmSync(`${teamFilePath}.lock`, { recursive: true });
 }
 // */
 
-// export function inputBoxHoldsMessage(screen: string, text: string): boolean {
-//   const lines = screen.split("\n");
-//   for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
-//     const line = lines[lineIndex];
-//     if (line.trimStart().startsWith("❯")) {
-//       const textStart = text.split("\n")[0].slice(0, 20);
-//       const lineHoldsTextStart = line.includes(textStart);
-//       const lineShowsPastedTextMarker = line.includes("[Pasted text");
-//       const boxWithoutWhiteSpace = lines.slice(lineIndex).join("").replace(/\s/g, "");
-//       const boxHoldsTextEnd = boxWithoutWhiteSpace.includes(text.replace(/\s/g, "").slice(-20));
-//       const inputBoxHoldsText = lineHoldsTextStart || lineShowsPastedTextMarker || boxHoldsTextEnd;
-//       return inputBoxHoldsText;
-//     }
-//   }
-//   return false;
-// }
 
-// export function isChatBusy(screen: string): boolean {
-//   const screenShowsBusyLine = CHAT_BUSY_PATTERN.test(screen);
-//   return screenShowsBusyLine;
-// }
 
-// export function isInputBoxEmpty(screen: string): boolean {
-//   const lines = screen.split("\n");
-//   for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
-//     const line = lines[lineIndex];
-//     if (line.trimStart().startsWith("❯")) {
-//       const textAfterPrompt = line.trimStart().slice(1);
-//       const inputBoxHoldsNothing = textAfterPrompt.trim() === "";
-//       return inputBoxHoldsNothing;
-//     }
-//   }
-//   return false;
-// }
 
 export function findDirectorChatOfJobTeam(team: Team, parentTeam: Team | undefined, teamLeaderJob: string, directorJob: string, swappedJob: string): TeamChat | undefined {
   const teamLeader = findTeamLeader(team);
@@ -440,11 +363,6 @@ export function findDirectorChatOfJobTeam(team: Team, parentTeam: Team | undefin
   return directorChat;
 }
 
-// export function hasBackgroundWorkDialog(screen: string): boolean {
-//   const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
-//   const screenShowsBackgroundWorkDialog = screenWithoutWhiteSpace.includes("Backgroundworkisrunning");
-//   return screenShowsBackgroundWorkDialog;
-// }
 
 export function getReplacementChatModel(oldChat: TeamChat, teamLeaderJob: string, values: Record<string, string>): string {
   if (oldChat.job === teamLeaderJob)

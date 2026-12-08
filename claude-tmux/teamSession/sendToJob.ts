@@ -1,13 +1,9 @@
-// import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
 import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
-// import { buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, fillTemplate, findChatWithStatus, lockTeamFile, parseSendTarget, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import { buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, findChatWithStatus, lockTeamFile, parseSendTarget, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
 import type { TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
-// import { sendTextToChat } from "./teamSend.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
 
 const scriptArguments = process.argv.slice(2);

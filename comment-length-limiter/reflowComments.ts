@@ -1,8 +1,6 @@
 // clang-format for `//` prose: rejoin wrapped comment runs onto one line, leaving commented-out code untouched.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-// import { dirname } from "node:path";
 import { dirname, extname } from "node:path";
-// import ts from "typescript";
 import type ts from "typescript";
 import { applyQuota } from "./reflowQuota.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
@@ -35,7 +33,6 @@ const BLOCK_KINDS = [
   },
 ];
 const KEYWORD = /^(const|let|var|function|if|else|for|while|do|return|import|export|class|await|try|catch|switch|case|throw|new|type|interface)(?=[\s;({]|$)/;
-// const WORD_LIMIT = 20;
 export function readWordLimit(): number {
   const text = getValues(readSettings(DISPATCHER_DIR), "commentLengthLimiter").CLAUDE_HOOKS_REFLOW_WORD_LIMIT;
   const isPositiveWholeNumber = /^[1-9]\d*$/.test(text);
@@ -188,7 +185,6 @@ function buildReflowBlock(lines: string[], start: number, outLen: number) {
   const wordLimit = readWordLimit();
   for (const { paragraph, line } of placed) {
     const words = joinBodies(paragraph.bodies).split(/\s+/).length;
-    // const isUnderCap = !changed && words < WORD_LIMIT;
     const isUnderCap = !changed && words < wordLimit;
     if (isUnderCap)
       continue;
@@ -272,7 +268,6 @@ export function assertJoinKeepsParse(path: string, source: string, joined: strin
     throw new Error(`The comment join breaks the parse, so the file keeps its old text: ${path}`);
 }
 
-// export function applyReflowToSource(source: string): { text: string; runs: Reflow[] } {
 export function applyReflowToSource(source: string, path = ""): { text: string; runs: Reflow[] } {
   const lines = source.split("\n");
   const out: string[] = [];
@@ -327,7 +322,6 @@ export function applyReflowToSource(source: string, path = ""): { text: string; 
       const joined = bodies.length > 1;
       const capped = !PARAGRAPH_MARK.test(bodies[0]);
       // An already-flat comment is only worth reporting when it busts the cap.
-      // const bustsCap = capped && words >= WORD_LIMIT;
       const bustsCap = capped && words >= wordLimit;
       const isWorthReporting = joined || bustsCap;
       if (isWorthReporting) {
@@ -356,7 +350,6 @@ export function listOverCapLines({ path, runs }: FileReflow) {
   const lines: number[] = [];
   const wordLimit = readWordLimit();
   for (const run of runs) {
-    // const isOverCap = run.capped && run.words >= WORD_LIMIT;
     const isOverCap = run.capped && run.words >= wordLimit;
     if (isOverCap)
       lines.push(run.line);
@@ -407,7 +400,6 @@ export function formatReflows(
       rewritten,
     }),
     ...(overCap.length > 0 && {
-      // instruction: `Spawn one sonnet-5 subagent per file to rewrite up to ${maxRewrites} of the comments below to under ${WORD_LIMIT} words, keeping each on one line. Return to your primary task after finishing the comment rewrites.  The hook will track when any flagged comments pass the word-length restriction and stop blocking you.`,
       instruction: `Spawn one sonnet-5 subagent per file to rewrite up to ${maxRewrites} of the comments below to under ${readWordLimit()} words, keeping each on one line. Return to your primary task after finishing the comment rewrites.  The hook will track when any flagged comments pass the word-length restriction and stop blocking you.`,
       files: shownFiles,
     }),
@@ -426,11 +418,8 @@ export function applyReflowToFile(path: string): Reflow[] {
       return [];
   }
   const source = readFileSync(path, "utf8");
-  // const { text, runs } = applyReflowToSource(source);
   const { text, runs } = applyReflowToSource(source, path);
   const needsWrite = runs.length > 0 && text !== source;
-  // if (needsWrite)
-  //   writeFileSync(path, text);
   if (needsWrite) {
     assertJoinKeepsParse(path, source, text);
     writeFileSync(path, text);

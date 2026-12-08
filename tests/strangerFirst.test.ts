@@ -4,13 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { STRANGER_TASK_LIST_ID } from "./strangerConstants.ts";
-// import { executeFirstSession, writeTaskListSettings } from "./strangerFirst.ts";
 import { writeTaskListSettings } from "./strangerFirst.ts";
 
 // weak test (2): checks only the argument count, so it passes with an empty function body
-// test("executeFirstSession takes rows, a bed and a config folder", () => {
-//   assert.equal(executeFirstSession.length, 3);
-// });
 
 test("writeTaskListSettings writes the task list id into the project settings and makes its task folder", () => {
   const bed = mkdtempSync(path.join(tmpdir(), "stranger-first-bed-"));

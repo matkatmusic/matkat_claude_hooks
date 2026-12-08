@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-// const HOME = process.env.HOME;
 
 const BASH_WRITE_PATTERN = /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
 const DEBT_CHECKED_PATH_PATTERN = /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
@@ -33,13 +32,8 @@ export function filterUniqueDebtCheckedFiles(paths: string[]): string[] {
   for (let i = 0; i < paths.length; i++) {
     const path = paths[i];
     const isTsFile = path.endsWith(".ts");
-    // const isDotTestFile = path.endsWith(".test.ts");
-    // const isSpecFile = path.endsWith(".spec.ts");
-    // const isTestFile = isDotTestFile || isSpecFile;
     const isHtmlFile = path.endsWith(".html");
     const isCssFile = path.endsWith(".css");
-    // const isNonTestTsFile = isTsFile && !isTestFile;
-    // const isEligible = isNonTestTsFile || isHtmlFile || isCssFile;
     const isEligible = isTsFile || isHtmlFile || isCssFile;
     if (!isEligible)
       continue;

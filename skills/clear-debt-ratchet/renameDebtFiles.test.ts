@@ -123,8 +123,6 @@ test("test_after_the_script_a_new_report_has_no_file_name_items", () => {
     assert.equal(run.status, 0, run.stderr);
     assert.ok(readdirSync(repo).includes("name.ts"));
     // old check, off: the script printed a git command, and the test ran it
-    // const command = run.stdout.match(/Stage it with: (git .+)$/m)![1];
-    // assert.equal(spawnSync("sh", ["-c", command]).status, 0);
     // a change of letter case only: the script gives git the new name itself
     const listed = spawnSync("git", ["ls-files"], { cwd: repo, encoding: "utf8" }).stdout.split("\n");
     assert.ok(listed.includes("name.ts"));
@@ -165,15 +163,6 @@ test("test_300_files_that_import_each_other_all_get_the_new_names", () => {
 });
 
 // Obsolete: the script now changes a name that has its file ending in package.json. It still prints a name with no ending.
-// test("test_lines_that_name_the_old_file_outside_import_text_are_printed_and_kept", () => {
-//     const packageJson = `{ "scripts": { "go": "bun a-b.ts" } }\n`;
-//     const repo = createRepo({ "a-b.ts": SOURCE, "package.json": packageJson, "page.html": `<script src="./a-b"></script>\n` });
-//     const run = runReportThenRename(repo);
-//     assert.equal(run.status, 0, run.stderr);
-//     assert.equal(readRepoFile(repo, "package.json"), packageJson);
-//     assert.ok(run.stdout.includes("package.json:1:"));
-//     assert.ok(run.stdout.includes("page.html:1:"));
-// });
 
 test("test_a_name_with_no_file_ending_is_printed_and_kept", () => {
     const pageText = `<script src="./a-b"></script>\n`;

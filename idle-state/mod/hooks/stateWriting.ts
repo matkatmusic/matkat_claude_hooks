@@ -38,8 +38,6 @@ Rules for populating the template:
 - Never leave \`proof\` empty. Write \`none\` only when \`kind\` is distraction, blocked or dropped. An entry of kind work or finished needs a real proof.
 - In each \`journal\` entry, \`kind\` is one of: work, distraction (work off the starting goal of this chat), blocked (stopped by something outside the control of this chat), dropped (an idea the user abandoned), finished.
 - When there is no work to add, \`journal\` is an empty array.`;
-  // await writeStopHooksOffMarker($);
-  // idleState.isWritingState = true;
   // void $.prompt.submit({ text: idleState.statePrompt });
   async function clearStateAndLogRejectedStatePrompt(failure: unknown) {
     idleState.isWritingState = false;
@@ -85,15 +83,12 @@ async function getGitCheckTarget($: EngineInterface, path: string) {
 }
 
 async function getFileCommitState($: EngineInterface, root: string, file: string) {
-  // const path = file.startsWith('/') ? file : `${root}/${file}`;
   // a folder path that ends in "/" would give git an empty pathspec
   const path = (file.startsWith('/') ? file : `${root}/${file}`).replace(/\/+$/, '');
   // git cannot check its own ".git" folder: it fails, or it answers for another folder
   const isInsideGitFolder = path.split('/').includes('.git');
   if (isInsideGitFolder)
     return 'outside a git repository';
-  // const folder = await getNearestExistingFolder($, path);
-  // const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', path.slice(folder.length + 1)]);
   const { folder, pathspec } = await getGitCheckTarget($, path);
   const status = await $.process.run(['git', '-C', folder, 'status', '--porcelain', '--', pathspec]);
   if (status.exitCode !== 0) {
@@ -262,7 +257,6 @@ export async function writeStateFileAndExit($: EngineInterface, isAborted: boole
       programsAreRunning = true;
   }
 
-  // state.sessionId = sessionId;
   setTaskNumbersFromMessages(messages, state);
   if (idleState.transcriptPath === undefined)
     throw new Error('idle-state: no transcript path was saved by a Stop hook');

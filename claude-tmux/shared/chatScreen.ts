@@ -1,4 +1,3 @@
-// const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
 // only a status line starts with a spinner mark at the first column: chat text is indented
 const CHAT_BUSY_PATTERN = /^[✻✽✶✳✢·] .*…\s*\(\d+[ms]/m;
 

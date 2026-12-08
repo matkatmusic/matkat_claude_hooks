@@ -34,7 +34,6 @@ function makeSourceFacts(values: Partial<SourceFacts>): SourceFacts {
 }
 
 test("test_each_eslint_message_reaches_the_prompt_with_line_and_column", () => {
-    // const repo = createRepo({ "a.ts": "x\n" });
     // A line past the end now throws, so the file needs 3 lines.
     const repo = createRepo({ "a.ts": "x\nx\nx\n" });
     const detail = makeDetail({ eslintMessages: [{ line: 3, column: 7, message: "Unexpected any." }] });

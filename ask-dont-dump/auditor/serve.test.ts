@@ -85,7 +85,6 @@ test('a valid expectedAction saves and the batch state lists only open tasks in 
   else
     process.env.CLAUDE_CONFIG_DIR = oldConfigDir;
   expect(response.status).toBe(200);
-  // expect(batchState).toEqual([{ agentReply: REPLY_TEXT, userPrompt: 'a question', openTasks: '#2 two\n#10 ten', expectedAction: 'askAndTask' }]);
   expect(batchState).toEqual([{ agentReply: REPLY_TEXT, userPrompt: 'a question', openTasks: '#2 two\n#10 ten' }]);
   expect(batchState[0]).not.toHaveProperty('expectedAction');
 });

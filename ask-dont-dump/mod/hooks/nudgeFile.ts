@@ -4,7 +4,6 @@ export type FlaggedCheck = { did: string; do: string; proof: string };
 
 const NUDGE_FOLDER = '.claude_hooks/ask-dont-dump';
 const YES_PATTERN = /^yes/i;
-// const LEADING_FILLER_PATTERN = /^[:,\s]+/;
 const LEADING_FILLER_PATTERN = /^[.:,\s]+/;
 const SURROUNDING_QUOTES_PATTERN = /^["'`“”‘’]+|["'`“”‘’]+$/g;
 const FIRST_QUOTED_TEXT_PATTERN = /["“”]([^"“”]+)["“”]/;

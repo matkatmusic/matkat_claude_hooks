@@ -1,4 +1,3 @@
-// import { existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -68,9 +67,6 @@ export function removeOldLogs(dir: string, now: number, logMaxAgeMs: number): vo
     const files = readdirSync(dir);
     for (let i = 0; i < files.length; i++) {
         const path = `${dir}/${files[i]}`;
-        // const isOld = now - statSync(path).mtimeMs > logMaxAgeMs;
-        // if (isOld)
-        //     unlinkSync(path);
         // another test run can rename or remove a log after the listing
         const status = statSync(path, { throwIfNoEntry: false });
         if (status) {

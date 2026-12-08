@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-// import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
@@ -9,19 +8,6 @@ import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
 
 export type SingleChatSwapRecord = { newChatName: string; newPane: string; isNewChatReady: boolean };
 
-// export function parseSingleChatArguments(args: string[], defaultModel: string): { name: string; model: string } {
-//   const parsed = parseArgs({
-//     args,
-//     options: {
-//       name: { type: "string" },
-//       model: { type: "string", default: defaultModel },
-//     },
-//   });
-//   const name = parsed.values.name;
-//   if (name === undefined)
-//     throw new Error('claude-tmux needs --name "NAME"');
-//   return { name, model: parsed.values.model };
-// }
 export function parseSingleChatArguments(args: string[], defaultModel: string): { name: string; model: string; helperCount: number } {
   const parsed = parseArgs({
     args,
@@ -44,14 +30,6 @@ export function buildSingleChatName(name: string, chatNumber: number): string {
   return `${name} ${chatNumber}`;
 }
 
-// export function buildSingleChatEnvironmentFlags(name: string, chatNumber: number, model: string, workDirectory: string): string[] {
-//   return [
-//     "-e", `CLAUDE_TMUX_NAME=${name}`,
-//     "-e", `CLAUDE_TMUX_CHAT_NUMBER=${chatNumber}`,
-//     "-e", `CLAUDE_TMUX_MODEL=${model}`,
-//     "-e", `CLAUDE_TMUX_WORK_DIRECTORY=${workDirectory}`,
-//   ];
-// }
 export function buildSingleChatEnvironmentFlags(name: string, chatNumber: number, model: string, workDirectory: string, swapPercent: string): string[] {
   const environmentFlags = [
     "-e", `CLAUDE_TMUX_NAME=${name}`,
@@ -83,8 +61,6 @@ export function buildSingleChatPaneCommand(chatName: string, model: string, star
 
 export function isTmuxSessionNameTaken(sessionName: string): boolean {
   // // tmux has-session -t NAME also matches a name prefix; "=" asks for the exact name
-  // const hasSessionResult = tmux_lib.run(["tmux", "has-session", "-t", `=${sessionName}`], { capture_output: true, text: true, check: false });
-  // return hasSessionResult.returncode === 0;
   // has-session reads a dot in the name as a pane separator, so compare the listed names instead
   const listSessionsResult = tmux_lib.run(["tmux", "list-sessions", "-F", "#{session_name}"], { capture_output: true, text: true, check: false });
   if (listSessionsResult.returncode !== 0)

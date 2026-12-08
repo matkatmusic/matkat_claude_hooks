@@ -4,7 +4,6 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { closeSync, openSync, readFileSync, rmSync, statSync } from "node:fs";
 import { dirname } from "node:path";
-// import { getSessionStatePath, readSessionState, writeSessionState } from "../shared/sessionState.ts";
 import { getSessionStatePath, updateSessionState } from "../shared/sessionState.ts";
 import type { Sitting } from "../shared/sessionState.ts";
 import { getSetting } from "../shared/settings.ts";
@@ -235,7 +234,6 @@ if (import.meta.main) {
 
   if (input.hook_event_name === "SessionStart") {
     await mkdir(dirname(path), { recursive: true });
-    // await removeStaleCounters(now, keepDays, stateDir);
     await removeStaleCountersUnderLock(now, keepDays, stateDir);
   }
 
@@ -246,17 +244,6 @@ if (import.meta.main) {
     skipsTokenCount
       ? undefined
       : await countTranscriptTokens(input.transcript_path, scratchRoot);
-  // const state = readSessionState(path);
-  // const updated = applyEvent(
-  //   state.sittings ?? [],
-  //   input.hook_event_name ?? "",
-  //   now,
-  //   tokens,
-  // );
-  // if (updated.length > 0) {
-  //   state.sittings = updated;
-  //   writeSessionState(path, state);
-  // }
   updateSessionState(path, (state) => {
     const updated = applyEvent(state.sittings ?? [], input.hook_event_name ?? "", now, tokens);
     if (updated.length > 0)

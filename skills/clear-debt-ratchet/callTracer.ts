@@ -401,8 +401,6 @@ export class CallTracer {
         const isIdentifier = typescript.isIdentifier(value);
         const isMember = typescript.isPropertyAccessExpression(value);
         const isReference = isIdentifier || isMember;
-        // if (isReference)
-        //     return this.scanCallee(value, args, bindings);
         if (isReference)
             return this.scanReferenceUnlessActive(value, args, bindings);
         this.reasons.add(BlockReason.Untraced);

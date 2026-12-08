@@ -405,7 +405,6 @@ if (import.meta.main) {
     const isStopped = output !== "";
     if (!isStopped) {
         const instructionsPath = instructions.instructionsPath;
-        // const removeCommand = `rm ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)}`;
         // -f: the new body file does not exist when the work stopped before step 5.
         const removeCommand = `rm -f ${wrapInQuotes(instructionsPath)} ${wrapInQuotes(instructions.backupPath)} ${wrapInQuotes(instructions.newBodyPath)}`;
         const chatLog = findChatLog(process.argv[2]!);

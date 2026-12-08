@@ -5,30 +5,6 @@ import { buildJobValueKey, buildPaneEnvironmentFlags, lockTeamFile, readTeamFile
 import type { TeamChat } from "./teamFile.ts";
 
 // Fixed window groups replace the free-slot rule.
-// export function findWindowWithFreeSlot(windowLines: string[], panesPerWindow: number): string | undefined {
-//   for (const windowLine of windowLines) {
-//     const [windowId, paneCountText] = windowLine.split(" ");
-//     const windowHasRoom = Number(paneCountText) < panesPerWindow;
-//     if (windowHasRoom)
-//       return windowId;
-//   }
-//   return undefined;
-// }
-//
-// export function startChatPane(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string, values: Record<string, string>): string {
-//   const sessionResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", anchorPane, "#{session_id}"], { capture_output: true, text: true, check: true });
-//   const sessionId = sessionResult.stdout.trim();
-//   const windowListResult = tmux_lib.run(["tmux", "list-windows", "-t", sessionId, "-F", "#{window_id} #{window_panes}"], { capture_output: true, text: true, check: true });
-//   const windowLines = windowListResult.stdout.trim().split("\n");
-//   const windowWithFreeSlot = findWindowWithFreeSlot(windowLines, Number(values["CLAUDE_HOOKS_CLAUDE_TEAM_PANES_PER_WINDOW"]));
-//   let newPaneCommand = ["tmux", "new-window", "-d", "-t", `${sessionId}:`, "-c", workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, paneCommand];
-//   if (windowWithFreeSlot !== undefined)
-//     newPaneCommand = ["tmux", "split-window", "-d", "-t", windowWithFreeSlot, "-c", workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, paneCommand];
-//   const newPaneResult = tmux_lib.run(newPaneCommand, { capture_output: true, text: true, check: true });
-//   const newPane = newPaneResult.stdout.trim();
-//   tmux_lib.tmux_selectLayout(newPane, values["CLAUDE_HOOKS_CLAUDE_TEAM_WINDOW_LAYOUT"]);
-//   return newPane;
-// }
 
 export function listHelperWindowJobs(values: Record<string, string>): string[][] {
   const helperWindowJobs: string[][] = [];
@@ -37,14 +13,6 @@ export function listHelperWindowJobs(values: Record<string, string>): string[][]
   return helperWindowJobs;
 }
 
-// export function startChatInNewWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string): string {
-//   // tmux new-window -a rejects a pane id as target: use the window id of the anchor pane
-//   const anchorWindowResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", anchorPane, "#{window_id}"], { capture_output: true, text: true, check: true });
-//   const anchorWindow = anchorWindowResult.stdout.trim();
-//   const newWindowCommand = ["tmux", "new-window", "-d", "-a", "-t", anchorWindow, "-c", workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, paneCommand];
-//   const newWindowResult = tmux_lib.run(newWindowCommand, { capture_output: true, text: true, check: true });
-//   return newWindowResult.stdout.trim();
-// }
 
 export function startChatInSameWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string, values: Record<string, string>): string {
   const splitCommand = ["tmux", "split-window", "-d", "-h", "-t", anchorPane, "-c", workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, paneCommand];
@@ -75,17 +43,6 @@ export function startHelperChats(teamFilePath: string, directorPane: string, val
   unlockTeamFile(teamFilePath);
 
   // Fixed window groups replace the one-loop pane start.
-  // for (const helperChat of helperChats) {
-  //   helperChat.pane = startChatPane(directorPane, team.workDirectory, buildPaneEnvironmentFlags(team.teamName, helperChat.job, helperChat.chatName), buildDirectorPaneCommand(helperChat.chatName, helperChat.model, ""), values);
-  //   lockTeamFile(teamFilePath);
-  //   const teamWithPane = readTeamFile(teamFilePath);
-  //   for (const chat of teamWithPane.chats) {
-  //     if (chat.chatName === helperChat.chatName)
-  //       chat.pane = helperChat.pane;
-  //   }
-  //   writeTeamFile(teamFilePath, teamWithPane);
-  //   unlockTeamFile(teamFilePath);
-  // }
   let previousWindowPane = directorPane;
   for (const windowJobs of listHelperWindowJobs(values)) {
     // lastPaneInWindow replaces windowAnchorPane

@@ -13,7 +13,6 @@ export const meta = {
     ],
 }
 
-// args: { taskFolder, repoFolders: string[], roadmapFile, factsFile, workFolder, checkCommand, goal, peerAnswers, researchTaskNumbers: number[] }
 const taskFolder = args.taskFolder
 const repoFolders = args.repoFolders
 const roadmapFile = args.roadmapFile
