@@ -2,10 +2,10 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {
-    ANSWER,
-    NO_PROCESS_FOUND,
-    STATE_OBJECT,
-    IDLE_MS,
+    getAnswer,
+    getNoProcessFoundResult,
+    getStateObject,
+    getIdleMs,
     createRecordedCalls,
     getAssistantMessage,
 } from './idleStateTestHelpers';
@@ -15,12 +15,12 @@ import type { RecordedCalls } from './idleStateTestHelpers';
 type TestClock = ReturnType<typeof setUpClockAndEnv>;
 
 async function launchStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
-    await clock.advance(IDLE_MS);
+    await clock.advance(getIdleMs());
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
 }
 
 function getMessagesWithRunningProgram() {
-    const state = { ...STATE_OBJECT, runningPrograms: [{ command: 'node server.js --port=(80)', purpose: 'serves' }] };
+    const state = { ...getStateObject(), runningPrograms: [{ command: 'node server.js --port=(80)', purpose: 'serves' }] };
     return { value: [getAssistantMessage(JSON.stringify(state))] };
 }
 
@@ -29,7 +29,7 @@ function createPgrepPatternAppender(patterns: string[]) {
         const isPgrep = e.argv[0] === 'pgrep';
         if (isPgrep)
             patterns.push(e.argv[2] ?? '');
-        return { value: NO_PROCESS_FOUND };
+        return { value: getNoProcessFoundResult() };
     }
     return appendPattern;
 }
@@ -40,9 +40,9 @@ async function assertPgrepGetsEscapedProgramCommand($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, getMessagesWithRunningProgram, createPgrepPatternAppender(patterns));
 
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     await launchStateTurn($, clock, recorded);
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     await clock.settle();
     expect(patterns).toEqual(['node server\\.js --port=\\(80\\)']);
 }

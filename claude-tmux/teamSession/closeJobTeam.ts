@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildTeamFilePath, readTeamFile } from "./teamFile.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
@@ -81,12 +81,12 @@ function getHandoffFileOfTeamLeader(jobTeam: Team, teamLeader: TeamChat, values:
     const idleStateDirectories = getIdleStateDirectories(jobTeam);
     const chatIdleStateDirectory = idleStateDirectories[idleStateDirectories.length - 1];
     const expectedHandoffFilePath = buildHandoffFilePath(chatIdleStateDirectory, teamLeaderSessionId, new Date());
-    writeHandoffPathMarker(DISPATCHER_DIR, teamLeaderSessionId, expectedHandoffFilePath);
+    writeHandoffPathMarker(getDispatcherDirectory(), teamLeaderSessionId, expectedHandoffFilePath);
     const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND"], { sessionId: teamLeaderSessionId, handoffPath: expectedHandoffFilePath });
     const dialogWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]);
     const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_WAIT_SECONDS"]);
     const handoffFilePath = sendHandoffCommandAndWaitForFile(teamLeader.pane, teamLeader.chatName, handoffCommand, idleStateDirectories, teamLeaderSessionId, dialogWaitSeconds, handoffWaitSeconds);
-    removeHandoffPathMarker(DISPATCHER_DIR, teamLeaderSessionId);
+    removeHandoffPathMarker(getDispatcherDirectory(), teamLeaderSessionId);
     return handoffFilePath;
 }
 
@@ -118,7 +118,7 @@ function printUncommittedFiles(workDirectory: string, statusOutput: string): voi
 
 function main(): void {
     const jobName = getJobNameFromArguments();
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const teamName = getTeamNameOfDirector(values);
     const jobTeamName = `${teamName} ${jobName}`;
     const jobTeam = readJobTeam(jobTeamName, teamName, values["CLAUDE_HOOKS_SESSION_STATE_DIR"]);

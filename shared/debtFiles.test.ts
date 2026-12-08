@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -122,7 +122,20 @@ function registerFilterFileTests(): void {
     test("filterUniqueDebtCheckedFiles returns an empty list for an empty list", assertFilterReturnsAnEmptyListForAnEmptyList);
 }
 
+// createFixture changes HOME, and a one-process test run shares HOME with the next test files.
+function registerHomeRestore(): void {
+    const homeBeforeTests = process.env.HOME;
+    function resetHomeToValueBeforeTests(): void {
+        if (homeBeforeTests === undefined)
+            delete process.env.HOME;
+        else
+            process.env.HOME = homeBeforeTests;
+    }
+    afterEach(resetHomeToValueBeforeTests);
+}
+
 function main(): void {
+    registerHomeRestore();
     registerFindPathTests();
     registerFilterFileTests();
 }

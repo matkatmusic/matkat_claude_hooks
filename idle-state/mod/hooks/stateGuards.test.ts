@@ -1,7 +1,6 @@
 import { test, expect } from 'claude-code/testing';
 import {
-    existingFsPathEnds,
-    fsFileTextsByPathEnd,
+    FsStubState,
     createRecordedCalls,
 } from './idleStateTestHelpers';
 import { setSessionStubs, setUpClockAndEnv } from './sessionStubHelpers';
@@ -44,6 +43,7 @@ function getExitCommand() {
 
 function setHandoffPathMarkerFile(hasMarker: boolean) {
     const markerPathEnd = '/dispatcher/handoff-path/abcdef1234567890';
+    const { existingFsPathEnds, fsFileTextsByPathEnd } = FsStubState.getInstance();
     existingFsPathEnds.length = 0;
     for (const pathEnd of Object.keys(fsFileTextsByPathEnd))
         delete fsFileTextsByPathEnd[pathEnd];

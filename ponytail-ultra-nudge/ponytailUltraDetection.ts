@@ -53,8 +53,7 @@ function isUltraTypedCommandLine(line: string): boolean {
 }
 
 function isUltraSkillCallLine(line: string): boolean {
-    const hasSkillName = line.includes('"name":"Skill"');
-    if (!hasSkillName)
+    if (!line.includes('"name":"Skill"'))
         return false;
     const entry = JSON.parse(line);
     const blocks = Array.isArray(entry.message?.content) ? entry.message.content : [];

@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
-import { readSettings, getHooks, DISPATCHER_DIR } from "../shared/settings.ts";
+import { readSettings, getHooks, getDispatcherDirectory } from "../shared/settings.ts";
 
 function findBlockNpmTestMatcher(): string | undefined {
     let blockNpmTestMatcher: string | undefined = undefined;
-    for (const entry of getHooks(readSettings(DISPATCHER_DIR))) {
+    for (const entry of getHooks(readSettings(getDispatcherDirectory()))) {
         const isPreToolUse = entry.event === "PreToolUse";
         const isBlockNpmTest = entry.command[entry.command.length - 1].endsWith("blockNpmTest.ts");
         if (isPreToolUse) {
@@ -32,7 +32,7 @@ test("test_block_npm_test_entry_runs_for_ctx_execute_tool_name", assertBlockNpmT
 function assertDispatcherStartsNoPreToolUseHookForReadTool(): void {
     // Every PreToolUse entry in dispatch.json has a matcher, and no matcher matches Read.
     const entriesThatRunForRead: string[] = [];
-    for (const entry of getHooks(readSettings(DISPATCHER_DIR))) {
+    for (const entry of getHooks(readSettings(getDispatcherDirectory()))) {
         const isPreToolUse = entry.event === "PreToolUse";
         if (isPreToolUse) {
             const hasMatcher = entry.matcher !== undefined;
@@ -49,7 +49,7 @@ test("test_dispatcher_starts_no_pre_tool_use_hook_for_read_tool", assertDispatch
 
 function assertEveryHookPointsAtAScriptThatExists(): void {
     const missingScripts: string[] = [];
-    for (const entry of getHooks(readSettings(DISPATCHER_DIR))) {
+    for (const entry of getHooks(readSettings(getDispatcherDirectory()))) {
         const scriptPath = entry.command[1];
         const scriptExists = existsSync(scriptPath);
         const isMissing = !scriptExists;

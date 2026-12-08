@@ -1,6 +1,6 @@
-import { idleState } from './idleStateShared';
+import { getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';
+import { getStateObject, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 
 export function getStatePromptText() {
@@ -8,12 +8,12 @@ export function getStatePromptText() {
 }
 
 export function resetIdleState() {
-    idleState.isWritingState = false;
-    idleState.stateFilePath = undefined;
-    idleState.idleTimer = undefined;
-    idleState.lastAnswerAt = 0;
-    idleState.statePrompt = getStatePromptText();
-    idleState.transcriptPath = '/work/p/chat.jsonl';
+    getIdleState().isWritingState = false;
+    getIdleState().stateFilePath = undefined;
+    getIdleState().idleTimer = undefined;
+    getIdleState().lastAnswerAt = 0;
+    getIdleState().statePrompt = getStatePromptText();
+    getIdleState().transcriptPath = '/work/p/chat.jsonl';
 }
 
 export function getErrorMessage(error: Error) {
@@ -25,7 +25,7 @@ export function getStateMessages(replyText: string) {
 }
 
 function getReplyWithDoneFiles(files: string[]) {
-    return JSON.stringify({ ...STATE_OBJECT, done: [{ item: 'the work', files, isCommitted: false }] });
+    return JSON.stringify({ ...getStateObject(), done: [{ item: 'the work', files, isCommitted: false }] });
 }
 
 export async function getWrittenDoneItem(files: string[], setUpGit: (fake: ReturnType<typeof createFakeEngine>['fake']) => void) {

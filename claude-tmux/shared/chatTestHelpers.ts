@@ -77,7 +77,7 @@ export function launchFakeHandoffChat(t: TestContext, handoffFilePath: string): 
 
 // export { executeInBun as runInBun, createTemporaryFolder as makeTemporaryFolder, launchPane as startPane, launchFakeHandoffChat as startFakeHandoffChat };
 
-export function getFakeTwoLineInputChatProgram(): string {
+function getFakeTwoLineInputChatProgramSetup(): string {
     return `
 const fs = require("node:fs");
 const [receivedFile] = process.argv.slice(2);
@@ -85,33 +85,48 @@ process.stdin.setRawMode(true);
 const inputLines = ["hello", "world"];
 let received = "";
 fs.writeFileSync(receivedFile, received);
-function redrawScreen() {
+`;
+}
+
+function getFakeTwoLineInputChatProgramScreenDrawing(): string {
+    return `function redrawScreen() {
   const screenLines = inputLines.map((line, index) => (index === 0 ? "❯ " : "  ") + line);
   process.stdout.write("\\x1b[2J\\x1b[H" + screenLines.join("\\r\\n"));
 }
 redrawScreen();
-process.stdin.on("data", (chunk) => {
+`;
+}
+
+function getFakeTwoLineInputChatProgramClearLine(): string {
+    return `function clearLine() {
+  if (inputLines[inputLines.length - 1] !== "")
+    inputLines[inputLines.length - 1] = "";
+  else if (inputLines.length > 1)
+    inputLines.pop();
+}
+`;
+}
+
+// Old handler body, disabled: if (text === "\\x15") { <clear the last line>; redrawScreen(); }
+function getFakeTwoLineInputChatProgramDataHandler(): string {
+    return `process.stdin.on("data", (chunk) => {
   const text = chunk.toString();
   received += text;
   fs.writeFileSync(receivedFile, received);
-  // if (text === "\\x15") {
-  //   if (inputLines[inputLines.length - 1] !== "")
-  //     inputLines[inputLines.length - 1] = "";
-  //   else if (inputLines.length > 1)
-  //     inputLines.pop();
-  //   redrawScreen();
-  // }
   for (const character of text) {
-    if (character === "\\x15") {
-      if (inputLines[inputLines.length - 1] !== "")
-        inputLines[inputLines.length - 1] = "";
-      else if (inputLines.length > 1)
-        inputLines.pop();
-    }
+    if (character === "\\x15")
+      clearLine();
   }
   redrawScreen();
 });
 `;
+}
+
+export function getFakeTwoLineInputChatProgram(): string {
+    return getFakeTwoLineInputChatProgramSetup()
+        + getFakeTwoLineInputChatProgramScreenDrawing()
+        + getFakeTwoLineInputChatProgramClearLine()
+        + getFakeTwoLineInputChatProgramDataHandler();
 }
 
 export function getFakeBusyThenIdleChatProgram(): string {

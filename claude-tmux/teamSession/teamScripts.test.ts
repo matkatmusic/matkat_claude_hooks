@@ -3,7 +3,7 @@ import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { buildTeamFilePath, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
 import { buildHandoffPathMarkerPath, writeHandoffPathMarker } from "../shared/chatSwap.ts";
@@ -20,7 +20,7 @@ function createCatSession(): { sessionId: string; pane: string } {
 }
 
 function writeSwappingTeamFile(teamName: string, job: string, oldChatName: string, pane: string): string {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
     const team: Team = {
         teamName,
@@ -38,8 +38,8 @@ function removeSwapTestFiles(sessionId: string, teamFilePath: string, oldSession
     spawnSync("tmux", ["kill-session", "-t", sessionId]);
     rmSync(teamFilePath, { force: true });
     rmSync(`${teamFilePath}.lock`, { recursive: true, force: true });
-    rmSync(`${DISPATCHER_DIR}/swap-failed/${oldSessionId}`, { force: true });
-    rmSync(buildHandoffPathMarkerPath(DISPATCHER_DIR, oldSessionId), { force: true });
+    rmSync(`${getDispatcherDirectory()}/swap-failed/${oldSessionId}`, { force: true });
+    rmSync(buildHandoffPathMarkerPath(getDispatcherDirectory(), oldSessionId), { force: true });
 }
 
 function assertPaneScreenIsEmpty(pane: string): void {
@@ -57,7 +57,7 @@ function assertSwapFailedDoesNotTypeFailNoticeIntoChat(t: TestContext): void {
     const oldChatName = `${teamName} ${job} 1`;
     const oldSessionId = `swap-failed-test-${process.pid}`;
     const teamFilePath = writeSwappingTeamFile(teamName, job, oldChatName, pane);
-    const swapFailedMarkerPath = `${DISPATCHER_DIR}/swap-failed/${oldSessionId}`;
+    const swapFailedMarkerPath = `${getDispatcherDirectory()}/swap-failed/${oldSessionId}`;
     // Step 3: when the test ends, kill the session and remove the team file and the markers.
     t.after(removeSwapTestFiles.bind(null, sessionId, teamFilePath, oldSessionId));
     // Step 4: run swapFailed.ts for that team, job, old chat and old session id.
@@ -80,8 +80,8 @@ function assertSwapFailedRemovesHandoffPathMarker(t: TestContext): void {
     const oldSessionId = `swap-failed-marker-test-${process.pid}`;
     const teamFilePath = writeSwappingTeamFile(teamName, job, oldChatName, pane);
     // Step 3: write the handoff path marker of the old chat.
-    writeHandoffPathMarker(DISPATCHER_DIR, oldSessionId, "/w/.idleState/handoff.json");
-    const handoffPathMarkerPath = buildHandoffPathMarkerPath(DISPATCHER_DIR, oldSessionId);
+    writeHandoffPathMarker(getDispatcherDirectory(), oldSessionId, "/w/.idleState/handoff.json");
+    const handoffPathMarkerPath = buildHandoffPathMarkerPath(getDispatcherDirectory(), oldSessionId);
     assert.ok(existsSync(handoffPathMarkerPath));
     // Step 4: when the test ends, kill the session and remove the team file and the markers.
     t.after(removeSwapTestFiles.bind(null, sessionId, teamFilePath, oldSessionId));

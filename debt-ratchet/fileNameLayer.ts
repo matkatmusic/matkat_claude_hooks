@@ -4,7 +4,7 @@ import { basename, resolve } from "node:path";
 import { ESLint } from "eslint";
 import { buildLedger } from "./debtCompute.ts";
 import type { EslintMessage } from "./debtEslint.ts";
-import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 
 function createFileNameLinter(repoRoot: string): ESLint {
@@ -63,7 +63,7 @@ function createNameLog(results: ESLint.LintResult[]): DebtLog {
 }
 
 function writeNameLog(log: DebtLog, repoRoot: string): void {
-    const settings = readSettings(DISPATCHER_DIR);
+    const settings = readSettings(getDispatcherDirectory());
     const logFolder = getValues(settings, "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
     mkdirSync(logFolder, { recursive: true });
     const logPath = `${logFolder}/repo-${basename(repoRoot)}.json`;

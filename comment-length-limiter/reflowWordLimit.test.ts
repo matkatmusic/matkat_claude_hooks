@@ -96,7 +96,7 @@ function writePromptPrinterScript(script: string): void {
     writeFileSync(script, `import { collectFixFacts } from "./skills/clear-debt-ratchet/buildFixPrompt.ts";
 import { formatFixPrompt } from "./skills/clear-debt-ratchet/formatFixPrompt.ts";
 const detail = { eslintLines: [], eslintMessages: [], longCommentLines: [1], lineCount: 1, missingTest: false };
-process.stdout.write(formatFixPrompt(collectFixFacts(process.argv[2], process.argv[3], detail, { exportedNames: [], untestable: [], hasBlockedInitializer: false })));
+process.stdout.write(formatFixPrompt(collectFixFacts(process.argv[2], process.argv[3], detail, { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] }, [])));
 `);
 }
 

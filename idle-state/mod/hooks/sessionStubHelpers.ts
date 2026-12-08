@@ -4,8 +4,8 @@ import {
     type RecordedCalls,
     type StubEvent,
     type StubHandler,
-    DISPATCH_ALL_ON,
-    NO_PROCESS_FOUND,
+    getDispatchAllOn,
+    getNoProcessFoundResult,
     getStubOn,
     setFsStubs,
 } from './idleStateTestHelpers';
@@ -23,7 +23,7 @@ export function getAnswerText(_$: unknown, e: StubEvent) {
 }
 
 export function getNoProcessFound() {
-    return { value: NO_PROCESS_FOUND };
+    return { value: getNoProcessFoundResult() };
 }
 
 export function getTurnStartResult(_$: unknown, e: StubEvent) {
@@ -77,13 +77,13 @@ function createJournalSuccessAnswerer(getProcessResult: ProcessResultGetter): St
     function getProcessResultWithJournalSuccess(_$: unknown, e: StubEvent) {
         const isJournalScript = e.argv?.[0] === 'bun';
         if (isJournalScript)
-            return { value: { ...NO_PROCESS_FOUND, exitCode: 0 } };
+            return { value: { ...getNoProcessFoundResult(), exitCode: 0 } };
         return (getProcessResult as StubHandler)(_$, e);
     }
     return getProcessResultWithJournalSuccess;
 }
 
-export function setSessionStubs(on: On, recorded: RecordedCalls, getMessages: () => unknown, getProcessResult: ProcessResultGetter = getNoProcessFound, dispatchText = DISPATCH_ALL_ON) {
+export function setSessionStubs(on: On, recorded: RecordedCalls, getMessages: () => unknown, getProcessResult: ProcessResultGetter = getNoProcessFound, dispatchText = getDispatchAllOn()) {
     const stubOn = getStubOn(on);
     stubOn('classic.Stop', getEmptyStopResult);
     stubOn('session.root', getWorkRoot);

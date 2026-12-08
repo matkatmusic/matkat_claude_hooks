@@ -1,5 +1,5 @@
 import type { Hook, EngineInterface } from 'claude-code';
-import { PLUGIN_NAME, IDLE_STATE_FOLDER_NAME, idleState, clearState, removeStopHooksOffMarker } from './idleStateShared';
+import { getPluginName, getIdleStateFolderName, getIdleState, clearState, removeStopHooksOffMarker } from './idleStateShared';
 import { isEventEnabled } from './dispatchSettings';
 
 type SessionStartArguments = Parameters<Hook<'session.start'>>;
@@ -9,37 +9,37 @@ type ToolCallArguments = Parameters<Hook<'tool.call'>>;
 
 // Function declarations: the mod loader follows $ past an import only into one.
 export async function clearStateOnSessionStart($: SessionStartArguments[0], e: SessionStartArguments[1], next: SessionStartArguments[2]) {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'session.start');
+    const enabled = await isEventEnabled($, getPluginName(), 'session.start');
     if (!enabled)
         return next(e);
-    if (idleState.isWritingState)
+    if (getIdleState().isWritingState)
         await removeStopHooksOffMarker($);
     return clearState($, e, next);
 }
 
 export async function clearStateOnSessionEnd($: SessionEndArguments[0], e: SessionEndArguments[1], next: SessionEndArguments[2]) {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'session.end');
+    const enabled = await isEventEnabled($, getPluginName(), 'session.end');
     if (!enabled)
         return next(e);
-    if (idleState.isWritingState)
+    if (getIdleState().isWritingState)
         await removeStopHooksOffMarker($);
     return clearState($, e, next);
 }
 
 function clearIdleTimerAndHandoffStateFilePath() {
-    idleState.idleTimer?.cancel();
-    idleState.handoffStateFilePath = undefined;
+    getIdleState().idleTimer?.cancel();
+    getIdleState().handoffStateFilePath = undefined;
 }
 
 export async function blockPromptAfterStateSaved($: PromptSubmitArguments[0], e: PromptSubmitArguments[1], next: PromptSubmitArguments[2]) {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'prompt.submit');
+    const enabled = await isEventEnabled($, getPluginName(), 'prompt.submit');
     if (!enabled)
         return next(e);
     clearIdleTimerAndHandoffStateFilePath();
-    if (idleState.stateFilePath === undefined) {
-        const isUserPromptDuringStateWrite = idleState.isWritingState && !e.text.includes(idleState.statePrompt);
+    if (getIdleState().stateFilePath === undefined) {
+        const isUserPromptDuringStateWrite = getIdleState().isWritingState && !e.text.includes(getIdleState().statePrompt);
         if (isUserPromptDuringStateWrite) {
-            idleState.isWritingState = false;
+            getIdleState().isWritingState = false;
             await removeStopHooksOffMarker($);
         }
         return next(e);
@@ -51,11 +51,11 @@ function saveHandoffStateFilePathOnWrite(e: Parameters<Hook<'tool.call'>>[1]) {
     if (e.tool === 'Write') {
         if (e.file_path === undefined)
             throw new Error('idle-state: Write call has no file_path');
-        const isInIdleStateFolder = e.file_path.includes(`/${IDLE_STATE_FOLDER_NAME}/`);
+        const isInIdleStateFolder = e.file_path.includes(`/${getIdleStateFolderName()}/`);
         if (isInIdleStateFolder) {
             const isJsonFile = e.file_path.endsWith('.json');
             if (isJsonFile)
-                idleState.handoffStateFilePath = e.file_path;
+                getIdleState().handoffStateFilePath = e.file_path;
         }
     }
 }
@@ -65,7 +65,7 @@ function getIdleStateJsonWritePath(e: Parameters<Hook<'tool.call'>>[1]): string 
         return undefined;
     if (e.file_path === undefined)
         return undefined;
-    const isInIdleStateFolder = e.file_path.includes(`/${IDLE_STATE_FOLDER_NAME}/`);
+    const isInIdleStateFolder = e.file_path.includes(`/${getIdleStateFolderName()}/`);
     if (!isInIdleStateFolder)
         return undefined;
     const isJsonFile = e.file_path.endsWith('.json');
@@ -89,14 +89,14 @@ async function denyHandoffWriteToWrongPath($: EngineInterface, e: Parameters<Hoo
 }
 
 export async function denyToolsWhileStatePromptPending($: ToolCallArguments[0], e: ToolCallArguments[1], next: ToolCallArguments[2]) {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'tool.call');
+    const enabled = await isEventEnabled($, getPluginName(), 'tool.call');
     if (!enabled)
         return next(e);
     const handoffWriteDenial = await denyHandoffWriteToWrongPath($, e);
     if (handoffWriteDenial !== undefined)
         return handoffWriteDenial;
     saveHandoffStateFilePathOnWrite(e);
-    if (!idleState.isWritingState)
+    if (!getIdleState().isWritingState)
         return next(e);
     return { deny: 'The idle-state prompt is pending. Do not use any tools.' };
 }

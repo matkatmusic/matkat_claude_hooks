@@ -1,5 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffDoneMarkerPath, fillTemplate, removeHandoffPathMarker, writeSwapFailedMarker } from "../shared/chatSwap.ts";
 import { closePaneIfOpen } from "../shared/chatPane.ts";
@@ -47,13 +47,13 @@ function resetSwap(failedSwapArguments: FailedSwapArguments, swapRecord: SingleC
 }
 
 function markSwapAsFailed(oldSessionId: string): void {
-    rmSync(buildHandoffDoneMarkerPath(DISPATCHER_DIR, oldSessionId), { force: true });
-    removeHandoffPathMarker(DISPATCHER_DIR, oldSessionId);
-    writeSwapFailedMarker(DISPATCHER_DIR, oldSessionId);
+    rmSync(buildHandoffDoneMarkerPath(getDispatcherDirectory(), oldSessionId), { force: true });
+    removeHandoffPathMarker(getDispatcherDirectory(), oldSessionId);
+    writeSwapFailedMarker(getDispatcherDirectory(), oldSessionId);
 }
 
 function notifyClientsOfFailedSwap(oldPane: string, values: SettingsValues): void {
-    const failedNotice = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_SWAP_FAILED_NOTICE"], { logPath: `${DISPATCHER_DIR}/claude-tmux-swap.log` });
+    const failedNotice = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_SWAP_FAILED_NOTICE"], { logPath: `${getDispatcherDirectory()}/claude-tmux-swap.log` });
     const sessionIdResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", oldPane, "#{session_id}"], { capture_output: true, text: true, check: true });
     const clientListResult = tmux_lib.run(["tmux", "list-clients", "-t", sessionIdResult.stdout.trim(), "-F", "#{client_name}"], { capture_output: true, text: true, check: true });
     for (const clientName of clientListResult.stdout.split("\n")) {
@@ -64,7 +64,7 @@ function notifyClientsOfFailedSwap(oldPane: string, values: SettingsValues): voi
 
 function main(): void {
     const failedSwapArguments = parseFailedSwapArguments(process.argv.slice(2));
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const oldChatName = buildSingleChatName(failedSwapArguments.name, Number(failedSwapArguments.chatNumberText));
     const swapRecord = readAndRemoveSwapRecord(values, failedSwapArguments.oldSessionId);
     const swapFailedAction = getSwapFailedAction(swapRecord);

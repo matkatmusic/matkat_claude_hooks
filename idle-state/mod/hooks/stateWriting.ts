@@ -1,11 +1,11 @@
 import type { EngineInterface } from 'claude-code';
 import {
-    EXIT_KEY_DELAY_MINUTES,
-    IDLE_STATE_FOLDER_NAME,
-    MS_PER_MINUTE,
-    PUSH_KEYS_SCRIPT,
+    getExitKeyDelayMinutes,
+    getIdleStateFolderName,
+    getMsPerMinute,
+    getPushKeysScript,
     formatTwoDigits,
-    idleState,
+    getIdleState,
     removeStopHooksOffMarker,
     // writeStopHooksOffMarker,
 } from './idleStateShared';
@@ -39,13 +39,14 @@ async function addJournalFromStateFile($: EngineInterface, statePath: string, tr
 async function getStateFilePath($: EngineInterface, root: string, sessionId: string) {
     const d = new Date(await $.clock.now());
     const stamp = `${d.getFullYear()}-${formatTwoDigits(d.getMonth() + 1)}-${formatTwoDigits(d.getDate())}-${formatTwoDigits(d.getHours())}${formatTwoDigits(d.getMinutes())}`;
-    return `${root}/${IDLE_STATE_FOLDER_NAME}/${stamp}-${sessionId.slice(0, 8)}.json`;
+    return `${root}/${getIdleStateFolderName()}/${stamp}-${sessionId.slice(0, 8)}.json`;
 }
 
 function getSavedTranscriptPath() {
-    if (idleState.transcriptPath === undefined)
+    const { transcriptPath } = getIdleState();
+    if (transcriptPath === undefined)
         throw new Error('idle-state: no transcript path was saved by a Stop hook');
-    return idleState.transcriptPath;
+    return transcriptPath;
 }
 
 async function writeStateFileAndJournal($: EngineInterface, root: string, messages: ChatMessages, state: { createdTasks?: number[]; finishedTasks?: number[] }) {
@@ -55,7 +56,7 @@ async function writeStateFileAndJournal($: EngineInterface, root: string, messag
     const sessionId = await $.session.id();
     const path = await getStateFilePath($, root, sessionId);
     await $.fs.write(path, JSON.stringify({ customTitle, sessionId, ...state }, null, 2) + '\n');
-    idleState.stateFilePath = path;
+    getIdleState().stateFilePath = path;
     await markUnprovenJournalEntries($, path, root);
     await addJournalFromStateFile($, path, transcriptPath, root);
 }
@@ -74,16 +75,16 @@ async function executeExitCommand($: EngineInterface, programsAreRunning: boolea
     *   fcntl.ioctl(fd, termios.TIOCSTI, bytes([key]))
     ********/
         async function sendExitChoiceKeys() {
-            const pushed = await $.process.run(['python3', '-I', '-c', PUSH_KEYS_SCRIPT]);
+            const pushed = await $.process.run(['python3', '-I', '-c', getPushKeysScript()]);
             if (pushed.exitCode !== 0)
                 throw new Error(`idle-state: key push failed: ${pushed.stderr}`);
         }
-        $.clock.after(EXIT_KEY_DELAY_MINUTES * MS_PER_MINUTE, sendExitChoiceKeys);
+        $.clock.after(getExitKeyDelayMinutes() * getMsPerMinute(), sendExitChoiceKeys);
     }
 }
 
 export async function writeStateFileAndExit($: EngineInterface, isAborted: boolean | undefined) {
-    idleState.isWritingState = false;
+    getIdleState().isWritingState = false;
     await removeStopHooksOffMarker($);
     if (isAborted)
         return;

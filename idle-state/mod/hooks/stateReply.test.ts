@@ -1,17 +1,17 @@
 import { test, expect } from 'claude-code/testing';
-import { idleState } from './idleStateShared';
+import { getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';
+import { getStateObject, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getStatePromptText, getErrorMessage, getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
 async function assertWriteStateFileAndExitSkipsWhenUserTookOver() {
     resetIdleState();
-    idleState.isWritingState = true;
+    getIdleState().isWritingState = true;
     const { fake, engine } = createFakeEngine([getUserMessage('never mind'), getAssistantMessage('Here is the answer.')]);
     await writeStateFileAndExit(engine, false);
     expect(fake.written).toEqual([]);
-    expect(idleState.stateFilePath).toBeUndefined();
+    expect(getIdleState().stateFilePath).toBeUndefined();
 }
 
 function getDeniedToolResultMessage() {
@@ -23,12 +23,12 @@ function getDeniedToolResultMessage() {
 
 async function assertWriteStateFileAndExitWritesFileAfterDeniedToolCall() {
     resetIdleState();
-    idleState.isWritingState = true;
+    getIdleState().isWritingState = true;
     const { fake, engine } = createFakeEngine([
         getUserMessage(`sent: ${getStatePromptText()}`),
         getAssistantMessage(''),
         getDeniedToolResultMessage(),
-        getAssistantMessage(JSON.stringify(STATE_OBJECT)),
+        getAssistantMessage(JSON.stringify(getStateObject())),
     ]);
     await writeStateFileAndExit(engine, false);
     expect(fake.written).toHaveLength(2);
@@ -37,7 +37,7 @@ async function assertWriteStateFileAndExitWritesFileAfterDeniedToolCall() {
 
 async function assertWriteStateFileAndExitThrowsOnWrappedReply() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(`Sure: ${JSON.stringify(STATE_OBJECT)} done.`));
+    const { fake, engine } = createFakeEngine(getStateMessages(`Sure: ${JSON.stringify(getStateObject())} done.`));
     const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
     expect(message).toContain('not a bare JSON object');
     expect(fake.commands).toEqual([]);

@@ -1,5 +1,5 @@
 import { test, expect } from 'claude-code/testing';
-import { clearState, encodeRegexCharacters, formatTwoDigits, idleState } from './idleStateShared';
+import { clearState, encodeRegexCharacters, formatTwoDigits, getIdleState } from './idleStateShared';
 
 function assertFormatTwoDigitsPadsSingleDigits() {
     expect(formatTwoDigits(5)).toBe('05');
@@ -18,8 +18,8 @@ function assertEncodeRegexCharactersKeepsPlainText() {
 }
 
 function assertClearStateResetsStateAndCallsNext() {
-    idleState.stateFilePath = '/work/state.json';
-    idleState.isWritingState = true;
+    getIdleState().stateFilePath = '/work/state.json';
+    getIdleState().isWritingState = true;
     const seenEvents: string[] = [];
     function appendSeenEvent(e: string) {
         seenEvents.push(e);
@@ -28,8 +28,8 @@ function assertClearStateResetsStateAndCallsNext() {
     const result = clearState(undefined, 'the event', appendSeenEvent);
     expect(result).toBe('next result');
     expect(seenEvents).toEqual(['the event']);
-    expect(idleState.stateFilePath).toBeUndefined();
-    expect(idleState.isWritingState).toBe(false);
+    expect(getIdleState().stateFilePath).toBeUndefined();
+    expect(getIdleState().isWritingState).toBe(false);
 }
 
 test('formatTwoDigits pads single digits with a zero', assertFormatTwoDigitsPadsSingleDigits);

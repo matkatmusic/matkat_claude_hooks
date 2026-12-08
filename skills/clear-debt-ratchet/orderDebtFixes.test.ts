@@ -5,7 +5,7 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename } from "node:path";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { sortDebtFixes } from "./orderDebtFixes.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 
@@ -74,7 +74,7 @@ function writeLogWithTwoFixFiles(logPath: string): void {
 function executeCommand(commandArguments: string[]): SpawnSyncReturns<string> {
     const repo = mkdtempSync(`${tmpdir()}/order-debt-fixes-`);
     spawnSync("git", ["init", "-q"], { cwd: repo });
-    const ledgerFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
+    const ledgerFolder = getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
     const logPath = `${ledgerFolder}/repo-${basename(repo)}.json`;
     mkdirSync(ledgerFolder, { recursive: true });
     writeLogWithTwoFixFiles(logPath);
@@ -103,7 +103,7 @@ function validateRenamesFailsForALogWithoutTheList() {
     // An old log has no rename list. An empty answer would read as "nothing to rename".
     const repo = mkdtempSync(`${tmpdir()}/order-debt-fixes-`);
     spawnSync("git", ["init", "-q"], { cwd: repo });
-    const ledgerFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
+    const ledgerFolder = getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
     const logPath = `${ledgerFolder}/repo-${basename(repo)}.json`;
     writeFileSync(logPath, JSON.stringify({ files: {}, total: 0, details: {} }));
     const run = spawnSync("bun", [`${import.meta.dirname}/orderDebtFixes.ts`, "--renames"], { cwd: repo, encoding: "utf8" });

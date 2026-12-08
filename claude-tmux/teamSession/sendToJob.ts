@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { buildJobValueKey, buildMessageWithRoleText, parseSendTarget } from "./teamText.ts";
 import type { TeamChat } from "./teamFile.ts";
@@ -79,7 +79,7 @@ function sendMessageToChat(context: SendContext, targetChat: TeamChat, sender: S
 function main(): void {
     const { job, isOldChat, text } = getSendArguments();
     const sender = getSenderFromEnvironment();
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const allJobs = getAllJobs(values, job);
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], sender.teamName);
     const context: SendContext = { values, teamName: sender.teamName, allJobs, teamFilePath, job };

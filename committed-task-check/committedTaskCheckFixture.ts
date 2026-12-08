@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 
 export function getTaskListId(): string {
     return "committed-task-check-test";
@@ -14,7 +14,7 @@ export function getOpenTaskNumber(): number {
 }
 
 function getTeamValues(): Record<string, string> {
-    return getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    return getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
 }
 
 export function getTeamLeaderJob(): string {

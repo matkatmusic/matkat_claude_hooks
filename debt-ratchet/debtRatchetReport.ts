@@ -7,7 +7,7 @@ import { computeDebtForFiles } from "./debtComputeBatch.ts";
 import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";
 import { listOverCapLines } from "../comment-length-limiter/reflowReport.ts";
-import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 // On-demand, non-blocking debt report: unlike the Stop hook, never blocks the turn.
 
@@ -82,7 +82,7 @@ function collectRepoDebt(files: string[], maxFileLines: number): RepoDebtReport 
 }
 
 function writeDebtLog(repoRoot: string, ledger: ReturnType<typeof buildLedger>, report: RepoDebtReport): string {
-    const logFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
+    const logFolder = getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
     mkdirSync(logFolder, { recursive: true });
     const logPath = `${logFolder}/repo-${basename(repoRoot)}.json`;
     const { details, exportedFunctionsToRename } = report;
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
     if (hasBadFileNames)
         process.exit(0);
-    const maxFileLines = Number(getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
+    const maxFileLines = Number(getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
     const report = collectRepoDebt(files, maxFileLines);
     const ledger = buildLedger(report.fileDebtCounts);
     const logPath = writeDebtLog(repoRoot, ledger, report);

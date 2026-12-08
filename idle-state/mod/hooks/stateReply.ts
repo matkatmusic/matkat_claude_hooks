@@ -1,8 +1,8 @@
 import type { EngineInterface, SessionMessage } from 'claude-code';
 import {
-    IDLE_STATE_FOLDER_NAME,
+    getIdleStateFolderName,
     encodeRegexCharacters,
-    idleState,
+    getIdleState,
 } from './idleStateShared';
 import { setDoneItemsCommittedFromGit } from './doneItemCommits';
 
@@ -13,7 +13,7 @@ interface RunningProgram { command: string; pids?: number[]; isRunning?: boolean
 function isStatePromptMessage(message: ChatMessage) {
     if (message.role !== 'user')
         return false;
-    return message.text.includes(idleState.statePrompt);
+    return message.text.includes(getIdleState().statePrompt);
 }
 
 function isToolResultMessage(message: ChatMessage) {
@@ -53,7 +53,7 @@ export function findStateTextAfterStatePrompt(messages: ChatMessages) {
 async function parseStateReply($: EngineInterface, root: string, stateText: string) {
     if (stateText === '')
         throw new Error('idle-state: no assistant text after the state prompt');
-    await $.fs.write(`${root}/${IDLE_STATE_FOLDER_NAME}/.gitignore`, '*\n');
+    await $.fs.write(`${root}/${getIdleStateFolderName()}/.gitignore`, '*\n');
     const trimmedStateText = stateText.trim();
     const isBareJsonObject = trimmedStateText.startsWith('{') && trimmedStateText.endsWith('}');
     if (!isBareJsonObject)

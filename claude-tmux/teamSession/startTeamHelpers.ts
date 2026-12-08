@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildDetachedSizeFlags } from "./teamCommand.ts";
 import { buildTeamFilePath, findChatWithStatus, readTeamFile } from "./teamFile.ts";
@@ -24,7 +24,7 @@ function applyDetachedSizeWhenNoClientIsAttached(directorPane: string, values: R
 function main(): void {
     const { teamName, job } = readTeamEnvironment();
 
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
     if (job !== directorJob)
         throw new Error("only the Director can start the helper chats");

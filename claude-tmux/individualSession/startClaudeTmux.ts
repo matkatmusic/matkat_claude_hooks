@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { addSendMessageAllowRuleToProjectSettings, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
 import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, isTmuxSessionNameTaken, parseSingleChatArguments, removeSingleChatEnvironmentFromSession, validateSwapPercentText } from "./singleChat.ts";
@@ -64,7 +64,7 @@ function attachToFirstChat(singleChat: SingleChatArguments, firstPane: string, t
 }
 
 export function main(): void {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const singleChat = parseSingleChatArguments(process.argv.slice(2), values["CLAUDE_HOOKS_CLAUDE_TMUX_MODEL"]);
     const workDirectory = process.cwd();
     const projectRoot = initProjectForSingleChat(singleChat, workDirectory);

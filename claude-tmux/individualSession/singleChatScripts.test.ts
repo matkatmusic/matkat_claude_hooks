@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DISPATCHER_DIR } from "../../shared/settings.ts";
+import { getDispatcherDirectory } from "../../shared/settings.ts";
 import { buildHandoffPathMarkerPath, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 
 function spawnScriptWithBun(scriptName: string, scriptArguments: string[], workDirectory: string) {
@@ -100,7 +100,7 @@ function assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat(t: TestCo
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: kill that session by its id when the test ends. Also remove the swap-failed marker.
     const oldSessionId = `swap-failed-test-${process.pid}`;
-    const swapFailedMarkerPath = `${DISPATCHER_DIR}/swap-failed/${oldSessionId}`;
+    const swapFailedMarkerPath = `${getDispatcherDirectory()}/swap-failed/${oldSessionId}`;
     registerCleanupAfterTest(t, sessionId, [swapFailedMarkerPath]);
     // Step 3: run swapSingleChatFailed.ts for that pane. No swap record exists for oldSessionId.
     const result = spawnScriptWithBun("swapSingleChatFailed.ts", ["a", "1", "sonnet", "/w", pane, oldSessionId, "80"], import.meta.dirname);
@@ -119,9 +119,9 @@ function assertSwapSingleChatFailedRemovesTheHandoffPathMarker(t: TestContext): 
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: write a handoff path marker for a made-up session id.
     const oldSessionId = `handoff-path-test-${process.pid}`;
-    const swapFailedMarkerPath = `${DISPATCHER_DIR}/swap-failed/${oldSessionId}`;
-    writeHandoffPathMarker(DISPATCHER_DIR, oldSessionId, "/w/.idleState/handoff.json");
-    const handoffPathMarkerPath = buildHandoffPathMarkerPath(DISPATCHER_DIR, oldSessionId);
+    const swapFailedMarkerPath = `${getDispatcherDirectory()}/swap-failed/${oldSessionId}`;
+    writeHandoffPathMarker(getDispatcherDirectory(), oldSessionId, "/w/.idleState/handoff.json");
+    const handoffPathMarkerPath = buildHandoffPathMarkerPath(getDispatcherDirectory(), oldSessionId);
     // Step 3: kill the tmux session by its id when the test ends. Also remove both marker files.
     registerCleanupAfterTest(t, sessionId, [swapFailedMarkerPath, handoffPathMarkerPath]);
     // Step 4: check that the marker file exists before the script runs, so the test proves what it claims.

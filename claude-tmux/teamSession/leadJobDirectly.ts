@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
 import { markDirectorAsTeamLeader } from "./teamChats.ts";
@@ -67,7 +67,7 @@ function sendTeamLeaderPromptToDirector(team: Team, values: Record<string, strin
 }
 
 function main(): void {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const teamName = getTeamNameOfDirector(values);
     const jobText = getJobTextFromArguments();
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);

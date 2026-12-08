@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { buildHookOutput } from "./output.ts";
 import { executeHooks } from "./executeHooks.ts";
-import { readSettings, getHooks, DISPATCHER_DIR, type HookEntry } from "../shared/settings.ts";
+import { readSettings, getHooks, getDispatcherDirectory, type HookEntry } from "../shared/settings.ts";
 export { executeHooks, type HookEntry, buildHookOutput };
 
 function extractSystemMessage(result: string): string {
@@ -25,7 +25,7 @@ function blockSessionEndOnSystemMessage(hookEventName: string, result: string): 
 
 function main(): void {
     const input = JSON.parse(readFileSync(0, "utf8"));
-    const settings = readSettings(DISPATCHER_DIR);
+    const settings = readSettings(getDispatcherDirectory());
     const result = executeHooks(input, getHooks(settings), settings);
     blockSessionEndOnSystemMessage(input.hook_event_name, result);
     if (result)

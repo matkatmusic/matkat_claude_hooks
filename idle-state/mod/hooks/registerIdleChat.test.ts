@@ -2,13 +2,13 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {
-    ANSWER,
-    IDLE_MS,
-    MARKER_PATH_END,
-    NO_PROCESS_FOUND,
-    STATE_OBJECT,
-    STOP_EVENT,
-    TEMPLATE_TEXT,
+    getAnswer,
+    getIdleMs,
+    getMarkerPathEnd,
+    getNoProcessFoundResult,
+    getStateObject,
+    getStopEvent,
+    getTemplateText,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
@@ -22,7 +22,7 @@ function getProcessResultWithServer(_$: EngineInterface, e: { argv: string[] }) 
     const isServer = e.argv[2] === 'bun run server';
     if (isServer)
         return { value: { exitCode: 0, stdout: '123\n456\n', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } };
-    return { value: NO_PROCESS_FOUND };
+    return { value: getNoProcessFoundResult() };
 }
 
 function createIdleChatMessagesGetter(submitted: string[]) {
@@ -31,7 +31,7 @@ function createIdleChatMessagesGetter(submitted: string[]) {
             value: [
                 getAssistantMessage('an old reply'),
                 getUserMessage(`The idle-state plugin sent a message:\n${submitted[0]}`),
-                getAssistantMessage(JSON.stringify(STATE_OBJECT)),
+                getAssistantMessage(JSON.stringify(getStateObject())),
                 getAssistantMessage(''),
                 getAssistantMessage('I ran the turn-done script.'),
             ],
@@ -42,7 +42,7 @@ function createIdleChatMessagesGetter(submitted: string[]) {
 
 function getExpectedStateFileContent() {
     return {
-        ...STATE_OBJECT,
+        ...getStateObject(),
         customTitle: null,
         sessionId: 'abcdef1234567890',
         createdTasks: [],
@@ -56,7 +56,7 @@ function getExpectedStateFileContent() {
 
 function assertWrittenFilesHoldMarkerIgnoreFileAndState(written: RecordedCalls['written']) {
     expect(written).toHaveLength(3);
-    expect(written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
+    expect(written[0]!.path.endsWith(getMarkerPathEnd())).toBe(true);
     expect(written[1]).toEqual({ path: '/work/my-project/.idleState/.gitignore', text: '*\n' });
     const stateFile = written[2];
     expect(stateFile?.path).toMatch(/^\/work\/my-project\/\.idleState\/\d{4}-\d{2}-\d{2}-\d{4}-abcdef12\.json$/);
@@ -66,12 +66,12 @@ function assertWrittenFilesHoldMarkerIgnoreFileAndState(written: RecordedCalls['
 }
 
 async function launchStateTurnAfterIdleTime($: Engine, clock: TestClock, submitted: string[]) {
-    await $.classic.Stop(STOP_EVENT);
-    await $.turn.complete(ANSWER);
+    await $.classic.Stop(getStopEvent());
+    await $.turn.complete(getAnswer());
     expect(submitted).toEqual([]);
-    await clock.advance(IDLE_MS);
+    await clock.advance(getIdleMs());
     expect(submitted).toHaveLength(1);
-    expect(submitted[0]).toContain(TEMPLATE_TEXT);
+    expect(submitted[0]).toContain(getTemplateText());
     await $.turn.start({ text: submitted[0]!, turnId: 't2' });
 }
 
@@ -81,7 +81,7 @@ async function assertIdleChatWritesStateFileThenDropsPrompts($: Engine, on: On) 
     setSessionStubs(on, recorded, createIdleChatMessagesGetter(recorded.submitted), getProcessResultWithServer);
 
     await launchStateTurnAfterIdleTime($, clock, recorded.submitted);
-    await $.turn.complete({ ...ANSWER, answer: 'I ran the turn-done script.' });
+    await $.turn.complete({ ...getAnswer(), answer: 'I ran the turn-done script.' });
     assertWrittenFilesHoldMarkerIgnoreFileAndState(recorded.written);
     await clock.settle();
     expect(recorded.commands).toEqual(['exit']);

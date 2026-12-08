@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { launchHelperChats, listHelperWindowJobs } from "./teamStart.ts";
 import { writeTeamFile, buildTeamFilePath } from "./teamFile.ts";
 
@@ -76,7 +76,7 @@ function executeStartClaudeTeam(workFolder: string, teamName: string, environmen
 function createTeamSessionWithTeamFile(teamName: string): { sessionId: string; teamFilePath: string } {
     const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{session_id}", "-s", teamName, "sleep", "60"], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);
-    const stateDirectory = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
+    const stateDirectory = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
     const teamFilePath = buildTeamFilePath(stateDirectory, teamName);
     writeTeamFile(teamFilePath, { teamName, workDirectory: "/w", chats: [] });
     return { sessionId: newSession.stdout.trim(), teamFilePath };

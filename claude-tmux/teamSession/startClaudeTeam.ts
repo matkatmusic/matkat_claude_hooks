@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildChatName, buildDetachedSizeFlags, buildDirectorPaneCommand, parseTeamArguments } from "./teamCommand.ts";
 import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
@@ -101,7 +101,7 @@ function attachToDirectorPaneWhenInteractive(directorPane: string): void {
 }
 
 export function main(): void {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const team = parseTeamArguments(process.argv.slice(2), values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_MODEL"]);
     // the same start check as claude-tmux --name: it throws outside a git repository
     const projectRoot = getGitRootOfWorkDirectory(process.cwd());

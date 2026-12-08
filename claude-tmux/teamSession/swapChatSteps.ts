@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR } from "../../shared/settings.ts";
+import { getDispatcherDirectory } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildDirectorPaneCommand } from "./teamCommand.ts";
 import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
@@ -51,17 +51,17 @@ export function fetchHandoffFile(request: SwapRequest): string {
     const idleStateDirectories = listIdleStateDirectories(team, projectRootResult.stdout.trim());
     const chatIdleStateDirectory = idleStateDirectories[idleStateDirectories.length - 1];
     const expectedHandoffFilePath = buildHandoffFilePath(chatIdleStateDirectory, oldSessionId, new Date());
-    writeHandoffPathMarker(DISPATCHER_DIR, oldSessionId, expectedHandoffFilePath);
+    writeHandoffPathMarker(getDispatcherDirectory(), oldSessionId, expectedHandoffFilePath);
     const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND"], { sessionId: oldSessionId, handoffPath: expectedHandoffFilePath });
     const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_WAIT_SECONDS"]);
     const handoffFilePath = sendHandoffCommandAndWaitForFile(oldChat.pane, oldChatName, handoffCommand, idleStateDirectories, oldSessionId, dialogWaitSeconds, handoffWaitSeconds);
-    removeHandoffPathMarker(DISPATCHER_DIR, oldSessionId);
+    removeHandoffPathMarker(getDispatcherDirectory(), oldSessionId);
     return handoffFilePath;
 }
 
 export function markLeavingChatSessionId(request: SwapRequest): void {
     const { teamFilePath, job, oldSessionId } = request;
-    writeHandoffDoneMarker(DISPATCHER_DIR, oldSessionId);
+    writeHandoffDoneMarker(getDispatcherDirectory(), oldSessionId);
     createTeamFileLock(teamFilePath);
     const teamWithSessionId = readTeamFile(teamFilePath);
     findChatWithStatus(teamWithSessionId, job, "leaving")!.sessionId = oldSessionId;

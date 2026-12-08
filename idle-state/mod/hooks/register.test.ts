@@ -2,11 +2,11 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {
-    ANSWER,
-    NO_PROCESS_FOUND,
-    STATE_OBJECT,
-    STOP_EVENT,
-    TEMPLATE_TEXT,
+    getAnswer,
+    getNoProcessFoundResult,
+    getStateObject,
+    getStopEvent,
+    getTemplateText,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
@@ -64,7 +64,7 @@ function createStatePromptMessagesGetter(submitted: string[]) {
         return {
             value: [
                 getUserMessage(`The idle-state plugin sent a message:\n${submitted[0]}`),
-                getAssistantMessage(JSON.stringify(STATE_OBJECT)),
+                getAssistantMessage(JSON.stringify(getStateObject())),
             ],
         };
     }
@@ -72,11 +72,11 @@ function createStatePromptMessagesGetter(submitted: string[]) {
 }
 
 async function executeExitUntilStatePromptIsSent($: Engine, clock: TestClock, recorded: RecordedCalls) {
-    await $.classic.Stop(STOP_EVENT);
+    await $.classic.Stop(getStopEvent());
     await $.command.run(getExitCommand());
     await clock.settle();
     expect(recorded.submitted).toHaveLength(1);
-    expect(recorded.submitted[0]).toContain(TEMPLATE_TEXT);
+    expect(recorded.submitted[0]).toContain(getTemplateText());
     expect(recorded.commands).toEqual([]);
 }
 
@@ -88,7 +88,7 @@ async function assertTypingExitWritesStateFileThenExits($: Engine, on: On) {
     await executeExitUntilStatePromptIsSent($, clock, recorded);
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
 
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     await clock.settle();
     expect(recorded.written).toHaveLength(3);
     expect(recorded.written[2]?.path).toMatch(/^\/work\/my-project\/\.idleState\/\d{4}-\d{2}-\d{2}-\d{4}-abcdef12\.json$/);
@@ -100,7 +100,7 @@ function createTitleSearchPathAppender(searchedPaths: string[]) {
         const isTitleSearch = e.argv[0] === 'rg';
         if (isTitleSearch)
             searchedPaths.push(e.argv[e.argv.length - 1]!);
-        return { value: NO_PROCESS_FOUND };
+        return { value: getNoProcessFoundResult() };
     }
     return appendTitleSearchPath;
 }
@@ -112,11 +112,11 @@ async function assertClassicStopSavesTranscriptPath($: Engine, on: On) {
     const searchedPaths: string[] = [];
     setSessionStubs(on, recorded, createStatePromptMessagesGetter(recorded.submitted), createTitleSearchPathAppender(searchedPaths));
 
-    await $.classic.Stop(STOP_EVENT);
+    await $.classic.Stop(getStopEvent());
     await $.command.run(getExitCommand());
     await clock.settle();
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     await clock.settle();
     expect(searchedPaths).toEqual(['/logs/chat.jsonl']);
 }

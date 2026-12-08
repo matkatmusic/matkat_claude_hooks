@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 import { ResultCodeRegistry } from "./resultCodes.ts";
 
 function getMachineDirectivePattern(): RegExp {
@@ -20,7 +20,7 @@ function getKeywordPattern(): RegExp {
 }
 
 export function readWordLimit(): number {
-    const text = getValues(readSettings(DISPATCHER_DIR), "commentLengthLimiter").CLAUDE_HOOKS_REFLOW_WORD_LIMIT;
+    const text = getValues(readSettings(getDispatcherDirectory()), "commentLengthLimiter").CLAUDE_HOOKS_REFLOW_WORD_LIMIT;
     const isPositiveWholeNumber = /^[1-9]\d*$/.test(text);
     if (!isPositiveWholeNumber)
         throw new Error(`CLAUDE_HOOKS_REFLOW_WORD_LIMIT in values.commentLengthLimiter must be a whole number of 1 or more, got: ${text}`);

@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 import { isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
@@ -52,11 +52,11 @@ function createHandoffOfOldChat(swapPlan: SwapPlan, values: SettingsValues): str
     waitForIdleChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds);
     const idleStateDirectories = [`${swapPlan.projectRoot}/.idleState`];
     const expectedHandoffFilePath = buildHandoffFilePath(idleStateDirectories[0], swapPlan.oldSessionId, new Date());
-    writeHandoffPathMarker(DISPATCHER_DIR, swapPlan.oldSessionId, expectedHandoffFilePath);
+    writeHandoffPathMarker(getDispatcherDirectory(), swapPlan.oldSessionId, expectedHandoffFilePath);
     const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_COMMAND"], { sessionId: swapPlan.oldSessionId, handoffPath: expectedHandoffFilePath });
     const handoffFilePath = sendHandoffCommandAndWaitForFile(swapPlan.oldPane, swapPlan.oldChatName, handoffCommand, idleStateDirectories, swapPlan.oldSessionId, dialogWaitSeconds, handoffWaitSeconds);
-    removeHandoffPathMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
-    writeHandoffDoneMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
+    removeHandoffPathMarker(getDispatcherDirectory(), swapPlan.oldSessionId);
+    writeHandoffDoneMarker(getDispatcherDirectory(), swapPlan.oldSessionId);
     return handoffFilePath;
 }
 
@@ -79,14 +79,14 @@ function closeOldChat(swapPlan: SwapPlan, values: SettingsValues): void {
     // clear text typed into the old chat so /exit works; wait without limit; a closed pane throws at once
     waitForIdleChatAndClearInputBox(swapPlan.oldPane, swapPlan.oldChatName, Number.POSITIVE_INFINITY);
     sendExitToChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds, closeWaitSeconds);
-    removeHandoffDoneMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
+    removeHandoffDoneMarker(getDispatcherDirectory(), swapPlan.oldSessionId);
     rmSync(swapPlan.swapRecordPath);
     console.log(`swapped "${swapPlan.oldChatName}" for "${swapPlan.newChatName}"`);
 }
 
 function main(): void {
     const swapArguments = parseSwapArguments(process.argv.slice(2));
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const swapPlan = createSwapPlan(swapArguments, values);
     const handoffFilePath = createHandoffOfOldChat(swapPlan, values);
     launchNewChat(swapPlan, values, handoffFilePath);

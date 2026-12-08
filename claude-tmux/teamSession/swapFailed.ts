@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { fillTemplate, removeHandoffPathMarker, writeSwapFailedMarker } from "../shared/chatSwap.ts";
 import { closePaneIfOpen } from "../shared/chatPane.ts";
@@ -31,9 +31,9 @@ function removeReplacementFromTeamFile(teamFilePath: string, job: string, oldCha
 }
 
 function clearFailedSwap(removedChat: TeamChat, oldSessionId: string): void {
-    rmSync(`${DISPATCHER_DIR}/handoff-done/${oldSessionId}`, { force: true });
-    removeHandoffPathMarker(DISPATCHER_DIR, oldSessionId);
-    writeSwapFailedMarker(DISPATCHER_DIR, oldSessionId);
+    rmSync(`${getDispatcherDirectory()}/handoff-done/${oldSessionId}`, { force: true });
+    removeHandoffPathMarker(getDispatcherDirectory(), oldSessionId);
+    writeSwapFailedMarker(getDispatcherDirectory(), oldSessionId);
 
     if (removedChat.pane !== "")
         closePaneIfOpen(removedChat.pane);
@@ -50,7 +50,7 @@ function notifyClientsOfFailedSwap(oldChatPane: string, failedNotice: string): v
 
 function main(): void {
     const [teamName, job, oldChatName, oldSessionId] = readScriptArguments();
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
     const { removedChat, oldChatPane } = removeReplacementFromTeamFile(teamFilePath, job, oldChatName);
     if (removedChat === undefined) {

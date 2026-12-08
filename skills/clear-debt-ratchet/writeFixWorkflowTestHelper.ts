@@ -3,7 +3,7 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename } from "node:path";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 
 interface ScriptRun {
     run: SpawnSyncReturns<string>;
@@ -12,7 +12,7 @@ interface ScriptRun {
 }
 
 export function getLogPath(repo: string): string {
-    const ledgerFolder = getValues(readSettings(DISPATCHER_DIR), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
+    const ledgerFolder = getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
     mkdirSync(ledgerFolder, { recursive: true });
     return `${ledgerFolder}/repo-${basename(repo)}.json`;
 }

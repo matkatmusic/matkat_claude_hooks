@@ -1,9 +1,9 @@
 import type { EngineInterface } from 'claude-code';
 import {
-    LATE_LIMIT_MINUTES,
-    MS_PER_MINUTE,
-    PLUGIN_NAME,
-    idleState,
+    getLateLimitMinutes,
+    getMsPerMinute,
+    getPluginName,
+    getIdleState,
     removeStopHooksOffMarker,
 } from './idleStateShared';
 import { logHookFailure } from './logHookFailure';
@@ -40,25 +40,25 @@ function getStateJournalRules() {
 
 export async function sendStatePrompt($: EngineInterface) {
     const template = await $.fs.read(`${$.plugin.root}/../../shared/idle-state-template.json`);
-    idleState.statePrompt = `${getStatePromptIntro(template)}\n\n${getStatePromptRules()}\n${getStateJournalRules()}`;
-    // void $.prompt.submit({ text: idleState.statePrompt });
+    getIdleState().statePrompt = `${getStatePromptIntro(template)}\n\n${getStatePromptRules()}\n${getStateJournalRules()}`;
+    // void $.prompt.submit({ text: getIdleState().statePrompt });
     async function clearStateAndLogRejectedStatePrompt(failure: unknown) {
-        idleState.isWritingState = false;
+        getIdleState().isWritingState = false;
         await removeStopHooksOffMarker($);
         const message = failure instanceof Error ? failure.message : String(failure);
-        await logHookFailure($, PLUGIN_NAME, 'prompt.submit', { kind: 'throw', message, budget: 0 });
+        await logHookFailure($, getPluginName(), 'prompt.submit', { kind: 'throw', message, budget: 0 });
     }
-    void $.prompt.submit({ text: idleState.statePrompt }).catch(clearStateAndLogRejectedStatePrompt);
+    void $.prompt.submit({ text: getIdleState().statePrompt }).catch(clearStateAndLogRejectedStatePrompt);
 }
 
 export async function scheduleStatePrompt($: EngineInterface, idleMinutes: number) {
-    idleState.lastAnswerAt = await $.clock.now();
+    getIdleState().lastAnswerAt = await $.clock.now();
     async function sendStatePromptUnlessLate() {
-        const lateMs = (await $.clock.now()) - idleState.lastAnswerAt - idleMinutes * MS_PER_MINUTE;
-        if (lateMs > LATE_LIMIT_MINUTES * MS_PER_MINUTE)
+        const lateMs = (await $.clock.now()) - getIdleState().lastAnswerAt - idleMinutes * getMsPerMinute();
+        if (lateMs > getLateLimitMinutes() * getMsPerMinute())
         // computer went to sleep
             return;
         await sendStatePrompt($);
     }
-    idleState.idleTimer = $.clock.after(idleMinutes * MS_PER_MINUTE, sendStatePromptUnlessLate);
+    getIdleState().idleTimer = $.clock.after(idleMinutes * getMsPerMinute(), sendStatePromptUnlessLate);
 }

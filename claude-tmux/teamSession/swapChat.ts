@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { buildTeamFilePath, findChatWithStatus, readTeamFile } from "./teamFile.ts";
 import { findDirectorChatOfJobTeam, findTeamLeader } from "./teamChats.ts";
 import { buildHandle, buildHandleList, buildJobValueKey } from "./teamText.ts";
@@ -59,7 +59,7 @@ function buildTakeoverPrompt(request: SwapRequest, handoffFilePath: string): str
         handoffPath: handoffFilePath,
         closeScript: `${import.meta.dirname}/closeChat.ts`,
         job: request.job,
-        logPath: `${DISPATCHER_DIR}/claude-tmux-team-swap.log`,
+        logPath: `${getDispatcherDirectory()}/claude-tmux-team-swap.log`,
     });
 }
 
@@ -81,7 +81,7 @@ function buildStartingText(request: SwapRequest, handoffFilePath: string): strin
 
 function main(): void {
     const swapArguments = readSwapArguments();
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const request = addReplacementChatReservation(swapArguments, values);
     const handoffFilePath = fetchHandoffFile(request);
     markLeavingChatSessionId(request);

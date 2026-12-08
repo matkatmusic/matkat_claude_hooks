@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { buildSubjectListForStatus, findTaskFolder, readPromptFromStdin, TASK_LIST_ID_NOT_SET_REASON, writeBlockDecision } from "../shared/sessionTasks.ts";
+import { buildSubjectListForStatus, findTaskFolder, getTaskListIdNotSetReason, readPromptFromStdin, writeBlockDecision } from "../shared/sessionTasks.ts";
 
 // UserPromptSubmit hook: /pending-task-list blocks the prompt and shows the subject of each pending session task.
 function main(): void {
@@ -10,7 +10,7 @@ function main(): void {
 
     const taskFolder = findTaskFolder();
     if (taskFolder === undefined) {
-        writeBlockDecision(TASK_LIST_ID_NOT_SET_REASON);
+        writeBlockDecision(getTaskListIdNotSetReason());
         process.exit(0);
     }
     writeBlockDecision(buildSubjectListForStatus(taskFolder, "pending"));

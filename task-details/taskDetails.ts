@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { findTaskFolder, readPromptFromStdin, TASK_LIST_ID_NOT_SET_REASON, writeBlockDecision } from "../shared/sessionTasks.ts";
+import { findTaskFolder, getTaskListIdNotSetReason, readPromptFromStdin, writeBlockDecision } from "../shared/sessionTasks.ts";
 
 // UserPromptSubmit hook: /task-details #N blocks the prompt and shows that session task to the user.
 function getShownFields(): string[] {
@@ -41,7 +41,7 @@ function buildReason(taskNumber: string | undefined): string {
         return "Usage: /task-details #<number>";
     const taskFolder = findTaskFolder();
     if (taskFolder === undefined)
-        return TASK_LIST_ID_NOT_SET_REASON;
+        return getTaskListIdNotSetReason();
     const taskPath = `${taskFolder}/${taskNumber}.json`;
     const taskFileExists = existsSync(taskPath);
     if (!taskFileExists)

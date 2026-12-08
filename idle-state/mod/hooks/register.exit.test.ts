@@ -1,20 +1,20 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { idleState } from './idleStateShared';
+import { getIdleState } from './idleStateShared';
 import {
-    ANSWER,
-    DISPATCH_ALL_OFF,
-    DISPATCH_ALL_ON,
-    DISPATCH_ALL_ON_WITH_DEBUG,
-    existingFsPathEnds,
-    STOP_EVENT,
+    getAnswer,
+    getDispatchAllOff,
+    getDispatchAllOn,
+    getDispatchAllOnWithDebug,
+    FsStubState,
+    getStopEvent,
 } from './idleStateTestHelpers';
 import { getExitCommand, setUpExitRecording } from './registerExitTestHelpers';
 
 async function assertExitDebugOutputLineIsWrittenBeforeTimerIsSet($: Engine, on: On) {
     // debug logging on: the hook.output debug line is written first, the timer is set after it
-    const { clock, events } = setUpExitRecording(on, DISPATCH_ALL_ON_WITH_DEBUG);
+    const { clock, events } = setUpExitRecording(on, getDispatchAllOnWithDebug());
 
     await $.command.run(getExitCommand());
     await clock.settle();
@@ -23,7 +23,7 @@ async function assertExitDebugOutputLineIsWrittenBeforeTimerIsSet($: Engine, on:
 
 async function assertExitSetsTimerAndSendsPromptWithDebugLoggingOff($: Engine, on: On) {
     // debug logging off: exit sets the timer once and the timer sends the state prompt
-    const { clock, recorded, events } = setUpExitRecording(on, DISPATCH_ALL_ON);
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
 
     await $.command.run(getExitCommand());
     await clock.settle();
@@ -33,13 +33,13 @@ async function assertExitSetsTimerAndSendsPromptWithDebugLoggingOff($: Engine, o
 
 async function assertExitSetsNoTimerWhenStateFileIsWritten($: Engine, on: On) {
     // exit starts the state write, the state file is written, the second exit sets no timer
-    const { clock, recorded, events } = setUpExitRecording(on, DISPATCH_ALL_ON);
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
 
-    await $.classic.Stop(STOP_EVENT);
+    await $.classic.Stop(getStopEvent());
     await $.command.run(getExitCommand());
     await clock.settle();
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     await clock.settle();
     expect(recorded.commands).toEqual(['exit']);
     expect(events).toEqual(['clock.after']);
@@ -48,7 +48,7 @@ async function assertExitSetsNoTimerWhenStateFileIsWritten($: Engine, on: On) {
 
 async function assertExitSetsNoTimerWhenEventIsDisabled($: Engine, on: On) {
     // command.run disabled in dispatch.json: exit passes through, no timer, no prompt
-    const { clock, recorded, events } = setUpExitRecording(on, DISPATCH_ALL_OFF);
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOff());
 
     await $.command.run(getExitCommand());
     await clock.settle();
@@ -59,15 +59,15 @@ async function assertExitSetsNoTimerWhenEventIsDisabled($: Engine, on: On) {
 
 async function assertExitRunsAtOnceWhenHandoffDoneMarkerExists($: Engine, on: On) {
     // the swap script wrote the handoff-done marker for this session: exit runs, no timer, no state prompt
-    idleState.handoffStateFilePath = undefined;
-    idleState.stateFilePath = undefined;
-    idleState.isWritingState = false;
-    const { clock, recorded, events } = setUpExitRecording(on, DISPATCH_ALL_ON);
-    existingFsPathEnds.push('/dispatcher/handoff-done/abcdef1234567890');
+    getIdleState().handoffStateFilePath = undefined;
+    getIdleState().stateFilePath = undefined;
+    getIdleState().isWritingState = false;
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
+    FsStubState.getInstance().existingFsPathEnds.push('/dispatcher/handoff-done/abcdef1234567890');
 
     await $.command.run(getExitCommand());
     await clock.settle();
-    existingFsPathEnds.length = 0;
+    FsStubState.getInstance().existingFsPathEnds.length = 0;
     expect(recorded.commands).toEqual(['exit']);
     expect(events).toEqual([]);
     expect(recorded.submitted).toEqual([]);
@@ -75,10 +75,10 @@ async function assertExitRunsAtOnceWhenHandoffDoneMarkerExists($: Engine, on: On
 
 async function assertExitWritesStateWhenNoHandoffDoneMarker($: Engine, on: On) {
     // no marker and no state file path: exit writes the idle-state file first, as before
-    idleState.handoffStateFilePath = undefined;
-    idleState.stateFilePath = undefined;
-    idleState.isWritingState = false;
-    const { clock } = setUpExitRecording(on, DISPATCH_ALL_ON);
+    getIdleState().handoffStateFilePath = undefined;
+    getIdleState().stateFilePath = undefined;
+    getIdleState().isWritingState = false;
+    const { clock } = setUpExitRecording(on, getDispatchAllOn());
 
     const returned = await $.command.run(getExitCommand());
     await clock.settle();

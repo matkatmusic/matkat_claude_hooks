@@ -1,5 +1,5 @@
 import { test, expect } from 'claude-code/testing';
-import { LATE_LIMIT_MINUTES, MS_PER_MINUTE, idleState } from './idleStateShared';
+import { getLateLimitMinutes, getMsPerMinute, getIdleState } from './idleStateShared';
 import { scheduleStatePrompt, sendStatePrompt } from './statePrompt';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { resetIdleState } from './stateWritingTestHelpers';
@@ -9,21 +9,21 @@ async function assertScheduleStatePromptSendsPromptWhenTimerFires() {
     const { fake, engine } = createFakeEngine([]);
     await scheduleStatePrompt(engine, 55);
     expect(fake.timers).toHaveLength(1);
-    expect(fake.timers[0]?.ms).toBe(55 * MS_PER_MINUTE);
-    expect(idleState.lastAnswerAt).toBe(fake.nowMs);
+    expect(fake.timers[0]?.ms).toBe(55 * getMsPerMinute());
+    expect(getIdleState().lastAnswerAt).toBe(fake.nowMs);
     await fake.timers[0]?.run();
-    expect(fake.submitted).toEqual([idleState.statePrompt]);
-    expect(idleState.isWritingState).toBe(false);
+    expect(fake.submitted).toEqual([getIdleState().statePrompt]);
+    expect(getIdleState().isWritingState).toBe(false);
 }
 
 async function assertScheduleStatePromptSkipsPromptWhenTimerIsLate() {
     resetIdleState();
     const { fake, engine } = createFakeEngine([]);
     await scheduleStatePrompt(engine, 55);
-    fake.nowMs += (55 + LATE_LIMIT_MINUTES + 1) * MS_PER_MINUTE;
+    fake.nowMs += (55 + getLateLimitMinutes() + 1) * getMsPerMinute();
     await fake.timers[0]?.run();
     expect(fake.submitted).toEqual([]);
-    expect(idleState.isWritingState).toBe(false);
+    expect(getIdleState().isWritingState).toBe(false);
 }
 
 async function waitForPendingPromises() {
@@ -36,7 +36,7 @@ async function assertSendStatePromptRecoversWhenPromptSubmitRejects() {
     fake.submitFailure = 'submit refused';
     await sendStatePrompt(engine);
     await waitForPendingPromises();
-    expect(idleState.isWritingState).toBe(false);
+    expect(getIdleState().isWritingState).toBe(false);
     expect(fake.argvs[fake.argvs.length - 1]).toEqual(['rm', '-f', '/plugin/../../dispatcher/stop-hooks-off/abcdef1234567890']);
     const failureLog = fake.written[fake.written.length - 1];
     expect(failureLog?.path).toMatch(/^\/work\/p\/\.claude_hooks\/logs\/\d{4}-\d{2}-\d{2}\/idle-state\.log$/);

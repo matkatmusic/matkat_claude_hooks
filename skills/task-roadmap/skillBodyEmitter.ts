@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { findTaskFolder, TASK_LIST_ID_NOT_SET_REASON } from "../../shared/sessionTasks.ts";
+import { findTaskFolder, getTaskListIdNotSetReason } from "../../shared/sessionTasks.ts";
 import { getRepoTopLevelFolder, listRepoFolders } from "../prune-shared-tasklist/skillBodyEmitter.ts";
 import { readTaskFiles } from "./collectTaskFacts.ts";
 import { listPeerChatNames, listTranscriptFolders } from "./projectChats.ts";
@@ -108,7 +108,7 @@ function getSteps(factsFile: string): string {
 export function buildSkillBody(): string {
     const taskFolder = findTaskFolder();
     if (taskFolder === undefined)
-        return TASK_LIST_ID_NOT_SET_REASON + "\n";
+        return getTaskListIdNotSetReason() + "\n";
     const jsonBlock = buildJsonBlock(taskFolder);
     const jsonText = JSON.stringify(jsonBlock, null, 2);
     return `# task-roadmap\n\n\`\`\`json\n${jsonText}\n\`\`\`\n\n${getSteps(jsonBlock.args.factsFile)}`;

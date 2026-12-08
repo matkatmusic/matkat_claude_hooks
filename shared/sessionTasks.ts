@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-export const TASK_LIST_ID_NOT_SET_REASON = "CLAUDE_CODE_TASK_LIST_ID is not set, so the task list is unknown.";
+export function getTaskListIdNotSetReason(): string {
+    return "CLAUDE_CODE_TASK_LIST_ID is not set, so the task list is unknown.";
+}
 
 // Plugin skills reach the hook namespaced, as /matkat-hooks:task-details.
 export function readPromptFromStdin(): string {

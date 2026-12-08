@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { isPromptLine } from "../shared/promptLine.ts";
 import { getSessionStatePath, readSessionState } from "../shared/sessionState.ts";
-import { readSettings, isEnabled, getSetting, DISPATCHER_DIR } from "../shared/settings.ts";
+import { readSettings, isEnabled, getSetting, getDispatcherDirectory } from "../shared/settings.ts";
 
 export function isFirstTurn(transcript: string): boolean {
     let promptCount = 0;
@@ -89,7 +89,7 @@ export function findUnnamedFiles(files: string[], replyText: string): string[] {
     return unnamed;
 }
 
-export function isReaderEnabled(dispatcherDir = DISPATCHER_DIR): boolean {
+export function isReaderEnabled(dispatcherDir = getDispatcherDirectory()): boolean {
     return isEnabled(readSettings(dispatcherDir), "idleStateReader", "UserPromptSubmit");
 }
 

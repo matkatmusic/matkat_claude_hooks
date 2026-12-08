@@ -1,13 +1,13 @@
 import { test, expect } from 'claude-code/testing';
-import { idleState } from './idleStateShared';
+import { getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT } from './idleStateTestHelpers';
+import { getStateObject } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getErrorMessage, getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
 async function assertWriteStateFileAndExitRunsTheJournalScript() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, false);
     // the script gets the state file, the chat log and the project root
     expect(fake.argvs).toContainEqual(['bun', '/plugin/../journal/addJournalFromState.ts', fake.written[1]?.path, '/work/p/chat.jsonl', '/work/p']);
@@ -15,7 +15,7 @@ async function assertWriteStateFileAndExitRunsTheJournalScript() {
 
 async function assertWriteStateFileAndExitWritesTheStateFileBeforeTheJournalScript() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     const writtenCountsAtScriptRun: number[] = [];
     const runProcess = engine.process.run;
     async function appendWrittenCount(argv: readonly string[]) {
@@ -33,20 +33,20 @@ async function assertWriteStateFileAndExitWritesTheStateFileBeforeTheJournalScri
 
 async function assertWriteStateFileAndExitThrowsWhenTheJournalScriptFails() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.journalScriptError = 'no journal key';
     const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
     // the error reaches the caller
     expect(message).toContain('no journal key');
     // the state file is saved, so a later /exit does not ask for a new one
-    expect(idleState.stateFilePath).toBe(fake.written[1]?.path);
+    expect(getIdleState().stateFilePath).toBe(fake.written[1]?.path);
     // the chat stays open
     expect(fake.commands).toEqual([]);
 }
 
 async function getJournalFailureMessage(stderr: string) {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.journalScriptError = stderr;
     return writeStateFileAndExit(engine, false).catch(getErrorMessage);
 }
@@ -66,7 +66,7 @@ async function assertJournalErrorShowsTheLastErrorLine() {
 
 async function assertWriteStateFileAndExitChecksTheProofsBeforeTheJournalScript() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, false);
     const scriptRuns: (readonly string[])[] = [];
     for (const argv of fake.argvs) {
@@ -92,7 +92,7 @@ function setProofCheckFailure(engine: ReturnType<typeof createFakeEngine>['engin
 
 async function assertWriteStateFileAndExitThrowsWhenTheProofCheckFails() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     setProofCheckFailure(engine);
     const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
     expect(message).toContain('git cat-file failed');

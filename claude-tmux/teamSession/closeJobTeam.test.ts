@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { writeTeamFile, buildTeamFilePath } from "./teamFile.ts";
 import { buildTranscriptDirectory } from "./teamFolders.ts";
 
@@ -32,7 +32,7 @@ function launchLeaderSession(jobTeamName: string, leaderScript: string): { jobTe
 
 function writeJobTeamRecords(teamName: string, jobTeamName: string, workDirectory: string, leaderPane: string, teamLeaderSessionId: string): { jobTeamFilePath: string; transcriptDirectory: string } {
     const teamLeaderChatName = `${jobTeamName} Planner 1`;
-    const stateDirectory = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
+    const stateDirectory = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
     const jobTeamFilePath = buildTeamFilePath(stateDirectory, jobTeamName);
     writeTeamFile(jobTeamFilePath, { teamName: jobTeamName, workDirectory, parentTeam: teamName, chats: [{ job: "Planner", chatNumber: 1, chatName: teamLeaderChatName, pane: leaderPane, model: "sonnet", status: "active", isTeamLeader: true }] });
     const transcriptDirectory = buildTranscriptDirectory(`${homedir()}/.claude/projects`, workDirectory);

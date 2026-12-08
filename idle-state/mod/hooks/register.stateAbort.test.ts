@@ -2,11 +2,11 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {
-    ANSWER,
-    IDLE_MS,
-    MARKER_PATH_END,
-    STATE_OBJECT,
-    STOP_EVENT,
+    getAnswer,
+    getIdleMs,
+    getMarkerPathEnd,
+    getStateObject,
+    getStopEvent,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
@@ -18,11 +18,11 @@ type TestClock = ReturnType<typeof setUpClockAndEnv>;
 type TurnResult = Parameters<Engine['turn']['complete']>[0];
 
 function getMessagesWithStateReply() {
-    return { value: [getAssistantMessage(JSON.stringify(STATE_OBJECT))] };
+    return { value: [getAssistantMessage(JSON.stringify(getStateObject()))] };
 }
 
 function getMessagesWithWrappedReply() {
-    const wrappedReply = `Sure, here it is: ${JSON.stringify(STATE_OBJECT)} Hope that helps.`;
+    const wrappedReply = `Sure, here it is: ${JSON.stringify(getStateObject())} Hope that helps.`;
     return { value: [getAssistantMessage(wrappedReply)] };
 }
 
@@ -44,8 +44,8 @@ function getSessionEnd(_$: EngineInterface, e: { sessionId: string }) {
 }
 
 async function executeStatePromptTurn($: Engine, clock: TestClock, recorded: RecordedCalls, stateTurnResult: TurnResult) {
-    await $.turn.complete(ANSWER);
-    await clock.advance(IDLE_MS);
+    await $.turn.complete(getAnswer());
+    await clock.advance(getIdleMs());
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
     await $.turn.complete(stateTurnResult);
     await clock.settle();
@@ -56,9 +56,9 @@ async function assertAbortedStateTurnWritesNoFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, getMessagesWithStateReply);
 
-    await executeStatePromptTurn($, clock, recorded, { ...ANSWER, isAborted: true });
+    await executeStatePromptTurn($, clock, recorded, { ...getAnswer(), isAborted: true });
     expect(recorded.written).toHaveLength(1);
-    expect(recorded.written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
+    expect(recorded.written[0]!.path.endsWith(getMarkerPathEnd())).toBe(true);
     expect(recorded.commands).toEqual([]);
 
     const result = await $.prompt.submit({ text: 'hello again', wait: false, origin: { kind: 'composer' } });
@@ -70,9 +70,9 @@ async function assertUserTypingAfterStatePromptWritesNoFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, createMessagesGetterWithUserTyping(recorded));
 
-    await executeStatePromptTurn($, clock, recorded, ANSWER);
+    await executeStatePromptTurn($, clock, recorded, getAnswer());
     expect(recorded.written).toHaveLength(1);
-    expect(recorded.written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
+    expect(recorded.written[0]!.path.endsWith(getMarkerPathEnd())).toBe(true);
 }
 
 async function assertWrappedReplyWritesNoStateFile($: Engine, on: On) {
@@ -80,11 +80,11 @@ async function assertWrappedReplyWritesNoStateFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, getMessagesWithWrappedReply);
 
-    await executeStatePromptTurn($, clock, recorded, ANSWER);
+    await executeStatePromptTurn($, clock, recorded, getAnswer());
     const writtenPaths: string[] = [];
     for (const file of recorded.written)
         writtenPaths.push(file.path);
-    expect(writtenPaths[0]!.endsWith(MARKER_PATH_END)).toBe(true);
+    expect(writtenPaths[0]!.endsWith(getMarkerPathEnd())).toBe(true);
     expect(writtenPaths.slice(1)).toEqual(['/work/my-project/.idleState/.gitignore', '/work/my-project/.claude_hooks/logs/2026-10-15/idle-state.log']);
     expect(recorded.commands).toEqual([]);
 }
@@ -95,8 +95,8 @@ async function assertSessionEndStopsDroppingPrompts($: Engine, on: On) {
     setSessionStubs(on, recorded, getMessagesWithStateReply);
     on('session.end', getSessionEnd);
 
-    await $.classic.Stop(STOP_EVENT);
-    await executeStatePromptTurn($, clock, recorded, ANSWER);
+    await $.classic.Stop(getStopEvent());
+    await executeStatePromptTurn($, clock, recorded, getAnswer());
     const dropped = await $.prompt.submit({ text: 'before end', wait: false, origin: { kind: 'composer' } });
     expect(dropped.drop).toBeDefined();
 

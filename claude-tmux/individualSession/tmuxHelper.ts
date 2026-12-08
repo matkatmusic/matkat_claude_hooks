@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { writeBlockDecision } from "../../shared/sessionTasks.ts";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
 import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, validateSwapPercentText } from "./singleChat.ts";
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
@@ -103,7 +103,7 @@ export function launchHelperChat(tmuxPane: string, payload: Record<string, strin
     const trackerPath = openTrackerOfPane(tmuxPane, gitRoot);
     const helperNumber = updateTrackerWithNextChatNumber(trackerPath, helperCounterName, 0);
     const helperChatName = buildSingleChatName(helperCounterName, helperNumber);
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const helperModel = getHelperModel(model, values["CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_MODEL"]);
     createHelperWindow(tmuxPane, helperChatName, helperCounterName, helperNumber, helperModel, workDirectory);
     return helperChatName;

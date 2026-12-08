@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
-import { idleState } from './idleStateShared';
+import { getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT, getAssistantMessage } from './idleStateTestHelpers';
+import { getStateObject, getAssistantMessage } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getErrorMessage, getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
@@ -12,7 +12,7 @@ function getTaskToolUseMessage(tool: string, input: Record<string, unknown>, tex
 
 async function getWrittenStateForMessages(taskMessages: unknown[]) {
     resetIdleState();
-    const { fake, engine } = createFakeEngine([...taskMessages, ...getStateMessages(JSON.stringify(STATE_OBJECT))]);
+    const { fake, engine } = createFakeEngine([...taskMessages, ...getStateMessages(JSON.stringify(getStateObject()))]);
     await writeStateFileAndExit(engine, false);
     return JSON.parse(fake.written[1]?.text ?? '');
 }
@@ -43,7 +43,7 @@ async function assertWriteStateFileAndExitSetsFinishedTasksFromChatLog() {
 async function assertWriteStateFileAndExitWritesEmptyTaskListsWhenNoTaskCalls() {
     // the agent's own createdTasks and finishedTasks values are overwritten by the chat log
     resetIdleState();
-    const reply = JSON.stringify({ ...STATE_OBJECT, createdTasks: [1], finishedTasks: [2] });
+    const reply = JSON.stringify({ ...getStateObject(), createdTasks: [1], finishedTasks: [2] });
     const { fake, engine } = createFakeEngine(getStateMessages(reply));
     await writeStateFileAndExit(engine, false);
     const state = JSON.parse(fake.written[1]?.text ?? '');
@@ -62,7 +62,7 @@ function getNewCustomTitleLine() {
 async function assertWriteStateFileAndExitPutsCustomTitleAndSessionIdFirst() {
     // the written file starts with customTitle, then sessionId, then the keys of the reply
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.customTitleLines = `${getNewCustomTitleLine()}\n`;
     await writeStateFileAndExit(engine, false);
     const keys = Object.keys(JSON.parse(fake.written[1]?.text ?? ''));
@@ -74,7 +74,7 @@ async function assertWriteStateFileAndExitPutsCustomTitleAndSessionIdFirst() {
 async function assertWriteStateFileAndExitUsesLastCustomTitle() {
     // the chat log repeats the custom-title line: the newest line wins
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.customTitleLines = `${getOldCustomTitleLine()}\n${getOldCustomTitleLine()}\n${getNewCustomTitleLine()}\n`;
     await writeStateFileAndExit(engine, false);
     expect(JSON.parse(fake.written[1]?.text ?? '').customTitle).toBe('new name');
@@ -83,7 +83,7 @@ async function assertWriteStateFileAndExitUsesLastCustomTitle() {
 async function assertWriteStateFileAndExitSetsCustomTitleToNullWhenNoMatch() {
     // the chat log has no custom-title line: customTitle is null
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, false);
     expect(JSON.parse(fake.written[1]?.text ?? '').customTitle).toBeNull();
 }
@@ -91,8 +91,8 @@ async function assertWriteStateFileAndExitSetsCustomTitleToNullWhenNoMatch() {
 async function assertWriteStateFileAndExitSearchesTheSavedTranscriptPath() {
     // the title search runs on the chat log path that the Stop hook saved
     resetIdleState();
-    idleState.transcriptPath = '/logs/saved.jsonl';
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    getIdleState().transcriptPath = '/logs/saved.jsonl';
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, false);
     expect(fake.argvs).toContainEqual(['rg', '--no-ignore', '--fixed-strings', '"type":"custom-title"', '/logs/saved.jsonl']);
 }
@@ -100,8 +100,8 @@ async function assertWriteStateFileAndExitSearchesTheSavedTranscriptPath() {
 async function assertWriteStateFileAndExitThrowsWithoutTranscriptPath() {
     // no Stop hook has saved a chat log path: the writer throws and writes no state file
     resetIdleState();
-    idleState.transcriptPath = undefined;
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    getIdleState().transcriptPath = undefined;
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
     expect(message).toBeDefined();
     expect(fake.commands).toEqual([]);

@@ -3,7 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { isLongFileWithEnoughDebt } from "../../debt-ratchet/debtCompute.ts";
 import type { EslintMessage } from "../../debt-ratchet/debtEslint.ts";
 
@@ -48,7 +48,7 @@ export function readDebtPaths(folder: string): { logPath: string; maxFileLines: 
     if (!isGitRepo)
         throw new Error(`${folder} is not inside a git repo: ${gitRoot.stderr}`);
     const repoRoot = gitRoot.stdout.trim();
-    const values = getValues(readSettings(DISPATCHER_DIR), "debtRatchet");
+    const values = getValues(readSettings(getDispatcherDirectory()), "debtRatchet");
     const logPath = `${values.CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR}/repo-${basename(repoRoot)}.json`;
     const maxFileLines = Number(values.CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
     return { logPath, maxFileLines, repoRoot };

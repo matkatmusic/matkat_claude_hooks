@@ -1,43 +1,43 @@
 import { test, expect } from 'claude-code/testing';
-import { EXIT_KEY_DELAY_MINUTES, MS_PER_MINUTE, idleState } from './idleStateShared';
+import { getExitKeyDelayMinutes, getMsPerMinute, getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT } from './idleStateTestHelpers';
+import { getStateObject } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
 async function assertWriteStateFileAndExitSkipsWhenAborted() {
     resetIdleState();
-    idleState.isWritingState = true;
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    getIdleState().isWritingState = true;
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, true);
     expect(fake.written).toEqual([]);
     expect(fake.commands).toEqual([]);
-    expect(idleState.isWritingState).toBe(false);
+    expect(getIdleState().isWritingState).toBe(false);
 }
 
 async function assertWriteStateFileAndExitWritesFileThenExits() {
     resetIdleState();
-    idleState.isWritingState = true;
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    getIdleState().isWritingState = true;
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     await writeStateFileAndExit(engine, false);
     expect(fake.written[0]).toEqual({ path: '/work/p/.idleState/.gitignore', text: '*\n' });
     const stateFile = fake.written[1];
     expect(stateFile?.path).toMatch(/^\/work\/p\/\.idleState\/\d{4}-\d{2}-\d{2}-\d{4}-abcdef12\.json$/);
     expect(JSON.parse(stateFile?.text ?? '').sessionId).toBe('abcdef1234567890');
-    expect(idleState.stateFilePath).toBe(stateFile?.path);
-    expect(idleState.isWritingState).toBe(false);
+    expect(getIdleState().stateFilePath).toBe(stateFile?.path);
+    expect(getIdleState().isWritingState).toBe(false);
     expect(fake.commands).toEqual(['exit']);
     expect(fake.timers).toEqual([]);
 }
 
 async function assertWriteStateFileAndExitPushesKeysWhenProgramRuns() {
     resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
+    const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.foundPids = '123\n';
     await writeStateFileAndExit(engine, false);
     expect(JSON.parse(fake.written[1]?.text ?? '').runningPrograms[0].pids).toEqual([123]);
     expect(fake.timers).toHaveLength(1);
-    expect(fake.timers[0]?.ms).toBe(EXIT_KEY_DELAY_MINUTES * MS_PER_MINUTE);
+    expect(fake.timers[0]?.ms).toBe(getExitKeyDelayMinutes() * getMsPerMinute());
     await fake.timers[0]?.run();
     expect(fake.argvs[fake.argvs.length - 1]?.[0]).toBe('python3');
 }

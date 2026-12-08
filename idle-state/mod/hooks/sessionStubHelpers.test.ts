@@ -3,7 +3,7 @@ import { test, expect } from 'claude-code/testing';
 import {
     type StubEvent,
     type StubHandler,
-    NO_PROCESS_FOUND,
+    getNoProcessFoundResult,
     createRecordedCalls,
 } from './idleStateTestHelpers';
 import { setSessionStubs } from './sessionStubHelpers';
@@ -35,7 +35,7 @@ function assertSetSessionStubsRecordsWritesAndCommands() {
     expect(recorded.written).toEqual([writeEvent]);
     expect(recorded.commands).toEqual(['exit']);
     expect(recorded.submitted).toEqual(['hello']);
-    expect(handlers['process.run']?.(undefined, createStubEvent({}))).toEqual({ value: NO_PROCESS_FOUND });
+    expect(handlers['process.run']?.(undefined, createStubEvent({}))).toEqual({ value: getNoProcessFoundResult() });
     expect(handlers['session.root']?.(undefined, createStubEvent({}))).toEqual({ value: '/work/my-project' });
 }
 
@@ -43,7 +43,7 @@ function assertSetSessionStubsAnswersTheJournalScriptWithSuccess() {
     const { handlers, appendHandler } = createHandlerCollector();
     setSessionStubs(appendHandler, createRecordedCalls(), getEmptyMessages);
     const answer = handlers['process.run']?.(undefined, createStubEvent({ argv: ['bun', 'addJournalFromState.ts'] }));
-    expect(answer).toEqual({ value: { ...NO_PROCESS_FOUND, exitCode: 0 } });
+    expect(answer).toEqual({ value: { ...getNoProcessFoundResult(), exitCode: 0 } });
 }
 
 test('setSessionStubs answers the journal script with success', assertSetSessionStubsAnswersTheJournalScriptWithSuccess);

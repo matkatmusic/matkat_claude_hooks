@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT } from './idleStateTestHelpers';
+import { getStateObject } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getStateMessages, getWrittenDoneItem, resetIdleState, setNoGitChanges } from './stateWritingTestHelpers';
 
@@ -54,7 +54,7 @@ function countGitRuns(fake: ReturnType<typeof createFakeEngine>['fake']) {
 async function assertWriteStateFileAndExitSetsMissingFilesToFalseWithError() {
     // an item with no files key gets false and an error, and git does not run
     resetIdleState();
-    const reply = JSON.stringify({ ...STATE_OBJECT, done: [{ item: 'the work', isCommitted: true }] });
+    const reply = JSON.stringify({ ...getStateObject(), done: [{ item: 'the work', isCommitted: true }] });
     const { fake, engine } = createFakeEngine(getStateMessages(reply));
     await writeStateFileAndExit(engine, false);
     const doneItem = JSON.parse(fake.written[1]?.text ?? '').done[0];

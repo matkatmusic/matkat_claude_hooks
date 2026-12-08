@@ -4,7 +4,7 @@ import { basename } from "node:path";
 import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
 import type { SessionState } from "../shared/sessionState.ts";
 import { findTaskFolder, writeBlockDecision } from "../shared/sessionTasks.ts";
-import { DISPATCHER_DIR, getSetting, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getSetting, getValues, readSettings } from "../shared/settings.ts";
 import { buildChatCommitsText, findRepoFolder, listNewFolderCommits } from "./chatCommits.ts";
 import { buildOpenTasksText } from "./openTasksText.ts";
 import { readChatWork } from "./readChatWork.ts";
@@ -54,7 +54,7 @@ function isTeamJobIgnored(): boolean {
     const teamJob = process.env.CLAUDE_TMUX_TEAM_JOB;
     if (teamJob === undefined)
         return false;
-    const teamValues = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const teamValues = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     if (teamJob === teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"])
         return false;
     if (teamJob === teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_JOB"])

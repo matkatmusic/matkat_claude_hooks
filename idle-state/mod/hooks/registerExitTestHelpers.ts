@@ -1,8 +1,8 @@
 import { mock } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {
-    NO_PROCESS_FOUND,
-    STATE_OBJECT,
+    getNoProcessFoundResult,
+    getStateObject,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
@@ -29,7 +29,7 @@ function createMessagesGetter(recorded: RecordedCalls, messagesOverride: { value
         return {
             value: [
                 getUserMessage(`The idle-state plugin sent a message:\n${recorded.submitted[0]}`),
-                getAssistantMessage(JSON.stringify(STATE_OBJECT)),
+                getAssistantMessage(JSON.stringify(getStateObject())),
             ],
         };
     };
@@ -43,8 +43,8 @@ function createProcessRunEventAppender(events: string[]) {
             events.push('debug-output');
         const isDebugWrite = e.argv[0] === 'sh';
         if (isDebugWrite)
-            return { value: { ...NO_PROCESS_FOUND, exitCode: 0 } };
-        return { value: NO_PROCESS_FOUND };
+            return { value: { ...getNoProcessFoundResult(), exitCode: 0 } };
+        return { value: getNoProcessFoundResult() };
     };
 }
 

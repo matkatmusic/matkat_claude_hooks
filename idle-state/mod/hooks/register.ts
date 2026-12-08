@@ -1,5 +1,5 @@
 import type { Register, Hook, EngineInterface } from 'claude-code';
-import { PLUGIN_NAME, IDLE_MINUTES_KEY, idleState, writeStopHooksOffMarker } from './idleStateShared';
+import { getPluginName, getIdleMinutesKey, getIdleState, writeStopHooksOffMarker } from './idleStateShared';
 import { sendStatePrompt, scheduleStatePrompt } from './statePrompt';
 import { writeStateFileAndExit } from './stateWriting';
 import { logAndRethrowHookFailure, wrapNextForDebugLog } from './logHookFailure';
@@ -7,40 +7,40 @@ import { isEventEnabled, readValue } from './dispatchSettings';
 import { clearStateOnSessionStart, clearStateOnSessionEnd, blockPromptAfterStateSaved, denyToolsWhileStatePromptPending } from './stateGuards';
 
 const enableStateWriteOnStatePromptTurn: Hook<'turn.start'> = async ($, e, next) => {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'turn.start');
+    const enabled = await isEventEnabled($, getPluginName(), 'turn.start');
     if (!enabled)
         return next(e);
     if (e.agentId !== undefined)
         return next(e);
-    if (idleState.statePrompt !== '') {
-        const isStatePromptTurn = e.text.includes(idleState.statePrompt);
+    if (getIdleState().statePrompt !== '') {
+        const isStatePromptTurn = e.text.includes(getIdleState().statePrompt);
         if (isStatePromptTurn) {
             await writeStopHooksOffMarker($);
-            idleState.isWritingState = true;
+            getIdleState().isWritingState = true;
         }
     }
     return next(e);
 };
 
 const saveTranscriptPathOnStop: Hook<'classic.Stop'> = async (_$, e, next) => {
-    idleState.transcriptPath = e.transcript_path;
+    getIdleState().transcriptPath = e.transcript_path;
     return next(e);
 };
 
 
 
 const updateIdleStateOnTurnComplete: Hook<'turn.complete'> = async ($, e, next) => {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'turn.complete');
+    const enabled = await isEventEnabled($, getPluginName(), 'turn.complete');
     if (!enabled)
         return next(e);
     if (e.agentId !== undefined)
         return next(e);
-    idleState.idleTimer?.cancel();
-    if (idleState.isWritingState) {
+    getIdleState().idleTimer?.cancel();
+    if (getIdleState().isWritingState) {
         await writeStateFileAndExit($, e.isAborted);
         return next(e);
     }
-    const idleMinutes = Number(await readValue($, PLUGIN_NAME, IDLE_MINUTES_KEY));
+    const idleMinutes = Number(await readValue($, getPluginName(), getIdleMinutesKey()));
     await scheduleStatePrompt($, idleMinutes);
     return next(e);
 };
@@ -49,18 +49,18 @@ const updateIdleStateOnTurnComplete: Hook<'turn.complete'> = async ($, e, next) 
 type ExitHookReturn = Awaited<ReturnType<Hook<'command.run'>>>;
 
 async function writeIdleStateBeforeExit($: EngineInterface, e: Parameters<Hook<'command.run'>>[1], next: Parameters<Hook<'command.run'>>[2]): Promise<{ returned: ExitHookReturn; isStatePromptDue: boolean }> {
-    const enabled = await isEventEnabled($, PLUGIN_NAME, 'command.run');
+    const enabled = await isEventEnabled($, getPluginName(), 'command.run');
     if (!enabled)
         return { returned: await next(e), isStatePromptDue: false };
-    if (idleState.stateFilePath !== undefined)
+    if (getIdleState().stateFilePath !== undefined)
         return { returned: await next(e), isStatePromptDue: false };
-    if (idleState.handoffStateFilePath !== undefined)
+    if (getIdleState().handoffStateFilePath !== undefined)
         return { returned: await next(e), isStatePromptDue: false };
     const handoffDoneMarkerPath = `${$.plugin.root}/../../dispatcher/handoff-done/${await $.session.id()}`;
     const isHandoffDone = await $.fs.exists(handoffDoneMarkerPath);
     if (isHandoffDone)
         return { returned: await next(e), isStatePromptDue: false };
-    idleState.idleTimer?.cancel();
+    getIdleState().idleTimer?.cancel();
     return { returned: { text: 'Writing the idle-state file before exit.' }, isStatePromptDue: true };
 }
 

@@ -1,4 +1,4 @@
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { buildTeamFilePath, readTeamFile } from "./teamFile.ts";
 import { findDirectorChat, listLiveSessionNamesBelowTeamLimit } from "./startJobTeamPlan.ts";
 import { launchJobTeam } from "./startJobTeamLaunch.ts";
@@ -26,7 +26,7 @@ function readJobArguments(ownJob: string, values: Record<string, string>): { job
 
 function main(): void {
     const { teamName, ownJob } = readTeamEnvironment();
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const { jobName, jobText } = readJobArguments(ownJob, values);
     const stateDirectory = values["CLAUDE_HOOKS_SESSION_STATE_DIR"];
     const teamFilePath = buildTeamFilePath(stateDirectory, teamName);

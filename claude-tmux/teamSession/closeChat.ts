@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { removeChat } from "./teamChats.ts";
@@ -32,7 +32,7 @@ function getTeamNameForJob(job: string): string {
 }
 
 function launchCloseInBackgroundAndExit(teamName: string, job: string): never {
-    const logPath = `${DISPATCHER_DIR}/claude-tmux-team-swap.log`;
+    const logPath = `${getDispatcherDirectory()}/claude-tmux-team-swap.log`;
     const environmentWords = `CLAUDE_TMUX_TEAM_NAME=${wrapShellWord(teamName)} CLAUDE_TMUX_TEAM_JOB=${wrapShellWord(job)} CLAUDE_TMUX_TEAM_CLOSE_IN_BACKGROUND=1`;
     const backgroundCommand = `${environmentWords} bun ${wrapShellWord(import.meta.filename)} ${wrapShellWord(job)} >> ${wrapShellWord(logPath)} 2>&1`;
     tmux_lib.run(["tmux", "run-shell", "-b", backgroundCommand], { capture_output: true, text: true, check: true });
@@ -110,7 +110,7 @@ function removeOldChatFromTeam(teamFilePath: string, oldChat: OldChat, job: stri
     removeChat(teamToShrink, oldChat.chatName);
     writeTeamFile(teamFilePath, teamToShrink);
     removeTeamFileLock(teamFilePath);
-    removeHandoffDoneMarker(DISPATCHER_DIR, oldChat.sessionId);
+    removeHandoffDoneMarker(getDispatcherDirectory(), oldChat.sessionId);
     const activeChat = findChatWithStatus(teamToShrink, job, "active")!;
     tmux_lib.tmux_selectLayout(activeChat.pane, values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WINDOW_LAYOUT"]);
     console.log(`closed "${oldChat.chatName}"`);
@@ -122,7 +122,7 @@ function main(): void {
     const isBackgroundRun = process.env.CLAUDE_TMUX_TEAM_CLOSE_IN_BACKGROUND === "1";
     if (!isBackgroundRun)
         launchCloseInBackgroundAndExit(teamName, job);
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
     const team = readTeamFileUnderLock(teamFilePath);
     const oldChat = getOldChat(team, job);

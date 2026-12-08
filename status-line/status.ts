@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Claude Code status line. Docs: code.claude.com/docs/en/statusline
 import { existsSync, readFileSync } from "node:fs";
-import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 import { getStatusColors } from "./statusColors.ts";
 import { readSittings } from "./statusRead.ts";
 import type { StatusInput } from "./statusRead.ts";
@@ -33,7 +33,7 @@ function stopIfDirectoryDeleted(projectDir: string | undefined): void {
 }
 
 function readInputSittings(input: StatusInput): Sittings {
-    const stateDir = getValues(readSettings(DISPATCHER_DIR), "shared")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
+    const stateDir = getValues(readSettings(getDispatcherDirectory()), "shared")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
     return readSittings(input.transcript_path ?? input.session_id, stateDir);
 }
 

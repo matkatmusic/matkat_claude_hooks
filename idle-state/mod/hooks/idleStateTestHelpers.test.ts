@@ -3,8 +3,8 @@ import { test, expect } from 'claude-code/testing';
 import {
     type StubEvent,
     type StubHandler,
-    DISPATCH_ALL_OFF,
-    TEMPLATE_TEXT,
+    getDispatchAllOff,
+    getTemplateText,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
@@ -39,10 +39,10 @@ function assertCreateRecordedCallsReturnsFreshArrays() {
 
 function assertSetFsStubsReadsDispatchFileOrTemplate() {
     const { handlers, appendHandler } = createHandlerCollector();
-    setFsStubs(appendHandler, DISPATCH_ALL_OFF);
+    setFsStubs(appendHandler, getDispatchAllOff());
     expect(handlers['fs.exists']?.(undefined, createStubEvent({}))).toEqual({ value: false });
-    expect(handlers['fs.read']?.(undefined, createStubEvent({ path: '/p/dispatch.json' }))).toEqual({ value: DISPATCH_ALL_OFF });
-    expect(handlers['fs.read']?.(undefined, createStubEvent({ path: '/p/template.json' }))).toEqual({ value: TEMPLATE_TEXT });
+    expect(handlers['fs.read']?.(undefined, createStubEvent({ path: '/p/dispatch.json' }))).toEqual({ value: getDispatchAllOff() });
+    expect(handlers['fs.read']?.(undefined, createStubEvent({ path: '/p/template.json' }))).toEqual({ value: getTemplateText() });
 }
 
 test('message builders set the role and keep the text', assertMessageBuildersSetRole);
