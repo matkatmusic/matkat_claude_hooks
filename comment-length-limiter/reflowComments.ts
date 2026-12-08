@@ -6,7 +6,7 @@ import { applyQuota } from "./reflowQuota.ts";
 import { formatReflows, listOverCapLines, type FileReflow } from "./reflowReport.ts";
 import { applyReflowToSource } from "./reflowSource.ts";
 import { assertJoinKeepsParse } from "./reflowStrings.ts";
-import { REFLOW_EMITTED, REFLOW_NOT_EMITTED } from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 function isSkippedPath(path: string): boolean {
     // Markdown prose is not comments; reflowing it mangles plans and docs.
@@ -78,14 +78,14 @@ function writeReflowOutput(hookEventName: string, overCap: { path: string; lines
 export function emitReflows(hookEventName: string, files: FileReflow[], maxRewrites: string, sessionId?: string): number {
     const reflowed = collectReflowedFiles(files);
     if (reflowed.length === 0)
-        return REFLOW_NOT_EMITTED;
+        return ResultCodeRegistry.REFLOW_NOT_EMITTED;
     const overCap = collectOverCapFiles(reflowed, sessionId);
     if (overCap.length === 0) {
         const joined = containsJoinedRun(reflowed);
         if (!joined)
-            return REFLOW_NOT_EMITTED;
+            return ResultCodeRegistry.REFLOW_NOT_EMITTED;
     }
     const reason = formatReflows(reflowed, overCap, maxRewrites);
     writeReflowOutput(hookEventName, overCap, reason);
-    return REFLOW_EMITTED;
+    return ResultCodeRegistry.REFLOW_EMITTED;
 }

@@ -23,10 +23,15 @@ function isSavedFileDueForRemeasure(savedPath: string, measuredFiles: Record<str
     return !isMeasuredThisTurn && !isTestFile && isStillThere;
 }
 
-export function measureLedgerFiles(debts: FileDebt[], savedFiles: Record<string, number>): Record<string, number> {
+function getMeasuredFilesFromDebts(debts: FileDebt[]): Record<string, number> {
     const measuredFiles: Record<string, number> = {};
     for (let i = 0; i < debts.length; i++)
         measuredFiles[debts[i].file] = debts[i].current;
+    return measuredFiles;
+}
+
+export function measureLedgerFiles(debts: FileDebt[], savedFiles: Record<string, number>): Record<string, number> {
+    const measuredFiles = getMeasuredFilesFromDebts(debts);
     const savedFilePaths = Object.keys(savedFiles);
     for (let i = 0; i < savedFilePaths.length; i++) {
         const savedPath = savedFilePaths[i];

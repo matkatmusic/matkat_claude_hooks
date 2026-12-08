@@ -4,13 +4,13 @@ import { test_assertAnnoyanceLevels, test_assertAnnoyanceNeverCalmsDown, test_as
 
 type StatusModule = typeof import("./status.ts");
 
-function test_runColorAndAnnoyanceCases(status: StatusModule): void {
+function test_executeColorAndAnnoyanceCases(status: StatusModule): void {
     test_assertSelectColorBoundaries(status);
     test_assertAnnoyanceLevels(status);
     test_assertAnnoyanceNeverCalmsDown(status);
 }
 
-function test_runWeekCases(status: StatusModule): void {
+function test_executeWeekCases(status: StatusModule): void {
     test_assertComputeSecondsUntilReset(status);
     test_assertComputeDayOfWeek(status);
     test_assertDayColors(status);
@@ -20,7 +20,7 @@ function test_runWeekCases(status: StatusModule): void {
     test_assertSelectBudgetColor(status);
 }
 
-function test_runDataCases(status: StatusModule): void {
+function test_executeDataCases(status: StatusModule): void {
     test_assertFormatOrDash(status);
     test_assertCountTurns(status);
     test_assertGetSessionTokens(status);
@@ -28,10 +28,10 @@ function test_runDataCases(status: StatusModule): void {
 
 async function main(): Promise<void> {
     const status = await import("./status.ts");
-    test_runColorAndAnnoyanceCases(status);
+    test_executeColorAndAnnoyanceCases(status);
     test_assertFormatTokensBarAndCountdown(status);
-    test_runWeekCases(status);
-    test_runDataCases(status);
+    test_executeWeekCases(status);
+    test_executeDataCases(status);
     console.log("ok — status line cases passed");
 }
 

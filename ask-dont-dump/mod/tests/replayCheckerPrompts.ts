@@ -1,7 +1,11 @@
 import { spawnSync } from "node:child_process";
 
-export const OLD_PROMPT_COMMIT = "27dcbb2d18527df9043254a9d85959f7079dbbca";
-export const NEW_PROMPT_COMMIT ="bd6e59c3164ab8a645dc1a7594268a4dfe49ec86";
+export function getOldPromptCommit(): string {
+    return "27dcbb2d18527df9043254a9d85959f7079dbbca";
+}
+export function getNewPromptCommit(): string {
+    return "bd6e59c3164ab8a645dc1a7594268a4dfe49ec86";
+}
 function getNewPromptIntroLines(): string[] {
     return [
         "You check one agent reply before the agent stops.",
@@ -58,7 +62,9 @@ function getNewPromptOverrideLines(): string[] {
         ...getNewPromptReasonsLines(),
     ];
 }
-export const NEW_PROMPT_OVERRIDE: string = getNewPromptOverrideLines().join("\n");
+export function getNewPromptOverride(): string {
+    return getNewPromptOverrideLines().join("\n");
+}
 
 function getPromptPathInRepo(): string {
     return "ask-dont-dump/mod/ask-dont-dump-prompt.md";

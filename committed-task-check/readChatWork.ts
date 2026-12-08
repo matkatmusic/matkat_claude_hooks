@@ -46,10 +46,14 @@ function addEditedFile(toolUse: ToolBlock, result: ToolBlock | undefined, work: 
     work.editedFiles.add(getRealEditedPath(filePath));
 }
 
-function addCommitHashWords(toolUse: ToolBlock, result: ToolBlock | undefined, work: ChatWork): void {
+function getToolUseCommand(toolUse: ToolBlock): string {
     // ctx_execute code is a command only in the shell language
     const shellCode = toolUse.input?.language === "shell" ? toolUse.input.code : undefined;
-    const command = toolUse.input?.command ?? shellCode ?? "";
+    return toolUse.input?.command ?? shellCode ?? "";
+}
+
+function addCommitHashWords(toolUse: ToolBlock, result: ToolBlock | undefined, work: ChatWork): void {
+    const command = getToolUseCommand(toolUse);
     const gitCommitCommand = getGitCommitCommandPattern();
     const isGitCommitCommand = gitCommitCommand.test(command);
     if (!isGitCommitCommand)

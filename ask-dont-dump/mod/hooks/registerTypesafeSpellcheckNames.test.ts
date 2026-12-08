@@ -2,10 +2,10 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
 import { executeTurnAndWait } from './checkerTestHelpers';
-import { DEFAULT_INPUTS, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, containsFailureLog, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
+import { getDefaultInputs,buildNoulEntry, buildQuestionsText, buildQuietAnswersText, containsFailureLog, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
 
 async function assertDottedNamePassesWhenListedInExpectedInputs($: Engine, on: On) {
-    const expectedInputs = [...DEFAULT_INPUTS, { name: 'openTasks.0', used: true }];
+    const expectedInputs = [...getDefaultInputs(), { name: 'openTasks.0', used: true }];
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks. `openTasks.0` is the first.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
@@ -24,7 +24,7 @@ async function assertDottedNameNotListedInExpectedInputsThrows($: Engine, on: On
 }
 
 async function assertNameThatIsAnInstructionsFieldPasses($: Engine, on: On) {
-    const expectedInputs = [...DEFAULT_INPUTS, { name: 'exclusions', used: true }];
+    const expectedInputs = [...getDefaultInputs(), { name: 'exclusions', used: true }];
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks.', exclusions: ['a thing'], question: 'Given `exclusions`, is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
@@ -34,7 +34,7 @@ async function assertNameThatIsAnInstructionsFieldPasses($: Engine, on: On) {
 }
 
 async function assertNameThatIsNotAStateKeyOrInstructionsFieldThrows($: Engine, on: On) {
-    const expectedInputs = [...DEFAULT_INPUTS, { name: 'exclusions', used: false }];
+    const expectedInputs = [...getDefaultInputs(), { name: 'exclusions', used: false }];
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);

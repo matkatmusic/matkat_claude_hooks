@@ -89,6 +89,14 @@ function printDeny(denyReason: string): void {
     );
 }
 
+function buildFinalDenyReason(input: ParentEditHookInput, denyReason: string): string {
+    const parentSessionBlocked = isBlockedParentSession(input);
+    if (!parentSessionBlocked)
+        return denyReason;
+    const savedPath = saveBlockedToolCall(input);
+    return `${denyReason} Your blocked tool call is saved at ${savedPath} (JSON of the tool input). Tell the subagent to read that file and apply it. Do not repeat its content in the prompt. Keep the prompt short: file paths, the change, how to check it. No background.`;
+}
+
 function main(): void {
     const input: ParentEditHookInput = JSON.parse(readFileSync(0, "utf8"));
     const denyReason = findDenyReason(buildDenyRules(input));
@@ -97,13 +105,7 @@ function main(): void {
     const toolCallBlocked = isToolCallBlocked(input);
     if (!toolCallBlocked)
         return;
-    let finalDenyReason = denyReason;
-    const parentSessionBlocked = isBlockedParentSession(input);
-    if (parentSessionBlocked) {
-        const savedPath = saveBlockedToolCall(input);
-        finalDenyReason = `${denyReason} Your blocked tool call is saved at ${savedPath} (JSON of the tool input). Tell the subagent to read that file and apply it. Do not repeat its content in the prompt. Keep the prompt short: file paths, the change, how to check it. No background.`;
-    }
-    printDeny(finalDenyReason);
+    printDeny(buildFinalDenyReason(input, denyReason));
 }
 
 if (import.meta.main) {

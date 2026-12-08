@@ -86,7 +86,7 @@ function assertValueStartingWithDotDotSlashResolvesFromDispatcherFolder() {
 }
 
 function assertArrayValueIsJoinedWithLineBreaks() {
-    // Scenario: an array value reaches the caller as one string.  Step 1: a user file sets ALPHA_KEY to ["line one", "line two"].
+    // Scenario: an array value reaches the caller as one string. Step 1: a user file sets an array.
     const settings = readSettings(createDir({ enablements: {}, values: { alpha: { ALPHA_KEY: ["line one", "line two"] } } }));
     // Step 2: getValues returns one string with a line break between the two lines.
     assert.equal(getValues(settings, "alpha")["ALPHA_KEY"], "line one\nline two");

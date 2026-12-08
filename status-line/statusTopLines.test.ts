@@ -2,8 +2,6 @@ import { strict as assert } from "node:assert";
 
 type StatusModule = typeof import("./status.ts");
 
-const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
-
 function formatPlaceholder(): string {
     return "x";
 }
@@ -14,6 +12,7 @@ function formatSawNumber(value: number): string {
 
 export function test_assertSelectColorBoundaries(status: StatusModule): void {
     const { selectColor } = status;
+    const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
     // Boundaries land on the higher-alarm color
     assert.equal(selectColor(14, 15, 20, 25), GREEN);
     assert.equal(selectColor(15, 15, 20, 25), YELLOW);

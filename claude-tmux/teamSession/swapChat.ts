@@ -5,7 +5,7 @@ import { buildHandle, buildHandleList, buildJobValueKey } from "./teamText.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
 import { waitForChatReady } from "../shared/chatPane.ts";
-import { createNewChatPane, markLeavingChatSessionId, markNewChatActive, requestHandoffFile, reserveReplacementChat, sendLeavingNotice, writeNewChatPane } from "./swapChatSteps.ts";
+import { createNewChatPane, markLeavingChatSessionId, markNewChatActive, fetchHandoffFile, addReplacementChatReservation,sendLeavingNotice, writeNewChatPane } from "./swapChatSteps.ts";
 import type { SwapArguments, SwapRequest } from "./swapChatSteps.ts";
 
 function readSwapArguments(): SwapArguments {
@@ -68,7 +68,8 @@ function buildStartingText(request: SwapRequest, handoffFilePath: string): strin
     // The old send instructions and Director text. The handle list and the new role texts replace them.
     const directorChatOfJobTeam = findDirectorChatOfSwappedJobTeam(request);
     const startingTextParts = [buildRolePrompt(request, directorChatOfJobTeam)];
-    if (findTeamLeader(team) !== undefined)
+    const teamLeader = findTeamLeader(team);
+    if (teamLeader !== undefined)
         startingTextParts.push(`${values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LIST_HEADER"]}\n${buildHandleList(team, values, directorChatOfJobTeam)}`);
     if (team.worktreeText !== undefined) {
         if (job !== directorJob)
@@ -81,8 +82,8 @@ function buildStartingText(request: SwapRequest, handoffFilePath: string): strin
 function main(): void {
     const swapArguments = readSwapArguments();
     const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
-    const request = reserveReplacementChat(swapArguments, values);
-    const handoffFilePath = requestHandoffFile(request);
+    const request = addReplacementChatReservation(swapArguments, values);
+    const handoffFilePath = fetchHandoffFile(request);
     markLeavingChatSessionId(request);
     const newPane = createNewChatPane(request, buildStartingText(request, handoffFilePath));
     writeNewChatPane(request, newPane);

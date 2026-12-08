@@ -1,12 +1,5 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
-import {
-    BODY_LOOKS_LIKE_CODE,
-    BODY_LOOKS_LIKE_PROSE,
-    CONTINUES_COMMENT_RUN,
-    RUN_IS_NOT_PROSE,
-    RUN_IS_PROSE,
-    STARTS_NEW_COMMENT_RUN,
-} from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 function getMachineDirectivePattern(): RegExp {
     return /^(eslint-|@ts-|prettier-|biome-|#region|#endregion|c8 |istanbul |v8 )/;
@@ -71,7 +64,7 @@ export function isBodyCode(body: string): number {
     const isKeywordCode = isBodyKeywordCode(body);
     const isAssignmentOrCall = isBodyAssignmentOrCall(body);
     const isCode = isShapedLikeCode || isKeywordCode || isAssignmentOrCall;
-    return isCode ? BODY_LOOKS_LIKE_CODE : BODY_LOOKS_LIKE_PROSE;
+    return isCode ? ResultCodeRegistry.BODY_LOOKS_LIKE_CODE : ResultCodeRegistry.BODY_LOOKS_LIKE_PROSE;
 }
 
 // A directive begins a new comment instead of poisoning the run above it.
@@ -80,7 +73,7 @@ export function isNewRunStart(body: string): number {
     const isDirective = getMachineDirectivePattern().test(body);
     const isParagraphMark = getParagraphMarkPattern().test(body);
     const startsNewRun = isDivider || isDirective || isParagraphMark;
-    return startsNewRun ? STARTS_NEW_COMMENT_RUN : CONTINUES_COMMENT_RUN;
+    return startsNewRun ? ResultCodeRegistry.STARTS_NEW_COMMENT_RUN : ResultCodeRegistry.CONTINUES_COMMENT_RUN;
 }
 
 // Two spaces after a sentence-ending line, one space otherwise.
@@ -95,14 +88,14 @@ export function joinBodies(bodies: string[]): string {
 
 export function isRunProse(bodies: string[]): number {
     if (bodies.length === 0)
-        return RUN_IS_NOT_PROSE;
+        return ResultCodeRegistry.RUN_IS_NOT_PROSE;
     const startsWithDirective = getMachineDirectivePattern().test(bodies[0]);
     if (startsWithDirective)
-        return RUN_IS_NOT_PROSE;
+        return ResultCodeRegistry.RUN_IS_NOT_PROSE;
     for (const body of bodies) {
-        const bodyIsCode = isBodyCode(body) !== BODY_LOOKS_LIKE_PROSE;
+        const bodyIsCode = isBodyCode(body) !== ResultCodeRegistry.BODY_LOOKS_LIKE_PROSE;
         if (bodyIsCode)
-            return RUN_IS_NOT_PROSE;
+            return ResultCodeRegistry.RUN_IS_NOT_PROSE;
     }
-    return RUN_IS_PROSE;
+    return ResultCodeRegistry.RUN_IS_PROSE;
 }

@@ -2,8 +2,6 @@ import { strict as assert } from "node:assert";
 
 type StatusModule = typeof import("./status.ts");
 
-const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
-
 export function test_assertAnnoyanceLevels(status: StatusModule): void {
     const { computeAnnoyanceLevel, getAnnoyanceColors, resetColor } = status;
     // Sting of a forced break: rises with usage, and rises as the wait before the reset grows
@@ -53,6 +51,7 @@ export function test_assertComputeDayOfWeek(status: StatusModule): void {
 
 export function test_assertDayColors(status: StatusModule): void {
     const { selectColor } = status;
+    const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
     assert.equal(selectColor(4, 5, 6, 7), GREEN, "day 4 of the week");
     assert.equal(selectColor(5, 5, 6, 7), YELLOW);
     assert.equal(selectColor(6, 5, 6, 7), ORANGE);
@@ -61,6 +60,7 @@ export function test_assertDayColors(status: StatusModule): void {
 
 export function test_assertFormatWeeklyResetSuffix(status: StatusModule): void {
     const { formatWeeklyResetSuffix } = status;
+    const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
     assert.equal(formatWeeklyResetSuffix(6, 3600), "", "only shows on day 7");
     assert.equal(formatWeeklyResetSuffix(7, 0), "", "missing weekly reset time");
     assert.equal(formatWeeklyResetSuffix(7, 13 * 3600), "", "more than 12 hours out");
@@ -80,6 +80,7 @@ export function test_assertComputeWeeklyBudget(status: StatusModule): void {
 // Color follows the points left before the budget: 8+ green, 5-7 yellow, 2-4 orange, under 2 red
 export function test_assertSelectWeeklyUsageColor(status: StatusModule): void {
     const { computeWeeklyBudget, selectWeeklyUsageColor } = status;
+    const GREEN = "\x1b[32m", YELLOW = "\x1b[33m", ORANGE = "\x1b[38;5;208m", RED = "\x1b[31m";
     const day3 = computeWeeklyBudget(3);
     assert.equal(selectWeeklyUsageColor(26, day3), GREEN, "17 points of room on day 3");
     assert.equal(selectWeeklyUsageColor(day3 - 8, day3), GREEN);
@@ -95,6 +96,7 @@ export function test_assertSelectWeeklyUsageColor(status: StatusModule): void {
 
 export function test_assertSelectBudgetColor(status: StatusModule): void {
     const { computeWeeklyBudget, selectBudgetColor } = status;
+    const RED = "\x1b[31m";
     const day3 = computeWeeklyBudget(3);
     // The budget itself only turns red once the week's use reaches or passes it
     assert.equal(selectBudgetColor(day3 - 1, day3), "", "under budget stays grey");

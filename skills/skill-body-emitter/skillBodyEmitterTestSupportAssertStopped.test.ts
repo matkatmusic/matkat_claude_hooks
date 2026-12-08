@@ -17,43 +17,43 @@ function assertAssertStoppedRejectsABodyWithTheFullBodyMark(): void {
     const repo = createFolder();
     const reasonPath = "/some/reason/SKILL.md";
     const body = `${reasonPath} ${getFullBodyMark()}`;
-    function checkBody(): void {
+    function assertBody(): void {
         assertStopped(body, repo, reasonPath);
     }
     // the check throws
-    assert.throws(checkBody);
+    assert.throws(assertBody);
 }
 
 function assertAssertStoppedRejectsABodyWithoutTheReasonPath(): void {
     // a body does not name the reason path
     const repo = createFolder();
-    function checkBody(): void {
+    function assertBody(): void {
         assertStopped("stopped", repo, "/some/reason/SKILL.md");
     }
     // the check throws
-    assert.throws(checkBody);
+    assert.throws(assertBody);
 }
 
 function assertAssertStoppedRejectsARepoWithAHooksFolder(): void {
     // the repo holds a .claude_hooks folder
     const repo = createFolder();
     mkdirSync(join(repo, ".claude_hooks"));
-    function checkBody(): void {
+    function assertBody(): void {
         assertStopped("stopped /r", repo, "/r");
     }
     // the check throws
-    assert.throws(checkBody);
+    assert.throws(assertBody);
 }
 
 function assertAssertStoppedRejectsARepoWithAGitignoreFile(): void {
     // the repo holds a .gitignore file
     const repo = createRepo();
     mkdirSync(join(repo, ".gitignore"));
-    function checkBody(): void {
+    function assertBody(): void {
         assertStopped("stopped /r", repo, "/r");
     }
     // the check throws
-    assert.throws(checkBody);
+    assert.throws(assertBody);
 }
 
 function main(): void {

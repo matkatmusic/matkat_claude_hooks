@@ -61,7 +61,8 @@ function isWeeklyResetCountdownShown(day: number, secondsLeft: number, showHours
 export function formatWeeklyResetSuffix(day: number, secondsLeft: number): string {
     const { WEEKLY_RESET_ORANGE_MINUTES, WEEKLY_RESET_RED_MINUTES, WEEKLY_RESET_SHOW_HOURS, WEEKLY_RESET_YELLOW_MINUTES } = getStatusLineConfig();
     const { RESET } = getStatusColors();
-    if (!isWeeklyResetCountdownShown(day, secondsLeft, WEEKLY_RESET_SHOW_HOURS))
+    const countdownShown = isWeeklyResetCountdownShown(day, secondsLeft, WEEKLY_RESET_SHOW_HOURS);
+    if (!countdownShown)
         return "";
     const color = selectColor(
         Math.floor(secondsLeft / 60),

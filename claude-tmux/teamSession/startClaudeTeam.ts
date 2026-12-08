@@ -30,6 +30,12 @@ function buildDirectorStartPrompt(teamName: string, values: Record<string, strin
     });
 }
 
+function writeTeamFileUnderLock(teamFilePath: string, team: Team): void {
+    createTeamFileLock(teamFilePath);
+    writeTeamFile(teamFilePath, team);
+    removeTeamFileLock(teamFilePath);
+}
+
 function createDirectorSession(team: { name: string; model: string }, directorJob: string, directorChatName: string, teamFilePath: string, values: Record<string, string>): string {
     const directorStartPrompt = buildDirectorStartPrompt(team.name, values);
 
@@ -45,9 +51,7 @@ function createDirectorSession(team: { name: string; model: string }, directorJo
     const newSessionResult = tmux_lib.run(newSessionCommand, { capture_output: true, text: true, check: true });
     const directorPane = newSessionResult.stdout.trim();
     newTeamFile.chats[0].pane = directorPane;
-    createTeamFileLock(teamFilePath);
-    writeTeamFile(teamFilePath, newTeamFile);
-    removeTeamFileLock(teamFilePath);
+    writeTeamFileUnderLock(teamFilePath, newTeamFile);
     return directorPane;
 }
 

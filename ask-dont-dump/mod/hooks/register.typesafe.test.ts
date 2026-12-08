@@ -2,7 +2,7 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
 import { getOpenSubject, executeTurnAndWait, readNudgeFile } from './checkerTestHelpers';
-import { LAST_REAL_PROMPT, buildAnswersText, buildChoiceEntry, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, setUpTypesafeStubs } from './typesafeTestHelpers';
+import { getLastRealPrompt, buildAnswersText, buildChoiceEntry, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, setUpTypesafeStubs } from './typesafeTestHelpers';
 
 async function assertUseTypesafeTrueSendsOneRequestAndNoModelCall($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
@@ -47,7 +47,7 @@ async function assertRequestSendsEveryStateKeyWhenUserPromptIsNotUsed($: Engine,
     if (!fetchCalls[0])
         throw new Error('no request was sent');
     const body = JSON.parse(fetchCalls[0].init.body);
-    expect(body.state.userPrompt).toBe(LAST_REAL_PROMPT);
+    expect(body.state.userPrompt).toBe(getLastRealPrompt());
 }
 
 test('test_request_sends_every_state_key_when_user_prompt_is_not_used', assertRequestSendsEveryStateKeyWhenUserPromptIsNotUsed);

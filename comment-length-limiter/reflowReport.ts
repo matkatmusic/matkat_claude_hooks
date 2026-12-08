@@ -1,5 +1,5 @@
 import { readWordLimit, type Reflow } from "./commentText.ts";
-import { REWRITE_NEEDED, REWRITE_NOT_NEEDED } from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 export interface FileReflow { path: string; runs: Reflow[] }
 
@@ -25,9 +25,9 @@ export function isRewriteNeeded(files: FileReflow[]): number {
     for (const file of files) {
         const hasOverCapLines = listOverCapLines(file).lines.length > 0;
         if (hasOverCapLines)
-            return REWRITE_NEEDED;
+            return ResultCodeRegistry.REWRITE_NEEDED;
     }
-    return REWRITE_NOT_NEEDED;
+    return ResultCodeRegistry.REWRITE_NOT_NEEDED;
 }
 
 interface OverCapFile { path: string; lines: number[] }

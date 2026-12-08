@@ -1,5 +1,5 @@
 import { isBodyCode } from "../../comment-length-limiter/commentText.ts";
-import { BODY_LOOKS_LIKE_CODE } from "../../comment-length-limiter/resultCodes.ts";
+import { ResultCodeRegistry } from "../../comment-length-limiter/resultCodes.ts";
 
 export type LineKind = "other" | "splitter" | "code" | "prose";
 
@@ -47,7 +47,7 @@ function isCommentLine(line: string, isMermaid: boolean): boolean {
 function isCodeBody(body: string, isMermaid: boolean): boolean {
     if (isMermaid)
         return isMermaidCode(body);
-    return isBodyCode(body) === BODY_LOOKS_LIKE_CODE;
+    return isBodyCode(body) === ResultCodeRegistry.BODY_LOOKS_LIKE_CODE;
 }
 
 function findCommentLineKind(line: string, isMermaid: boolean): LineKind {

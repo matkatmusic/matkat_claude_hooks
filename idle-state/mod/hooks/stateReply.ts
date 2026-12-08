@@ -22,6 +22,12 @@ function isToolResultMessage(message: ChatMessage) {
     return message.toolResults !== undefined;
 }
 
+function isTypedUserMessage(message: ChatMessage) {
+    if (message.role !== 'user')
+        return false;
+    return !isToolResultMessage(message);
+}
+
 function getAnswerText(message: ChatMessage) {
     if (message.role !== 'assistant')
         return '';
@@ -34,10 +40,8 @@ export function findStateTextAfterStatePrompt(messages: ChatMessages) {
         const messageIsStatePrompt = isStatePromptMessage(message);
         if (messageIsStatePrompt)
             break;
-        const messageIsToolResult = isToolResultMessage(message);
-        if (messageIsToolResult)
-            continue;
-        if (message.role === 'user')
+        const messageIsTypedUser = isTypedUserMessage(message);
+        if (messageIsTypedUser)
             return { stateText, userTookOver: true };
         const answerText = getAnswerText(message);
         if (answerText !== '')

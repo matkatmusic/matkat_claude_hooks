@@ -1,5 +1,5 @@
 import { isBodyCode } from "../../comment-length-limiter/commentText.ts";
-import { BODY_LOOKS_LIKE_CODE } from "../../comment-length-limiter/resultCodes.ts";
+import { ResultCodeRegistry } from "../../comment-length-limiter/resultCodes.ts";
 
 function findBlockEnd(lines: string[], blockStart: number): number {
     let blockEnd = blockStart + 1;
@@ -32,7 +32,7 @@ function listBlockBodies(lines: string[], blockStart: number, blockEnd: number):
 function isBlockMostlyCode(bodies: string[]): boolean {
     let codeCount = 0;
     for (const body of bodies) {
-        const isCode = isBodyCode(body) === BODY_LOOKS_LIKE_CODE;
+        const isCode = isBodyCode(body) === ResultCodeRegistry.BODY_LOOKS_LIKE_CODE;
         if (isCode)
             codeCount++;
     }

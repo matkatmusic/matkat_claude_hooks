@@ -2,7 +2,7 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
 import { executeTurnAndWait } from './checkerTestHelpers';
-import { DEFAULT_QUESTION, buildChoiceEntry, buildNoulEntry, buildQuestionsText, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
+import { getDefaultQuestion,buildChoiceEntry, buildNoulEntry, buildQuestionsText, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
 
 async function assertMissingApiKeyThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
@@ -57,7 +57,7 @@ async function assertQuestionWithANonBooleanEnabledThrows($: Engine, on: On) {
 }
 
 async function assertEntryWithoutAConfigThrowsNamingTheQuestion($: Engine, on: On) {
-    const questionsText = buildQuestionsText({ alpha: { question: DEFAULT_QUESTION } });
+    const questionsText = buildQuestionsText({ alpha: { question: getDefaultQuestion() } });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
     expect(readFailureLog(fileWrites)).toContain('alpha');

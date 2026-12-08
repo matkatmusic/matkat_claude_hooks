@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SESSION_ID, createTemporaryFolder, executeInBun, launchPane } from "./chatTestHelpers.ts";
+import { getSessionId,createTemporaryFolder, executeInBun, launchPane } from "./chatTestHelpers.ts";
 
 function getFakeAfterHandoffChatSetupCode(): string {
     return `
@@ -97,7 +97,7 @@ function sendHandoffCommandToFakeChat(t: TestContext, afterHandoff: string, hand
     for (let waited = 0; waited < 50 && !existsSync(receivedFile); waited++)
         spawnSync("sleep", ["0.1"]);
     assert.equal(existsSync(receivedFile), true);
-    const code = `import { sendHandoffCommandAndWaitForFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(sendHandoffCommandAndWaitForFile(${JSON.stringify(pane)}, "test chat", "/handoff-state", [${JSON.stringify(testFolder)}], ${JSON.stringify(SESSION_ID)}, 1, ${handoffWaitSeconds})));`;
+    const code = `import { sendHandoffCommandAndWaitForFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(sendHandoffCommandAndWaitForFile(${JSON.stringify(pane)}, "test chat", "/handoff-state", [${JSON.stringify(testFolder)}], ${JSON.stringify(getSessionId())}, 1, ${handoffWaitSeconds})));`;
     const send = executeInBun(code);
     return { send, pane, receivedFile, handoffFilePath };
 }

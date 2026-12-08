@@ -1,7 +1,7 @@
 import { getDividerPattern, getParagraphMarkPattern, isNewRunStart, isRunProse, joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
 import { buildReflowBlock } from "./reflowBlockComments.ts";
 import { listLineIndexesInsideStrings } from "./reflowStrings.ts";
-import { RUN_IS_PROSE, STARTS_NEW_COMMENT_RUN } from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 interface ReflowState {
     lines: string[];
@@ -19,7 +19,7 @@ function getCommentPattern(): RegExp {
 function isCommentEndingRun(next: RegExpMatchArray | null, indent: string, marker: string): boolean {
     if (!next)
         return true;
-    const startsNewRun = isNewRunStart(next[3].trim()) === STARTS_NEW_COMMENT_RUN;
+    const startsNewRun = isNewRunStart(next[3].trim()) === ResultCodeRegistry.STARTS_NEW_COMMENT_RUN;
     return next[1] !== indent || next[2] !== marker || startsNewRun;
 }
 
@@ -55,7 +55,7 @@ function appendProseRun(state: ReflowState, i: number, end: number, bodies: stri
 function appendReflowedCommentRun(state: ReflowState, i: number, head: RegExpMatchArray): number {
     const [, indent, marker, headText] = head;
     const { bodies, end } = collectRunBodies(state.lines, i, headText.trim(), indent, marker);
-    const runIsProse = isRunProse(bodies) === RUN_IS_PROSE;
+    const runIsProse = isRunProse(bodies) === ResultCodeRegistry.RUN_IS_PROSE;
     if (runIsProse)
         appendProseRun(state, i, end, bodies, indent, marker);
     else

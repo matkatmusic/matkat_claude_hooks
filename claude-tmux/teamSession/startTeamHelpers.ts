@@ -14,7 +14,7 @@ function readTeamEnvironment(): { teamName: string; job: string } {
     return { teamName, job };
 }
 
-function resizeWindowWhenNoClientIsAttached(directorPane: string, values: Record<string, string>): void {
+function applyDetachedSizeWhenNoClientIsAttached(directorPane: string, values: Record<string, string>): void {
     const clientsResult = tmux_lib.run(["tmux", "list-clients", "-t", directorPane], { capture_output: true, text: true, check: true });
     const attachedClientText = clientsResult.stdout.trim();
     if (attachedClientText === "")
@@ -31,7 +31,7 @@ function main(): void {
 
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
     const directorPane = findChatWithStatus(readTeamFile(teamFilePath), directorJob, "active")!.pane;
-    resizeWindowWhenNoClientIsAttached(directorPane, values);
+    applyDetachedSizeWhenNoClientIsAttached(directorPane, values);
     const helperChatNames = launchHelperChats(teamFilePath, directorPane, values);
     for (const helperChatName of helperChatNames)
         console.log(helperChatName);

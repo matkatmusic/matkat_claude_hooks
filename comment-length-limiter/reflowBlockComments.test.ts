@@ -70,13 +70,13 @@ function getBlockTestName(kind: BlockKind, block: Block): string {
 
 function registerProseTests(name: string, kind: BlockKind, source: string): void {
     const { markers } = kind;
-    test(`${name}: every word survives, in order`, () => assertEveryWordSurvivesInOrder(source, markers));
-    test(`${name}: markers stay intact and balanced`, () => assertMarkersStayIntactAndBalanced(source, kind));
-    test(`${name}: paragraph breaks are preserved`, () => assertParagraphBreaksArePreserved(source, markers));
-    test(`${name}: delimiters get their own lines, body indented two`, () => assertDelimitersGetOwnLinesBodyIndentedTwo(source, kind));
-    test(`${name}: each paragraph collapses to one line`, () => assertEachParagraphCollapsesToOneLine(source, markers));
-    test(`${name}: reflowing twice changes nothing`, () => assertReflowingTwiceChangesNothing(source));
-    test(`${name}: nothing is reported as joined on a second pass`, () => assertNothingIsJoinedOnSecondPass(source));
+    test(`${name}: every word survives, in order`, assertEveryWordSurvivesInOrder.bind(null, source, markers));
+    test(`${name}: markers stay intact and balanced`, assertMarkersStayIntactAndBalanced.bind(null, source, kind));
+    test(`${name}: paragraph breaks are preserved`, assertParagraphBreaksArePreserved.bind(null, source, markers));
+    test(`${name}: delimiters get their own lines, body indented two`, assertDelimitersGetOwnLinesBodyIndentedTwo.bind(null, source, kind));
+    test(`${name}: each paragraph collapses to one line`, assertEachParagraphCollapsesToOneLine.bind(null, source, markers));
+    test(`${name}: reflowing twice changes nothing`, assertReflowingTwiceChangesNothing.bind(null, source));
+    test(`${name}: nothing is reported as joined on a second pass`, assertNothingIsJoinedOnSecondPass.bind(null, source));
 }
 
 function registerBlockTests(kind: BlockKind, block: Block): void {
@@ -84,7 +84,7 @@ function registerBlockTests(kind: BlockKind, block: Block): void {
     const name = getBlockTestName(kind, block);
     const isMarkup = isCommentedOutMarkup(source, kind.open);
     if (isMarkup) {
-        test(`${name}: commented-out markup keeps its exact bytes`, () => assertMarkupKeepsExactBytes(source));
+        test(`${name}: commented-out markup keeps its exact bytes`, assertMarkupKeepsExactBytes.bind(null, source));
         return;
     }
     registerProseTests(name, kind, source);

@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SESSION_ID, createTemporaryFolder, executeInBun } from "./chatTestHelpers.ts";
+import { getSessionId,createTemporaryFolder, executeInBun } from "./chatTestHelpers.ts";
 import { listHandoffFilesInDirectories, buildHandoffFilePath, listHandoffFiles } from "./chatSwap.ts";
 
 function test_listHandoffFilesInDirectories_returns_the_files_of_the_session_from_each_folder() {
@@ -15,7 +15,7 @@ function test_listHandoffFilesInDirectories_returns_the_files_of_the_session_fro
         writeFileSync(`${folder}/2026-01-01-0000-zzzzzzzz.json`, "{}");
     }
     // Step 2: list the files of session abcdefgh-0000 from both folders.
-    const handoffFiles = listHandoffFilesInDirectories([firstFolder, secondFolder], SESSION_ID);
+    const handoffFiles = listHandoffFilesInDirectories([firstFolder, secondFolder], getSessionId());
     // Step 3: the result is the two abcdefgh paths, first folder first.
     assert.deepEqual(handoffFiles, [`${firstFolder}/2026-01-01-0000-abcdefgh.json`, `${secondFolder}/2026-01-01-0000-abcdefgh.json`]);
 }
@@ -27,7 +27,7 @@ function test_listHandoffFilesInDirectories_skips_a_missing_folder() {
     writeFileSync(`${realFolder}/2026-01-01-0000-abcdefgh.json`, "{}");
     const missingFolder = join(createTemporaryFolder(), "missing");
     // Step 2: list the files from both folders.
-    const handoffFiles = listHandoffFilesInDirectories([missingFolder, realFolder], SESSION_ID);
+    const handoffFiles = listHandoffFilesInDirectories([missingFolder, realFolder], getSessionId());
     // Step 3: the result is the file of the real folder only.
     assert.deepEqual(handoffFiles, [`${realFolder}/2026-01-01-0000-abcdefgh.json`]);
 }
@@ -41,7 +41,7 @@ function test_waitForNewHandoffFile_returns_the_file_that_is_not_in_the_first_li
     writeFileSync(oldFile, "{}");
     writeFileSync(newFile, "{}");
     // Step 2: wait for a new file in a child process.
-    const code = `import { waitForNewHandoffFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(waitForNewHandoffFile([${JSON.stringify(idleFolder)}], ${JSON.stringify(SESSION_ID)}, [${JSON.stringify(oldFile)}], "test chat", 30)));`;
+    const code = `import { waitForNewHandoffFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(waitForNewHandoffFile([${JSON.stringify(idleFolder)}], ${JSON.stringify(getSessionId())}, [${JSON.stringify(oldFile)}], "test chat", 30)));`;
     const wait = executeInBun(code);
     // Step 3: the call succeeds and the result is the new path.
     assert.equal(wait.status, 0, wait.stderr);
@@ -55,7 +55,7 @@ function test_waitForNewHandoffFile_throws_when_no_new_file_appears_in_time() {
     const onlyFile = `${idleFolder}/2026-01-01-0000-abcdefgh.json`;
     writeFileSync(onlyFile, "{}");
     // Step 2: wait for a new file with a wait of 0 seconds, in a child process.
-    const code = `import { waitForNewHandoffFile } from "./shared/chatSwap.ts"; waitForNewHandoffFile([${JSON.stringify(idleFolder)}], ${JSON.stringify(SESSION_ID)}, [${JSON.stringify(onlyFile)}], "test chat", 0);`;
+    const code = `import { waitForNewHandoffFile } from "./shared/chatSwap.ts"; waitForNewHandoffFile([${JSON.stringify(idleFolder)}], ${JSON.stringify(getSessionId())}, [${JSON.stringify(onlyFile)}], "test chat", 0);`;
     const wait = executeInBun(code);
     // Step 3: the call fails with the error that names the missing handoff file.
     assert.notEqual(wait.status, 0);
@@ -67,7 +67,7 @@ function test_buildHandoffFilePath_gives_the_folder_the_local_stamp_and_the_firs
     // Scenario: the path holds folder, time stamp, and short session id. Step 1: pick local time 2026-11-18 09:07.
     const now = new Date(2026, 10, 18, 9, 7);
     // Step 2: build the handoff file path for session abcdefgh-0000.
-    const handoffFilePath = buildHandoffFilePath("/idle", SESSION_ID, now);
+    const handoffFilePath = buildHandoffFilePath("/idle", getSessionId(), now);
     // Step 3: the path has the folder, the zero padded stamp, and 8 characters of the session id.
     assert.equal(handoffFilePath, "/idle/2026-11-18-0907-abcdefgh.json");
 }
@@ -76,11 +76,11 @@ test("test_buildHandoffFilePath_gives_the_folder_the_local_stamp_and_the_first_8
 function test_buildHandoffFilePath_path_is_found_by_listHandoffFiles() {
     // Scenario: a file at the built path is listed. Step 1: build a path in an empty folder.
     const idleFolder = createTemporaryFolder();
-    const handoffFilePath = buildHandoffFilePath(idleFolder, SESSION_ID, new Date(2026, 10, 18, 9, 7));
+    const handoffFilePath = buildHandoffFilePath(idleFolder, getSessionId(), new Date(2026, 10, 18, 9, 7));
     // Step 2: make the file.
     writeFileSync(handoffFilePath, "{}");
     // Step 3: list the files of the session.
-    const handoffFiles = listHandoffFiles(idleFolder, SESSION_ID);
+    const handoffFiles = listHandoffFiles(idleFolder, getSessionId());
     // Step 4: the built path is the only file in the list.
     assert.deepEqual(handoffFiles, [handoffFilePath]);
 }

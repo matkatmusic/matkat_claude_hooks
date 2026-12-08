@@ -1,7 +1,17 @@
 // getResultCode registers a result code name, and getResultCodeName reads it back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getResultCode, getResultCodeName } from "./resultCodes.ts";
+import { ResultCodeRegistry, getResultCode, getResultCodeName } from "./resultCodes.ts";
+
+function assertBuiltInCodeIsStaticMemberOfRegistry(): void {
+    // read a built-in code from the registry class
+    const value = ResultCodeRegistry.LEASE_COMPATIBLE_WITH_INTENT;
+    // the member holds the number registered under its name
+    assert.equal(value, 400);
+    assert.equal(getResultCodeName(value), "LEASE_COMPATIBLE_WITH_INTENT");
+}
+
+test("test_built_in_code_is_a_static_member_of_the_registry", assertBuiltInCodeIsStaticMemberOfRegistry);
 
 function assertCodeReturnsItsValue(): void {
     // register a new code

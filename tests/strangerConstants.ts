@@ -1,6 +1,7 @@
 import path from "node:path";
 
-export type JsonRecord = Record<string, any>;
+// Transcript records are parsed JSON of changing shape: same type JSON.parse returns
+export type JsonRecord = ReturnType<typeof JSON.parse>;
 
 export interface Session {
     name: string;

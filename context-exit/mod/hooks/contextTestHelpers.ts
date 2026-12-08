@@ -2,9 +2,13 @@ type OnRegistrar = (eventName: string, handler: (...handlerArguments: never[]) =
 interface Toast { text: string; timeoutMs?: number }
 interface ContextState { percent: number }
 
-export const ANSWER = { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
+export function getAnswer() {
+    return { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
+}
 
-export const DISPATCH_WITH_PERCENTS = '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80" } } }';
+export function getDispatchWithPercents(): string {
+    return '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80" } } }';
+}
 
 function getUserFileExists(userText: string | undefined) {
     return { value: userText !== undefined };
@@ -30,7 +34,7 @@ function getAnswerText(_$: unknown, e: { answer: string }) {
     return { text: e.answer };
 }
 
-export function registerContextWatch($: unknown, on: OnRegistrar, startPercent: number, dispatchText = DISPATCH_WITH_PERCENTS, userText?: string) {
+export function registerContextWatch($: unknown, on: OnRegistrar, startPercent: number, dispatchText = getDispatchWithPercents(), userText?: string) {
     const toasts: Toast[] = [];
     const context: ContextState = { percent: startPercent };
     on('fs.exists', getUserFileExists.bind(null, userText));

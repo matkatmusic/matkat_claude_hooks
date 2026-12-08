@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readWordLimit, type Reflow } from "./commentText.ts";
 import { formatReflows, isRewriteNeeded, listOverCapLines } from "./reflowReport.ts";
 import { applyReflowToSource } from "./reflowSource.ts";
-import { REWRITE_NOT_NEEDED } from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 // The limit is a user setting, so each long comment below is built from it.
 function buildWordsAtLimit(): string {
@@ -102,7 +102,7 @@ function assertAllShortReflowsCarryNoInstruction(): void {
     assert.deepEqual(payload.rewritten, [{ file: "/tmp/a.ts", lines: [1] }]);
     assert.equal(payload.instruction, undefined);
     assert.equal(payload.files, undefined);
-    assert.equal(isRewriteNeeded([{ path: "/tmp/a.ts", runs }]), REWRITE_NOT_NEEDED);
+    assert.equal(isRewriteNeeded([{ path: "/tmp/a.ts", runs }]), ResultCodeRegistry.REWRITE_NOT_NEEDED);
 }
 test("all-short reflows report the rewrite but carry no instruction", assertAllShortReflowsCarryNoInstruction);
 

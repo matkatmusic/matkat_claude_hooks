@@ -15,7 +15,7 @@ function readScriptArguments(): [string, string, string, string] {
     return [teamName, job, oldChatName, oldSessionId];
 }
 
-function undoReplacementInTeamFile(teamFilePath: string, job: string, oldChatName: string): { removedChat: TeamChat | undefined; oldChatPane: string } {
+function removeReplacementFromTeamFile(teamFilePath: string, job: string, oldChatName: string): { removedChat: TeamChat | undefined; oldChatPane: string } {
     createTeamFileLock(teamFilePath);
     const team = readTeamFile(teamFilePath);
     const removedChat = removeReplacementChat(team, job, oldChatName);
@@ -30,7 +30,7 @@ function undoReplacementInTeamFile(teamFilePath: string, job: string, oldChatNam
     return { removedChat, oldChatPane };
 }
 
-function cleanUpFailedSwap(removedChat: TeamChat, oldSessionId: string): void {
+function clearFailedSwap(removedChat: TeamChat, oldSessionId: string): void {
     rmSync(`${DISPATCHER_DIR}/handoff-done/${oldSessionId}`, { force: true });
     removeHandoffPathMarker(DISPATCHER_DIR, oldSessionId);
     writeSwapFailedMarker(DISPATCHER_DIR, oldSessionId);
@@ -52,12 +52,12 @@ function main(): void {
     const [teamName, job, oldChatName, oldSessionId] = readScriptArguments();
     const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
-    const { removedChat, oldChatPane } = undoReplacementInTeamFile(teamFilePath, job, oldChatName);
+    const { removedChat, oldChatPane } = removeReplacementFromTeamFile(teamFilePath, job, oldChatName);
     if (removedChat === undefined) {
         console.log(`swap of "${oldChatName}" failed after the new chat became active. See the log.`);
         process.exit(0);
     }
-    cleanUpFailedSwap(removedChat, oldSessionId);
+    clearFailedSwap(removedChat, oldSessionId);
     const failedNotice = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_SWAP_FAILED_NOTICE"], { job, logPath: `${import.meta.dirname}/../../dispatcher/claude-tmux-team-swap.log` });
     notifyClientsOfFailedSwap(oldChatPane, failedNotice);
     console.log(`swap of "${oldChatName}" failed and was undone`);

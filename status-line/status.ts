@@ -23,7 +23,7 @@ function readStatusInput(): StatusInput {
     }
 }
 
-function exitIfDirectoryDeleted(projectDir: string | undefined): void {
+function stopIfDirectoryDeleted(projectDir: string | undefined): void {
     const { RED, RESET } = getStatusColors();
     const dirDeleted = projectDir !== undefined && !existsSync(projectDir);
     if (dirDeleted) {
@@ -39,7 +39,7 @@ function readInputSittings(input: StatusInput): Sittings {
 
 function main(): void {
     const input = readStatusInput();
-    exitIfDirectoryDeleted(input.workspace?.current_dir);
+    stopIfDirectoryDeleted(input.workspace?.current_dir);
     const sittings = readInputSittings(input);
     const now = Math.floor(Date.now() / 1000);
     const lines = [

@@ -5,7 +5,9 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const SESSION_ID = "abcdefgh-0000";
+export function getSessionId(): string {
+    return "abcdefgh-0000";
+}
 
 // Functions that reach tmux_lib.run or tmux_lib.sleep need Bun, so each one runs in a child process.
 export function executeInBun(code: string) {
@@ -75,7 +77,8 @@ export function launchFakeHandoffChat(t: TestContext, handoffFilePath: string): 
 
 // export { executeInBun as runInBun, createTemporaryFolder as makeTemporaryFolder, launchPane as startPane, launchFakeHandoffChat as startFakeHandoffChat };
 
-export const fakeTwoLineInputChatProgram = `
+export function getFakeTwoLineInputChatProgram(): string {
+    return `
 const fs = require("node:fs");
 const [receivedFile] = process.argv.slice(2);
 process.stdin.setRawMode(true);
@@ -109,8 +112,10 @@ process.stdin.on("data", (chunk) => {
   redrawScreen();
 });
 `;
+}
 
-export const fakeBusyThenIdleChatProgram = `
+export function getFakeBusyThenIdleChatProgram(): string {
+    return `
 const fs = require("node:fs");
 const [startedFile] = process.argv.slice(2);
 process.stdin.setRawMode(true);
@@ -119,3 +124,4 @@ process.stdout.write("\\x1b[2J\\x1b[H✻ Working… (1s)\\r\\n❯ ");
 fs.writeFileSync(startedFile, "");
 setTimeout(() => process.stdout.write("\\x1b[2J\\x1b[H❯ "), 3000);
 `;
+}

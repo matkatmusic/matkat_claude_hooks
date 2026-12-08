@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fakeBusyThenIdleChatProgram, fakeTwoLineInputChatProgram, createTemporaryFolder, executeInBun, launchPane } from "./chatTestHelpers.ts";
+import { getFakeBusyThenIdleChatProgram, getFakeTwoLineInputChatProgram,createTemporaryFolder, executeInBun, launchPane } from "./chatTestHelpers.ts";
 
 function waitForFileToExist(file: string): void {
     for (let waited = 0; waited < 50; waited++) {
@@ -82,7 +82,7 @@ function test_waitForIdleChat_throws_at_once_for_a_missing_pane(t: TestContext):
 
 function test_waitForIdleChatAndClearInputBox_clears_a_two_line_input_box(t: TestContext): void {
     // Scenario: the wait clears a two line box.  Step 1: start a fake chat with two input lines.
-    const { pane, markerFile } = launchFakeChatAndWaitUntilItRuns(t, "clear-box", "fakeTwoLineInputChat.cjs", fakeTwoLineInputChatProgram, "received.txt");
+    const { pane, markerFile } = launchFakeChatAndWaitUntilItRuns(t, "clear-box", "fakeTwoLineInputChat.cjs", getFakeTwoLineInputChatProgram(),"received.txt");
     spawnSync("sleep", ["0.5"]);
     // Step 2: wait for idle and clear the input box with 30 seconds, in a child process.
     const code = `import { waitForIdleChatAndClearInputBox } from "./shared/chatPane.ts"; waitForIdleChatAndClearInputBox(${JSON.stringify(pane)}, "fake chat", 30);`;
@@ -114,7 +114,7 @@ function test_waitForIdleChatAndClearInputBox_throws_at_once_for_a_missing_pane(
 
 function test_waitForIdleChatAndClearInputBox_keeps_waiting_with_no_time_limit(t: TestContext): void {
     // Scenario: an infinite wait outlasts the busy phase.  Step 1: start a fake chat busy for 3 seconds.
-    const { pane } = launchFakeChatAndWaitUntilItRuns(t, "no-limit", "fakeBusyThenIdleChat.cjs", fakeBusyThenIdleChatProgram, "started.txt");
+    const { pane } = launchFakeChatAndWaitUntilItRuns(t, "no-limit", "fakeBusyThenIdleChat.cjs", getFakeBusyThenIdleChatProgram(),"started.txt");
     // Step 2: wait with an infinite wait time, in a child process. Measure the time.
     const code = `import { waitForIdleChatAndClearInputBox } from "./shared/chatPane.ts"; waitForIdleChatAndClearInputBox(${JSON.stringify(pane)}, "busy chat", Number.POSITIVE_INFINITY);`;
     const startTime = Date.now();
@@ -127,7 +127,7 @@ function test_waitForIdleChatAndClearInputBox_keeps_waiting_with_no_time_limit(t
 
 function test_waitForIdleChatAndClearInputBox_gives_up_at_a_short_limit(t: TestContext): void {
     // Scenario: a 1 second wait fails on a 3 second busy chat.  Step 1: start the fake chat.
-    const { pane } = launchFakeChatAndWaitUntilItRuns(t, "short-limit", "fakeBusyThenIdleChat.cjs", fakeBusyThenIdleChatProgram, "started.txt");
+    const { pane } = launchFakeChatAndWaitUntilItRuns(t, "short-limit", "fakeBusyThenIdleChat.cjs", getFakeBusyThenIdleChatProgram(),"started.txt");
     // Step 2: wait with 1 second, in a child process.
     const code = `import { waitForIdleChatAndClearInputBox } from "./shared/chatPane.ts"; waitForIdleChatAndClearInputBox(${JSON.stringify(pane)}, "busy chat", 1);`;
     const wait = executeInBun(code);

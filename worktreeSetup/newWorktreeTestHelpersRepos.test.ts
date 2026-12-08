@@ -45,12 +45,18 @@ function assert_executeGit_throws_when_git_exits_non_zero(): void {
     // Make a repo with one commit.
     const repoDir = createTrackedRepo();
     // Run a git command that must fail: check out a branch that does not exist.  The function must throw.
-    assert.throws(() => executeGit(repoDir, ["checkout", "branch-that-does-not-exist"]));
+    function checkoutMissingBranch(): void {
+        executeGit(repoDir, ["checkout", "branch-that-does-not-exist"]);
+    }
+    assert.throws(checkoutMissingBranch);
 }
 
 function assert_executeGit_throws_when_folder_is_not_a_repo(): void {
     // Use a folder that does not exist, then run a git command in it. The function must throw.
-    assert.throws(() => executeGit("/nonexistent-folder-for-test", ["status"]));
+    function runStatusInMissingFolder(): void {
+        executeGit("/nonexistent-folder-for-test", ["status"]);
+    }
+    assert.throws(runStatusInMissingFolder);
 }
 
 function assert_executeGit_sets_commit_author_without_global_config(): void {

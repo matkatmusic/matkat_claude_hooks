@@ -1,5 +1,5 @@
 import { isBodyCode } from "./commentText.ts";
-import { BODY_LOOKS_LIKE_CODE } from "./resultCodes.ts";
+import { ResultCodeRegistry } from "./resultCodes.ts";
 
 // `skipIf` guards JSDoc, whose `*`-prefixed continuation lines are a layout the tool must not touch.
 function getBlockKinds() {
@@ -66,7 +66,7 @@ function listBlockBodies(raw: string[], kind: BlockKind): string[] {
 
 function isAnyBodyCode(bodies: string[]): boolean {
     for (const body of bodies) {
-        const isCodeBody = body !== "" && isBodyCode(body) === BODY_LOOKS_LIKE_CODE;
+        const isCodeBody = body !== "" && isBodyCode(body) === ResultCodeRegistry.BODY_LOOKS_LIKE_CODE;
         if (isCodeBody)
             return true;
     }

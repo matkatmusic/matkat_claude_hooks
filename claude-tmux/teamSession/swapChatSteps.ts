@@ -32,7 +32,7 @@ function assertChatIsNotReplaced(teamFilePath: string, oldChat: TeamChat, oldCha
     }
 }
 
-export function reserveReplacementChat(swapArguments: SwapArguments, values: Record<string, string>): SwapRequest {
+export function addReplacementChatReservation(swapArguments: SwapArguments, values: Record<string, string>): SwapRequest {
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], swapArguments.teamName);
     createTeamFileLock(teamFilePath);
     const team = readTeamFile(teamFilePath);
@@ -45,7 +45,7 @@ export function reserveReplacementChat(swapArguments: SwapArguments, values: Rec
     return { ...swapArguments, values, directorJob: values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"], teamFilePath, dialogWaitSeconds, team, oldChat, newChat };
 }
 
-export function requestHandoffFile(request: SwapRequest): string {
+export function fetchHandoffFile(request: SwapRequest): string {
     const { team, oldChat, oldChatName, oldSessionId, values, dialogWaitSeconds } = request;
     const projectRootResult = tmux_lib.run(["git", "-C", team.workDirectory, "rev-parse", "--show-toplevel"], { capture_output: true, text: true, check: true });
     const idleStateDirectories = listIdleStateDirectories(team, projectRootResult.stdout.trim());

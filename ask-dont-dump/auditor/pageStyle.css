@@ -32,7 +32,7 @@ header label { cursor: pointer; }
 .reply-meta { color: var(--text-muted); margin-block-end: 4px; }
 .prompt { color: var(--text-muted); margin-block-end: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .prompt summary { cursor: pointer; }
-.reply-text { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 40vb; overflow-y: auto; background: var(--panel); padding: 8px; border-radius: 6px; }
+.reply-text { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 40vb; overflow-block: auto; background: var(--panel); padding: 8px; border-radius: 6px; }
 .check { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-block-start: 8px; padding: 6px 8px; border-inline-start: 6px solid var(--grid); background: var(--panel); border-radius: 6px; }
 .check.is-fired { border-inline-start-color: var(--fires); }
 .check.is-off { opacity: 0.5; }

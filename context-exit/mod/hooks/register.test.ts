@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { Hook, On } from 'claude-code';
-import { ANSWER, registerContextWatch } from './contextTestHelpers';
+import { getAnswer, registerContextWatch } from './contextTestHelpers';
 
 interface WrittenFile { path: string; text: string }
 
@@ -79,7 +79,7 @@ async function assertHandoffPromptWritesMarkerAndTurnCompleteRemovesIt($: Engine
     expect(markerWrites).toHaveLength(1);
     expect(markerWrites[0]!.endsWith('/dispatcher/stop-hooks-off/sess-9')).toBe(true);
     expect(removeCommands).toEqual([]);
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     expect(removeCommands).toHaveLength(1);
     expect(removeCommands[0]!.slice(0, 2)).toEqual(['rm', '-f']);
     expect(removeCommands[0]![2]!.endsWith('/dispatcher/stop-hooks-off/sess-9')).toBe(true);
@@ -96,7 +96,7 @@ async function assertNormalPromptWritesNoMarker($: Engine, on: On) {
     registerContextWatch($, on, 10);
     const { markerWrites, removeCommands } = registerStopHooksOffMarkerHandlers(on);
     await sendPrompt($, 'fix the bug');
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     expect(markerWrites).toEqual([]);
     expect(removeCommands).toEqual([]);
 }
@@ -110,7 +110,7 @@ async function assertThrowingHookIsLoggedUnderHooksLogsFolder($: Engine, on: On)
     on('clock.now', getFixedTimeResult);
     on('turn.complete', getAnswerTextResult);
 
-    await $.turn.complete(ANSWER);
+    await $.turn.complete(getAnswer());
     expect(writes).toEqual([{ path: '/work/p/.claude_hooks/logs/2026-01-02/context-exit.log', text: '2026-01-02T03:04:05.000Z session=sess-9 event=turn.complete throw: no implementation for fs.read\n' }]);
 }
 

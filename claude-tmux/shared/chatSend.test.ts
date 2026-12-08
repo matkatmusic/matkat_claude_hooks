@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { launchFakeChat, sendToFakeChat } from "./chatSendTestHelpers.ts";
 
 function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): void {
-    // Scenario: a long text arrives as one paste, then Enter. Step 1: start a fake chat showing the text at once.
+    // Step 1: start a fake chat that shows a long text at once.
     const { pane, receivedFile } = launchFakeChat(t, "0");
     // Step 2: send a text of 6,000 characters in 60 lines. The first line starts with "- ".
     const lines = ["- MARKER-START-7Q"];
@@ -20,7 +20,7 @@ function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): vo
 }
 
 function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): void {
-    // Scenario: the box shows the text 1.5 seconds late. Step 1: start a fake chat with a 1500 millisecond delay.
+    // Step 1: start a fake chat that shows the text 1500 milliseconds late.
     const { pane, receivedFile } = launchFakeChat(t, "1500");
     // Step 2: send a short text. It must succeed.
     const send = sendToFakeChat(pane, "late text");
@@ -30,7 +30,7 @@ function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): v
 }
 
 function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
-    // Scenario: the chat keeps the text 15 seconds after Enter. Step 1: start a fake chat that clears the box late.
+    // Step 1: start a fake chat that keeps the text 15 seconds after Enter.
     const { pane } = launchFakeChat(t, "0", "15000");
     // Step 2: send a short text and measure how long the call takes. It must succeed.
     const startedAt = Date.now();
@@ -42,7 +42,7 @@ function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
 }
 
 function test_assertSendWaits30SecondsForTextInInputBox(t: TestContext): void {
-    // Scenario: a busy chat shows the text 30 seconds late. Step 1: start a fake chat with a 30000 millisecond delay.
+    // Step 1: start a fake chat that shows the text 30000 milliseconds late.
     const { pane, receivedFile } = launchFakeChat(t, "30000");
     // Step 2: send a short text. It must succeed.
     const send = sendToFakeChat(pane, "busy text");

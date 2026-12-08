@@ -1,4 +1,4 @@
-import type { EngineInterface, Hook, Register } from 'claude-code';
+import type { EngineInterface, Hook, HttpResponse, Register } from 'claude-code';
 import { listQuestionsErrors, listStateErrors, listUndefinedReferences } from '../typesafe-checks/typesafeChecks';
 import { fillStateTemplate } from './fillState';
 import { getShouldLogResponse, loadLoggingSetting } from './loggingSetting';
@@ -33,6 +33,12 @@ function validateTypesafeRequest(state: unknown, questions: unknown): void {
         throw new Error(`typesafe-template: ${referenceErrors.join('; ')}`);
 }
 
+async function logResponseWhenEnabled($: EngineInterface, response: HttpResponse, questions: unknown): Promise<void> {
+    const shouldLogResponse = getShouldLogResponse();
+    if (shouldLogResponse === true)
+        await writeResponseToLogFile($, response, questions, await $.clock.now());
+}
+
 async function fetchTypesafeAnswers($: EngineInterface, state: unknown, questions: unknown): Promise<TypesafeAnswers> {
     const apiKey = await $.env.get('TYPESAFE_API_KEY');
     if (!apiKey)
@@ -44,9 +50,7 @@ async function fetchTypesafeAnswers($: EngineInterface, state: unknown, question
     });
     if (!response.ok)
         throw new Error(`typesafe-template: TypeSafe answered ${response.status}: ${response.text}`);
-    const shouldLogResponse = getShouldLogResponse();
-    if (shouldLogResponse === true)
-        await writeResponseToLogFile($, response, questions, await $.clock.now());
+    await logResponseWhenEnabled($, response, questions);
     return JSON.parse(response.text).answers;
 }
 

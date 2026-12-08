@@ -1,1 +1,1 @@
-// No test, because the file only has functions that return fixed data objects and have no logic.  The main one is getSeedRuleListQuestions.
+// No test: the file only returns fixed data objects. Main function: getSeedRuleListQuestions.

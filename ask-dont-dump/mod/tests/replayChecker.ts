@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
-import { loadPrompt, NEW_PROMPT_COMMIT, NEW_PROMPT_OVERRIDE, OLD_PROMPT_COMMIT } from "./replayCheckerPrompts.ts";
+import { loadPrompt, getNewPromptCommit, getNewPromptOverride, getOldPromptCommit } from "./replayCheckerPrompts.ts";
 import { executePass, writeLogLine, writeTokenTotals } from "./replayCheckerPass.ts";
 import type { PassRecord, ReplayContext, Sample } from "./replayCheckerPass.ts";
 import { buildRunPlan } from "./replayCheckerPlan.ts";
@@ -20,14 +20,14 @@ interface ResultsPayload {
 }
 
 function createReplayContext(): ReplayContext {
-    const hasNewPromptOverride = NEW_PROMPT_OVERRIDE !== "";
-    const newPrompt = hasNewPromptOverride ? NEW_PROMPT_OVERRIDE : loadPrompt(NEW_PROMPT_COMMIT);
+    const hasNewPromptOverride = getNewPromptOverride() !== "";
+    const newPrompt = hasNewPromptOverride ? getNewPromptOverride() : loadPrompt(getNewPromptCommit());
     return {
         dir: import.meta.dirname,
         hasNewPromptOverride,
         logFilePath: "",
         tokenTotals: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
-        prompts: { OLD: loadPrompt(OLD_PROMPT_COMMIT), NEW: newPrompt },
+        prompts: { OLD: loadPrompt(getOldPromptCommit()), NEW: newPrompt },
     };
 }
 
@@ -40,8 +40,8 @@ function initLogFile(context: ReplayContext, startedAt: string): string {
     mkdirSync(resultsDir, { recursive: true });
     const timestamp = startedAt.slice(0, 19).replaceAll(":", "-");
     context.logFilePath = `${resultsDir}/${timestamp}.log`;
-    writeLogLine(context, `old prompt: ${OLD_PROMPT_COMMIT}`);
-    const newPromptLabel = context.hasNewPromptOverride ? "NEW_PROMPT_OVERRIDE" : NEW_PROMPT_COMMIT;
+    writeLogLine(context, `old prompt: ${getOldPromptCommit()}`);
+    const newPromptLabel = context.hasNewPromptOverride ? "NEW_PROMPT_OVERRIDE" : getNewPromptCommit();
     writeLogLine(context, `new prompt: ${newPromptLabel}`);
     return `${resultsDir}/${timestamp}.json`;
 }
@@ -84,10 +84,10 @@ export function buildSummaryRows(plan: RunPlan, all: PassRecord[]): string[] {
 }
 
 function writeResultsFile(context: ReplayContext, outPath: string, payload: ResultsPayload): void {
-    const newPromptCommit = context.hasNewPromptOverride ? null : NEW_PROMPT_COMMIT;
-    const newPromptOverride = context.hasNewPromptOverride ? NEW_PROMPT_OVERRIDE : null;
+    const newPromptCommit = context.hasNewPromptOverride ? null : getNewPromptCommit();
+    const newPromptOverride = context.hasNewPromptOverride ? getNewPromptOverride() : null;
     const { startedAt, finishedAt, all, rows } = payload;
-    writeFileSync(outPath, JSON.stringify({ oldPromptCommit: OLD_PROMPT_COMMIT, newPromptCommit, newPromptOverride, startedAt, finishedAt, runs: all, summary: rows }, null, 2));
+    writeFileSync(outPath, JSON.stringify({ oldPromptCommit: getOldPromptCommit(), newPromptCommit, newPromptOverride, startedAt, finishedAt, runs: all, summary: rows }, null, 2));
 }
 
 function main(): void {
