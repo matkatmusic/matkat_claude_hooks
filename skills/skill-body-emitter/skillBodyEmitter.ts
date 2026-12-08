@@ -2,7 +2,7 @@
 // Writes the steps file and a SKILL.md backup. Use: bun skillBodyEmitter.ts <session id>, path on stdin.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { isBlockedParentModel } from "../../block-parent-edits/blockParentEdits.ts";
+import { isBlockedParentModel } from "../../block-parent-edits/blockParentEditsModels.ts";
 import { generateInstructionsFile, wrapInQuotes, type Instructions } from "./instructionsFile.ts";
 
 // An empty path means no log: the first message of a chat runs before its log exists.

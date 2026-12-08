@@ -1,4 +1,4 @@
-import { REPLY_CHECKS } from '../mod/hooks/replyChecks';
+import { getReplyChecks } from '../mod/hooks/replyChecks';
 
 export function getOldQuestionOrChoiceText(): string {
     return 'Your last message has at least one question or choice for the user. Use AskUserQuestion to have the user make a decision for each question or choice item in the message.';
@@ -77,7 +77,7 @@ function getOldNudgeDids(): Record<string, string> {
 export function assertOldNudgeDidsHaveChecks() {
     for (const [text, did] of Object.entries(getOldNudgeDids())) {
         let hasCheck = false;
-        for (const check of REPLY_CHECKS) {
+        for (const check of getReplyChecks()) {
             if (check.did === did)
                 hasCheck = true;
         }

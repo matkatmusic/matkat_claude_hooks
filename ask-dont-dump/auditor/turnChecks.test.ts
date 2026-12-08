@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { REPLY_CHECKS } from '../mod/hooks/replyChecks';
+import { getReplyChecks } from '../mod/hooks/replyChecks';
 import { parseTranscript } from './parseTranscript';
 
 function createLine(uuid: string, type: string, content: unknown, extra: Record<string, unknown> = {}, messageId?: string) {
@@ -23,7 +23,7 @@ function formatNumberedDetails(detailsJson: string): string {
 }
 
 function createNewFormatLines(hasReadResult: boolean) {
-    const detailsJson = JSON.stringify([{ did: REPLY_CHECKS[1].did, do: 'a', proof: 'first phrase' }, { did: REPLY_CHECKS[3].did, do: 'b', proof: 'second phrase' }], null, 2);
+    const detailsJson = JSON.stringify([{ did: getReplyChecks()[1].did, do: 'a', proof: 'first phrase' }, { did: getReplyChecks()[3].did, do: 'b', proof: 'second phrase' }], null, 2);
     const numberedJson = formatNumberedDetails(detailsJson);
     const readCall = [{ type: 'tool_use', id: 'read1', name: 'Read', input: { file_path: getNewNudgePath() } }];
     const lines = [

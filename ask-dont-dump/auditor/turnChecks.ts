@@ -1,8 +1,8 @@
-import { REPLY_CHECKS } from '../mod/hooks/replyChecks';
+import { getReplyChecks } from '../mod/hooks/replyChecks';
 import type { FlaggedCheck } from '../mod/hooks/nudgeFile';
 import { findNudgeDetails, isNewFormatNudge, type ReadCall } from './nudgeDetails';
 
-type ReplyCheck = (typeof REPLY_CHECKS)[number];
+type ReplyCheck = ReturnType<typeof getReplyChecks>[number];
 
 function getTaskNumberPattern(): RegExp {
     return /#\d+/;
@@ -82,7 +82,7 @@ function buildCheckRow(turn: Turn, check: ReplyCheck, hasTaskNumber: boolean): C
 export function buildChecks(turn: Turn): CheckRow[] {
     const hasTaskNumber = getTaskNumberPattern().test(turn.replyText);
     const checks: CheckRow[] = [];
-    for (const check of REPLY_CHECKS)
+    for (const check of getReplyChecks())
         checks.push(buildCheckRow(turn, check, hasTaskNumber));
     return checks;
 }
