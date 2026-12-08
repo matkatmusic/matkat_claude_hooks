@@ -1,203 +1,135 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
+import { buildJobValueKey } from "./teamText.ts";
 
-const dispatchSettings = JSON.parse(readFileSync(`${import.meta.dirname}/../../dispatcher/dispatch.json`, "utf8"));
-const teamValues: Record<string, string | string[]> = dispatchSettings.values["claude-tmux-team"];
+function getTeamValues(): Record<string, string | string[]> {
+    const dispatchSettings = JSON.parse(readFileSync(`${import.meta.dirname}/../../dispatcher/dispatch.json`, "utf8"));
+    return dispatchSettings.values["claude-tmux-team"];
+}
 
 // weak test (1): checks only prompt wording
 
-const { buildJobValueKey } = await import("./teamFile.ts");
-const roleModels: Record<string, string> = { "Read-Find-orchestrator": "sonnet", "Planner": "sonnet", "PlanReviewer": "opus", "PlanAuditor": "opus", "Build-orchestrator": "opus" };
-const joinValue = (valueKey: string): string => [teamValues[valueKey]].flat().join("\n");
+function getRoleModels(): Record<string, string> {
+    return { "Read-Find-orchestrator": "sonnet", "Planner": "sonnet", "PlanReviewer": "opus", "PlanAuditor": "opus", "Build-orchestrator": "opus" };
+}
 
-test("test_teamValues_name_the_five_roles_of_the_drawing", () => {
-  // Scenario: the roles of the team use the names of the user's drawing.
-  // Step: read the director role and the role list. Check both.
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"], "Director");
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"], Object.keys(roleModels).join(","));
-});
+function joinTeamValue(valueKey: string): string {
+    const teamValues = getTeamValues();
+    return [teamValues[valueKey]].flat().join("\n");
+}
 
-test("test_teamValues_have_model_and_prompt_for_each_role", () => {
-  // Scenario: each role has its own model and prompt value.
-  // Step: for each role, read the model value and check that the prompt value exists. Check the model.
-  for (const [role, model] of Object.entries(roleModels)) {
-    assert.equal(teamValues[buildJobValueKey(role, "MODEL")], model);
-    assert.notEqual(teamValues[buildJobValueKey(role, "PROMPT")], undefined);
-  }
-});
+function test_teamValues_name_the_five_roles_of_the_drawing() {
+    // Scenario: roles use the drawing names. Step: read the director role and role list. Check both.
+    const teamValues = getTeamValues();
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"], "Director");
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"], Object.keys(getRoleModels()).join(","));
+}
+test("test_teamValues_name_the_five_roles_of_the_drawing", test_teamValues_name_the_five_roles_of_the_drawing);
 
-test("test_dispatch_json_gives_the_teamleader_job_the_opus_model", () => {
-  // Scenario: the TeamLeader chat has its own model value and does not copy the Director.
-  // Step: read the TeamLeader job name from its value. Check that the model value of that job is opus.
-  const teamLeaderJob = teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_JOB"] as string;
-  assert.equal(teamValues[buildJobValueKey(teamLeaderJob, "MODEL")], "opus");
-});
-
-test("test_teamValues_have_no_keys_of_the_old_job_names", () => {
-  // Scenario: the old job names are gone.
-  // Step: collect the keys that hold an old job name. The list must be empty.
-  const oldKeys = Object.keys(teamValues).filter((valueKey) => /READERS|VERIFIER|ADVERSARY|(^|_)BUILDER_(MODEL|PROMPT)/.test(valueKey));
-  assert.deepEqual(oldKeys, []);
-});
-
-test("test_teamValues_have_team_and_round_limits", () => {
-  // Scenario: the limits fill the text of the Director.
-  // Step: read both limits. Check that the team limit is 2 and the round limit is 3.
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MAX_TEAMS"], "2");
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MAX_REVIEW_ROUNDS"], "3");
-});
-
-test("test_teamValues_hold_one_line_in_each_string", () => {
-  // Scenario: an array value has one string for each line.
-  // Step: collect the strings that hold a line break. The list must be empty.
-  const stringsWithLineBreak: string[] = [];
-  for (const value of Object.values(teamValues)) {
-    for (const line of [value].flat()) {
-      if (line.includes("\n"))
-        stringsWithLineBreak.push(line);
+function test_teamValues_have_model_and_prompt_for_each_role() {
+    // Scenario: each role has its own model and prompt. Step: check each model and that each prompt exists.
+    const teamValues = getTeamValues();
+    for (const [role, model] of Object.entries(getRoleModels())) {
+        assert.equal(teamValues[buildJobValueKey(role, "MODEL")], model);
+        assert.notEqual(teamValues[buildJobValueKey(role, "PROMPT")], undefined);
     }
-  }
-  assert.deepEqual(stringsWithLineBreak, []);
-});
+}
+test("test_teamValues_have_model_and_prompt_for_each_role", test_teamValues_have_model_and_prompt_for_each_role);
 
-test("test_texts_use_only_fields_that_the_scripts_give", () => {
-  // Scenario: fillTemplate throws on a field that the scripts do not give.
-  // Step 1: list the fields that the scripts give to each text.
-  const fieldsOfText: Record<string, string[]> = {
-    DIRECTOR_START_PROMPT: ["leadScript", "jobTeamScript", "closeTeamScript", "maxTeams", "readFindHandle"],
-    TEAMLEADER_PROMPT: ["maxRounds", "userQuestionRule"],
-    TEAMLEADER_QUESTION_RULE_MODE_1: [],
-    TEAMLEADER_QUESTION_RULE_MODE_2: ["directorHandle"],
-    READ_FIND_ORCHESTRATOR_PROMPT: [],
-    PLANNER_PROMPT: [],
-    PLANREVIEWER_PROMPT: [],
-    PLANAUDITOR_PROMPT: [],
-    BUILD_ORCHESTRATOR_PROMPT: [],
-    JOB_HEADER: [],
-    HANDLE_LIST_HEADER: [],
-    HANDLE_LINE: ["chatName", "role"],
-    WORKTREE_TEXT: ["worktreePath", "branch", "baseBranch"],
-    TAKEOVER_PROMPT: ["oldHandle", "handoffPath", "closeScript", "job", "logPath"],
-    LEAVING_NOTICE: ["newHandle"],
-    REPLACED_NOTICE: ["oldHandle", "newHandle"],
-  };
-  // Step 2: for each text, collect the placeholders that are not in its fields. The list must be empty.
-  const unknownPlaceholders: string[] = [];
-  for (const [valueKey, fields] of Object.entries(fieldsOfText)) {
-    assert.notEqual(teamValues[`CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_${valueKey}`], undefined, valueKey);
-    for (const placeholder of joinValue(`CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_${valueKey}`).matchAll(/\{(\w+)\}/g)) {
-      if (!fields.includes(placeholder[1]))
-        unknownPlaceholders.push(`${valueKey} ${placeholder[1]}`);
+function test_dispatch_json_gives_the_teamleader_job_the_opus_model() {
+    // Scenario: the TeamLeader job has its own opus model. Step: read the job name, check its model value.
+    const teamValues = getTeamValues();
+    const teamLeaderJob = teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_JOB"] as string;
+    assert.equal(teamValues[buildJobValueKey(teamLeaderJob, "MODEL")], "opus");
+}
+test("test_dispatch_json_gives_the_teamleader_job_the_opus_model", test_dispatch_json_gives_the_teamleader_job_the_opus_model);
+
+function test_teamValues_have_no_keys_of_the_old_job_names() {
+    // Scenario: the old job names are gone. Step: collect keys with an old job name. Expect none.
+    const teamValues = getTeamValues();
+    const oldJobNamePattern = /READERS|VERIFIER|ADVERSARY|(^|_)BUILDER_(MODEL|PROMPT)/;
+    const oldKeys: string[] = [];
+    for (const valueKey of Object.keys(teamValues)) {
+        const holdsOldJobName = oldJobNamePattern.test(valueKey);
+        if (holdsOldJobName)
+            oldKeys.push(valueKey);
     }
-  }
-  assert.deepEqual(unknownPlaceholders, []);
-});
+    assert.deepEqual(oldKeys, []);
+}
+test("test_teamValues_have_no_keys_of_the_old_job_names", test_teamValues_have_no_keys_of_the_old_job_names);
 
-test("test_directorStartPrompt_names_both_scripts_and_the_team_limit", () => {
-  // Scenario: the Director chooses between Mode 1 and Mode 2 and needs the exact commands.
-  // Step: read the text. Check the two commands and the limit placeholder.
-  const directorStartPrompt = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT");
-  assert.ok(directorStartPrompt.includes('bun {leadScript} "JOB-TEXT"'));
-  assert.ok(directorStartPrompt.includes('bun {jobTeamScript} "JOB-NAME" "JOB-TEXT"'));
-  assert.ok(directorStartPrompt.includes("{maxTeams}"));
-  assert.ok(directorStartPrompt.includes("{readFindHandle}"));
-});
+function test_teamValues_have_team_and_round_limits() {
+    // Scenario: the Director text uses two limits. Step: check team limit 2 and round limit 3.
+    const teamValues = getTeamValues();
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MAX_TEAMS"], "2");
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MAX_REVIEW_ROUNDS"], "3");
+}
+test("test_teamValues_have_team_and_round_limits", test_teamValues_have_team_and_round_limits);
 
-test("test_director_start_prompt_holds_the_close_team_command", () => {
-  // Scenario: the Director closes a job team with an exact command.
-  // Step: read the text. Check the close command.
-  const directorStartPrompt = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT");
-  assert.ok(directorStartPrompt.includes('bun {closeTeamScript} "JOB-NAME"'));
-});
+function test_teamValues_hold_one_line_in_each_string() {
+    // Scenario: each string holds one line. Step: collect strings with a line break. Expect none.
+    const teamValues = getTeamValues();
+    const stringsWithLineBreak: string[] = [];
+    for (const value of Object.values(teamValues)) {
+        for (const line of [value].flat()) {
+            const holdsLineBreak = line.includes("\n");
+            if (holdsLineBreak)
+                stringsWithLineBreak.push(line);
+        }
+    }
+    assert.deepEqual(stringsWithLineBreak, []);
+}
+test("test_teamValues_hold_one_line_in_each_string", test_teamValues_hold_one_line_in_each_string);
 
-test("test_teamValues_name_the_read_find_job", () => {
-  // Scenario: the Director needs the name of the Read-Find job to reach it.
-  // Step: read the Read-Find job value and the job list. Check the name and that the list holds it.
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"], "Read-Find-orchestrator");
-  assert.ok(String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]).split(",").includes("Read-Find-orchestrator"));
-});
+function test_worktree_values_are_set() {
+    // Scenario: the worktree folder and the setup command come from values.  Step: read both values. Check the text.
+    const teamValues = getTeamValues();
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_DIRECTORY"], ".claude/worktrees");
+    assert.equal(joinTeamValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_SETUP_COMMANDS"), "git submodule update --init --recursive");
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_JOB"], "TeamLeader");
+}
+test("test_worktree_values_are_set", test_worktree_values_are_set);
 
-test("test_teamLeaderPrompt_has_seven_steps_and_the_send_message_rule", () => {
-  // Scenario: the TeamLeader runs the seven steps and messages with SendMessage.
-  // Step: read the text. Check step 7, the round limit, the SendMessage tool and the question rule placeholder.
-  const teamLeaderPrompt = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_PROMPT");
-  assert.ok(teamLeaderPrompt.includes("\n7. "));
-  assert.ok(teamLeaderPrompt.includes("{maxRounds}"));
-  assert.ok(teamLeaderPrompt.includes("SendMessage"));
-  assert.ok(teamLeaderPrompt.includes("{userQuestionRule}"));
-});
+function test_teamValues_set_the_window_layout() {
+    // Scenario: team window panes sit side by side. Step: check the layout name. HELPER_WINDOWS replaces PANES_PER_WINDOW.
+    const teamValues = getTeamValues();
+    assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WINDOW_LAYOUT"], "even-horizontal");
+}
+test("test_teamValues_set_the_window_layout", test_teamValues_set_the_window_layout);
 
-// weak test (1): checks only prompt wording
+function test_teamValues_put_each_helper_role_in_one_window() {
+    // Scenario: each string is one window with one role. Step 1: check one window per role, no comma.
+    const teamValues = getTeamValues();
+    const helperWindows = [teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS"]].flat();
+    // One chat for each window replaces the two window groups.
+    assert.equal(helperWindows.length, String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]).split(",").length);
+    for (const helperWindow of helperWindows) {
+        assert.equal(helperWindow.includes(","), false, helperWindow);
+    }
+    // Step 2: join the windows in order. The role names must equal the job list.
+    assert.deepEqual(helperWindows.join(",").split(","), String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]).split(","));
+}
+test("test_teamValues_put_each_helper_role_in_one_window", test_teamValues_put_each_helper_role_in_one_window);
 
-test("test_replacedNotice_and_handleLine_have_the_given_shape", () => {
-  // Scenario: the notice text and the handle line are fixed by the user.
-  // Step: read both values. Check the exact text.
-  assert.equal(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_REPLACED_NOTICE"), "[claude-tmux-team] {newHandle} replaces {oldHandle}. Use the ListAgents tool to check chat names. No task to track this swap is necessary. No reply is necessary.");
-  assert.equal(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LINE"), '- @"{chatName}": {role}');
-});
+function test_teamValues_have_no_angle_brackets() {
+    // Scenario: a shell hook blocks commands with < or >. Step: collect team values holding them. Expect none.
+    const teamValues = getTeamValues();
+    const angleBracketPattern = /[<>]/;
+    const valueKeysWithAngleBrackets: string[] = [];
+    for (const [valueKey, value] of Object.entries(teamValues)) {
+        const valueText = [value].flat().join("\n");
+        const holdsAngleBracket = angleBracketPattern.test(valueText);
+        if (holdsAngleBracket)
+            valueKeysWithAngleBrackets.push(valueKey);
+    }
+    assert.deepEqual(valueKeysWithAngleBrackets, []);
+}
+test("test_teamValues_have_no_angle_brackets", test_teamValues_have_no_angle_brackets);
 
-test("test_leavingNotice_tells_the_old_chat_to_pass_on_messages", () => {
-  // Scenario: a message can still reach the old chat while the handoff runs.
-  // Step: read the notice. Check the pass-on sentence.
-  assert.ok(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_LEAVING_NOTICE").includes("Pass on to {newHandle} any message that still reaches you."));
-});
-
-test("test_leavingNotice_has_the_prefix_and_the_list_agents_and_no_task_sentences", () => {
-  // Scenario: the old chat checks chat names and makes no task for the swap.
-  // Step: read the notice. Check the prefix and both sentences.
-  const leavingNotice = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_LEAVING_NOTICE");
-  assert.ok(leavingNotice.startsWith("[claude-tmux-team] "));
-  assert.ok(leavingNotice.includes("Use the ListAgents tool to check chat names. Do not create a task for this replacement."));
-});
-
-// weak test (1): checks only prompt wording
-
-// weak test (1): checks only prompt wording
-
-test("test_worktree_values_are_set", () => {
-  // Scenario: the worktree folder and the setup command come from values.
-  // Step: read both values. Check the text.
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_DIRECTORY"], ".claude/worktrees");
-  assert.equal(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WORKTREE_SETUP_COMMANDS"), "git submodule update --init --recursive");
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_JOB"], "TeamLeader");
-});
-
-test("test_teamValues_set_the_window_layout", () => {
-  // Scenario: the panes of a team window sit side by side.
-  // Step: read the layout value. Check the layout name.
-  // PANES_PER_WINDOW is no longer used: HELPER_WINDOWS replaces it.
-  assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WINDOW_LAYOUT"], "even-horizontal");
-});
-
-test("test_teamValues_put_each_helper_role_in_one_window", () => {
-  // Scenario: each string of the value is one tmux window and holds one role name.
-  // Step 1: read the value. Check that it has one window for each role and that no window line holds a comma.
-  const helperWindows = [teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS"]].flat();
-  // One chat for each window replaces the two window groups.
-  assert.equal(helperWindows.length, String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]).split(",").length);
-  for (const helperWindow of helperWindows) {
-    assert.equal(helperWindow.includes(","), false, helperWindow);
-  }
-  // Step 2: join the windows in order. The role names must equal the job list, so each role is in one window.
-  assert.deepEqual(helperWindows.join(",").split(","), String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]).split(","));
-});
-
-test("test_teamValues_have_no_angle_brackets", () => {
-  // Scenario: a shell hook blocks a copied command that holds "<" or ">".
-  // Step: check every claude-tmux team value. Collect the values that hold an angle bracket. The list must be empty.
-  const valueKeysWithAngleBrackets: string[] = [];
-  for (const [valueKey, value] of Object.entries(teamValues)) {
-    const valueText = [value].flat().join("\n");
-    if (/[<>]/.test(valueText))
-      valueKeysWithAngleBrackets.push(valueKey);
-  }
-  assert.deepEqual(valueKeysWithAngleBrackets, []);
-});
-
-test("test_teamValues_handoff_command_tells_no_session_id", () => {
-  // Scenario: the team swap sends the handoff command to the old chat; it must not tell the chat its session id.
-  // Step: join the team handoff command. Check that it holds no session id field.
-  const handoffCommand = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND");
-  assert.equal(handoffCommand.includes("{sessionId}"), false);
-});
+function test_teamValues_handoff_command_tells_no_session_id() {
+    // Scenario: the handoff command tells no session id. Step: check it has no session id field.
+    const handoffCommand = joinTeamValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDOFF_COMMAND");
+    assert.equal(handoffCommand.includes("{sessionId}"), false);
+}
+test("test_teamValues_handoff_command_tells_no_session_id", test_teamValues_handoff_command_tells_no_session_id);

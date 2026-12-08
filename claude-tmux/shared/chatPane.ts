@@ -1,0 +1,98 @@
+import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
+import { hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
+
+export function waitForChatReady(pane: string, chatName: string): void {
+    const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(pane);
+    if (readinessCode !== 0)
+        throw new Error(`${chatName} did not become ready in pane ${pane}`);
+}
+
+export function isChatIdle(screen: string): boolean {
+    const isBusy = isChatBusy(screen);
+    if (isBusy)
+        return false;
+    return isInputBoxEmpty(screen);
+}
+
+function closeExitDialogIfOpen(pane: string, screen: string): void {
+    const isExitDialogOpen = hasBackgroundWorkDialog(screen);
+    if (isExitDialogOpen)
+        tmux_lib.run(["tmux", "send-keys", "-t", pane, "Escape"], { capture_output: true, text: true, check: true });
+}
+
+function assertPaneIsOpen(pane: string, chatName: string): void {
+    const isOpen = isPaneOpen(pane);
+    if (!isOpen)
+        throw new Error(`"${chatName}" is gone: the tmux pane ${pane} does not exist`);
+}
+
+function isPaneInputBoxEmpty(pane: string): boolean {
+    const captureResult = tmux_lib.run(["tmux", "capture-pane", "-e", "-p", "-t", pane], { capture_output: true, text: true, check: true });
+    const screenWithoutDimText = removeDimText(captureResult.stdout);
+    return isInputBoxEmpty(screenWithoutDimText);
+}
+
+function getScreenOfChatBeforeWaitEnds(pane: string, chatName: string, waitStartedAt: number, waitSeconds: number): string {
+    const waitedSeconds = (Date.now() - waitStartedAt) / 1000;
+    if (waitedSeconds > waitSeconds)
+        throw new Error(`"${chatName}" is not idle: it is busy or its input box holds text`);
+    assertPaneIsOpen(pane, chatName);
+    const screen = tmux_lib.tmux_capturePane(pane);
+    closeExitDialogIfOpen(pane, screen);
+    return screen;
+}
+
+export function waitForIdleChat(pane: string, chatName: string, waitSeconds: number): void {
+    const waitStartedAt = Date.now();
+    let isIdle = false;
+    while (!isIdle) {
+        const screen = getScreenOfChatBeforeWaitEnds(pane, chatName, waitStartedAt, waitSeconds);
+        const isBusy = isChatBusy(screen);
+        if (!isBusy)
+            isIdle = isPaneInputBoxEmpty(pane);
+        if (!isIdle)
+            tmux_lib.sleep(1);
+    }
+}
+
+export function waitForIdleChatAndClearInputBox(pane: string, chatName: string, waitSeconds: number): void {
+    const waitStartedAt = Date.now();
+    let isIdle = false;
+    while (!isIdle) {
+        const screen = getScreenOfChatBeforeWaitEnds(pane, chatName, waitStartedAt, waitSeconds);
+        const isBoxEmpty = isPaneInputBoxEmpty(pane);
+        // Claude Code docs: Ctrl-E first reaches the line end, then Ctrl-U clears across lines
+        if (!isBoxEmpty)
+            tmux_lib.run(["tmux", "send-keys", "-t", pane, "C-e", "C-u"], { capture_output: true, text: true, check: true });
+        const isBusy = isChatBusy(screen);
+        if (!isBusy)
+            isIdle = isBoxEmpty;
+        if (!isIdle)
+            tmux_lib.sleep(1);
+    }
+}
+
+function isPaneOpen(pane: string): boolean {
+    // tmux_paneExists answers true for a missing pane, so list the panes instead
+    const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}"], { capture_output: true, text: true, check: true });
+    const paneIds = paneListResult.stdout.split("\n");
+    return paneIds.includes(pane);
+}
+
+export function closePaneIfOpen(pane: string): void {
+    const isOpen = isPaneOpen(pane);
+    if (isOpen)
+        tmux_lib.tmux_killPane(pane);
+}
+
+export function selectWindowOfPane(pane: string): void {
+    // tmux rejects a pane id as a window target, so use the window id of the pane
+    const windowResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", pane, "#{window_id}"], { capture_output: true, text: true, check: true });
+    const windowId = windowResult.stdout.trim();
+    tmux_lib.run(["tmux", "select-window", "-t", windowId], { capture_output: true, text: true, check: true });
+}
+
+export function isWindowOfPaneActive(pane: string): boolean {
+    const windowActiveResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", pane, "#{window_active}"], { capture_output: true, text: true, check: true });
+    return windowActiveResult.stdout.trim() === "1";
+}

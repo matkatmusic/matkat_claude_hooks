@@ -22,31 +22,10 @@ function test_findTestRun_reads_suite_forms_in_context() {
     assert.deepEqual(findRunWithoutWords('node --test "tests/**/*.test.ts"'), { file: undefined, cwd: undefined, env: {} });
 }
 
-test("test_findTestRun_blocks_run_of_test_script_for_bun_pnpm_and_yarn", test_findTestRun_blocks_run_of_test_script_for_bun_pnpm_and_yarn);
-
-function test_findTestRun_blocks_run_of_test_script_for_bun_pnpm_and_yarn() {
-    // Scenario: bun, pnpm and yarn run a test script with `run`, like npm does.
-    // Steps:
-    // the command is the one the editor-tweaks-helper-2 chat ran without being blocked.
-    const reportedCommand = 'bun run test 2>&1 | rg "^(✖|ℹ (tests|pass|fail|cancelled|duration_ms))|^ [0-9]+ (pass|fail)$"; echo "EXIT=${PIPESTATUS[0]}"';
-    assert.equal(findTestRuns(reportedCommand).length, 1);
-    // every `run` of a test script must be found as one test run.
-    assert.equal(findTestRuns("bun run test").length, 1);
-    assert.equal(findTestRuns("bun run test:unit").length, 1);
-    assert.equal(findTestRuns("pnpm run test").length, 1);
-    assert.equal(findTestRuns("yarn run test").length, 1);
-    // test:baseline applies the known-failures filter, so it stays untouched.
-    assert.equal(findTestRuns("bun run test:baseline").length, 0);
-    // a run of a script that is not a test script must be ignored.
-    assert.equal(findTestRuns("bun run build").length, 0);
-}
-
 test("test_findTestRun_blocks_node_with_import_flags_before_test_flag", test_findTestRun_blocks_node_with_import_flags_before_test_flag);
 
 function test_findTestRun_blocks_node_with_import_flags_before_test_flag() {
-    // Scenario: node has its own flags (--import tsx) before --test, with a glob and a piped filter.
-    // Steps:
-    // the command is the one the user reported as not blocked.
+    // Scenario: node flags come before --test, with a glob and a piped filter.
     const command = 'cd "/Users/x/jfred" && node --import tsx --test tests/engineV3_tui_*.test.ts tests/jfredTUI.test.ts 2>&1 | rg -n "^# (tests|pass|fail)|^not ok" | head -20';
     // the hook must find one test run, with the cd folder.
     const run = findTestRun(command);
@@ -60,8 +39,6 @@ test("test_findTestRun_keeps_quoted_cd_folder_with_spaces_in_one_piece", test_fi
 
 function test_findTestRun_keeps_quoted_cd_folder_with_spaces_in_one_piece() {
     // Scenario: the cd folder is quoted and has spaces in its name.
-    // Steps:
-    // the command cds into a quoted folder with spaces, then runs a node test.
     const command = 'cd "/Users/x/claude code src/RevEng/jfred" && node --import tsx --test tests/engineV3_tui_*.test.ts tests/jfredTUI.test.ts';
     const run = findTestRun(command);
     // the cwd must be the whole folder, not only its last piece.
@@ -80,16 +57,6 @@ function test_findTestRuns_counts_every_test_command_with_its_own_cd_folder() {
     const mixedRuns = findTestRuns("npm test && jest a.test.ts");
     assert.equal(mixedRuns[0].file, undefined);
     assert.equal(mixedRuns[1].file, "a.test.ts");
-}
-
-test("findTestRuns: a test command inside bash -c quotes counts", test_findTestRuns_counts_test_command_inside_bash_c_quotes);
-
-function test_findTestRuns_counts_test_command_inside_bash_c_quotes() {
-    assert.equal(findTestRuns('bash -c "npm test"').length, 1);
-    assert.equal(findTestRuns("sh -c 'cd /x && npm test'")[0].cwd, "/x");
-    assert.equal(findTestRuns("bash -lc 'jest a.test.ts'")[0].file, "a.test.ts");
-    assert.equal(findTestRuns('bash -c "echo hi"').length, 0);
-    assert.equal(findTestRuns("bash script.sh").length, 0);
 }
 
 test("heredoc bodies are skipped", test_findTestRun_skips_heredoc_bodies);

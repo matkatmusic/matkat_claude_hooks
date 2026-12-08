@@ -1,18 +1,19 @@
+import type { On } from 'claude-code';
 import { mock } from 'claude-code/testing';
 
 export const IDLE_MS = 3300000;
 export const STATE_OBJECT = {
-  version: 2,
-  work: ['built the idle-state mod'],
-  done: [{ item: 'tests pass', files: [], isCommitted: true }],
-  not_done: ['live test'],
-  files: ['hooks/register.ts'],
-  runningPrograms: [
-    { command: 'bun run server', purpose: 'serves the app' },
-    { command: 'bun run watcher', purpose: 'watches files' },
-  ],
-  nextSteps: ['run it in a real chat'],
-  traps: ['a Stop hook adds extra turns'],
+    version: 2,
+    work: ['built the idle-state mod'],
+    done: [{ item: 'tests pass', files: [], isCommitted: true }],
+    not_done: ['live test'],
+    files: ['hooks/register.ts'],
+    runningPrograms: [
+        { command: 'bun run server', purpose: 'serves the app' },
+        { command: 'bun run watcher', purpose: 'watches files' },
+    ],
+    nextSteps: ['run it in a real chat'],
+    traps: ['a Stop hook adds extra turns'],
 };
 export const TEMPLATE_TEXT = '{ "work": ["what this chat worked on"] }';
 export const ANSWER = { answer: 'the state', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
@@ -23,105 +24,158 @@ export const STOP_EVENT = { stop_hook_active: false, transcript_path: '/logs/cha
 export const MARKER_PATH_END = '/dispatcher/stop-hooks-off/abcdef1234567890';
 export const NO_PROCESS_FOUND = { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false };
 
-export type RecordedCalls = {
-  written: { path: string; text: string }[];
-  commands: string[];
-  submitted: string[];
-};
+export interface RecordedCalls {
+    written: { path: string; text: string }[];
+    commands: string[];
+    submitted: string[];
+}
 
 export function createRecordedCalls(): RecordedCalls {
-  return { written: [], commands: [], submitted: [] };
+    return { written: [], commands: [], submitted: [] };
 }
 
-export function setUpClockAndEnv(on: any) {
-  const clock = mock.clock(on, { now: Date.parse('2026-10-15T10:00:00') });
-  mock.env(on, { HOME: '/home/u' });
-  return clock;
+export interface StubEvent {
+    path: string;
+    text: string;
+    command: string;
+    argv?: string[];
+    answer: string;
+    turnId: string;
 }
 
-export function getAnswerText(_$: any, e: any) {
-  return { text: e.answer };
+export type StubHandler = (_$: unknown, e: StubEvent) => unknown;
+type StubOn = (name: string, handler: StubHandler) => void;
+type ProcessResultGetter = (_$: never, e: never) => unknown;
+
+function getStubOn(on: On) {
+    return on as unknown as StubOn;
+}
+
+export function setUpClockAndEnv(on: On) {
+    const clock = mock.clock(on, { now: Date.parse('2026-10-15T10:00:00') });
+    mock.env(on, { HOME: '/home/u' });
+    return clock;
+}
+
+export function getAnswerText(_$: unknown, e: StubEvent) {
+    return { text: e.answer };
 }
 
 export function getNoProcessFound() {
-  return { value: NO_PROCESS_FOUND };
+    return { value: NO_PROCESS_FOUND };
 }
 
 export const existingFsPathEnds: string[] = [];
 export const fsFileTextsByPathEnd: Record<string, string> = {};
 
-export function setFsStubs(on: any, dispatchText = DISPATCH_ALL_ON) {
-  function getFsExists(_$: any, e: any) {
+function getFsExists(_$: unknown, e: StubEvent) {
     for (const pathEnd of existingFsPathEnds) {
-      if (e.path.endsWith(pathEnd))
-        return { value: true };
+        const isPathEnd = e.path.endsWith(pathEnd);
+        if (isPathEnd)
+            return { value: true };
     }
     return { value: false };
-  }
-  function readFsFile(_$: any, e: any) {
-    const isDispatchFile = e.path.endsWith('dispatch.json');
-    if (isDispatchFile)
-      return { value: dispatchText };
+}
+
+function getFsFileText(path: string) {
     for (const pathEnd of Object.keys(fsFileTextsByPathEnd)) {
-      if (e.path.endsWith(pathEnd))
-        return { value: fsFileTextsByPathEnd[pathEnd] };
+        const isPathEnd = path.endsWith(pathEnd);
+        if (isPathEnd)
+            return fsFileTextsByPathEnd[pathEnd];
     }
-    return { value: TEMPLATE_TEXT };
-  }
-  on('fs.exists', getFsExists);
-  on('fs.read', readFsFile);
+    return TEMPLATE_TEXT;
 }
 
-export function getTurnStartResult(_$: any, e: any) {
-  return { turnId: e.turnId };
+function createFsFileReader(dispatchText: string): StubHandler {
+    function readFsFile(_$: unknown, e: StubEvent) {
+        const isDispatchFile = e.path.endsWith('dispatch.json');
+        if (isDispatchFile)
+            return { value: dispatchText };
+        return { value: getFsFileText(e.path) };
+    }
+    return readFsFile;
 }
 
-export function setTurnStubs(on: any, recorded: RecordedCalls) {
-  function appendSubmitted(_$: any, e: any) {
-    recorded.submitted.push(e.text);
-    return { text: e.text };
-  }
-  on('turn.complete', getAnswerText);
-  on('turn.start', getTurnStartResult);
-  on('prompt.submit', appendSubmitted);
+export function setFsStubs(on: On, dispatchText = DISPATCH_ALL_ON) {
+    const stubOn = getStubOn(on);
+    stubOn('fs.exists', getFsExists);
+    stubOn('fs.read', createFsFileReader(dispatchText));
 }
 
-export function setSessionStubs(on: any, recorded: RecordedCalls, getMessages: () => unknown, getProcessResult: (_$: any, e: any) => unknown = getNoProcessFound, dispatchText = DISPATCH_ALL_ON) {
-  function getWorkRoot() {
+export function getTurnStartResult(_$: unknown, e: StubEvent) {
+    return { turnId: e.turnId };
+}
+
+function createSubmittedAppender(recorded: RecordedCalls): StubHandler {
+    function appendSubmitted(_$: unknown, e: StubEvent) {
+        recorded.submitted.push(e.text);
+        return { text: e.text };
+    }
+    return appendSubmitted;
+}
+
+export function setTurnStubs(on: On, recorded: RecordedCalls) {
+    const stubOn = getStubOn(on);
+    stubOn('turn.complete', getAnswerText);
+    stubOn('turn.start', getTurnStartResult);
+    stubOn('prompt.submit', createSubmittedAppender(recorded));
+}
+
+function getWorkRoot() {
     return { value: '/work/my-project' };
-  }
-  function getSessionId() {
+}
+
+function getSessionId() {
     return { value: 'abcdef1234567890' };
-  }
-  function appendWrite(_$: any, e: any) {
-    recorded.written.push(e);
-    return { value: undefined };
-  }
-  function appendCommand(_$: any, e: any) {
-    recorded.commands.push(e.command);
-    return { text: '' };
-  }
-  function getProcessResultWithJournalSuccess(_$: any, e: any) {
-    const isJournalScript = e.argv?.[0] === 'bun';
-    if (isJournalScript)
-      return { value: { ...NO_PROCESS_FOUND, exitCode: 0 } };
-    return getProcessResult(_$, e);
-  }
-  on('classic.Stop', () => ({}));
-  on('session.root', getWorkRoot);
-  on('session.id', getSessionId);
-  on('fs.write', appendWrite);
-  on('command.run', appendCommand);
-  on('process.run', getProcessResultWithJournalSuccess);
-  on('session.messages', getMessages);
-  setFsStubs(on, dispatchText);
-  setTurnStubs(on, recorded);
+}
+
+function getEmptyStopResult() {
+    return {};
+}
+
+function createWriteAppender(recorded: RecordedCalls): StubHandler {
+    function appendWrite(_$: unknown, e: StubEvent) {
+        recorded.written.push(e);
+        return { value: undefined };
+    }
+    return appendWrite;
+}
+
+function createCommandAppender(recorded: RecordedCalls): StubHandler {
+    function appendCommand(_$: unknown, e: StubEvent) {
+        recorded.commands.push(e.command);
+        return { text: '' };
+    }
+    return appendCommand;
+}
+
+function createJournalSuccessAnswerer(getProcessResult: ProcessResultGetter): StubHandler {
+    function getProcessResultWithJournalSuccess(_$: unknown, e: StubEvent) {
+        const isJournalScript = e.argv?.[0] === 'bun';
+        if (isJournalScript)
+            return { value: { ...NO_PROCESS_FOUND, exitCode: 0 } };
+        return (getProcessResult as StubHandler)(_$, e);
+    }
+    return getProcessResultWithJournalSuccess;
+}
+
+export function setSessionStubs(on: On, recorded: RecordedCalls, getMessages: () => unknown, getProcessResult: ProcessResultGetter = getNoProcessFound, dispatchText = DISPATCH_ALL_ON) {
+    const stubOn = getStubOn(on);
+    stubOn('classic.Stop', getEmptyStopResult);
+    stubOn('session.root', getWorkRoot);
+    stubOn('session.id', getSessionId);
+    stubOn('fs.write', createWriteAppender(recorded));
+    stubOn('command.run', createCommandAppender(recorded));
+    stubOn('process.run', createJournalSuccessAnswerer(getProcessResult));
+    stubOn('session.messages', getMessages);
+    setFsStubs(on, dispatchText);
+    setTurnStubs(on, recorded);
 }
 
 export function getAssistantMessage(text: string) {
-  return { role: 'assistant', text, toolUses: [] };
+    return { role: 'assistant', text, toolUses: [] };
 }
 
 export function getUserMessage(text: string) {
-  return { role: 'user', text, toolUses: [] };
+    return { role: 'user', text, toolUses: [] };
 }

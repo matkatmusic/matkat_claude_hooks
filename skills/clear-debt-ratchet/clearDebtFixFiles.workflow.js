@@ -15,7 +15,7 @@ const filesPerAgent = __FILES_PER_AGENT__
 // - Run the test file of ${path}. Fix the failures that your changes caused.
 // - Put what you did in notes.
 // - If missingTest is true, write a test file next to the file, named <name>.test.ts.
-// buildFixPrompt.ts now writes the prompt of each file. The old prompt:
+// formatFixPrompt.ts now writes the prompt of each file. The old prompt:
 /*
 function buildFixPrompt(path) {
     return `Fix the style debt of one file: ${path}

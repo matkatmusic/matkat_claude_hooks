@@ -6,7 +6,7 @@ argument-hint: <max helpers> <files per helper>
 ---
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/clear-debt-ratchet/SkillBodyEmitter.ts" <<'CLEARDEBTRATCHETEOF'
+bun "${CLAUDE_PLUGIN_ROOT}/skills/clear-debt-ratchet/skillBodyEmitter.ts" <<'CLEARDEBTRATCHETEOF'
 $ARGUMENTS
 CLEARDEBTRATCHETEOF
 ```

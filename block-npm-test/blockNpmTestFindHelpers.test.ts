@@ -25,9 +25,7 @@ function test_buildRunForOneNamedFile() {
 test("buildTestRun: one named file", test_buildRunForOneNamedFile);
 
 function test_buildTestRun_keeps_the_exact_typed_command_without_shell_redirects() {
-    // Scenario: every test command keeps the words the agent typed, with or without a named file.
-    // Steps:
-    // a named file keeps the typed words and drops the redirect and the pipe.
+    // Scenario: a test command keeps the typed words and drops the redirect and the pipe.
     assert.deepEqual(buildRunWithWordsAt("jest math.test.ts 2>&1 | tail -5", 0).runnerWords, ["jest", "math.test.ts"]);
     assert.deepEqual(buildRunWithWordsAt("CI=1 vitest run src/x.spec.ts", 0).runnerWords, ["vitest", "run", "src/x.spec.ts"]);
     assert.deepEqual(buildRunWithWordsAt("node --test a.test.ts", 0).runnerWords, ["node", "--test", "a.test.ts"]);

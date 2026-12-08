@@ -2,19 +2,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { findSnippet, formatOneLine, listFilesWithSuffix, wrapShellWord } from "./strangerHelpers.ts";
 
-test("wrapShellWord quotes a single quote", () => {
-  assert.equal(wrapShellWord("a'b"), "'a'\\''b'");
-});
+function testWrapShellWordQuotesSingleQuote() {
+    assert.equal(wrapShellWord("a'b"), "'a'\\''b'");
+}
 
-test("findSnippet returns undefined without the needle and text around it with it", () => {
-  assert.equal(findSnippet("abc", "x"), undefined);
-  assert.equal(findSnippet("abc", "b"), "abc");
-});
+test("wrapShellWord quotes a single quote", testWrapShellWordQuotesSingleQuote);
 
-test("formatOneLine joins words with one space", () => {
-  assert.equal(formatOneLine("  a \n b\t c "), "a b c");
-});
+function testFindSnippetReturnsUndefinedWithoutNeedleAndTextAroundItWithIt() {
+    assert.equal(findSnippet("abc", "x"), undefined);
+    assert.equal(findSnippet("abc", "b"), "abc");
+}
 
-test("listFilesWithSuffix returns an empty list for a missing folder", () => {
-  assert.deepEqual(listFilesWithSuffix("/no/such/stranger/folder", ".json"), []);
-});
+test("findSnippet returns undefined without the needle and text around it with it", testFindSnippetReturnsUndefinedWithoutNeedleAndTextAroundItWithIt);
+
+function testFormatOneLineJoinsWordsWithOneSpace() {
+    assert.equal(formatOneLine("  a \n b\t c "), "a b c");
+}
+
+test("formatOneLine joins words with one space", testFormatOneLineJoinsWordsWithOneSpace);
+
+function testListFilesWithSuffixReturnsEmptyListForMissingFolder() {
+    assert.deepEqual(listFilesWithSuffix("/no/such/stranger/folder", ".json"), []);
+}
+
+test("listFilesWithSuffix returns an empty list for a missing folder", testListFilesWithSuffixReturnsEmptyListForMissingFolder);

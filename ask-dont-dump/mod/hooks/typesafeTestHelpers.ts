@@ -1,0 +1,71 @@
+import { getDispatchText, setUpCheckerStubs, type TypesafeStubs } from './checkerTestHelpers';
+
+function getUseTypesafeText() {
+    return '{ "enablements": {}, "values": { "ask-dont-dump": { "useTypesafe": true } } }';
+}
+export const LAST_REAL_PROMPT = 'fix the crash';
+function getDefaultMessages() {
+    return [
+        { role: 'user', text: 'an older prompt', toolUses: [] },
+        { role: 'assistant', text: 'older reply', toolUses: [] },
+        { role: 'user', text: LAST_REAL_PROMPT, toolUses: [] },
+        { role: 'assistant', text: '', toolUses: [{ tool: 'Read' }] },
+        { role: 'user', text: 'tool output text', toolUses: [], toolResults: [{ tool_use_id: 'x', text: 'tool output text', isError: false }] },
+    ];
+}
+export const DEFAULT_INPUTS = [{ name: 'agentReply', used: true }, { name: 'openTasks', used: true }, { name: 'userPrompt', used: false }];
+export const DEFAULT_QUESTION = {
+    type: 'noul',
+    instructions: { background: '`agentReply` is a reply. `openTasks` lists tasks.', question: 'Is it so?' },
+    criteria: { true: 'the `agentReply` says it', false: 'the `agentReply` does not say it' },
+};
+
+export function buildQuestionsText(questions: Record<string, unknown>): string {
+    return JSON.stringify(questions);
+}
+
+export function buildNoulEntry(name: string, configOverrides: Record<string, unknown> = {}, questionOverrides: Record<string, unknown> = {}) {
+    const config = { enabled: true, activationThreshold: 0.7, did: `did ${name}`, do: `do ${name}`, expectedInputs: DEFAULT_INPUTS, ...configOverrides };
+    return { config, question: { ...DEFAULT_QUESTION, ...questionOverrides } };
+}
+
+export function buildChoiceEntry(name: string, activationThreshold: number, flagChoices: string[]) {
+    const config = { enabled: true, activationThreshold, flagChoices, did: `did ${name}`, do: `do ${name}`, expectedInputs: DEFAULT_INPUTS };
+    return { config, question: { ...DEFAULT_QUESTION, type: 'choice' } };
+}
+
+export function buildAnswersText(answers: Record<string, unknown>): string {
+    return JSON.stringify({ model: 'jev-latest', answers, usage: {} });
+}
+
+export function buildQuietAnswersText(): string {
+    return buildAnswersText({ alpha: { type: 'noul', noul: 0.1 } });
+}
+
+function getFixedClockNow() {
+    return { value: Date.UTC(2026, 0, 2, 3, 4, 5) };
+}
+
+export function setUpTypesafeStubs(on: Parameters<typeof setUpCheckerStubs>[0], typesafe: TypesafeStubs, messages: unknown[] = getDefaultMessages()) {
+    const stubs = setUpCheckerStubs(on, ['yes', 'yes', 'yes'], getDispatchText(), getUseTypesafeText(), true, undefined, [], messages, typesafe);
+    on('clock.now', getFixedClockNow);
+    return stubs;
+}
+
+export function readFailureLog(fileWrites: { path: string; text: string }[]): string {
+    for (const write of fileWrites) {
+        const isFailureLog = write.path.endsWith('/ask-dont-dump.log');
+        if (isFailureLog)
+            return write.text;
+    }
+    throw new Error('no failure log was written');
+}
+
+export function hasFailureLog(fileWrites: { path: string; text: string }[]): boolean {
+    for (const write of fileWrites) {
+        const isFailureLog = write.path.endsWith('/ask-dont-dump.log');
+        if (isFailureLog)
+            return true;
+    }
+    return false;
+}

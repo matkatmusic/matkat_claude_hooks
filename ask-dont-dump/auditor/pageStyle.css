@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light dark;
+  --surface: #fcfcfb;
+  --panel: #f3f2ef;
+  --text: #0b0b0b;
+  --text-muted: #52514e;
+  --grid: #dddcd7;
+  --fires: #1baf7a;
+  --good: #008300;
+  --bad: #e34948;
+  --mark-task: #f6d8a6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1a1a19;
+    --panel: #262624;
+    --text: #f0efec;
+    --text-muted: #c3c2b7;
+    --grid: #3a3a37;
+    --fires: #199e70;
+    --good: #3fb950;
+    --bad: #e66767;
+    --mark-task: #7a4a1a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px; background: var(--surface); color: var(--text); font: 0.9375rem/1.4 system-ui, sans-serif; }
+main { max-inline-size: 1000px; margin: 0 auto; }
+header { position: sticky; inset-block-start: 0; z-index: 1; display: flex; gap: 16px; align-items: center; padding: 8px; background: var(--panel); border-radius: 6px; border: 1px solid var(--grid); }
+header label { cursor: pointer; }
+.reply { margin: 14px 0; padding: 8px; border: 1px solid var(--grid); border-radius: 6px; }
+.reply-meta { color: var(--text-muted); margin-block-end: 4px; }
+.prompt { color: var(--text-muted); margin-block-end: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt summary { cursor: pointer; }
+.reply-text { white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 40vb; overflow-block: auto; background: var(--panel); padding: 8px; border-radius: 6px; }
+.check { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-block-start: 8px; padding: 6px 8px; border-inline-start: 6px solid var(--grid); background: var(--panel); border-radius: 6px; }
+.check.is-fired { border-inline-start-color: var(--fires); }
+.check.is-off { opacity: 0.5; }
+.check .question { flex: 1 1 260px; min-inline-size: 0; overflow-wrap: anywhere; }
+.state { font-weight: 600; min-inline-size: 190px; }
+.state.fired { color: var(--fires); }
+.phrase { flex: 1 1 100%; color: var(--text-muted); overflow-wrap: anywhere; }
+.state.quiet { color: var(--text-muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.controls label { cursor: pointer; }
+.controls select, .controls input[type="text"] { background: var(--surface); color: var(--text); border: 1px solid var(--grid); border-radius: 6px; padding: 4px 6px; font: inherit; }
+.controls input[type="text"] { inline-size: 220px; }
+.controls select { max-inline-size: 360px; }
+.marked { color: var(--good); font-weight: 600; }
+.error { color: var(--bad); font-weight: 600; margin-block-start: 6px; overflow-wrap: anywhere; }

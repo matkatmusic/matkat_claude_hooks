@@ -6,12 +6,12 @@ Type `/prune-shared-tasklist` to start it.
 
 ## Files
 
-- `SKILL.md`: the skill file. It runs `SkillBodyEmitter.ts` and shows the output to Claude.
-- `SkillBodyEmitter.ts`: it prints the steps with the Workflow input as one JSON block, then the instructions for Claude.
+- `SKILL.md`: the skill file. It runs `skillBodyEmitter.ts` and shows the output to Claude.
+- `skillBodyEmitter.ts`: it prints the steps with the Workflow input as one JSON block, then the instructions for Claude.
 - `pruneSharedTasklist.workflow.js`: the Workflow script. It proposes the tasks to close, then closes each one. Its result holds a ready `report` text.
 - `listTasksClosedByRun.ts`: it lists the tasks that one run closed, with their status. Claude runs it after the workflow.
 - `listTasksClosedByPruning.ts`: it lists the tasks that every prune run closed, with status, `closedBy`, and reason. Claude runs it after the workflow.
-- `SkillBodyEmitter.test.ts`: the tests for the emitter.
+- `skillBodyEmitter.test.ts`: the tests for the emitter.
 - `listTasksClosedByRun.test.ts`: the tests for the first list script.
 - `listTasksClosedByPruning.test.ts`: the tests for the second list script.
 - `pruneSharedTasklist.workflow.test.ts`: the tests for the Workflow script. They run it with stub agents.
@@ -38,7 +38,7 @@ Run each command from the root folder of the project you want to check.
 ### A project with a shared task list
 
 ```sh
-CLAUDE_CODE_TASK_LIST_ID=<task list name> bun <path to claude_hooks>/skills/prune-shared-tasklist/SkillBodyEmitter.ts
+CLAUDE_CODE_TASK_LIST_ID=<task list name> bun <path to claude_hooks>/skills/prune-shared-tasklist/skillBodyEmitter.ts
 ```
 
 The output has two parts.
@@ -51,7 +51,7 @@ A chat that already has the variable needs no prefix. To see the value, run `ech
 ### A project with no shared task list
 
 ```sh
-env -u CLAUDE_CODE_TASK_LIST_ID bun <path to claude_hooks>/skills/prune-shared-tasklist/SkillBodyEmitter.ts
+env -u CLAUDE_CODE_TASK_LIST_ID bun <path to claude_hooks>/skills/prune-shared-tasklist/skillBodyEmitter.ts
 ```
 
 The output is one sentence: the task list id is not set. It has no JSON and no instructions.
@@ -66,4 +66,4 @@ If the variable names a list whose folder `~/.claude/tasks/<name>` does not exis
 
 ## Test
 
-Run `node --test skills/prune-shared-tasklist/SkillBodyEmitter.test.ts skills/prune-shared-tasklist/listTasksClosedByRun.test.ts skills/prune-shared-tasklist/listTasksClosedByPruning.test.ts skills/prune-shared-tasklist/pruneSharedTasklist.workflow.test.ts` from the `claude_hooks` folder.
+Run `node --test skills/prune-shared-tasklist/skillBodyEmitter.test.ts skills/prune-shared-tasklist/listTasksClosedByRun.test.ts skills/prune-shared-tasklist/listTasksClosedByPruning.test.ts skills/prune-shared-tasklist/pruneSharedTasklist.workflow.test.ts` from the `claude_hooks` folder.

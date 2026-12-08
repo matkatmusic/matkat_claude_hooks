@@ -5,5 +5,5 @@ allowed-tools: Bash(bun *)
 ---
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/prune-papercuts/SkillBodyEmitter.ts"
+bun "${CLAUDE_PLUGIN_ROOT}/skills/prune-papercuts/skillBodyEmitter.ts"
 ```

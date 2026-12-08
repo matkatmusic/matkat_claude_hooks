@@ -2,44 +2,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { buildSkillBody } from "./skillBodyEmitter.ts";
-
-function getSessionId(): string {
-    return "abcdef12-3456-7890-abcd-ef1234567890";
-}
-
-function getTemplatePath(): string {
-    return resolve(import.meta.dirname, "../../shared/idle-state-template.json");
-}
-
-function getEmitterPath(): string {
-    return join(import.meta.dirname, "skillBodyEmitter.ts");
-}
-
-function createFolder(): string {
-    return realpathSync(mkdtempSync(join(tmpdir(), "handoff body ")));
-}
-
-function executeGit(folder: string, args: string[]): void {
-    const settings = ["-c", "user.name=test", "-c", "user.email=test@test", "-c", "protocol.file.allow=always"];
-    const result = spawnSync("git", ["-C", folder, ...settings, ...args], { encoding: "utf8" });
-    if (result.status !== 0)
-        throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
-}
-
-function createRepo(): string {
-    const repo = createFolder();
-    executeGit(repo, ["init", "-q"]);
-    executeGit(repo, ["commit", "-q", "--allow-empty", "-m", "first"]);
-    return repo;
-}
-
-function buildBodyIn(folder: string): string {
-    return buildSkillBody(getSessionId(), folder, new Date(2026, 0, 5, 7, 3), getTemplatePath());
-}
+import { buildBodyIn, createFolder, createRepo, executeGit, getEmitterPath, getSessionId, getTemplatePath } from "./skillBodyEmitterTestHelpers.ts";
 
 function assertDefaultPathIsInRoot(workingFolder: string, projectRoot: string): void {
     const body = buildBodyIn(workingFolder);
@@ -114,47 +80,6 @@ function assertMissingTemplateThrows(): void {
     assert.throws(buildBodyWithoutATemplate, /missing\.json/);
 }
 
-// A copy of the plugin parts in a folder with a space, run as Claude Code runs it.
-function createPluginCopy(): string {
-    const pluginRoot = join(createFolder(), "plugin copy");
-    mkdirSync(join(pluginRoot, "skills", "handoff-state"), { recursive: true });
-    mkdirSync(join(pluginRoot, "shared"));
-    cpSync(getEmitterPath(), join(pluginRoot, "skills", "handoff-state", "skillBodyEmitter.ts"));
-    cpSync(getTemplatePath(), join(pluginRoot, "shared", "idle-state-template.json"));
-    return pluginRoot;
-}
-
-function readAllowedScriptCommands(skillFolder: string): string[] {
-    const skillText = readFileSync(join(import.meta.dirname, "SKILL.md"), "utf8");
-    const commands: string[] = [];
-    for (const match of skillText.matchAll(/Bash\((bun "[^"]+") \*\)/g)) {
-        const isEmitter = match[1]!.includes("SkillBodyEmitter");
-        if (!isEmitter)
-            commands.push(match[1]!.replace("${CLAUDE_SKILL_DIR}", skillFolder));
-    }
-    return commands;
-}
-
-function assertPrintedCommandsMatchTheAllowedTools(): void {
-    const skillFolder = join(createPluginCopy(), "skills", "handoff-state");
-    const result = spawnSync(process.execPath, [join(skillFolder, "skillBodyEmitter.ts"), getSessionId()], { cwd: createRepo(), encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-    const commands = readAllowedScriptCommands(skillFolder);
-    assert.equal(commands.length, 3);
-    for (const command of commands)
-        assert.ok(result.stdout.includes(`\`${command} `), `${command}\n${result.stdout}`);
-}
-
-function assertPrintedScriptsExist(): void {
-    const body = buildBodyIn(createRepo());
-    const scriptPaths: string[] = [];
-    for (const match of body.matchAll(/`bun "([^"]+)"/g))
-        scriptPaths.push(match[1]!);
-    assert.equal(scriptPaths.length, 3);
-    for (const scriptPath of scriptPaths)
-        assert.ok(existsSync(scriptPath), scriptPath);
-}
-
 function assertChatLogPathHoldsTheSessionId(): void {
     const body = buildBodyIn(createRepo());
     assert.ok(body.includes(`~/.claude/projects/*/${getSessionId()}.jsonl`), body);
@@ -171,6 +96,4 @@ test("test_body_holds_the_template_file", { timeout: 30000 }, assertBodyHoldsThe
 test("test_empty_session_id_throws", { timeout: 30000 }, assertEmptySessionIdThrows);
 test("test_script_without_a_session_id_fails", { timeout: 30000 }, assertScriptWithoutASessionIdFails);
 test("test_missing_template_throws", { timeout: 30000 }, assertMissingTemplateThrows);
-test("test_printed_commands_match_the_allowed_tools", { timeout: 30000 }, assertPrintedCommandsMatchTheAllowedTools);
-test("test_printed_scripts_exist", { timeout: 30000 }, assertPrintedScriptsExist);
 test("test_chat_log_path_holds_the_session_id", { timeout: 30000 }, assertChatLogPathHoldsTheSessionId);

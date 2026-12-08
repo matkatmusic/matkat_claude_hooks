@@ -1,4 +1,4 @@
-import { isRunner } from "./blockNpmTestFind.ts";
+import { isRunner } from "./blockNpmTestIsRunner.ts";
 
 // a quoted value can hide the real command behind words that look like a test runner
 function containsQuotedAssignment(words: string[]): boolean {

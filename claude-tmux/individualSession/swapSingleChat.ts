@@ -1,51 +1,98 @@
 import { rmSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { buildHandoffFilePath, fillTemplate, isWindowOfPaneActive, removeHandoffDoneMarker, removeHandoffPathMarker, selectWindowOfPane, sendExitToChat, sendHandoffCommandAndWaitForFile, startChatInNewWindow, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
-import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, openTrackerOfPane, updateTrackerWithNextChatNumber, writeSwapRecord } from "./singleChat.ts";
+import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, startChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
+import { isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
+import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
+import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
 
-const scriptArguments = process.argv.slice(2);
-if (scriptArguments.length !== 7)
-  throw new Error("usage: swapSingleChat.ts <name> <chatNumber> <model> <workDirectory> <oldPane> <oldSessionId> <swapPercent>");
-const [name, chatNumberText, model, workDirectory, oldPane, oldSessionId, swapPercent] = scriptArguments;
+type SettingsValues = ReturnType<typeof getValues>;
 
-const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
-const dialogWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_DIALOG_WAIT_SECONDS"]);
-const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS"]);
-const closeWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_CLOSE_WAIT_SECONDS"]);
-const oldChatNumber = Number(chatNumberText);
-const projectRootResult = tmux_lib.run(["git", "-C", workDirectory, "rev-parse", "--show-toplevel"], { capture_output: true, text: true, check: true });
-const trackerPath = openTrackerOfPane(oldPane, projectRootResult.stdout.trim());
-const oldChatName = buildSingleChatName(name, oldChatNumber);
-const newChatNumber = updateTrackerWithNextChatNumber(trackerPath, name, oldChatNumber);
-const newChatName = buildSingleChatName(name, newChatNumber);
-const swapRecordPath = buildSwapRecordPath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], oldSessionId);
-writeSwapRecord(swapRecordPath, { newChatName, newPane: "", isNewChatReady: false });
+interface SwapArguments {
+    name: string;
+    chatNumberText: string;
+    model: string;
+    workDirectory: string;
+    oldPane: string;
+    oldSessionId: string;
+    swapPercent: string;
+}
 
-waitForIdleChat(oldPane, oldChatName, handoffWaitSeconds);
-const idleStateDirectories = [`${projectRootResult.stdout.trim()}/.idleState`];
-const expectedHandoffFilePath = buildHandoffFilePath(idleStateDirectories[0], oldSessionId, new Date());
-writeHandoffPathMarker(DISPATCHER_DIR, oldSessionId, expectedHandoffFilePath);
-const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_COMMAND"], { sessionId: oldSessionId, handoffPath: expectedHandoffFilePath });
-const handoffFilePath = sendHandoffCommandAndWaitForFile(oldPane, oldChatName, handoffCommand, idleStateDirectories, oldSessionId, dialogWaitSeconds, handoffWaitSeconds);
-removeHandoffPathMarker(DISPATCHER_DIR, oldSessionId);
-writeHandoffDoneMarker(DISPATCHER_DIR, oldSessionId);
+interface SwapPlan extends SwapArguments {
+    oldChatName: string;
+    newChatNumber: number;
+    newChatName: string;
+    swapRecordPath: string;
+    projectRoot: string;
+}
 
-const takeoverPrompt = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TAKEOVER_PROMPT"], { oldChatName, handoffPath: handoffFilePath });
-const environmentFlags = buildSingleChatEnvironmentFlags(name, newChatNumber, model, workDirectory, swapPercent);
-const paneCommand = buildSingleChatPaneCommand(newChatName, model, takeoverPrompt);
-const isOldWindowActive = isWindowOfPaneActive(oldPane);
-const newPane = startChatInNewWindow(oldPane, workDirectory, environmentFlags, paneCommand);
-writeSwapRecord(swapRecordPath, { newChatName, newPane, isNewChatReady: false });
-waitForChatReady(newPane, newChatName);
-writeSwapRecord(swapRecordPath, { newChatName, newPane, isNewChatReady: true });
-if (isOldWindowActive)
-  selectWindowOfPane(newPane);
+function parseSwapArguments(scriptArguments: string[]): SwapArguments {
+    if (scriptArguments.length !== 7)
+        throw new Error("usage: swapSingleChat.ts <name> <chatNumber> <model> <workDirectory> <oldPane> <oldSessionId> <swapPercent>");
+    const [name, chatNumberText, model, workDirectory, oldPane, oldSessionId, swapPercent] = scriptArguments;
+    return { name, chatNumberText, model, workDirectory, oldPane, oldSessionId, swapPercent };
+}
 
-// text typed into the old chat during the swap stays in its input box; clear it so /exit can go in
-// the new chat is ready, so wait as long as the old chat needs; a closed pane still throws at once
-waitForIdleChatAndClearInputBox(oldPane, oldChatName, Number.POSITIVE_INFINITY);
-sendExitToChat(oldPane, oldChatName, handoffWaitSeconds, closeWaitSeconds);
-removeHandoffDoneMarker(DISPATCHER_DIR, oldSessionId);
-rmSync(swapRecordPath);
-console.log(`swapped "${oldChatName}" for "${newChatName}"`);
+function createSwapPlan(swapArguments: SwapArguments, values: SettingsValues): SwapPlan {
+    const oldChatNumber = Number(swapArguments.chatNumberText);
+    const projectRootResult = tmux_lib.run(["git", "-C", swapArguments.workDirectory, "rev-parse", "--show-toplevel"], { capture_output: true, text: true, check: true });
+    const projectRoot = projectRootResult.stdout.trim();
+    const trackerPath = openTrackerOfPane(swapArguments.oldPane, projectRoot);
+    const oldChatName = buildSingleChatName(swapArguments.name, oldChatNumber);
+    const newChatNumber = updateTrackerWithNextChatNumber(trackerPath, swapArguments.name, oldChatNumber);
+    const newChatName = buildSingleChatName(swapArguments.name, newChatNumber);
+    const swapRecordPath = buildSwapRecordPath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], swapArguments.oldSessionId);
+    writeSwapRecord(swapRecordPath, { newChatName, newPane: "", isNewChatReady: false });
+    return { ...swapArguments, oldChatName, newChatNumber, newChatName, swapRecordPath, projectRoot };
+}
+
+function createHandoffOfOldChat(swapPlan: SwapPlan, values: SettingsValues): string {
+    const dialogWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_DIALOG_WAIT_SECONDS"]);
+    const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS"]);
+    waitForIdleChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds);
+    const idleStateDirectories = [`${swapPlan.projectRoot}/.idleState`];
+    const expectedHandoffFilePath = buildHandoffFilePath(idleStateDirectories[0], swapPlan.oldSessionId, new Date());
+    writeHandoffPathMarker(DISPATCHER_DIR, swapPlan.oldSessionId, expectedHandoffFilePath);
+    const handoffCommand = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_COMMAND"], { sessionId: swapPlan.oldSessionId, handoffPath: expectedHandoffFilePath });
+    const handoffFilePath = sendHandoffCommandAndWaitForFile(swapPlan.oldPane, swapPlan.oldChatName, handoffCommand, idleStateDirectories, swapPlan.oldSessionId, dialogWaitSeconds, handoffWaitSeconds);
+    removeHandoffPathMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
+    writeHandoffDoneMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
+    return handoffFilePath;
+}
+
+function launchNewChat(swapPlan: SwapPlan, values: SettingsValues, handoffFilePath: string): void {
+    const takeoverPrompt = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TAKEOVER_PROMPT"], { oldChatName: swapPlan.oldChatName, handoffPath: handoffFilePath });
+    const environmentFlags = buildSingleChatEnvironmentFlags(swapPlan.name, swapPlan.newChatNumber, swapPlan.model, swapPlan.workDirectory, swapPlan.swapPercent);
+    const paneCommand = buildSingleChatPaneCommand(swapPlan.newChatName, swapPlan.model, takeoverPrompt);
+    const isOldWindowActive = isWindowOfPaneActive(swapPlan.oldPane);
+    const newPane = startChatInNewWindow(swapPlan.oldPane, swapPlan.workDirectory, environmentFlags, paneCommand);
+    writeSwapRecord(swapPlan.swapRecordPath, { newChatName: swapPlan.newChatName, newPane, isNewChatReady: false });
+    waitForChatReady(newPane, swapPlan.newChatName);
+    writeSwapRecord(swapPlan.swapRecordPath, { newChatName: swapPlan.newChatName, newPane, isNewChatReady: true });
+    if (isOldWindowActive)
+        selectWindowOfPane(newPane);
+}
+
+function closeOldChat(swapPlan: SwapPlan, values: SettingsValues): void {
+    const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS"]);
+    const closeWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_CLOSE_WAIT_SECONDS"]);
+    // clear text typed into the old chat so /exit works; wait without limit; a closed pane throws at once
+    waitForIdleChatAndClearInputBox(swapPlan.oldPane, swapPlan.oldChatName, Number.POSITIVE_INFINITY);
+    sendExitToChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds, closeWaitSeconds);
+    removeHandoffDoneMarker(DISPATCHER_DIR, swapPlan.oldSessionId);
+    rmSync(swapPlan.swapRecordPath);
+    console.log(`swapped "${swapPlan.oldChatName}" for "${swapPlan.newChatName}"`);
+}
+
+function main(): void {
+    const swapArguments = parseSwapArguments(process.argv.slice(2));
+    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+    const swapPlan = createSwapPlan(swapArguments, values);
+    const handoffFilePath = createHandoffOfOldChat(swapPlan, values);
+    launchNewChat(swapPlan, values, handoffFilePath);
+    closeOldChat(swapPlan, values);
+}
+
+if (import.meta.main) {
+    main();
+}

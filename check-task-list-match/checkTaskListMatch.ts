@@ -6,24 +6,28 @@ import { dirname } from "node:path";
 // PreToolUse hook (TaskCreate|TaskUpdate): deny when this chat's task list is not the project's shared task list.
 
 function readTaskListIdFromSettings(settingsFile: string): string | undefined {
-    if (!existsSync(settingsFile))
+    const settingsFileExists = existsSync(settingsFile);
+    if (!settingsFileExists)
         return undefined;
     const settings = JSON.parse(readFileSync(settingsFile, "utf8"));
     return settings.env?.CLAUDE_CODE_TASK_LIST_ID;
 }
 
-// Starts at the main repo, not cwd: a worktree has no copy of the ignored settings.local.json.
-// Then walks up the parent folders: a repo nested in the project repo has no settings of its own.
+function readTaskListIdFromFolder(folder: string): string | undefined {
+    const localTaskListId = readTaskListIdFromSettings(`${folder}/.claude/settings.local.json`);
+    if (localTaskListId)
+        return localTaskListId;
+    return readTaskListIdFromSettings(`${folder}/.claude/settings.json`);
+}
+
+// Start at the main repo, then walk up: worktrees and nested repos lack their own settings.
 function getProjectTaskListId(cwd: string): string | undefined {
     const gitCommonFolder = execFileSync("git", ["-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).trim();
     let folder = dirname(gitCommonFolder);
     while (true) {
-        const localTaskListId = readTaskListIdFromSettings(`${folder}/.claude/settings.local.json`);
-        if (localTaskListId)
-            return localTaskListId;
-        const sharedTaskListId = readTaskListIdFromSettings(`${folder}/.claude/settings.json`);
-        if (sharedTaskListId)
-            return sharedTaskListId;
+        const folderTaskListId = readTaskListIdFromFolder(folder);
+        if (folderTaskListId)
+            return folderTaskListId;
         const parentFolder = dirname(folder);
         if (parentFolder === folder)
             return undefined;
@@ -31,7 +35,7 @@ function getProjectTaskListId(cwd: string): string | undefined {
     }
 }
 
-if (import.meta.main) {
+function main(): void {
     const input = JSON.parse(readFileSync(0, "utf8"));
     const projectTaskListId = getProjectTaskListId(input.cwd);
     if (projectTaskListId) {
@@ -49,4 +53,8 @@ if (import.meta.main) {
             );
         }
     }
+}
+
+if (import.meta.main) {
+    main();
 }

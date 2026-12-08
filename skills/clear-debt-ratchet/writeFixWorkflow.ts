@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
-// Writes a filled copy of the fix workflow and one prompt file per fix file into the project, because the Workflow tool reads no other folder.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Writes the filled fix workflow and one prompt file per fix file into the project.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { addGitignoreLine, getFixWorkflowCopyPath, getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { readDebtOrder, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
-import { collectFixFacts, formatFixPrompt } from "./buildFixPrompt.ts";
+import { collectFixFacts } from "./buildFixPrompt.ts";
+import { formatFixPrompt } from "./formatFixPrompt.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
 
 export interface FixWorkflowValues {
@@ -34,45 +35,6 @@ export function buildFixWorkflow(templateText: string, values: FixWorkflowValues
     return templateText.replace(/__[A-Z_]+__/g, formatPlaceholderValue);
 }
 
-function getFixWorkflowFolder(projectTop: string): string {
-    return `${projectTop}/.claude_hooks/clear-debt-ratchet`;
-}
-
-export function getFixWorkflowCopyPath(projectTop: string): string {
-    return `${getFixWorkflowFolder(projectTop)}/clearDebtFixFiles.workflow.js`;
-}
-
-export function getPromptsFolder(projectTop: string): string {
-    return `${getFixWorkflowFolder(projectTop)}/prompts`;
-}
-
-// --no-index: a tracked file in the folder must not hide the rule.
-function isIgnoredByGit(projectTop: string, folder: string): boolean {
-    const check = spawnSync("git", ["-C", projectTop, "check-ignore", "-q", "--no-index", folder], { encoding: "utf8" });
-    const isIgnored = check.status === 0;
-    if (isIgnored)
-        return true;
-    const isNotIgnored = check.status === 1;
-    if (isNotIgnored)
-        return false;
-    throw new Error(`git check-ignore failed in ${projectTop}: ${check.stderr}`);
-}
-
-export function addGitignoreLine(projectTop: string): void {
-    const gitignorePath = `${projectTop}/.gitignore`;
-    const ignoreLine = ".claude_hooks/clear-debt-ratchet/";
-    const isIgnored = isIgnoredByGit(projectTop, ignoreLine);
-    if (isIgnored)
-        return;
-    const hasGitignore = existsSync(gitignorePath);
-    const text = hasGitignore ? readFileSync(gitignorePath, "utf8") : "";
-    const isEmptyText = text === "";
-    const hasEndingNewline = text.endsWith("\n");
-    const isAtLineStart = isEmptyText || hasEndingNewline;
-    const separator = isAtLineStart ? "" : "\n";
-    appendFileSync(gitignorePath, `${separator}${ignoreLine}\n`);
-}
-
 function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: string): string {
     const promptPath = `${promptsFolder}/${jobNumber}-${basename(sourcePath)}.md`;
     const hasDoubleQuote = promptPath.includes(`"`);
@@ -98,8 +60,7 @@ function isTraceNeeded(sourcePath: string, detail: DebtLog["details"][string]): 
     return isNeeded;
 }
 
-// One TypeScript program for all files, because building it is the slow part.
-function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]): Map<string, SourceFacts> {
+function listTracedPaths(projectTop: string, log: DebtLog, fixFiles: string[]): string[] {
     const tracedPaths: string[] = [];
     for (const logKey of fixFiles) {
         const sourcePath = resolve(projectTop, logKey);
@@ -107,6 +68,12 @@ function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]
         if (isTraced)
             tracedPaths.push(sourcePath);
     }
+    return tracedPaths;
+}
+
+// One TypeScript program for all files, because building it is the slow part.
+function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]): Map<string, SourceFacts> {
+    const tracedPaths = listTracedPaths(projectTop, log, fixFiles);
     const factsByPath = new Map<string, SourceFacts>();
     const hasTracedPaths = tracedPaths.length > 0;
     if (!hasTracedPaths)
@@ -117,17 +84,26 @@ function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]
     return factsByPath;
 }
 
-function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
+function createEmptyPromptsFolder(projectTop: string): string {
     const promptsFolder = getPromptsFolder(projectTop);
     // Prompt files of a run that stopped early must not stay.
     rmSync(promptsFolder, { recursive: true, force: true });
     mkdirSync(promptsFolder, { recursive: true });
+    return promptsFolder;
+}
+
+function validateSourceFilesExist(projectTop: string, fixFiles: string[]): void {
     for (const logKey of fixFiles) {
         const sourcePath = resolve(projectTop, logKey);
         const sourceExists = existsSync(sourcePath);
         if (!sourceExists)
             throw new Error(`The debt log names a file that does not exist: ${sourcePath}. Run debtRatchetReport.ts again.`);
     }
+}
+
+function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
+    const promptsFolder = createEmptyPromptsFolder(projectTop);
+    validateSourceFilesExist(projectTop, fixFiles);
     const factsByPath = collectSourceFacts(projectTop, log, fixFiles);
     const fixJobs: [string, string][] = [];
     for (const logKey of fixFiles) {

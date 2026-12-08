@@ -1,26 +1,26 @@
 import { parseArgs } from "node:util";
 
 export function parseTeamArguments(args: string[], defaultDirectorModel: string): { name: string; model: string } {
-  const parsed = parseArgs({
-    args,
-    options: {
-      name: { type: "string" },
-      model: { type: "string", default: defaultDirectorModel },
-      team: { type: "boolean" },
-    },
-  });
-  const name = parsed.values.name;
-  if (name === undefined)
-    throw new Error('claude-tmux --team needs --name "<name>"');
-  return { name, model: parsed.values.model };
+    const parsed = parseArgs({
+        args,
+        options: {
+            name: { type: "string" },
+            model: { type: "string", default: defaultDirectorModel },
+            team: { type: "boolean" },
+        },
+    });
+    const name = parsed.values.name;
+    if (name === undefined)
+        throw new Error('claude-tmux --team needs --name "<name>"');
+    return { name, model: parsed.values.model };
 }
 
 export function buildChatName(teamName: string, job: string, chatNumber: number): string {
-  return `${teamName} ${job} ${chatNumber}`;
+    return `${teamName} ${job} ${chatNumber}`;
 }
 
 export function buildDetachedSizeFlags(values: Record<string, string>): string[] {
-  return ["-x", values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DETACHED_COLUMNS"], "-y", values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DETACHED_ROWS"]];
+    return ["-x", values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DETACHED_COLUMNS"], "-y", values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DETACHED_ROWS"]];
 }
 
 

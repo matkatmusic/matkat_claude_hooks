@@ -23,18 +23,24 @@ function compareTaskNumbers(first: { taskNumber: number }, second: { taskNumber:
     return first.taskNumber - second.taskNumber;
 }
 
-export function buildSubjectListForStatus(taskFolder: string, status: string): string {
+function collectMatchingTasks(taskFolder: string, status: string): { taskNumber: number; subject: string }[] {
     const matchingTasks: { taskNumber: number; subject: string }[] = [];
     // a task list with no tasks yet has no folder
     const fileNames = existsSync(taskFolder) ? readdirSync(taskFolder) : [];
     for (const fileName of fileNames) {
-        if (!fileName.endsWith(".json"))
+        const isTaskFile = fileName.endsWith(".json");
+        if (!isTaskFile)
             continue;
         const task = JSON.parse(readFileSync(`${taskFolder}/${fileName}`, "utf8"));
         if (task.status !== status)
             continue;
         matchingTasks.push({ taskNumber: Number(fileName.slice(0, -".json".length)), subject: task.subject });
     }
+    return matchingTasks;
+}
+
+export function buildSubjectListForStatus(taskFolder: string, status: string): string {
+    const matchingTasks = collectMatchingTasks(taskFolder, status);
     if (matchingTasks.length === 0)
         return `No ${status.replace("_", " ")} tasks.`;
     matchingTasks.sort(compareTaskNumbers);

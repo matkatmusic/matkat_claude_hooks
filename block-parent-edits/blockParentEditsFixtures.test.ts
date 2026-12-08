@@ -4,57 +4,94 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { runHook } from "./blockParentEditsHelpers.ts";
 
-test("real taskTools-86 fable transcripts: hook decisions match hand-labeled expected.json", () => {
-  const fixturesDir = `${import.meta.dirname}/fixtures/block-parent-edits`;
-  const expected = JSON.parse(readFileSync(`${fixturesDir}/expected.json`, "utf8"));
-  const sessionIds = Object.keys(expected);
-  const mismatches: string[] = [];
+interface TranscriptEntry {
+    type?: string;
+    message?: { content?: unknown };
+}
 
-  for (let s = 0; s < sessionIds.length; s++) {
-    const sessionId = sessionIds[s];
-    const transcript_path = `${fixturesDir}/${sessionId}.jsonl`;
-    const lines = readFileSync(transcript_path, "utf8").split("\n");
-    const foundCommands: string[] = [];
+interface ToolUseBlock {
+    type?: string;
+    name?: string;
+    input: { command: string };
+}
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (!line)
-        continue;
-      const entry = JSON.parse(line);
-      const isAssistant = entry.type === "assistant";
-      if (!isAssistant)
-        continue;
-      const content = entry.message?.content;
-      const isContentArray = Array.isArray(content);
-      if (!isContentArray)
-        continue;
-      for (let b = 0; b < content.length; b++) {
-        const block = content[b];
+interface ExpectedEntry {
+    expected: string;
+}
+
+function getBashCommandsFromEntry(entry: TranscriptEntry): string[] {
+    const commands: string[] = [];
+    const isAssistant = entry.type === "assistant";
+    if (!isAssistant)
+        return commands;
+    const content = entry.message?.content;
+    const isContentArray = Array.isArray(content);
+    if (!isContentArray)
+        return commands;
+    for (let b = 0; b < content.length; b++) {
+        const block: ToolUseBlock = content[b];
         const isToolUse = block.type === "tool_use";
         const isBashName = block.name === "Bash";
         if (!isToolUse)
-          continue;
+            continue;
         if (!isBashName)
-          continue;
-        foundCommands.push(block.input.command);
-      }
+            continue;
+        commands.push(block.input.command);
     }
+    return commands;
+}
 
-    const expectedEntries = expected[sessionId];
+function findBashCommandsInTranscript(transcriptPath: string): string[] {
+    const lines = readFileSync(transcriptPath, "utf8").split("\n");
+    const foundCommands: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line)
+            continue;
+        foundCommands.push(...getBashCommandsFromEntry(JSON.parse(line)));
+    }
+    return foundCommands;
+}
+
+function getHookDecision(transcript_path: string, command: string): string {
+    const output = runHook({ session_id: "test-session", transcript_path, tool_name: "Bash", tool_input: { command } });
+    const isDenied = /"permissionDecision":"deny"/.test(output);
+    return isDenied ? "deny" : "allow";
+}
+
+function collectMismatchesForSession(fixturesDir: string, sessionId: string, expectedEntries: ExpectedEntry[]): string[] {
+    const transcript_path = `${fixturesDir}/${sessionId}.jsonl`;
+    const foundCommands = findBashCommandsInTranscript(transcript_path);
     assert.equal(foundCommands.length, expectedEntries.length, `${sessionId}: command count`);
-
+    const mismatches: string[] = [];
     for (let i = 0; i < foundCommands.length; i++) {
-      const command = foundCommands[i];
-      const output = runHook({ session_id: "test-session", transcript_path, tool_name: "Bash", tool_input: { command } });
-      const isDenied = /"permissionDecision":"deny"/.test(output);
-      const actual = isDenied ? "deny" : "allow";
-      const expectedLabel = expectedEntries[i].expected;
-      const isMatch = actual === expectedLabel;
-      if (!isMatch) {
-        mismatches.push(`${sessionId}: ${command.replace(/\n/g, "\\n").slice(0, 80)} expected ${expectedLabel} got ${actual}`);
-      }
+        const command = foundCommands[i];
+        const actual = getHookDecision(transcript_path, command);
+        const expectedLabel = expectedEntries[i].expected;
+        const isMatch = actual === expectedLabel;
+        if (!isMatch) {
+            mismatches.push(`${sessionId}: ${command.replace(/\n/g, "\\n").slice(0, 80)} expected ${expectedLabel} got ${actual}`);
+        }
     }
-  }
+    return mismatches;
+}
 
-  assert.deepEqual(mismatches, []);
-});
+function test_real_fable_transcripts_hook_decisions_match_hand_labeled_expected_json(): void {
+    const fixturesDir = `${import.meta.dirname}/fixtures/block-parent-edits`;
+    const expected = JSON.parse(readFileSync(`${fixturesDir}/expected.json`, "utf8"));
+    const sessionIds = Object.keys(expected);
+    const mismatches: string[] = [];
+    for (let s = 0; s < sessionIds.length; s++) {
+        const sessionId = sessionIds[s];
+        mismatches.push(...collectMismatchesForSession(fixturesDir, sessionId, expected[sessionId]));
+    }
+    assert.deepEqual(mismatches, []);
+}
+
+function main(): void {
+    test("real taskTools-86 fable transcripts: hook decisions match hand-labeled expected.json", test_real_fable_transcripts_hook_decisions_match_hand_labeled_expected_json);
+}
+
+if (import.meta.main) {
+    main();
+}

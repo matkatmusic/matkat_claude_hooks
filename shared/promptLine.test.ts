@@ -2,30 +2,44 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { isPromptLine } from "./promptLine.ts";
 
-test("string prompt", () => {
-  assert.equal(isPromptLine({ type: "user", message: { content: "hi" } }), true);
-});
+function assertStringPromptIsPrompt(): void {
+    assert.equal(isPromptLine({ type: "user", message: { content: "hi" } }), true);
+}
 
-test("array prompt", () => {
-  assert.equal(isPromptLine({ type: "user", message: { content: [{ type: "text" }] } }), true);
-});
+function assertArrayPromptIsPrompt(): void {
+    assert.equal(isPromptLine({ type: "user", message: { content: [{ type: "text" }] } }), true);
+}
 
-test("tool result", () => {
-  assert.equal(isPromptLine({ type: "user", message: { content: [{ type: "tool_result" }] } }), false);
-});
+function assertToolResultIsNotPrompt(): void {
+    assert.equal(isPromptLine({ type: "user", message: { content: [{ type: "tool_result" }] } }), false);
+}
 
-test("hook feedback", () => {
-  assert.equal(isPromptLine({ type: "user", isMeta: true, message: { content: "Stop hook feedback" } }), false);
-});
+function assertHookFeedbackIsNotPrompt(): void {
+    assert.equal(isPromptLine({ type: "user", isMeta: true, message: { content: "Stop hook feedback" } }), false);
+}
 
-test("assistant", () => {
-  assert.equal(isPromptLine({ type: "assistant", message: { content: "hi" } }), false);
-});
+function assertAssistantIsNotPrompt(): void {
+    assert.equal(isPromptLine({ type: "assistant", message: { content: "hi" } }), false);
+}
 
-test("human origin wins", () => {
-  assert.equal(isPromptLine({ type: "user", origin: { kind: "human" }, message: { content: [{ type: "tool_result" }] } }), true);
-});
+function assertHumanOriginWins(): void {
+    assert.equal(isPromptLine({ type: "user", origin: { kind: "human" }, message: { content: [{ type: "tool_result" }] } }), true);
+}
 
-test("subagent task notification is not a prompt", () => {
-  assert.equal(isPromptLine({ type: "user", origin: { kind: "task-notification" }, message: { content: "<task-notification>done</task-notification>" } }), false);
-});
+function assertSubagentTaskNotificationIsNotPrompt(): void {
+    assert.equal(isPromptLine({ type: "user", origin: { kind: "task-notification" }, message: { content: "<task-notification>done</task-notification>" } }), false);
+}
+
+test("string prompt", assertStringPromptIsPrompt);
+
+test("array prompt", assertArrayPromptIsPrompt);
+
+test("tool result", assertToolResultIsNotPrompt);
+
+test("hook feedback", assertHookFeedbackIsNotPrompt);
+
+test("assistant", assertAssistantIsNotPrompt);
+
+test("human origin wins", assertHumanOriginWins);
+
+test("subagent task notification is not a prompt", assertSubagentTaskNotificationIsNotPrompt);

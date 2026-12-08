@@ -2,7 +2,8 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { buildBackgroundTestScript, removeOldLogs } from "./blockNpmTestScripts.ts";
-import { containsTestRunnerWord, findTestRuns, isTypedTestRun } from "./blockNpmTestFind.ts";
+import { findTestRuns, isTypedTestRun } from "./blockNpmTestFind.ts";
+import { containsTestRunnerWord } from "./blockNpmTestRunnerWords.ts";
 import { getSetting } from "../shared/settings.ts";
 
 interface ToolInput {
@@ -21,7 +22,7 @@ interface HookInput {
 
 // // Starts one test run in the background and returns the text that tells Claude how to read it.
 
-// Runs the whole typed command from the chat folder in the background and returns the text that tells Claude how to read it.
+// Runs the typed command in the chat folder in the background. Returns how to read the log.
 function spawnTypedCommand(command: string, chatFolder: string, logPath: string, killAfterSeconds: number): string {
     // the cd is inside the log redirect, so a deleted chat folder shows in the log
     const testCommand = `{ cd "$1" && bash -c "$2"; } > ${logPath} 2>&1`;

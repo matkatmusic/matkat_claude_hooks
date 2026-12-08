@@ -47,22 +47,26 @@ Replace \`<FIRST>\` and \`<LAST>\` with the line range of the helper.
 `;
 }
 
-export function buildSkillBody(projectFolder: string, today: string): string {
-    const logPath = join(projectFolder, ".claude", "papercuts.md");
-    const lineCount = countLines(readFileSync(logPath, "utf8"));
-    const pruneFilePath = join(projectFolder, "plans", `${today}-papercuts-prune.json`);
-    const scriptPath = join(import.meta.dirname, "prunePapercuts.ts");
-    writePruneFile(pruneFilePath);
+function listHelperRangeLines(lineCount: number): string[] {
     const helperRangeLines: string[] = [];
     for (const [index, [first, last]] of computeHelperLineRanges(lineCount).entries())
         helperRangeLines.push(`   - Helper ${index + 1}: lines ${first} to ${last}`);
-    const validateCommand = `jq -e '[.[] | select(.line != null) | .line] | length == (unique | length)' "${pruneFilePath}"`;
+    return helperRangeLines;
+}
+
+function getSkillIntro(projectFolder: string, logPath: string, lineCount: number): string {
     return `# prune-papercuts
 
 Check each entry of papercuts.md against the code. Delete the entries that no longer matter.
 The project folder is ${projectFolder}. The log is ${logPath}. The log has ${lineCount} lines.
 
-## Steps
+`;
+}
+
+function getSkillSteps(projectFolder: string, logPath: string, pruneFilePath: string, helperRangeLines: string[]): string {
+    const scriptPath = join(import.meta.dirname, "prunePapercuts.ts");
+    const validateCommand = `jq -e '[.[] | select(.line != null) | .line] | length == (unique | length)' "${pruneFilePath}"`;
+    return `## Steps
 1. The shared prune file \`${pruneFilePath}\` is ready. It holds only the end record.
 2. Start these Haiku helpers at once (general-purpose agent, model haiku). Give each helper the brief in the "Helper brief" section with its line range:
 ${helperRangeLines.join("\n")}
@@ -71,15 +75,34 @@ ${helperRangeLines.join("\n")}
 5. Run \`bun "${scriptPath}" "${pruneFilePath}" "${logPath}"\`.
 6. Tell the user how many lines the script removed. Tell the user to review the removals with \`git -C "${projectFolder}" diff .claude/papercuts.md\`. Do not commit.
 
-## Rules
+`;
+}
+
+function getSkillRules(): string {
+    return `## Rules
 - An entry that is only partly fixed needs a rewrite, not a delete. List these entries for the user.
 - This skill deletes lines on purpose. The "comment out, do not delete" rule does not apply to papercuts.md.
 - If the script fails, show the error. Do not edit the prune file or papercuts.md by hand.
 
-${getHelperBrief(projectFolder)}`;
+`;
+}
+
+export function buildSkillBody(projectFolder: string, today: string): string {
+    const logPath = join(projectFolder, ".claude", "papercuts.md");
+    const lineCount = countLines(readFileSync(logPath, "utf8"));
+    const pruneFilePath = join(projectFolder, "plans", `${today}-papercuts-prune.json`);
+    writePruneFile(pruneFilePath);
+    const helperRangeLines = listHelperRangeLines(lineCount);
+    const skillIntro = getSkillIntro(projectFolder, logPath, lineCount);
+    const skillSteps = getSkillSteps(projectFolder, logPath, pruneFilePath, helperRangeLines);
+    return `${skillIntro}${skillSteps}${getSkillRules()}${getHelperBrief(projectFolder)}`;
+}
+
+function main(): void {
+    const today = new Date().toLocaleDateString("en-CA");
+    process.stdout.write(buildSkillBody(getRepoTopLevelFolder(), today));
 }
 
 if (import.meta.main) {
-    const today = new Date().toLocaleDateString("en-CA");
-    process.stdout.write(buildSkillBody(getRepoTopLevelFolder(), today));
+    main();
 }

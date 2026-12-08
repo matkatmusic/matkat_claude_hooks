@@ -10,16 +10,22 @@ function compareTaskNumbers(first: number, second: number): number {
     return first - second;
 }
 
-export function listPendingTaskIds(taskFolder: string): string[] {
+function listPendingTaskNumbers(taskFolder: string): number[] {
     const pendingTaskNumbers: number[] = [];
     for (const fileName of readdirSync(taskFolder)) {
-        if (!fileName.endsWith(".json"))
+        const isJsonFile = fileName.endsWith(".json");
+        if (!isJsonFile)
             continue;
         const task = JSON.parse(readFileSync(join(taskFolder, fileName), "utf8"));
         if (task.status !== "pending")
             continue;
         pendingTaskNumbers.push(Number(fileName.slice(0, -".json".length)));
     }
+    return pendingTaskNumbers;
+}
+
+export function listPendingTaskIds(taskFolder: string): string[] {
+    const pendingTaskNumbers = listPendingTaskNumbers(taskFolder);
     pendingTaskNumbers.sort(compareTaskNumbers);
     const pendingTaskIds: string[] = [];
     for (const taskNumber of pendingTaskNumbers)
@@ -75,19 +81,10 @@ function getInstructions(taskFolder: string, listScriptPath: string, closedBy: s
 `;
 }
 
-export function buildSkillBody(): string {
-    const taskFolder = findTaskFolder();
-    if (taskFolder === undefined)
-        return TASK_LIST_ID_NOT_SET_REASON + "\n";
-    const repoTopLevelFolder = getRepoTopLevelFolder();
+function getWorkflowArguments(taskFolder: string, repoTopLevelFolder: string, taskIds: string[], closedBy: string): object {
     const transcriptFolder = computeTranscriptFolder(repoTopLevelFolder);
-    const taskIds = listPendingTaskIds(taskFolder);
-    if (taskIds.length === 0)
-        return "No pending tasks.\n";
-    const scriptPath = join(import.meta.dirname, "pruneSharedTasklist.workflow.js");
-    const closedBy = `task-list pruning ${formatLocalDate(new Date())}`;
-    const workflowArguments = {
-        scriptPath,
+    return {
+        scriptPath: join(import.meta.dirname, "pruneSharedTasklist.workflow.js"),
         args: {
             taskFolder,
             memoryFile: join(transcriptFolder, "memory", "MEMORY.md"),
@@ -97,10 +94,27 @@ export function buildSkillBody(): string {
             taskIds,
         },
     };
+}
+
+export function buildSkillBody(): string {
+    const taskFolder = findTaskFolder();
+    if (taskFolder === undefined)
+        return TASK_LIST_ID_NOT_SET_REASON + "\n";
+    const repoTopLevelFolder = getRepoTopLevelFolder();
+    const taskIds = listPendingTaskIds(taskFolder);
+    if (taskIds.length === 0)
+        return "No pending tasks.\n";
+    const closedBy = `task-list pruning ${formatLocalDate(new Date())}`;
+    const workflowArguments = getWorkflowArguments(taskFolder, repoTopLevelFolder, taskIds, closedBy);
     const steps = getSteps(taskIds.length, JSON.stringify(workflowArguments, null, 2));
     const instructions = getInstructions(taskFolder, join(import.meta.dirname, "listTasksClosedByRun.ts"), closedBy, join(import.meta.dirname, "listTasksClosedByPruning.ts"));
     return `# prune-shared-tasklist\n\n${steps}${instructions}`;
 }
 
-if (import.meta.main)
+function main(): void {
     process.stdout.write(buildSkillBody());
+}
+
+if (import.meta.main) {
+    main();
+}

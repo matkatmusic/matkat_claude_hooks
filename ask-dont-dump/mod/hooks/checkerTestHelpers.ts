@@ -1,157 +1,241 @@
-export const ANSWER = { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
-export const USAGE = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
-export const NUDGE_REPLY = { text: 'nudge', wait: false, origin: { kind: 'plugin', name: 'ask-dont-dump' } } as const;
-export const KEYWORDS = ['question or choice', 'work is not finished/started', 'a bug report', 'statement of fact about the git repository', 'a named task (e.g. #12)', 'functionality that is missing from the codebase', 'a list of open items'];
+import type { FsEntry, Hook, On, SessionMessage } from 'claude-code';
+import type { Engine } from 'claude-code/testing';
+import { findKeywordIndex, formatStubAnswer } from './checkerStubAnswers';
 
-export const DISPATCH_TEXT = '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": true, "turn.complete": true, "session.end": true } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
-export const DISPATCH_OFF_TEXT = '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": false, "turn.complete": false, "session.end": false } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
-export type TypesafeStubs = { questionsText?: string; apiKey?: string; fetchStatus?: number; fetchText?: string };
-export const SETTINGS_TEXT = '{ "env": { "CLAUDE_CODE_TASK_LIST_ID": "proj" } }';
-export const OPEN_SUBJECT = 'Commit the prompt-intent change';
-export const IN_PROGRESS_SUBJECT = 'Write the retry helper';
-export const COMPLETED_SUBJECT = 'Fix the old viewer bug';
-const TASK_FILES: Record<string, string> = {
-  '290.json': JSON.stringify({ id: '290', subject: OPEN_SUBJECT, status: 'pending' }),
-  '291.json': JSON.stringify({ id: '291', subject: COMPLETED_SUBJECT, status: 'completed' }),
-  '292.json': JSON.stringify({ id: '292', subject: IN_PROGRESS_SUBJECT, status: 'in_progress' }),
-};
-const TASK_DIR_NAMES = ['290.json', '291.json', '292.json', '.lock'];
+export function getAnswer() {
+    return { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
+}
 
-export function findKeywordIndex(prompt: string): number {
-  for (const [i, keyword] of KEYWORDS.entries()) {
-    const hasKeyword = prompt.includes(keyword);
-    if (hasKeyword)
-      return i;
-  }
-  return -1;
+export function getUsage() {
+    return { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+}
+
+export function getNudgeReply() {
+    return { text: 'nudge', wait: false, origin: { kind: 'plugin', name: 'ask-dont-dump' } } as const;
+}
+
+export function getDispatchText() {
+    return '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": true, "turn.complete": true, "session.end": true } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
+}
+
+export function getDispatchOffText() {
+    return '{ "debugLoggingEnabled": false, "enablements": { "ask-dont-dump": { "prompt.submit": false, "turn.complete": false, "session.end": false } }, "values": { "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" } } }';
+}
+
+export interface TypesafeStubs { questionsText?: string; apiKey?: string; fetchStatus?: number; fetchText?: string }
+
+export function getSettingsText() {
+    return '{ "env": { "CLAUDE_CODE_TASK_LIST_ID": "proj" } }';
+}
+
+export function getOpenSubject() {
+    return 'Commit the prompt-intent change';
+}
+
+export function getInProgressSubject() {
+    return 'Write the retry helper';
+}
+
+export function getCompletedSubject() {
+    return 'Fix the old viewer bug';
+}
+
+function getTaskFiles(): Record<string, string> {
+    return {
+        '290.json': JSON.stringify({ id: '290', subject: getOpenSubject(), status: 'pending' }),
+        '291.json': JSON.stringify({ id: '291', subject: getCompletedSubject(), status: 'completed' }),
+        '292.json': JSON.stringify({ id: '292', subject: getInProgressSubject(), status: 'in_progress' }),
+    };
+}
+
+function getTaskDirNames() {
+    return ['290.json', '291.json', '292.json', '.lock'];
 }
 
 function listTaskDirEntries() {
-  const entries = [];
-  for (const name of TASK_DIR_NAMES)
-    entries.push({ name, kind: 'file', size: 0, mtimeMs: 0, isLink: false });
-  return entries;
+    const entries: FsEntry[] = [];
+    for (const name of getTaskDirNames())
+        entries.push({ name, kind: 'file', size: 0, mtimeMs: 0, isLink: false });
+    return entries;
 }
 
-export const NUDGE_PATH = '/work/p/.claude_hooks/ask-dont-dump/sess-9.json';
-const MESSAGE_MARKER = 'The message:\n';
-const SENTENCE_NOT_IN_REPLY = 'A sentence the reply never wrote.';
-
-function formatStubAnswer(answerKind: string, prompt: string): string {
-  if (answerKind === 'yes')
-    return `yes: "${prompt.split(MESSAGE_MARKER).pop()}"`;
-  if (answerKind === 'yes-sentence-not-in-reply')
-    return `yes: "${SENTENCE_NOT_IN_REPLY}"`;
-  return answerKind;
+export function getNudgePath() {
+    return '/work/p/.claude_hooks/ask-dont-dump/sess-9.json';
 }
 
 export function readNudgeFile(fileWrites: { path: string; text: string }[]) {
-  let nudgeText: string | undefined;
-  for (const write of fileWrites) {
-    if (write.path === NUDGE_PATH)
-      nudgeText = write.text;
-  }
-  if (nudgeText === undefined)
-    throw new Error('the nudge file was not written');
-  return JSON.parse(nudgeText) as { did: string; do: string; proof: string }[];
+    const nudgeTexts: string[] = [];
+    for (const write of fileWrites) {
+        if (write.path === getNudgePath())
+            nudgeTexts.push(write.text);
+    }
+    const nudgeText = nudgeTexts.pop();
+    if (nudgeText === undefined)
+        throw new Error('the nudge file was not written');
+    return JSON.parse(nudgeText) as { did: string; do: string; proof: string }[];
+}
+
+interface RecordedFetchInit { method: string; headers: Record<string, string>; body: string }
+
+interface CheckerStubRecords {
+    submittedTexts: string[];
+    modelCalls: { count: number };
+    modelPrompts: string[];
+    fileWrites: { path: string; text: string }[];
+    processCalls: string[][];
+    fetchCalls: { url: string; init: RecordedFetchInit }[];
+}
+
+interface FileStubInputs {
+    dispatchText: string;
+    userDispatchText: string | undefined;
+    settingsText: string;
+    questionsText: string | undefined;
+    existingFiles: string[];
+}
+
+interface FetchStubInputs {
+    apiKey: string;
+    fetchStatus: number;
+    fetchText: string;
+}
+
+function createCheckerStubRecords(): CheckerStubRecords {
+    return { submittedTexts: [], modelCalls: { count: 0 }, modelPrompts: [], fileWrites: [], processCalls: [], fetchCalls: [] };
+}
+
+function registerSessionStubs(on: On, messages: unknown[]) {
+    function getWorkRoot() {
+        return { value: '/work/p' };
+    }
+    function getMessages() {
+        return { value: messages as SessionMessage[] };
+    }
+    function getSessionId() {
+        return { value: 'sess-9' };
+    }
+    on('session.root', getWorkRoot);
+    on('session.id', getSessionId);
+    on('session.messages', getMessages);
+}
+
+function createFileWriteHandler(fileWrites: CheckerStubRecords['fileWrites']): Hook<'fs.write'> {
+    const appendFileWrite: Hook<'fs.write'> = (_$, e) => {
+        fileWrites.push({ path: e.path, text: e.text });
+        return { value: undefined };
+    };
+    return appendFileWrite;
+}
+
+function createProcessRunHandler(processCalls: CheckerStubRecords['processCalls']): Hook<'process.run'> {
+    const appendProcessCall: Hook<'process.run'> = (_$, e) => {
+        processCalls.push([...e.argv]);
+        return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } };
+    };
+    return appendProcessCall;
+}
+
+function createEnvGetHandler(apiKey: string): Hook<'env.get'> {
+    const getEnvValue: Hook<'env.get'> = (_$, e) => {
+        const isConfigDirName = e.name === 'CLAUDE_CONFIG_DIR';
+        if (isConfigDirName)
+            return { value: undefined };
+        const isApiKeyName = e.name === 'TYPESAFE_API_KEY';
+        if (isApiKeyName)
+            return { value: apiKey };
+        return { value: '/home/u' };
+    };
+    return getEnvValue;
+}
+
+function createFetchHandler(fetchCalls: CheckerStubRecords['fetchCalls'], inputs: FetchStubInputs): Hook<'http.fetch'> {
+    const appendFetchCall: Hook<'http.fetch'> = (_$, e) => {
+        fetchCalls.push({ url: e.url, init: e.init as RecordedFetchInit });
+        const isOk = inputs.fetchStatus >= 200 && inputs.fetchStatus < 300;
+        return { value: { status: inputs.fetchStatus, ok: isOk, headers: {}, text: inputs.fetchText } };
+    };
+    return appendFetchCall;
+}
+
+function registerRecordingStubs(on: On, records: CheckerStubRecords, fetchInputs: FetchStubInputs) {
+    on('fs.write', createFileWriteHandler(records.fileWrites));
+    on('process.run', createProcessRunHandler(records.processCalls));
+    on('env.get', createEnvGetHandler(fetchInputs.apiKey));
+    on('http.fetch', createFetchHandler(records.fetchCalls, fetchInputs));
+}
+
+function findFileText(path: string, inputs: FileStubInputs): string | undefined {
+    if (path.endsWith('user-dispatch.json'))
+        return inputs.userDispatchText;
+    if (path.endsWith('/.claude/settings.json'))
+        return inputs.settingsText;
+    if (path.endsWith('typesafeQuestions.json'))
+        return inputs.questionsText;
+    if (path.startsWith('/home/u/.claude/tasks/proj/'))
+        return getTaskFiles()[path.slice(path.lastIndexOf('/') + 1)];
+    return inputs.dispatchText;
+}
+
+function createFileExistsHandler(inputs: FileStubInputs): Hook<'fs.exists'> {
+    const getFileExists: Hook<'fs.exists'> = (_$, e) => {
+        const isUserDispatchFile = e.path.endsWith('user-dispatch.json');
+        if (isUserDispatchFile)
+            return { value: inputs.userDispatchText !== undefined };
+        return { value: inputs.existingFiles.includes(e.path) };
+    };
+    return getFileExists;
+}
+
+function registerFileStubs(on: On, inputs: FileStubInputs) {
+    function listTaskDirectory() {
+        return { value: listTaskDirEntries() };
+    }
+    function readFileText(_$: unknown, e: { path: string }) {
+        return { value: findFileText(e.path, inputs) as string };
+    }
+    on('fs.list', listTaskDirectory);
+    on('fs.exists', createFileExistsHandler(inputs));
+    on('fs.read', readFileText);
+}
+
+function createModelCompleteHandler(records: CheckerStubRecords, answers: string[], isAnswered: boolean): Hook<'model.complete'> {
+    const getModelReply: Hook<'model.complete'> = (_$, e) => {
+        records.modelCalls.count++;
+        records.modelPrompts.push(e.prompt);
+        if (!isAnswered)
+            return { value: { isAnswered: false, reason: 'empty-reply', usage: getUsage() } };
+        const answerKind = answers[findKeywordIndex(e.prompt)] ?? 'no';
+        const text = formatStubAnswer(answerKind, e.prompt);
+        return { value: { isAnswered: true, text, usage: getUsage() } };
+    };
+    return getModelReply;
+}
+
+function registerModelStubs(on: On, records: CheckerStubRecords, answers: string[], isAnswered: boolean) {
+    function appendSubmittedText(_$: unknown, e: { text: string }) {
+        records.submittedTexts.push(e.text);
+        return { text: e.text };
+    }
+    function getTurnText(_$: unknown, e: { answer: string }) {
+        return { text: e.answer };
+    }
+    on('model.complete', createModelCompleteHandler(records, answers, isAnswered));
+    on('prompt.submit', appendSubmittedText);
+    on('turn.complete', getTurnText);
 }
 
 // answers ('yes', 'yes-sentence-not-in-reply', 'no') in order: question or choice, unfinished work, bug, repo state, task, missing feature, open items
-export function setUpCheckerStubs(on: any, answers: string[], dispatchText = DISPATCH_TEXT, userDispatchText?: string, isAnswered = true, settingsText = SETTINGS_TEXT, existingFiles: string[] = [], messages: unknown[] = [], typesafe: TypesafeStubs = {}) {
-  const { questionsText, apiKey = 'test-key', fetchStatus = 200, fetchText = '{}' } = typesafe;
-  const fetchCalls: { url: string; init: any }[] = [];
-  const submittedTexts: string[] = [];
-  const modelPrompts: string[] = [];
-  const fileWrites: { path: string; text: string }[] = [];
-  const processCalls: string[][] = [];
-  const modelCalls = { count: 0 };
-  function getWorkRoot() {
-    return { value: '/work/p' };
-  }
-  function getMessages() {
-    return { value: messages };
-  }
-  function getSessionId() {
-    return { value: 'sess-9' };
-  }
-  function appendFileWrite(_$: any, e: any) {
-    fileWrites.push({ path: e.path, text: e.text });
-    return { value: undefined };
-  }
-  function appendProcessCall(_$: any, e: any) {
-    processCalls.push(e.argv);
-    return { value: { exitCode: 0, stdout: '', stderr: '' } };
-  }
-  function getEnvValue(_$: any, e: any) {
-    const isConfigDirName = e.name === 'CLAUDE_CONFIG_DIR';
-    if (isConfigDirName)
-      return { value: undefined };
-    const isApiKeyName = e.name === 'TYPESAFE_API_KEY';
-    if (isApiKeyName)
-      return { value: apiKey };
-    return { value: '/home/u' };
-  }
-  function appendFetchCall(_$: any, e: any) {
-    fetchCalls.push({ url: e.url, init: e.init });
-    return { value: { status: fetchStatus, ok: fetchStatus >= 200 && fetchStatus < 300, headers: {}, text: fetchText } };
-  }
-  function listTaskDirectory() {
-    return { value: listTaskDirEntries() };
-  }
-  function getFileExists(_$: any, e: any) {
-    const isUserDispatchFile = e.path.endsWith('user-dispatch.json');
-    if (isUserDispatchFile)
-      return { value: userDispatchText !== undefined };
-    return { value: existingFiles.includes(e.path) };
-  }
-  function readFileText(_$: any, e: any) {
-    const isUserDispatchFile = e.path.endsWith('user-dispatch.json');
-    if (isUserDispatchFile)
-      return { value: userDispatchText };
-    const isSettingsFile = e.path.endsWith('/.claude/settings.json');
-    if (isSettingsFile)
-      return { value: settingsText };
-    const isQuestionsFile = e.path.endsWith('typesafeQuestions.json');
-    if (isQuestionsFile)
-      return { value: questionsText };
-    const isTaskFile = e.path.startsWith('/home/u/.claude/tasks/proj/');
-    if (isTaskFile)
-      return { value: TASK_FILES[e.path.split('/').pop()] };
-    return { value: dispatchText };
-  }
-  function getModelReply(_$: any, e: any) {
-    modelCalls.count++;
-    modelPrompts.push(e.prompt);
-    if (!isAnswered)
-      return { value: { isAnswered: false, reason: 'empty-reply' } };
-    const answerKind = answers[findKeywordIndex(e.prompt)] ?? 'no';
-    const text = formatStubAnswer(answerKind, e.prompt);
-    return { value: { isAnswered: true, text, usage: USAGE } };
-  }
-  function appendSubmittedText(_$: any, e: any) {
-    submittedTexts.push(e.text);
-    return { text: e.text };
-  }
-  function getTurnText(_$: any, e: any) {
-    return { text: e.answer };
-  }
-  on('session.root', getWorkRoot);
-  on('session.id', getSessionId);
-  on('session.messages', getMessages);
-  on('fs.write', appendFileWrite);
-  on('process.run', appendProcessCall);
-  on('env.get', getEnvValue);
-  on('fs.list', listTaskDirectory);
-  on('fs.exists', getFileExists);
-  on('fs.read', readFileText);
-  on('model.complete', getModelReply);
-  on('http.fetch', appendFetchCall);
-  on('prompt.submit', appendSubmittedText);
-  on('turn.complete', getTurnText);
-  return { submittedTexts, modelCalls, modelPrompts, fileWrites, processCalls, fetchCalls };
+export function setUpCheckerStubs(on: On, answers: string[], dispatchText = getDispatchText(), userDispatchText?: string, isAnswered = true, settingsText = getSettingsText(), existingFiles: string[] = [], messages: unknown[] = [], typesafe: TypesafeStubs = {}) {
+    const { questionsText, apiKey = 'test-key', fetchStatus = 200, fetchText = '{}' } = typesafe;
+    const records = createCheckerStubRecords();
+    registerSessionStubs(on, messages);
+    registerRecordingStubs(on, records, { apiKey, fetchStatus, fetchText });
+    registerFileStubs(on, { dispatchText, userDispatchText, settingsText, questionsText, existingFiles });
+    registerModelStubs(on, records, answers, isAnswered);
+    return records;
 }
 
-export async function executeTurnAndWait($: any, answer: string = ANSWER.answer) {
-  await $.turn.complete({ ...ANSWER, answer });
-  await new Promise(resolve => setTimeout(resolve, 0));
+export async function executeTurnAndWait($: Engine, answer: string = getAnswer().answer) {
+    await $.turn.complete({ ...getAnswer(), answer });
+    await new Promise(resolve => setTimeout(resolve, 0));
 }

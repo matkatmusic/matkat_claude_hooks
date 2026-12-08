@@ -1,14 +1,26 @@
 // Shared result codes for task 189. Append-only: each converted function's codes register here.
-export const RESULT_CODE_NAMES: Record<number, string> = {};
+class ResultCodeRegistry {
+    private static instance: ResultCodeRegistry | undefined;
+    public readonly names: Record<number, string> = {};
+    private constructor() {}
+    public static getInstance(): ResultCodeRegistry {
+        if (ResultCodeRegistry.instance === undefined)
+            ResultCodeRegistry.instance = new ResultCodeRegistry();
+        return ResultCodeRegistry.instance;
+    }
+}
 // Registers a code so a printed result shows its name, never a bare integer.
 export function code(value: number, name: string): number {
-    if (RESULT_CODE_NAMES[value] !== undefined) throw new Error(`result code ${value} already taken by ${RESULT_CODE_NAMES[value]}`);
-    RESULT_CODE_NAMES[value] = name;
+    const resultCodeNames = ResultCodeRegistry.getInstance().names;
+    if (resultCodeNames[value] !== undefined)
+        throw new Error(`result code ${value} already taken by ${resultCodeNames[value]}`);
+    resultCodeNames[value] = name;
     return value;
 }
 export function resultCodeName(value: number): string {
-    const name = RESULT_CODE_NAMES[value];
-    if (name === undefined) throw new Error(`unknown result code ${value}`);
+    const name = ResultCodeRegistry.getInstance().names[value];
+    if (name === undefined)
+        throw new Error(`unknown result code ${value}`);
     return name;
 }
 export const LEASE_COMPATIBLE_WITH_INTENT = code(400, "LEASE_COMPATIBLE_WITH_INTENT");

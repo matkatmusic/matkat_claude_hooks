@@ -5,5 +5,5 @@ allowed-tools: Bash(bun *)
 ---
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/prune-shared-tasklist/SkillBodyEmitter.ts"
+bun "${CLAUDE_PLUGIN_ROOT}/skills/prune-shared-tasklist/skillBodyEmitter.ts"
 ```

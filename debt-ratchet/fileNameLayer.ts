@@ -1,8 +1,9 @@
-// The first debt layer: file names that break the naming rule. It runs only that rule, and changes no file.
+// First debt layer: runs only the file name rule, changes no file.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { ESLint } from "eslint";
-import { buildLedger, type EslintMessage } from "./debtCompute.ts";
+import { buildLedger } from "./debtCompute.ts";
+import type { EslintMessage } from "./debtEslint.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
 import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 

@@ -1,25 +1,9 @@
 #!/usr/bin/env bun
-// Prints the whole /handoff-state skill body. Use: bun SkillBodyEmitter.ts <session id>
-// Claude Code adds the text of the caller after this body.
+// Prints the /handoff-state skill body. Use: bun skillBodyEmitter.ts <session id>. Claude Code adds the caller text after it.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-// Old SKILL.md steps, disabled on 2026-12-05. The live text is in the format functions below.
-// 1. The project root is: !`git rev-parse --show-toplevel 2>/dev/null || pwd`
-// 2. The folder name is `.idleState`.
-// 3. The stamp is: !`date +%Y-%m-%d-%H%M`
-// 4. The session id is `${CLAUDE_SESSION_ID}`. The file name uses its first 8 characters.
-// 5. Make the JSON object that describes this chat. Fill the template of the section `JSON template`.
-//    Add a top-level `sessionId` key. Its value is the full session id.
-// 6. Use the Write tool. Write the JSON to `<project root>/<folder name>/<stamp>-<session id 8>.json`.
-// 7. Use the Bash tool. Run `bun "${CLAUDE_SKILL_DIR}/setCommittedFromGit.ts" "<the state file path>"`. The script sets each `isCommitted` value from git. The script also sets `createdTasks` and `finishedTasks` from the chat log.
-// 8. Use the Bash tool. Run `bun "${CLAUDE_SKILL_DIR}/../../idle-state/journal/checkJournalProofs.ts" "<the state file path>" "<project root>"`. The script checks the `proof` of each `journal` entry. The project root is the folder that holds the folder of the state file. When the script exits with 0, continue with the next step. When the script lists entries that are not good, use the Read tool to read the state file again. Correct the listed entries with the Edit tool. Then run the same command again. When the script fails and lists no entry, continue with the next step.
-// 9. Use the Bash tool. Run `bun "${CLAUDE_SKILL_DIR}/../../idle-state/journal/addJournalFromState.ts" "<the state file path>" ~/.claude/projects/*/${CLAUDE_SESSION_ID}.jsonl "<project root>"`. The script adds the `journal` entries to the project journal. The project root is the folder that holds the folder of the state file. When the script fails, continue with the next step.
-// 10. Use the Write tool. Write `*` and a newline to `<project root>/<folder name>/.gitignore`. Git then ignores the state files.
-// 11. Reply with only the file path. When the script of step 8 or step 9 failed with an error, add the error to the reply.
-// ## JSON template
-// !`cat "${CLAUDE_PLUGIN_ROOT}/shared/idle-state-template.json"`
-// The old rules are unchanged: they are the lines of listFileRules and listJournalRules.
+// Old SKILL.md steps were disabled on 2026-12-05. The live text is in the format functions below.
 
 function listFileRules(): string[] {
     return [

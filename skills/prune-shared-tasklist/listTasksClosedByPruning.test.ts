@@ -17,7 +17,7 @@ function createTaskFolder(): string {
     return mkdtempSync(join(tmpdir(), "pruning-tasks-"));
 }
 
-test("a task whose closedBy contains pruning is listed with number, status, closedBy and reason", () => {
+function assertPruningTaskIsListedWithAllFields(): void {
     // Setup: one task closed by a prune run.
     const taskFolder = createTaskFolder();
     writeTask(taskFolder, "7", "completed", { closedBy: "task-list pruning 2026-01-02", closedReason: "duplicate of #3" });
@@ -25,9 +25,9 @@ test("a task whose closedBy contains pruning is listed with number, status, clos
     const report = buildPruningTaskReport(taskFolder);
     // Verification: one line with all four values.
     assert.deepEqual(report.split("\n"), ["#7 completed | task-list pruning 2026-01-02 | duplicate of #3"]);
-});
+}
 
-test("a task with another closedBy or no metadata is left out", () => {
+function assertTaskWithOtherClosedByOrNoMetadataIsLeftOut(): void {
     // Setup: one task closed by someone else, one with no metadata, one closed by a prune run.
     const taskFolder = createTaskFolder();
     writeTask(taskFolder, "1", "completed", { closedBy: "manual cleanup", closedReason: "done" });
@@ -37,9 +37,9 @@ test("a task with another closedBy or no metadata is left out", () => {
     const report = buildPruningTaskReport(taskFolder);
     // Verification: only task 3 is listed.
     assert.deepEqual(report.split("\n"), ["#3 completed | task-list pruning 2026-01-02 | done"]);
-});
+}
 
-test("lines are sorted by task number", () => {
+function assertLinesAreSortedByTaskNumber(): void {
     // Setup: matching tasks 10, 2 and 33.
     const taskFolder = createTaskFolder();
     writeTask(taskFolder, "10", "completed", { closedBy: "task-list pruning 2026-01-02", closedReason: "a" });
@@ -52,9 +52,9 @@ test("lines are sorted by task number", () => {
     for (const line of report.split("\n"))
         taskNumbers.push(line.split(" ")[0]);
     assert.deepEqual(taskNumbers, ["#2", "#10", "#33"]);
-});
+}
 
-test("no task line is printed when no task matches", () => {
+function assertNoTaskLineIsPrintedWhenNoTaskMatches(): void {
     // Setup: one task that a person closed.
     const taskFolder = createTaskFolder();
     writeTask(taskFolder, "1", "completed", { closedBy: "manual cleanup", closedReason: "done" });
@@ -63,4 +63,15 @@ test("no task line is printed when no task matches", () => {
     // Verification: no line starts with a task number sign.
     for (const line of report.split("\n"))
         assert.equal(line.startsWith("#"), false);
-});
+}
+
+function main(): void {
+    test("a task whose closedBy contains pruning is listed with number, status, closedBy and reason", assertPruningTaskIsListedWithAllFields);
+    test("a task with another closedBy or no metadata is left out", assertTaskWithOtherClosedByOrNoMetadataIsLeftOut);
+    test("lines are sorted by task number", assertLinesAreSortedByTaskNumber);
+    test("no task line is printed when no task matches", assertNoTaskLineIsPrintedWhenNoTaskMatches);
+}
+
+if (import.meta.main) {
+    main();
+}

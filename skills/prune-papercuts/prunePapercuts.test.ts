@@ -21,7 +21,7 @@ function createTempFiles(papercutsLines: string[], pruneElements: object[]): Tem
 
 function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
     // Scenario: two of four lines are marked; only those two leave the file.
-    // Step: make a papercuts file with four lines and a prune file that marks lines 2 and 4.
+    // Step: make four papercuts lines and a prune file that marks lines 2 and 4.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- keep one", "- drop two", "- keep three", "- drop four"],
         [
@@ -48,8 +48,7 @@ function test_matchWhenOnlyOneSideHasLeadingDash() {
 }
 
 function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
-    // Scenario: one record matches and one record does not match.
-    // Step: make the files.
+    // Scenario: one record matches and one record does not match.  Step: make the files.
     const originalLines = ["- keep one", "- drop two", "- keep three"];
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         originalLines,
@@ -65,8 +64,7 @@ function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
 }
 
 function test_assertThrowsOnLineNumberPastTheEnd() {
-    // Scenario: a record points at line 5 of a two-line file.
-    // Step: make the files.
+    // Scenario: a record points at line 5 of a two-line file.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two"],
         [{ line: 5, textStart: "- one", reason: "gone", proof: "x" }],
@@ -78,8 +76,7 @@ function test_assertThrowsOnLineNumberPastTheEnd() {
 }
 
 function test_assertThrowsOnDuplicateLineNumber() {
-    // Scenario: two records share line 2.
-    // Step: make the files.
+    // Scenario: two records share line 2.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two", "- three"],
         [

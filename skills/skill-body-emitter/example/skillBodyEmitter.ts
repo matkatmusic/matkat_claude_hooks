@@ -1,4 +1,4 @@
-// Prints the whole /say-hello skill body. Use: bun SkillBodyEmitter.ts, with the typed username on stdin.
+// Prints the whole /say-hello skill body. Use: bun skillBodyEmitter.ts, with the typed username on stdin.
 import { readFileSync } from "node:fs";
 
 export function buildSkillBody(typedText: string): string {
