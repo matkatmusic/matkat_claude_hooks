@@ -9,10 +9,10 @@ function buildNudgeText(did: string): string {
 }
 
 function createFakeEngine(completeCalls: unknown[]): Engine {
-    async function recordCompleteCall(input: unknown) {
+    async function storeCompleteCall(input: unknown) {
         completeCalls.push(input);
     }
-    return { turn: { complete: recordCompleteCall } } as unknown as Engine;
+    return { turn: { complete: storeCompleteCall } } as unknown as Engine;
 }
 
 function assertReadNudgeFileReturnsParsedArrayFromNudgePath() {

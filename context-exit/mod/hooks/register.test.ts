@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { Hook, On } from 'claude-code';
-import { ANSWER, watchContext } from './contextTestHelpers';
+import { ANSWER, registerContextWatch } from './contextTestHelpers';
 
 interface WrittenFile { path: string; text: string }
 
@@ -73,7 +73,7 @@ async function sendPrompt($: Engine, text: string) {
 }
 
 async function assertHandoffPromptWritesMarkerAndTurnCompleteRemovesIt($: Engine, on: On) {
-    watchContext($, on, 10);
+    registerContextWatch($, on, 10);
     const { markerWrites, removeCommands } = registerStopHooksOffMarkerHandlers(on);
     await sendPrompt($, '/handoff-state');
     expect(markerWrites).toHaveLength(1);
@@ -86,14 +86,14 @@ async function assertHandoffPromptWritesMarkerAndTurnCompleteRemovesIt($: Engine
 }
 
 async function assertLongHandoffPromptWritesMarker($: Engine, on: On) {
-    watchContext($, on, 10);
+    registerContextWatch($, on, 10);
     const { markerWrites } = registerStopHooksOffMarkerHandlers(on);
     await sendPrompt($, '/matkat-hooks:handoff-state');
     expect(markerWrites).toHaveLength(1);
 }
 
 async function assertNormalPromptWritesNoMarker($: Engine, on: On) {
-    watchContext($, on, 10);
+    registerContextWatch($, on, 10);
     const { markerWrites, removeCommands } = registerStopHooksOffMarkerHandlers(on);
     await sendPrompt($, 'fix the bug');
     await $.turn.complete(ANSWER);

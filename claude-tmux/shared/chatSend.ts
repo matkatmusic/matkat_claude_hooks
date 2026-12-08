@@ -1,10 +1,10 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { hasBackgroundWorkDialog, hasOpenDialog, inputBoxHoldsMessage } from "./chatScreen.ts";
+import { isBackgroundWorkDialogOpen, isDialogOpen, isMessageInInputBox } from "./chatScreen.ts";
 
 function waitForNoOpenDialog(pane: string, chatName: string, dialogWaitSeconds: number): void {
     let dialogIsOpen = true;
     for (let waitedSeconds = 0; waitedSeconds < dialogWaitSeconds; waitedSeconds++) {
-        dialogIsOpen = hasOpenDialog(tmux_lib.tmux_capturePane(pane));
+        dialogIsOpen = isDialogOpen(tmux_lib.tmux_capturePane(pane));
         if (!dialogIsOpen)
             break;
         tmux_lib.sleep(1);
@@ -24,7 +24,7 @@ function waitForTextInInputBox(pane: string, chatName: string, text: string): vo
     const appearPolls = 240;
     let textIsInInputBox = false;
     for (let poll = 0; poll < appearPolls; poll++) {
-        textIsInInputBox = inputBoxHoldsMessage(tmux_lib.tmux_capturePane(pane), text);
+        textIsInInputBox = isMessageInInputBox(tmux_lib.tmux_capturePane(pane), text);
         if (textIsInInputBox)
             break;
         tmux_lib.sleep(appearPollSeconds);
@@ -38,10 +38,10 @@ function waitForInputBoxToSubmit(pane: string, chatName: string, text: string): 
     for (let waitedSeconds = 0; waitedSeconds < submitWaitSeconds; waitedSeconds++) {
         tmux_lib.sleep(1);
         const screen = tmux_lib.tmux_capturePane(pane);
-        const screenHasOpenDialog = hasOpenDialog(screen);
+        const screenHasOpenDialog = isDialogOpen(screen);
         if (screenHasOpenDialog)
             throw new Error(`a dialog opened in "${chatName}" during the send`);
-        const inputBoxStillHoldsText = inputBoxHoldsMessage(screen, text);
+        const inputBoxStillHoldsText = isMessageInInputBox(screen, text);
         if (!inputBoxStillHoldsText)
             return true;
     }
@@ -99,7 +99,7 @@ function retryExitWithoutDialog(pane: string, screen: string, mustSendExit: bool
         sendExitCommandToPane(pane);
         return false;
     }
-    const isExitStillInInputBox = inputBoxHoldsMessage(screen, "/exit");
+    const isExitStillInInputBox = isMessageInInputBox(screen, "/exit");
     if (isExitStillInInputBox)
         tmux_lib.tmux_sendEnter(pane);
     tmux_lib.sleep(1);
@@ -109,7 +109,7 @@ function retryExitWithoutDialog(pane: string, screen: string, mustSendExit: bool
 function executeExitStepOnOpenPane(pane: string, elapsedSeconds: number, helperWaitSeconds: number, mustSendExit: boolean): boolean {
     const captureResult = tmux_lib.run(["tmux", "capture-pane", "-p", "-t", pane], { capture_output: true, text: true, check: false });
     const screen = captureResult.stdout;
-    const isDialogOpen = hasBackgroundWorkDialog(screen);
+    const isDialogOpen = isBackgroundWorkDialogOpen(screen);
     if (isDialogOpen)
         return sendAnswerToBackgroundWorkDialog(pane, elapsedSeconds, helperWaitSeconds, mustSendExit);
     return retryExitWithoutDialog(pane, screen, mustSendExit);

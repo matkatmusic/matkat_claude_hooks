@@ -1,22 +1,24 @@
 import { test, expect } from 'claude-code/testing';
-import { ANSWER, DISPATCH_WITH_PERCENTS, watchContext } from './contextTestHelpers';
+import type { Engine } from 'claude-code/testing';
+import type { On } from 'claude-code';
+import { ANSWER, DISPATCH_WITH_PERCENTS, registerContextWatch } from './contextTestHelpers';
 
-async function assertTurnCompleteDisabledInDispatchShowsNoMessage($: any, on: any) {
-    const { toasts } = watchContext($, on, 85, '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": false } } }');
+async function assertTurnCompleteDisabledInDispatchShowsNoMessage($: Engine, on: On) {
+    const { toasts } = registerContextWatch($, on, 85, '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": false } } }');
     await $.turn.complete(ANSWER);
     expect(toasts).toEqual([]);
 }
 
-async function assertPercentsInUserDispatchWinOverDispatch($: any, on: any) {
+async function assertPercentsInUserDispatchWinOverDispatch($: Engine, on: On) {
     const userText = '{ "enablements": {}, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "10,20" } } }';
-    const { toasts } = watchContext($, on, 12, DISPATCH_WITH_PERCENTS, userText);
+    const { toasts } = registerContextWatch($, on, 12, DISPATCH_WITH_PERCENTS, userText);
     await $.turn.complete(ANSWER);
     expect(toasts).toHaveLength(1);
     expect(toasts[0]?.text).toContain('above 10%');
 }
 
-async function assertDispatchWithoutPercentsValueShowsNoMessage($: any, on: any) {
-    const { toasts } = watchContext($, on, 31, '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true } }, "values": {} }');
+async function assertDispatchWithoutPercentsValueShowsNoMessage($: Engine, on: On) {
+    const { toasts } = registerContextWatch($, on, 31, '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true } }, "values": {} }');
     await $.turn.complete(ANSWER);
     expect(toasts).toEqual([]);
 }

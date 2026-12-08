@@ -99,7 +99,7 @@ export function listCommentRanges(filePath: string, text: string): TextRange[] {
 }
 
 // The same length as the text: a comment turns into spaces, so every place stays right.
-export function maskRanges(text: string, ranges: TextRange[]): string {
+export function hideRanges(text: string, ranges: TextRange[]): string {
     let masked = "";
     let position = 0;
     for (const [start, end] of ranges) {

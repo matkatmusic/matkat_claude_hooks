@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { TURN_ANSWER, EXAMPLE_QUESTIONS_TEXT, EXAMPLE_STATE_TEXT, setUpStubs, findResultWrites } from './registerTestHelpers';
+import { getTurnAnswer, getExampleQuestionsText, getExampleStateText, setUpStubs, findResultWrites } from './registerTestHelpers';
 
 function getExampleLogText(): string {
     return '{\n    "reportsBug": {\n        "asked": "`projectFolder` is the project. `rule` defines a bug. Does `agentReply` report a bug?",\n        "answer": "Yes, `agentReply` reports a bug."\n    }\n}';
@@ -15,9 +15,9 @@ function readLoggedEntry(fileWrites: { path: string; text: string }[], questionN
 async function assertLoggingIsOnByDefaultAndWritesTheAnswerLog($: Engine, on: On) {
     // No dispatcher file exists, and TypeSafe answers the example question with a high yes chance.
     const answers = { reportsBug: { type: 'noul', noul: 0.96 } };
-    const { fileWrites } = setUpStubs(on, EXAMPLE_QUESTIONS_TEXT, EXAMPLE_STATE_TEXT, { answers });
+    const { fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook writes one log file, named from the clock time.
     const resultWrites = findResultWrites(fileWrites);
     expect(resultWrites).toHaveLength(1);
@@ -31,9 +31,9 @@ test('test_logging_is_on_by_default_and_writes_the_answer_log', assertLoggingIsO
 async function assertNoulBelowHalfLogsNoAndTheFalseText($: Engine, on: On) {
     // TypeSafe answers the example question with a low yes chance.
     const answers = { reportsBug: { type: 'noul', noul: 0.2 } };
-    const { fileWrites } = setUpStubs(on, EXAMPLE_QUESTIONS_TEXT, EXAMPLE_STATE_TEXT, { answers });
+    const { fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The logged answer is "No, " and the false criteria text.
     expect(readLoggedEntry(fileWrites, 'reportsBug').answer).toEqual('No, `agentReply` does not report a bug.');
 }
@@ -46,7 +46,7 @@ async function assertNoulWithoutCriteriaLogsOnlyYesOrNo($: Engine, on: On) {
     const answers = { isLong: { type: 'noul', noul: 0.7 }, isShort: { type: 'noul', noul: 0.3 } };
     const { fileWrites } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The high chance logs "Yes", and the low chance logs "No".
     expect(readLoggedEntry(fileWrites, 'isLong').answer).toEqual('Yes');
     expect(readLoggedEntry(fileWrites, 'isShort').answer).toEqual('No');
@@ -60,7 +60,7 @@ async function assertNoulWithMissingCriteriaTextLogsNoValue($: Engine, on: On) {
     const answers = { reportsBug: { type: 'noul', noul: 0.9 } };
     const { fileWrites } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The logged answer is "Yes, " and a marker for the missing text.
     expect(readLoggedEntry(fileWrites, 'reportsBug').answer).toEqual('Yes, <no defined value in \'criteria\'>');
 }
@@ -73,7 +73,7 @@ async function assertChoiceLogsTheChosenOptionText($: Engine, on: On) {
     const answers = { mood: { type: 'choice', choice: 'calm', confidence: 0.8, probabilities: { calm: 0.9, angry: 0.1 } } };
     const { fileWrites } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The logged answer is the criteria text of the chosen option.
     expect(readLoggedEntry(fileWrites, 'mood').answer).toEqual('The reply sounds calm.');
 }
@@ -86,7 +86,7 @@ async function assertScoreLogsTheMostLikelyLevelText($: Engine, on: On) {
     const answers = { size: { type: 'score', score: 1.1, probabilities: { 0: 0.0, 1: 0.91, 2: 0.09 } } };
     const { fileWrites } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The logged answer is the criteria text of level 1.
     expect(readLoggedEntry(fileWrites, 'size').answer).toEqual('Medium.');
 }
@@ -99,7 +99,7 @@ async function assertAskedUsesTheQuestionFieldOrTheJsonText($: Engine, on: On) {
     const answers = { isRed: { type: 'noul', noul: 0.9 }, isBlue: { type: 'noul', noul: 0.1 } };
     const { fileWrites } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The question field becomes the asked text.
     expect(readLoggedEntry(fileWrites, 'isRed').asked).toEqual('Is it red?');
     // Without a question field, the JSON text of the instructions becomes the asked text.

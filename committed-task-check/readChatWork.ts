@@ -58,7 +58,10 @@ function addCommitHashWords(toolUse: ToolBlock, result: ToolBlock | undefined, w
         return;
     // rtk and "git commit -q" print no "[branch hash]" line, so every hash word of the result counts
     const hashWord = getHashWordPattern();
-    const resultHashWords = readResultText(result).match(hashWord) ?? [];
+    const resultHashWords = readResultText(result).match(hashWord);
+    const hasResultHashWords = resultHashWords !== null;
+    if (!hasResultHashWords)
+        return;
     work.commitHashWords.push(...resultHashWords);
 }
 

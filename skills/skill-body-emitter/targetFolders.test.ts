@@ -3,13 +3,13 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { buildBody, COMPUTING_SKILL, createFolder, createRepo, createSkill, readPrintedCommand } from "./skillBodyEmitterTestSupport.ts";
+import { buildBody, getComputingSkill, createFolder, createRepo, createSkill, readPrintedCommand } from "./skillBodyEmitterTestSupport.ts";
 
 function assertTwoRunsAddTheGitignoreLineOneTime(): void {
     // .gitignore exists with no last line break
     const repo = createRepo();
     writeFileSync(join(repo, ".gitignore"), "node_modules");
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     // run the build two times
     buildBody(skillFolder, repo);
     buildBody(skillFolder, repo);
@@ -22,7 +22,7 @@ function assertSkillInAPluginGetsThePluginFolderInTheChatCommand(): void {
     const repo = createRepo();
     mkdirSync(join(repo, "plugin", ".claude-plugin"), { recursive: true });
     writeFileSync(join(repo, "plugin", ".claude-plugin", "plugin.json"), "{}\n");
-    const body = buildBody(createSkill(join(repo, "plugin"), COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(join(repo, "plugin"), getComputingSkill()), repo);
     // the chat command names that plugin folder
     assert.ok(readPrintedCommand(body, "tmux new-session ").includes(`--plugin-dir '${join(repo, "plugin")}'`), body);
 }
@@ -30,13 +30,13 @@ function assertSkillInAPluginGetsThePluginFolderInTheChatCommand(): void {
 function assertSkillOutsideAPluginGetsNoPluginFolderInTheChatCommand(): void {
     // the skill is in no plugin
     const repo = createRepo();
-    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(repo, getComputingSkill()), repo);
     // the chat command has no plugin flag
     assert.ok(!readPrintedCommand(body, "tmux new-session ").includes("--plugin-dir"), body);
 }
 
 function buildBodyOfSkillOutsideAGitRepository(): void {
-    const skillFolder = createSkill(createFolder(), COMPUTING_SKILL);
+    const skillFolder = createSkill(createFolder(), getComputingSkill());
     buildBody(skillFolder, dirname(skillFolder));
 }
 

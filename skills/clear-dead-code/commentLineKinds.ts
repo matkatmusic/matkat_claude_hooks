@@ -19,11 +19,11 @@ function isNeverCode(body: string): boolean {
     return /^(eslint-|@ts-|prettier-|ponytail:)/.test(body);
 }
 
-function hasMermaidLink(body: string): boolean {
+function containsMermaidLink(body: string): boolean {
     return /(-->|---|-\.->|==>|--o|--x)/.test(body);
 }
 
-function hasMermaidKeyword(body: string): boolean {
+function containsMermaidKeyword(body: string): boolean {
     return /^((subgraph|end|classDef|linkStyle|flowchart|graph)\b|(class|style|click) )/.test(body);
 }
 
@@ -32,8 +32,8 @@ function isMermaidNode(body: string): boolean {
 }
 
 function isMermaidCode(body: string): boolean {
-    const hasLink = hasMermaidLink(body);
-    const hasKeyword = hasMermaidKeyword(body);
+    const hasLink = containsMermaidLink(body);
+    const hasKeyword = containsMermaidKeyword(body);
     const isNode = isMermaidNode(body);
     return hasLink || hasKeyword || isNode;
 }

@@ -73,7 +73,7 @@ export interface CollectedFacts {
     closedSinceLastRun: { taskNumber: number; completedAt: string }[];
 }
 
-export async function runCollect(fixture: Fixture, fullRun = false, repoFolders: string[] = []): Promise<CollectedFacts> {
+export async function executeCollect(fixture: Fixture, fullRun = false, repoFolders: string[] = []): Promise<CollectedFacts> {
     await collectTaskFacts({
         taskFolder: fixture.taskFolder,
         transcriptFolders: [fixture.transcriptFolder],
@@ -84,3 +84,6 @@ export async function runCollect(fixture: Fixture, fullRun = false, repoFolders:
     });
     return JSON.parse(readFileSync(fixture.factsFile, "utf8"));
 }
+
+// export { executeCollect as runCollect };
+// The old name stays exported: other files import it.

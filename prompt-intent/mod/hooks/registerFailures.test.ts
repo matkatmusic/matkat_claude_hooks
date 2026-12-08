@@ -14,11 +14,11 @@ function getWorkSessionId() {
 }
 
 function createWriteRecorder(writes: WriteRecord[]) {
-    function recordWrite(_$: EngineInterface, e: WriteRecord) {
+    function pushWrite(_$: EngineInterface, e: WriteRecord) {
         writes.push(e);
         return { value: undefined };
     }
-    return recordWrite;
+    return pushWrite;
 }
 
 function registerWriteStubs(on: On, writes: WriteRecord[]) {

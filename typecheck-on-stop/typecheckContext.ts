@@ -30,7 +30,7 @@ function readBlockCountPath(stateKeyPath: string, stateDir: string): string {
     return getSessionStatePath(`typecheck-blocks-${basename(stateKeyPath)}`, stateDir);
 }
 
-function runTypeCheck(cwd: string): SpawnSyncReturns<string> {
+function executeTypeCheck(cwd: string): SpawnSyncReturns<string> {
     const run = spawnSync("npx", ["tsc", "--noEmit", "--pretty", "false", "-p", "."], { cwd, encoding: "utf8" });
     if (run.error)
         throw run.error;
@@ -69,7 +69,7 @@ function splitErrorLines(stdout: string, cwd: string, editedTypeScriptFiles: Set
 
 export function readTypeCheckContext(input: StopInput, editedTypeScriptFiles: Set<string>, maxErrorLines: number): TypeCheckContext {
     const countPath = readBlockCountPath(getStateKeyPath(input), getSetting(input, "CLAUDE_HOOKS_SESSION_STATE_DIR"));
-    const run = runTypeCheck(input.cwd);
+    const run = executeTypeCheck(input.cwd);
     const errors = splitErrorLines(run.stdout, input.cwd, editedTypeScriptFiles);
     return { ...errors, run, countPath, maxErrorLines };
 }

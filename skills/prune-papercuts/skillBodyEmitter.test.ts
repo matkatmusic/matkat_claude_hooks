@@ -102,4 +102,6 @@ function main(): void {
     test("buildSkillBody fills in the line count of the log", buildFillsInLineCountOfLog);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

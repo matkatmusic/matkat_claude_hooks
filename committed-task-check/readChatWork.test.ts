@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { symlinkSync } from "node:fs";
-import { assertBlocksWithCommit, findTopLevelFolder, makeCommit, recordEditInChat, recordToolCall, runHook, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { appendEditToChat, appendToolCall, assertBlocksWithCommit, createCommit, executeHook, findTopLevelFolder, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 type CommitResultForm = [string, string, (hash: string) => object, (hash: string) => string];
 
@@ -15,7 +15,7 @@ function listCommitResultForms(): CommitResultForm[] {
 }
 
 function assertOwnCommitIsFoundInTheResultForm(formName: string) {
-    let formToRun: CommitResultForm | undefined;
+    let formToRun: CommitResultForm | undefined = undefined;
     for (const form of listCommitResultForms()) {
         if (form[0] === formName)
             formToRun = form;
@@ -23,45 +23,45 @@ function assertOwnCommitIsFoundInTheResultForm(formName: string) {
     const [, toolName, buildInput, buildResult] = formToRun!;
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    const commitHash = makeCommit(fixture.repo, "second.txt");
-    recordToolCall(fixture.transcriptPath, { name: toolName, input: buildInput(commitHash), result: buildResult(commitHash) });
-    assertBlocksWithCommit(runHook(fixture), commitHash);
+    const commitHash = createCommit(fixture.repo, "second.txt");
+    appendToolCall(fixture.transcriptPath, { name: toolName, input: buildInput(commitHash), result: buildResult(commitHash) });
+    assertBlocksWithCommit(executeHook(fixture), commitHash);
 }
 
 function assertHashShownByACommandThatDoesNotCommitIsIgnored() {
     // Scenario: the chat only reads the log.
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    const commitHash = makeCommit(fixture.repo, "second.txt");
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: { command: "git log --oneline -- commit.txt" }, result: `${commitHash} work` });
-    assert.equal(runHook(fixture), "");
+    const commitHash = createCommit(fixture.repo, "second.txt");
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: { command: "git log --oneline -- commit.txt" }, result: `${commitHash} work` });
+    assert.equal(executeHook(fixture), "");
 }
 
 function assertCommitTextInCtxExecuteCodeOfAnotherLanguageIsIgnored() {
     // Scenario: JavaScript code only talks about git commit, and prints a hash.
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    const commitHash = makeCommit(fixture.repo, "second.txt");
+    const commitHash = createCommit(fixture.repo, "second.txt");
     const input = { language: "javascript", code: "// find git commit lines\nconsole.log(log)" };
-    recordToolCall(fixture.transcriptPath, { name: "mcp__plugin_context-mode_context-mode__ctx_execute", input, result: `${commitHash} work` });
-    assert.equal(runHook(fixture), "");
+    appendToolCall(fixture.transcriptPath, { name: "mcp__plugin_context-mode_context-mode__ctx_execute", input, result: `${commitHash} work` });
+    assert.equal(executeHook(fixture), "");
 }
 
 function assertHandCommitOfAFileTheChatChangedIsKept(toolName: string, pathKey: string) {
     // Scenario: the chat changes a file, and the user commits it outside the chat.
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: toolName, input: { [pathKey]: `${findTopLevelFolder(fixture.repo)}/second.txt` }, result: "ok" });
-    const commitHash = makeCommit(fixture.repo, "second.txt");
-    assertBlocksWithCommit(runHook(fixture), commitHash);
+    appendToolCall(fixture.transcriptPath, { name: toolName, input: { [pathKey]: `${findTopLevelFolder(fixture.repo)}/second.txt` }, result: "ok" });
+    const commitHash = createCommit(fixture.repo, "second.txt");
+    assertBlocksWithCommit(executeHook(fixture), commitHash);
 }
 
 function assertRefusedEditDoesNotKeepACommit() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Edit", input: { file_path: `${findTopLevelFolder(fixture.repo)}/second.txt` }, result: "denied", isError: true });
-    makeCommit(fixture.repo, "second.txt");
-    assert.equal(runHook(fixture), "");
+    appendToolCall(fixture.transcriptPath, { name: "Edit", input: { file_path: `${findTopLevelFolder(fixture.repo)}/second.txt` }, result: "denied", isError: true });
+    createCommit(fixture.repo, "second.txt");
+    assert.equal(executeHook(fixture), "");
 }
 
 function assertEditThroughALinkToTheRepoKeepsTheCommit() {
@@ -69,9 +69,9 @@ function assertEditThroughALinkToTheRepoKeepsTheCommit() {
     writeTranscript(fixture);
     const linkFolder = `${fixture.repo}-link`;
     symlinkSync(fixture.repo, linkFolder);
-    const commitHash = makeCommit(fixture.repo, "second.txt");
-    recordEditInChat(fixture.transcriptPath, `${linkFolder}/second.txt`);
-    assertBlocksWithCommit(runHook(fixture), commitHash);
+    const commitHash = createCommit(fixture.repo, "second.txt");
+    appendEditToChat(fixture.transcriptPath, `${linkFolder}/second.txt`);
+    assertBlocksWithCommit(executeHook(fixture), commitHash);
 }
 
 test("test_own_commit_is_found_in_the_result_form: rtk ok line", assertOwnCommitIsFoundInTheResultForm.bind(null, "rtk ok line"));

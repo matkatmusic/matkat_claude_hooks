@@ -1,10 +1,10 @@
 // @ts-ignore bun:test has no types in this tsconfig
 import { test, expect } from 'bun:test';
-import { watchSwapWithRecordedHandlers } from './swapRecordedHandlers';
+import { registerSwapWithRecordedHandlers } from './swapRecordedHandlers';
 
 function assertFileExistsHandlerAnswersFalse() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the file exists handler about a path.
     const result = registeredHandlers['fs.exists']!({}, { path: '/any/path' });
     // The answer is false.
@@ -13,7 +13,7 @@ function assertFileExistsHandlerAnswersFalse() {
 
 function assertFileReadHandlerAnswersWithSwapPercentThirty() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the file read handler for the dispatch file.
     const result = registeredHandlers['fs.read']!({}, { path: '/any/dispatch.json' });
     // The dispatch file text holds a swap percent of 30.
@@ -23,7 +23,7 @@ function assertFileReadHandlerAnswersWithSwapPercentThirty() {
 
 function assertSessionIdHandlerAnswersWithTheTestSessionId() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the session id handler for the id.
     const result = registeredHandlers['session.id']!({}, {});
     // The answer is the test session id.
@@ -32,7 +32,7 @@ function assertSessionIdHandlerAnswersWithTheTestSessionId() {
 
 function assertSessionUsageHandlerAnswersWithContextPercentThirtyFive() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the session usage handler for the usage.
     const result = registeredHandlers['session.usage']!({}, {});
     // The context percent is 35.
@@ -41,7 +41,7 @@ function assertSessionUsageHandlerAnswersWithContextPercentThirtyFive() {
 
 function assertStopHandlerAnswersWithAnEmptyResult() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the stop handler for its result.
     const result = registeredHandlers['classic.Stop']!({}, {});
     // The answer is an empty result.

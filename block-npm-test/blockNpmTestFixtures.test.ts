@@ -39,6 +39,13 @@ function test_getMonitorScriptPath_points_to_the_monitor_script_next_to_the_fixt
 }
 test("test_getMonitorScriptPath_points_to_the_monitor_script_next_to_the_fixtures", test_getMonitorScriptPath_points_to_the_monitor_script_next_to_the_fixtures);
 
+function resetEnvironmentVariable(name: string, savedValue: string | undefined) {
+    if (savedValue === undefined)
+        delete process.env[name];
+    else
+        process.env[name] = savedValue;
+}
+
 function test_getHookTestEnv_removes_the_two_node_test_variables() {
     // Set the two node test variables.
     const savedContext = process.env.NODE_TEST_CONTEXT;
@@ -48,14 +55,8 @@ function test_getHookTestEnv_removes_the_two_node_test_variables() {
     // Call the function.
     const hookTestEnv = getHookTestEnv();
     // Put the two variables back as they were.
-    if (savedContext === undefined)
-        delete process.env.NODE_TEST_CONTEXT;
-    else
-        process.env.NODE_TEST_CONTEXT = savedContext;
-    if (savedWorkerId === undefined)
-        delete process.env.NODE_TEST_WORKER_ID;
-    else
-        process.env.NODE_TEST_WORKER_ID = savedWorkerId;
+    resetEnvironmentVariable("NODE_TEST_CONTEXT", savedContext);
+    resetEnvironmentVariable("NODE_TEST_WORKER_ID", savedWorkerId);
     // The returned environment has neither variable.
     assert.equal("NODE_TEST_CONTEXT" in hookTestEnv, false);
     assert.equal("NODE_TEST_WORKER_ID" in hookTestEnv, false);

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { buildSingleChatName } from "./singleChat.ts";
-import { parseNewHelperArguments, startHelperChat } from "./tmuxHelper.ts";
+import { launchHelperChat, parseNewHelperArguments } from "./tmuxHelper.ts";
 
 function getSupervisorChatName(): string {
     const supervisorName = process.env.CLAUDE_TMUX_NAME;
@@ -24,7 +24,7 @@ function main(): void {
     const { helperCount, model } = parseNewHelperArguments(argumentText);
     const helperChatNames: string[] = [];
     for (let helperIndex = 0; helperIndex < helperCount; helperIndex++)
-        helperChatNames.push(startHelperChat(tmuxPane, { cwd: process.cwd(), session_title: sessionTitle }, model, supervisorChatName));
+        helperChatNames.push(launchHelperChat(tmuxPane, { cwd: process.cwd(), session_title: sessionTitle }, model, supervisorChatName));
     console.log(JSON.stringify(helperChatNames));
 }
 

@@ -51,7 +51,7 @@ function blockTurn(blocksPath: string, chainBlocks: number, reason: string): voi
     console.log(JSON.stringify({ decision: "block", reason }));
 }
 
-function checkTurnDebt(input: StopHookInput, ledgerDir: string, ledgerMaxAgeMs: number, limits: DebtLimits, chainBlocks: number): void {
+function reportTurnDebt(input: StopHookInput, ledgerDir: string, ledgerMaxAgeMs: number, limits: DebtLimits, chainBlocks: number): void {
     const debts = collectTurnDebts(input);
     removeOldLedgers(ledgerDir, Date.now(), ledgerMaxAgeMs);
     const ledgerPath = `${ledgerDir}/${input.session_id}.json`;
@@ -77,7 +77,7 @@ function main(): void {
     const isChainExhausted = chainBlocks >= MAX_CHAIN_BLOCKS;
     if (isChainExhausted)
         process.exit(0);
-    checkTurnDebt(input, ledgerDir, ledgerMaxAgeMs, limits, chainBlocks);
+    reportTurnDebt(input, ledgerDir, ledgerMaxAgeMs, limits, chainBlocks);
 }
 
 if (import.meta.main) {

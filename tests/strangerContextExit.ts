@@ -36,8 +36,9 @@ function executeContextOnTurn(session: Session, clone: string): boolean {
 
 function readNextFiller(session: Session, state: CrossingState, level: number): string {
     state.fillerIndex++;
-    if (state.fillerIndex > getFillerFileCount()) {
-        throw new Error(`context-exit: ${getFillerFileCount()} filler files did not reach level ${level}`);
+    const fillerFileCount = getFillerFileCount();
+    if (state.fillerIndex > fillerFileCount) {
+        throw new Error(`context-exit: ${fillerFileCount} filler files did not reach level ${level}`);
     }
     executeTurn(session, `Read the file filler${state.fillerIndex}.txt in this folder and reply with only the word read.`);
     return tmux_lib.tmux_capturePane(session.name);

@@ -4,7 +4,7 @@ import { writeFileNameLayer } from "./fileNameLayer.ts";
 import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
 import { computeDebtForFiles } from "./debtComputeBatch.ts";
-import { listFilesToScan, runGit } from "./debtRatchetReportScan.ts";
+import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";
 import { listOverCapLines } from "../comment-length-limiter/reflowReport.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
@@ -106,7 +106,7 @@ function printDebtReport(total: number, report: RepoDebtReport, maxFileLines: nu
 }
 
 async function main(): Promise<void> {
-    const repoRoot = runGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
+    const repoRoot = executeGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
     const files = listFilesToScan(repoRoot);
     // File names come first: while one is bad, no other check runs and no file changes.
     const hasBadFileNames = await writeFileNameLayer(files, repoRoot);

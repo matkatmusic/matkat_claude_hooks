@@ -3,7 +3,7 @@ import { test, expect } from "bun:test";
 import { wrapNextForDebugLog } from "./logHookFailure";
 import { createFakeEngine, getDispatchPath, getUserDispatchPath } from "./logHookFailureStubs";
 
-async function nextEchoingValue(e: { value: number }) {
+async function getEchoedValue(e: { value: number }) {
     return { echo: e.value };
 }
 
@@ -11,9 +11,9 @@ async function assertWrapNextForDebugLogReturnsSameNextWhenLoggingIsOff() {
     // Create a chat where dispatch.json turns debug logging off.
     const { fakeEngine, processRuns } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": false }' });
     // Wrap the next function.
-    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that the same function comes back and no line was appended.
-    expect(wrapped.next).toBe(nextEchoingValue);
+    expect(wrapped.next).toBe(getEchoedValue);
     expect(processRuns).toHaveLength(0);
 }
 test("test_wrapNextForDebugLog_returns_same_next_when_logging_is_off", assertWrapNextForDebugLogReturnsSameNextWhenLoggingIsOff);
@@ -22,7 +22,7 @@ async function assertWrapNextForDebugLogFinishDoesNothingWhenLoggingIsOff() {
     // Create a chat where dispatch.json turns debug logging off.
     const { fakeEngine, processRuns } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": false }' });
     // Wrap the next function and finish.
-    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     await wrapped.finish("returned");
     // Check that no line was appended.
     expect(processRuns).toHaveLength(0);
@@ -33,7 +33,7 @@ async function assertWrapNextForDebugLogAppendsInputLineWhenLoggingIsOn() {
     // Create a chat where dispatch.json turns debug logging on.
     const { fakeEngine, processRuns } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": true }' });
     // Wrap the next function.
-    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that one line went to the debug file of the session.
     expect(processRuns).toHaveLength(1);
     expect(processRuns[0]?.argv.at(-1)).toBe("/work/p/.claude_hooks/debug/sess-9.jsonl");
@@ -47,7 +47,7 @@ async function assertWrapNextForDebugLogWrappedNextForwardsCallAndResult() {
     // Create a chat where debug logging is on.
     const { fakeEngine } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": true }' });
     // Wrap the next function and call the wrapped one.
-    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     const result = await wrapped.next({ value: 7 });
     // Check that the result is the result of the original function.
     expect(result).toEqual({ echo: 7 });
@@ -58,7 +58,7 @@ async function assertWrapNextForDebugLogFinishAppendsOutputLineWithCallsAndRetur
     // Create a chat where debug logging is on.
     const { fakeEngine, processRuns } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": true }' });
     // Wrap the next function, call the wrapped one twice, and finish.
-    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapped = await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     await wrapped.next({ value: 7 });
     await wrapped.next({ value: 8 });
     await wrapped.finish("returned");
@@ -74,7 +74,7 @@ async function assertWrapNextForDebugLogUserFileTurnsLoggingOnOverDefaultOff() {
     // Create a chat where the user file turns logging on and dispatch.json turns it off.
     const { fakeEngine, processRuns } = createFakeEngine({ [getUserDispatchPath()]: '{ "debugLoggingEnabled": true }', [getDispatchPath()]: '{ "debugLoggingEnabled": false }' });
     // Wrap the next function.
-    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that a line was appended.
     expect(processRuns).toHaveLength(1);
 }
@@ -84,7 +84,7 @@ async function assertWrapNextForDebugLogUserFileTurnsLoggingOffOverDefaultOn() {
     // Create a chat where the user file turns logging off and dispatch.json turns it on.
     const { fakeEngine, processRuns } = createFakeEngine({ [getUserDispatchPath()]: '{ "debugLoggingEnabled": false }', [getDispatchPath()]: '{ "debugLoggingEnabled": true }' });
     // Wrap the next function.
-    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that no line was appended.
     expect(processRuns).toHaveLength(0);
 }
@@ -94,7 +94,7 @@ async function assertWrapNextForDebugLogUserFileWithoutSettingUsesDefault() {
     // Create a chat where the user file has no setting and dispatch.json turns logging on.
     const { fakeEngine, processRuns } = createFakeEngine({ [getUserDispatchPath()]: "{}", [getDispatchPath()]: '{ "debugLoggingEnabled": true }' });
     // Wrap the next function.
-    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    await wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that a line was appended.
     expect(processRuns).toHaveLength(1);
 }
@@ -104,7 +104,7 @@ async function assertWrapNextForDebugLogThrowsWhenDispatchHasNoSetting() {
     // Create a chat where dispatch.json has no debug setting and there is no user file.
     const { fakeEngine } = createFakeEngine({ [getDispatchPath()]: "{}" });
     // Wrap the next function.
-    const wrapping = wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapping = wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that it throws.
     await expect(wrapping).rejects.toThrow("dispatch.json has no debugLoggingEnabled");
 }
@@ -114,7 +114,7 @@ async function assertWrapNextForDebugLogThrowsWhenAppendFails() {
     // Create a chat where debug logging is on and the append command fails.
     const { fakeEngine } = createFakeEngine({ [getDispatchPath()]: '{ "debugLoggingEnabled": true }' }, 1);
     // Wrap the next function.
-    const wrapping = wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, nextEchoingValue);
+    const wrapping = wrapNextForDebugLog(fakeEngine, "my-hook", "turn.complete", { value: 1 }, getEchoedValue);
     // Check that it throws and names the error text of the command.
     await expect(wrapping).rejects.toThrow("disk full");
 }

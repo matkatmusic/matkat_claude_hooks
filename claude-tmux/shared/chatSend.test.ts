@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { launchFakeChat, sendToFakeChat } from "./chatSendTestHelpers.ts";
 
 function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): void {
-    // Scenario: a long text reaches the pane whole as one bracketed paste. Then Enter follows.  Step 1: start a fake chat that shows the text in its input line at once.
+    // Scenario: a long text arrives as one paste, then Enter. Step 1: start a fake chat showing the text at once.
     const { pane, receivedFile } = launchFakeChat(t, "0");
     // Step 2: send a text of 6,000 characters in 60 lines. The first line starts with "- ".
     const lines = ["- MARKER-START-7Q"];
@@ -15,12 +15,12 @@ function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): vo
     const text = lines.join("\n");
     const send = sendToFakeChat(pane, text);
     assert.equal(send.status, 0, send.stderr);
-    // Step 3: the pane gets the whole text between two paste marks, then one Enter.  tmux turns each new line into a carriage return.
+    // Step 3: the pane gets the text between two paste marks, then one Enter. New lines become carriage returns.
     assert.equal(readFileSync(receivedFile, "utf8"), `\x1b[200~${text.replaceAll("\n", "\r")}\x1b[201~\r`);
 }
 
 function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): void {
-    // Scenario: the input box shows the text 1.5 seconds after the paste.  The old code returned after 0.5 seconds without Enter.  Step 1: start a fake chat that shows the text after 1500 milliseconds.
+    // Scenario: the box shows the text 1.5 seconds late. Step 1: start a fake chat with a 1500 millisecond delay.
     const { pane, receivedFile } = launchFakeChat(t, "1500");
     // Step 2: send a short text. It must succeed.
     const send = sendToFakeChat(pane, "late text");
@@ -30,7 +30,7 @@ function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): v
 }
 
 function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
-    // Scenario: the chat keeps the text in its input box 15 seconds after the first Enter.  Prompt hooks run first. The old code gave up after about 7.5 seconds.  Step 1: start a fake chat that shows the text at once and ignores more Enter presses.  It clears the box 15000 milliseconds after the first Enter.
+    // Scenario: the chat keeps the text 15 seconds after Enter. Step 1: start a fake chat that clears the box late.
     const { pane } = launchFakeChat(t, "0", "15000");
     // Step 2: send a short text and measure how long the call takes. It must succeed.
     const startedAt = Date.now();
@@ -42,7 +42,7 @@ function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
 }
 
 function test_assertSendWaits30SecondsForTextInInputBox(t: TestContext): void {
-    // Scenario: a busy chat shows the pasted text only 30 seconds after the paste.  That is 120 polls of 0.25 seconds. The old code gave up after 5 seconds.  Step 1: start a fake chat that shows the text after 30000 milliseconds.
+    // Scenario: a busy chat shows the text 30 seconds late. Step 1: start a fake chat with a 30000 millisecond delay.
     const { pane, receivedFile } = launchFakeChat(t, "30000");
     // Step 2: send a short text. It must succeed.
     const send = sendToFakeChat(pane, "busy text");

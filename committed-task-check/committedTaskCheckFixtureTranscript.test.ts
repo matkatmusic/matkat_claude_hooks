@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeCommitInChat, recordCommitInChat, recordEditInChat, recordToolCall, runGit, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { appendCommitToChat, appendEditToChat, appendToolCall, createCommitInChat, executeGit, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 interface ContentBlock {
     type: string;
@@ -32,7 +32,7 @@ function assertRecordToolCallAppendsUseLineAndResultLine() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
     // Record one tool call.
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: { command: "ls" }, result: "done" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: { command: "ls" }, result: "done" });
     // The transcript holds two lines.
     const lines = readTranscriptLines(fixture.transcriptPath);
     assert.equal(lines.length, 2);
@@ -46,7 +46,7 @@ function assertRecordToolCallAppendsUseLineAndResultLine() {
 function assertRecordToolCallLinksResultToUseById() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done" });
     const lines = readTranscriptLines(fixture.transcriptPath);
     // The result names the id of the use.
     assert.equal(lines[1].message.content[0].tool_use_id, lines[0].message.content[0].id);
@@ -55,8 +55,8 @@ function assertRecordToolCallLinksResultToUseById() {
 function assertRecordToolCallGivesEachCallItsOwnId() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "one" });
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "two" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "one" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "two" });
     const lines = readTranscriptLines(fixture.transcriptPath);
     // The two uses have different ids.
     assert.notEqual(lines[0].message.content[0].id, lines[2].message.content[0].id);
@@ -65,7 +65,7 @@ function assertRecordToolCallGivesEachCallItsOwnId() {
 function assertRecordToolCallDefaultsToNoError() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done" });
     // Without isError, the result is not an error.
     assert.equal(readTranscriptLines(fixture.transcriptPath)[1].message.content[0].is_error, false);
 }
@@ -73,7 +73,7 @@ function assertRecordToolCallDefaultsToNoError() {
 function assertRecordToolCallMarksErrorResult() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Edit", input: {}, result: "refused", isError: true });
+    appendToolCall(fixture.transcriptPath, { name: "Edit", input: {}, result: "refused", isError: true });
     // With isError, the result is an error.
     assert.equal(readTranscriptLines(fixture.transcriptPath)[1].message.content[0].is_error, true);
 }
@@ -81,7 +81,7 @@ function assertRecordToolCallMarksErrorResult() {
 function assertRecordToolCallUsesGivenUseLineType() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done", useLineType: "api-request-blob" });
+    appendToolCall(fixture.transcriptPath, { name: "Bash", input: {}, result: "done", useLineType: "api-request-blob" });
     // The use line takes the given type.
     assert.equal(readTranscriptLines(fixture.transcriptPath)[0].type, "api-request-blob");
 }
@@ -89,7 +89,7 @@ function assertRecordToolCallUsesGivenUseLineType() {
 function assertRecordCommitInChatWritesHashInResult() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordCommitInChat(fixture.transcriptPath, "abc1234");
+    appendCommitToChat(fixture.transcriptPath, "abc1234");
     const lines = readTranscriptLines(fixture.transcriptPath);
     // The use is a git commit command.
     assert.ok(lines[0].message.content[0].input.command.startsWith("git commit"));
@@ -100,7 +100,7 @@ function assertRecordCommitInChatWritesHashInResult() {
 function assertRecordEditInChatWritesEditOfFilePath() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    recordEditInChat(fixture.transcriptPath, "/some/folder/file.txt");
+    appendEditToChat(fixture.transcriptPath, "/some/folder/file.txt");
     const useBlock = readTranscriptLines(fixture.transcriptPath)[0].message.content[0];
     // The use is an Edit of the given file.
     assert.equal(useBlock.name, "Edit");
@@ -110,9 +110,9 @@ function assertRecordEditInChatWritesEditOfFilePath() {
 function assertMakeCommitInChatRecordsTheReturnedHash() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    const commitHash = makeCommitInChat(fixture, fixture.repo, "second.txt");
+    const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
     // The returned hash is the hash of HEAD.
-    assert.equal(commitHash, runGit(fixture.repo, ["rev-parse", "--short", "HEAD"]));
+    assert.equal(commitHash, executeGit(fixture.repo, ["rev-parse", "--short", "HEAD"]));
     // The transcript result shows the same hash.
     const lines = readTranscriptLines(fixture.transcriptPath);
     assert.ok(lines[1].message.content[0].content.includes(commitHash));

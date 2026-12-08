@@ -12,7 +12,7 @@ function test_removeDimText_makes_an_input_box_with_only_a_dim_suggestion_empty(
 }
 
 function test_removeDimText_keeps_typed_text_in_an_input_box(): void {
-    // Scenario: typed text is not dim, so the box is not empty.  Step 1: build a prompt line with normal text.
+    // Scenario: typed text is not dim. Step 1: build a prompt line with normal text.
     const promptLine = "\x1b[39m❯\xa0fix the bug\x1b[0m";
     // Step 2: remove the dim text.
     const screen = removeDimText(promptLine);
@@ -21,7 +21,7 @@ function test_removeDimText_keeps_typed_text_in_an_input_box(): void {
 }
 
 function test_removeDimText_keeps_normal_text_after_a_dim_run(): void {
-    // Scenario: normal text after a dim run stays.  Step 1: build a line with a dim run and normal text.
+    // Scenario: normal text after a dim run stays. Step 1: build a dim run, then normal text.
     const line = "\x1b[2mgrey words\x1b[0m normal words";
     // Step 2: remove the dim text.
     const screen = removeDimText(line);

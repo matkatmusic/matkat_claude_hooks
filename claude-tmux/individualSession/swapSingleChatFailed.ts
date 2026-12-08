@@ -38,7 +38,7 @@ function resetTrackerOfFailedSwap(failedSwapArguments: FailedSwapArguments, swap
     resetTrackerAfterFailedSwap(trackerPath, failedSwapArguments.name, swapRecord.newChatName);
 }
 
-function undoSwap(failedSwapArguments: FailedSwapArguments, swapRecord: SingleChatSwapRecord | undefined, swapFailedAction: ReturnType<typeof getSwapFailedAction>): void {
+function resetSwap(failedSwapArguments: FailedSwapArguments, swapRecord: SingleChatSwapRecord | undefined, swapFailedAction: ReturnType<typeof getSwapFailedAction>): void {
     if (swapFailedAction === "closeNewChatAndUndoSwap")
         closePaneIfOpen(swapRecord!.newPane);
     // a swap record exists only after the new number is taken, so give that number back
@@ -72,7 +72,7 @@ function main(): void {
         console.log(`swap of "${oldChatName}" failed after "${swapRecord!.newChatName}" became ready. "${oldChatName}" stays open: close its window by hand.`);
         process.exit(0);
     }
-    undoSwap(failedSwapArguments, swapRecord, swapFailedAction);
+    resetSwap(failedSwapArguments, swapRecord, swapFailedAction);
     markSwapAsFailed(failedSwapArguments.oldSessionId);
     notifyClientsOfFailedSwap(failedSwapArguments.oldPane, values);
     console.log(`swap of "${oldChatName}" failed and was undone`);

@@ -58,12 +58,11 @@ function parseWorktreeAddArguments(words: string[], startIndex: number): Worktre
     for (let index = startIndex; index < words.length; index++) {
         const word = words[index];
         const takesBranch = word === "-b" || word === "-B";
-        const isFlag = word.startsWith("-");
         if (takesBranch) {
             index++;
             branch = words[index];
         }
-        else if (!isFlag)
+        else if (!word.startsWith("-"))
             positionals.push(word);
     }
     return { branch, positionals };

@@ -9,11 +9,11 @@ import {
     buildTeamFilePath,
     findChatWithStatus,
     // fillTemplate,
-    // hasOpenDialog, isChatBusy, isInputBoxEmpty,
+    // isDialogOpen, isChatBusy, isInputBoxEmpty,
     readTeamFile,
     writeTeamFile,
-    lockTeamFile,
-    unlockTeamFile,
+    createTeamFileLock,
+    removeTeamFileLock,
     // inputBoxHoldsMessage,
     // listHandoffFiles, findNewHandoffFile,
     // hasBackgroundWorkDialog,
@@ -55,29 +55,29 @@ function assertReadTeamFileThrowsWhenFileMissing() {
 }
 test("test_readTeamFile_throws_when_file_missing", assertReadTeamFileThrowsWhenFileMissing);
 
-function assertUnlockTeamFileRemovesLockFolder() {
+function assertUncreateTeamFileLockRemovesLockFolder() {
     // Scenario: unlock removes the lock folder.  Steps: lock. Check the folder exists. Unlock. Check the folder is gone.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), false);
 }
-test("test_unlockTeamFile_removes_lock_folder", assertUnlockTeamFileRemovesLockFolder);
+test("test_removeTeamFileLock_removes_lock_folder", assertUncreateTeamFileLockRemovesLockFolder);
 
 function assertLockTeamFileTakesStaleLock() {
-    // Scenario: a 60 second old lock folder is left over from a failed script.  Steps: age the folder. Lock. Check the return.
+    // Scenario: a failed script left a 60 second old lock folder.  Age the folder, lock, check.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
     mkdirSync(`${teamFilePath}.lock`);
     const oldSeconds = Date.now() / 1000 - 60;
     utimesSync(`${teamFilePath}.lock`, oldSeconds, oldSeconds);
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
 }
-test("test_lockTeamFile_takes_stale_lock", assertLockTeamFileTakesStaleLock);
+test("test_createTeamFileLock_takes_stale_lock", assertLockTeamFileTakesStaleLock);
 
 function assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead() {
-    // Scenario: a fresh lock folder names an owner process that has ended.  Step: run a short child, keep its process id.
+    // Scenario: a fresh lock folder names an ended owner.  Step: run a short child, keep its process id.
     const deadProcessId = spawnSync("sh", ["-c", "echo $$"]).stdout.toString().trim();
     // Make the lock folder with a pid file that holds the dead process id.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
@@ -85,18 +85,18 @@ function assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead() {
     writeFileSync(`${teamFilePath}.lock/pid`, deadProcessId);
     // Lock and measure the time.
     const startedAt = Date.now();
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // Check that the call returned in under 2 seconds and the pid file holds this process id.
     assert.ok(Date.now() - startedAt < 2000);
     assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(process.pid));
     // Unlock. Check the lock folder is gone.
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), false);
 }
-test("test_lockTeamFile_takes_a_lock_at_once_when_its_owner_process_is_dead", assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead);
+test("test_createTeamFileLock_takes_a_lock_at_once_when_its_owner_process_is_dead", assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead);
 
 function assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter() {
-    // Scenario: a waiter died after it made the takeover folder, so the folder stays.  Step: run a short child, keep its process id.
+    // Scenario: a dead waiter left its takeover folder.  Step: run a short child, keep its process id.
     const deadProcessId = spawnSync("sh", ["-c", "echo $$"]).stdout.toString().trim();
     // Make the lock folder with a pid file that holds the dead process id.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
@@ -108,11 +108,11 @@ function assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter() {
     utimesSync(`${teamFilePath}.lock/takeover`, oldSeconds, oldSeconds);
     // Lock and measure the time.
     const startedAt = Date.now();
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // Check that the call returned in under 2 seconds and the pid file holds this process id.
     assert.ok(Date.now() - startedAt < 2000);
     assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(process.pid));
     // Unlock.
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
 }
-test("test_lockTeamFile_removes_a_takeover_folder_left_by_a_dead_waiter", assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter);
+test("test_createTeamFileLock_removes_a_takeover_folder_left_by_a_dead_waiter", assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter);

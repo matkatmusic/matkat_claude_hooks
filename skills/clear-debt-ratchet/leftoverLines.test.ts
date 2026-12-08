@@ -1,14 +1,14 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { getSourceText, createRepo, listLeftForYouLines, readCommentLineCount, readRepoFile, renameTexts, runReportThenRename } from "./renameDebtTestHelper.ts";
+import { getSourceText, createRepo, listLeftForYouLines, readCommentLineCount, readRepoFile, renameTexts, executeReportThenRename } from "./renameDebtTestHelper.ts";
 
 // Obsolete: the script now changes a name with a file ending in package.json. It prints other names.
 
 function assertANameWithNoFileEndingIsPrintedAndKept(): void {
     const pageText = `<script src="./a-b"></script>\n`;
     const repo = createRepo({ "a-b.ts": getSourceText(), "page.html": pageText });
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(readRepoFile(repo, "page.html"), pageText);
     assert.ok(run.stdout.includes("page.html:1:"));

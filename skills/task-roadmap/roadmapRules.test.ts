@@ -107,4 +107,6 @@ function main(): void {
     test("a date that is not in the roadmap format fails", assertWrongDateFormatFails);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildHelperSupervisorPrompt, buildHelpersCreatedNotice, getHelperBaseName, getHelperModel, getHelperWorkDirectory, parseNewHelperArguments, stripHelperSuffix } from "./tmuxHelper.ts";
+import { buildHelperSupervisorPrompt, buildHelpersCreatedNotice, getHelperBaseName, getHelperModel, getHelperWorkDirectory, parseNewHelperArguments, removeHelperSuffix } from "./tmuxHelper.ts";
 
 function test_assertSupervisorPromptFillsDashedHandleAndBaseName(): void {
     // The template holds {supervisorHandle} and {supervisorBaseName}.
@@ -23,17 +23,17 @@ function test_assertHelpersCreatedNoticeFillsDashedHandlesJoinedByCommas(): void
 
 function test_assertStripHelperSuffixRemovesTrailingHelperNumber(): void {
     // Chat name ends with ` helper 1`.  The base name is the chat name without that suffix.
-    assert.equal(stripHelperSuffix("idea 4 helper 1"), "idea 4");
+    assert.equal(removeHelperSuffix("idea 4 helper 1"), "idea 4");
 }
 
 function test_assertStripHelperSuffixKeepsNameWithoutSuffix(): void {
     // Chat name has no helper suffix.  The base name is the same chat name.
-    assert.equal(stripHelperSuffix("idea 4"), "idea 4");
+    assert.equal(removeHelperSuffix("idea 4"), "idea 4");
 }
 
 function test_assertStripHelperSuffixRemovesOnlyTheLastSuffix(): void {
     // The name has helper in the middle and a suffix at the end. Only the end suffix goes.
-    assert.equal(stripHelperSuffix("helper 2 idea helper 12"), "helper 2 idea");
+    assert.equal(removeHelperSuffix("helper 2 idea helper 12"), "helper 2 idea");
 }
 
 function test_assertHelperBaseNameUsesClaudeTmuxName(): void {
@@ -86,7 +86,7 @@ function test_assertNewHelperArgumentsReadNumberOnly(): void {
 }
 
 function test_assertNewHelperArgumentsReadNumberAndModel(): void {
-    // The text is a number and a model word.  The helper count is the number.  The model is the word.
+    // The text is a number and a model word. The count is the number.
     assert.deepEqual(parseNewHelperArguments("3 opus"), { helperCount: 3, model: "opus" });
 }
 
@@ -118,18 +118,24 @@ function test_assertNewHelperArgumentsThrowForZero(): void {
     assert.throws(parseZeroArguments);
 }
 
-function main(): void {
+function registerPromptAndSuffixTests(): void {
     test("test_buildHelperSupervisorPrompt_fills_dashed_handle_and_base_name", test_assertSupervisorPromptFillsDashedHandleAndBaseName);
     test("test_buildHelpersCreatedNotice_fills_dashed_handles_joined_by_commas", test_assertHelpersCreatedNoticeFillsDashedHandlesJoinedByCommas);
-    test("test_stripHelperSuffix_removes_trailing_helper_number", test_assertStripHelperSuffixRemovesTrailingHelperNumber);
-    test("test_stripHelperSuffix_keeps_name_without_suffix", test_assertStripHelperSuffixKeepsNameWithoutSuffix);
-    test("test_stripHelperSuffix_removes_only_the_last_suffix", test_assertStripHelperSuffixRemovesOnlyTheLastSuffix);
+    test("test_removeHelperSuffix_removes_trailing_helper_number", test_assertStripHelperSuffixRemovesTrailingHelperNumber);
+    test("test_removeHelperSuffix_keeps_name_without_suffix", test_assertStripHelperSuffixKeepsNameWithoutSuffix);
+    test("test_removeHelperSuffix_removes_only_the_last_suffix", test_assertStripHelperSuffixRemovesOnlyTheLastSuffix);
+}
+
+function registerBaseNameAndWorkDirectoryTests(): void {
     test("test_getHelperBaseName_uses_claude_tmux_name", test_assertHelperBaseNameUsesClaudeTmuxName);
     test("test_getHelperBaseName_removes_helper_word_of_a_helper_claude_tmux_name", test_assertHelperBaseNameRemovesHelperWordOfAHelperClaudeTmuxName);
     test("test_getHelperBaseName_uses_session_title_without_claude_tmux_name", test_assertHelperBaseNameUsesSessionTitleWithoutClaudeTmuxName);
     test("test_getHelperBaseName_throws_without_any_name", test_assertHelperBaseNameThrowsWithoutAnyName);
     test("test_getHelperWorkDirectory_uses_the_claude_tmux_work_directory", test_assertHelperWorkDirectoryUsesTheClaudeTmuxWorkDirectory);
     test("test_getHelperWorkDirectory_uses_the_current_directory_without_a_claude_tmux_work_directory", test_assertHelperWorkDirectoryUsesTheCurrentDirectoryWithoutAClaudeTmuxWorkDirectory);
+}
+
+function registerModelAndArgumentTests(): void {
     test("test_getHelperModel_uses_default_when_no_model_is_typed", test_assertHelperModelUsesDefaultWhenNoModelIsTyped);
     test("test_getHelperModel_uses_typed_model", test_assertHelperModelUsesTypedModel);
     test("test_parseNewHelperArguments_reads_number_only", test_assertNewHelperArgumentsReadNumberOnly);
@@ -140,4 +146,12 @@ function main(): void {
     test("test_parseNewHelperArguments_throws_for_zero", test_assertNewHelperArgumentsThrowForZero);
 }
 
-main();
+function main(): void {
+    registerPromptAndSuffixTests();
+    registerBaseNameAndWorkDirectoryTests();
+    registerModelAndArgumentTests();
+}
+
+if (import.meta.main) {
+    main();
+}

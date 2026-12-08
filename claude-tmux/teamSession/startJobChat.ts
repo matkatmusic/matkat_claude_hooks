@@ -1,6 +1,6 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
-import { findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { buildJobValueKey, buildPaneEnvironmentFlags } from "./teamText.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
@@ -34,7 +34,7 @@ function addStartingChatToTeam(context: SendContext, team: Team): TeamChat {
     };
     team.chats.push(newChat);
     writeTeamFile(context.teamFilePath, team);
-    unlockTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
     return newChat;
 }
 
@@ -50,44 +50,44 @@ function splitPaneForNewChat(context: SendContext, team: Team, newChat: TeamChat
 }
 
 function setPaneOfStartingChat(context: SendContext, newPane: string): void {
-    lockTeamFile(context.teamFilePath);
+    createTeamFileLock(context.teamFilePath);
     const teamWithPane = readTeamFile(context.teamFilePath);
     findChatWithStatus(teamWithPane, context.job, "starting")!.pane = newPane;
     writeTeamFile(context.teamFilePath, teamWithPane);
-    unlockTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
 }
 
-function activateStartingChat(context: SendContext): void {
-    lockTeamFile(context.teamFilePath);
+function markStartingChatActive(context: SendContext): void {
+    createTeamFileLock(context.teamFilePath);
     const teamToActivate = readTeamFile(context.teamFilePath);
     findChatWithStatus(teamToActivate, context.job, "starting")!.status = "active";
     writeTeamFile(context.teamFilePath, teamToActivate);
-    unlockTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
 }
 
-function startChatForJob(context: SendContext, team: Team): TeamChat {
+function launchChatForJob(context: SendContext, team: Team): TeamChat {
     const newChat = addStartingChatToTeam(context, team);
     const newPane = splitPaneForNewChat(context, team, newChat);
     setPaneOfStartingChat(context, newPane);
     const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(newPane);
     if (readinessCode !== 0)
         throw new Error(`${newChat.chatName} did not become ready in pane ${newPane}`);
-    activateStartingChat(context);
+    markStartingChatActive(context);
     return { ...newChat, pane: newPane, status: "active" };
 }
 
 function findOrStartActiveChat(context: SendContext): TeamChat | undefined {
-    lockTeamFile(context.teamFilePath);
+    createTeamFileLock(context.teamFilePath);
     const team = readTeamFile(context.teamFilePath);
     const activeChat = findChatWithStatus(team, context.job, "active");
     if (activeChat !== undefined) {
-        unlockTeamFile(context.teamFilePath);
+        removeTeamFileLock(context.teamFilePath);
         return activeChat;
     }
     const startingChat = findChatWithStatus(team, context.job, "starting");
     if (startingChat === undefined)
-        return startChatForJob(context, team);
-    unlockTeamFile(context.teamFilePath);
+        return launchChatForJob(context, team);
+    removeTeamFileLock(context.teamFilePath);
     tmux_lib.sleep(1);
     return undefined;
 }

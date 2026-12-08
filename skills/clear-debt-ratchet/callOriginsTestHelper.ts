@@ -24,11 +24,11 @@ export function createFixture(source: string, otherFiles: Record<string, string>
 
 function listAllNodes(fixture: Fixture): ts.Node[] {
     const nodes: ts.Node[] = [];
-    const visit = (node: ts.Node): void => {
+    const collectNode = (node: ts.Node): void => {
         nodes.push(node);
-        fixture.compiler.typescript.forEachChild(node, visit);
+        fixture.compiler.typescript.forEachChild(node, collectNode);
     };
-    visit(fixture.sourceFile);
+    collectNode(fixture.sourceFile);
     return nodes;
 }
 
@@ -52,7 +52,7 @@ export function findInitializerOf(fixture: Fixture, name: string): ts.Expression
 }
 
 export function findLastIdentifier(fixture: Fixture, name: string): ts.Identifier {
-    let lastIdentifier: ts.Identifier | undefined;
+    let lastIdentifier: ts.Identifier | undefined = undefined;
     for (const node of listAllNodes(fixture)) {
         const isIdentifier = fixture.compiler.typescript.isIdentifier(node);
         if (isIdentifier) {
@@ -67,7 +67,7 @@ export function findLastIdentifier(fixture: Fixture, name: string): ts.Identifie
 }
 
 export function findLastOfKind(fixture: Fixture, kind: ts.SyntaxKind): ts.Node {
-    let lastNode: ts.Node | undefined;
+    let lastNode: ts.Node | undefined = undefined;
     for (const node of listAllNodes(fixture)) {
         const isKind = node.kind === kind;
         if (isKind)

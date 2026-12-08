@@ -15,7 +15,7 @@ function spawnTmuxHelperScriptInFolder(workingFolder: string, environment: NodeJ
     });
 }
 
-function test_tmuxNewHelper_throws_outside_a_git_repository(): void {
+function test_assertTmuxNewHelperThrowsOutsideAGitRepository(): void {
     // Step 1: make a folder that is not inside a git repository.
     const plainFolder = mkdtempSync(join(tmpdir(), "tmux-helper-plain-"));
     // Step 2: prove that git fails in that folder.
@@ -32,7 +32,7 @@ function test_tmuxNewHelper_throws_outside_a_git_repository(): void {
     assert.match(scriptResult.stderr, /inside a git repository/);
 }
 
-function test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory(): void {
+function test_assertTmuxNewHelperStartsInTheClaudeTmuxWorkDirectoryNotThePayloadDirectory(): void {
     // Step 1: make a git repository for the payload directory and a plain folder for the work directory.
     const payloadRepository = mkdtempSync(join(tmpdir(), "tmux-helper-payload-"));
     const initResult = spawnSync("git", ["init", payloadRepository], { encoding: "utf8" });
@@ -50,7 +50,7 @@ function test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_pay
     assert.match(scriptResult.stderr, /inside a git repository/);
 }
 
-function test_tmux_helper_ignores_the_tmux_switch_prompt(): void {
+function test_assertTmuxHelperIgnoresTheTmuxSwitchPrompt(): void {
     // Step 1: make a copy of the environment that has no tmux pane.
     const environment: NodeJS.ProcessEnv = { ...process.env };
     delete environment.TMUX_PANE;
@@ -66,9 +66,11 @@ function test_tmux_helper_ignores_the_tmux_switch_prompt(): void {
 }
 
 function main(): void {
-    test("test_tmuxNewHelper_throws_outside_a_git_repository", test_tmuxNewHelper_throws_outside_a_git_repository);
-    test("test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory", test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory);
-    test("test_tmux_helper_ignores_the_tmux_switch_prompt", test_tmux_helper_ignores_the_tmux_switch_prompt);
+    test("test_tmuxNewHelper_throws_outside_a_git_repository", test_assertTmuxNewHelperThrowsOutsideAGitRepository);
+    test("test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory", test_assertTmuxNewHelperStartsInTheClaudeTmuxWorkDirectoryNotThePayloadDirectory);
+    test("test_tmux_helper_ignores_the_tmux_switch_prompt", test_assertTmuxHelperIgnoresTheTmuxSwitchPrompt);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

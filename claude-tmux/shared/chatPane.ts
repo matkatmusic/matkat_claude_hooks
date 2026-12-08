@@ -1,5 +1,5 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { hasBackgroundWorkDialog, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
+import { isBackgroundWorkDialogOpen, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
 
 export function waitForChatReady(pane: string, chatName: string): void {
     const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(pane);
@@ -15,7 +15,7 @@ export function isChatIdle(screen: string): boolean {
 }
 
 function closeExitDialogIfOpen(pane: string, screen: string): void {
-    const isExitDialogOpen = hasBackgroundWorkDialog(screen);
+    const isExitDialogOpen = isBackgroundWorkDialogOpen(screen);
     if (isExitDialogOpen)
         tmux_lib.run(["tmux", "send-keys", "-t", pane, "Escape"], { capture_output: true, text: true, check: true });
 }

@@ -1,9 +1,10 @@
 // PostToolUse: record the edited file path in session state for the Stop hook.
 import { existsSync, readFileSync } from "node:fs";
 import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
+import type { SessionState } from "../shared/sessionState.ts";
 import { getSetting } from "../shared/settings.ts";
 
-function recordPathInFreshState(freshState: any, path: string): void {
+function addPathToFreshState(path: string, freshState: SessionState): void {
     const freshEditedFiles = freshState.editedFiles ?? [];
     // another run of this hook can record the same path first
     const isRecordedInFreshState = freshEditedFiles.includes(path);
@@ -23,10 +24,8 @@ function main(): void {
     const state = readSessionState(statePath);
     const editedFiles = state.editedFiles ?? [];
     const isAlreadyRecorded = editedFiles.includes(path);
-    if (!isAlreadyRecorded) {
-        const recordPath = (freshState: any): void => recordPathInFreshState(freshState, path);
-        updateSessionState(statePath, recordPath);
-    }
+    if (!isAlreadyRecorded)
+        updateSessionState(statePath, addPathToFreshState.bind(null, path));
 }
 
 if (import.meta.main) {

@@ -57,12 +57,12 @@ function assertSwapPercentIgnoresEnvironmentValueInTeamMode() {
     expect(getSwapPercent('team', '5', 30)).toBe(30);
 }
 
-function callGetSwapPercentWithTextThatIsNotAWholeNumber() {
+function getSwapPercentForTextThatIsNotAWholeNumber() {
     return getSwapPercent('single', 'abc', 30);
 }
 
 function assertSwapPercentThrowsForValueThatIsNotAWholeNumber() {
-    expect(callGetSwapPercentWithTextThatIsNotAWholeNumber).toThrow(/CLAUDE_TMUX_SWAP_PERCENT/);
+    expect(getSwapPercentForTextThatIsNotAWholeNumber).toThrow(/CLAUDE_TMUX_SWAP_PERCENT/);
 }
 
 test('isSwapDue is false with no swap mode', assertSwapIsNotDueWithNoSwapMode);

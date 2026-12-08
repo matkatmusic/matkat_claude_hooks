@@ -29,7 +29,7 @@ function validateRoadmapElementLine(line: string, lineIndex: number, taskNumber:
         throw new Error(`Line ${lineIndex + 1} of the roadmap does not end with an empty "completed" value.`);
 }
 
-export function completeRoadmapTask(roadmapText: string, taskNumber: number, completedTime: string): { text: string; message: string } {
+export function markRoadmapTaskCompleted(roadmapText: string, taskNumber: number, completedTime: string): { text: string; message: string } {
     const elements = JSON.parse(roadmapText);
     const elementIndex = findRoadmapElementIndex(elements, taskNumber);
     const hasElement = elementIndex !== -1;
@@ -49,7 +49,7 @@ export function writeRoadmapTaskCompleted(roadmapFile: string, taskNumber: numbe
     const fileExists = existsSync(roadmapFile);
     if (!fileExists)
         return `Roadmap: file ${roadmapFile} does not exist, nothing changed.`;
-    const result = completeRoadmapTask(readFileSync(roadmapFile, "utf8"), taskNumber, completedTime);
+    const result = markRoadmapTaskCompleted(readFileSync(roadmapFile, "utf8"), taskNumber, completedTime);
     writeFileSync(roadmapFile, result.text);
     return result.message;
 }

@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildOldEntry, buildUpdateLine, createFixture, runCollect, writeLog, writeOldRoadmap, writeTaskFile } from "./collectTaskFactsFixture.ts";
+import { buildOldEntry, buildUpdateLine, createFixture, executeCollect, writeLog, writeOldRoadmap, writeTaskFile } from "./collectTaskFactsFixture.ts";
 
 function executeGit(repoFolder: string, gitArguments: string[]): void {
     const result = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...gitArguments], { cwd: repoFolder, encoding: "utf8" });
@@ -25,7 +25,7 @@ async function assertNeedsResearchIsTrueForEveryTaskOnAFullRun(): Promise<void> 
     writeTaskFile(fixture, 7, "pending");
     writeOldRoadmap(fixture, [buildOldEntry(7, {})]);
     // Action: collect the facts with fullRun true.
-    const facts = await runCollect(fixture, true);
+    const facts = await executeCollect(fixture, true);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }
@@ -35,7 +35,7 @@ async function assertNeedsResearchIsTrueForATaskWithNoOldEntry(): Promise<void> 
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: research is needed and oldEntry is null.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
     assert.equal(facts.openTasks[0]!.oldEntry, null);
@@ -48,7 +48,7 @@ async function assertNeedsResearchIsTrueWhenTheLastEventIsNewerThanTheOldLastUpd
     writeLog(fixture, "aaaaaaaa-1111", [buildUpdateLine(7, "in_progress", "2026-11-14T00:00:00.000Z")]);
     writeOldRoadmap(fixture, [buildOldEntry(7, {})]);
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }
@@ -60,7 +60,7 @@ async function assertNeedsResearchIsTrueWhenTheOldIntegerBlockedByIsNoLongerAnOp
     writeTaskFile(fixture, 5, "completed");
     writeOldRoadmap(fixture, [buildOldEntry(7, { blockedBy: 5 })]);
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: research is needed for task 7.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }
@@ -73,7 +73,7 @@ async function assertNeedsResearchIsFalseWhenNoCauseApplies(): Promise<void> {
     writeLog(fixture, "aaaaaaaa-1111", [buildUpdateLine(7, "pending", "2026-11-11T00:00:00.000Z")]);
     writeOldRoadmap(fixture, [buildOldEntry(5, {}), buildOldEntry(7, { blockedBy: 5 })]);
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: neither task needs research and the old entry is carried along.
     assert.equal(facts.openTasks[1]!.needsResearch, false);
     assert.equal(facts.openTasks[1]!.oldEntry!.blockedBy, 5);
@@ -86,7 +86,7 @@ async function assertNeedsResearchIsTrueWhenACommitMessageNamesTheTaskNumberAfte
     writeOldRoadmap(fixture, [buildOldEntry(7, { lastUpdated: "2000-01-01T00:00:00Z" })]);
     const repoFolder = createRepoWithCommit(join(fixture.taskFolder, ".."), "main", "work for #7 done");
     // Action: collect the facts with that repo.
-    const facts = await runCollect(fixture, false, [repoFolder]);
+    const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }
@@ -98,7 +98,7 @@ async function assertACommitThatNamesTaskSeventyDoesNotCountForTaskSeven(): Prom
     writeOldRoadmap(fixture, [buildOldEntry(7, { lastUpdated: "2000-01-01T00:00:00Z" })]);
     const repoFolder = createRepoWithCommit(join(fixture.taskFolder, ".."), "main", "work for #70 done");
     // Action: collect the facts with that repo.
-    const facts = await runCollect(fixture, false, [repoFolder]);
+    const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: no research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, false);
 }
@@ -110,7 +110,7 @@ async function assertNeedsResearchIsTrueWhenTheOldBranchHasACommitNewerThanLastU
     writeOldRoadmap(fixture, [buildOldEntry(7, { branch: "work", lastUpdated: "2000-01-01T00:00:00Z" })]);
     const repoFolder = createRepoWithCommit(join(fixture.taskFolder, ".."), "work", "plain message");
     // Action: collect the facts with that repo.
-    const facts = await runCollect(fixture, false, [repoFolder]);
+    const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename } from "node:path";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { orderDebtFixes } from "./orderDebtFixes.ts";
+import { sortDebtFixes } from "./orderDebtFixes.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 
 function getMaxFileLines(): number {
@@ -25,7 +25,7 @@ function assertFileOverLineLimitIsInSplitFilesOnly() {
     // The file has 101 lines and the limit is 100.
     const log = buildLog(getMaxFileLines() + 1, 3);
     // The file has debt, so it could also go in fixFiles.
-    const result = orderDebtFixes(log, getMaxFileLines());
+    const result = sortDebtFixes(log, getMaxFileLines());
     // The file must be in splitFiles and must not be in fixFiles.
     assert.deepEqual(result.splitFiles, ["a.ts"]);
     assert.deepEqual(result.fixFiles, []);
@@ -34,7 +34,7 @@ function assertFileOverLineLimitIsInSplitFilesOnly() {
 function assertShortFileWithDebtIsInFixFiles() {
     // The file has 100 lines (at the limit, not over) and 3 debt items.
     const log = buildLog(getMaxFileLines(), 3);
-    const result = orderDebtFixes(log, getMaxFileLines());
+    const result = sortDebtFixes(log, getMaxFileLines());
     // The file must be in fixFiles and must not be in splitFiles.
     assert.deepEqual(result.splitFiles, []);
     assert.deepEqual(result.fixFiles, ["a.ts"]);
@@ -43,7 +43,7 @@ function assertShortFileWithDebtIsInFixFiles() {
 function assertShortFileWithZeroDebtIsSkipped() {
     // The file has 10 lines and 0 debt items.
     const log = buildLog(10, 0);
-    const result = orderDebtFixes(log, getMaxFileLines());
+    const result = sortDebtFixes(log, getMaxFileLines());
     // The file must be in neither list.
     assert.deepEqual(result.splitFiles, []);
     assert.deepEqual(result.fixFiles, []);
@@ -52,7 +52,7 @@ function assertShortFileWithZeroDebtIsSkipped() {
 function assertFileOverLineLimitWithZeroDebtIsInSplitFiles() {
     // The file has 101 lines (over the limit of 100) and 0 debt items.
     const log = buildLog(getMaxFileLines() + 1, 0);
-    const result = orderDebtFixes(log, getMaxFileLines());
+    const result = sortDebtFixes(log, getMaxFileLines());
     // The file must be in splitFiles and must not be in fixFiles.
     assert.deepEqual(result.splitFiles, ["a.ts"]);
     assert.deepEqual(result.fixFiles, []);

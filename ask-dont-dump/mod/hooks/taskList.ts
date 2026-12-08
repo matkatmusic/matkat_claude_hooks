@@ -22,6 +22,14 @@ async function getTaskDirectory($: EngineInterface, taskListId: string): Promise
     return `${home}/.claude/tasks/${taskListId}`;
 }
 
+async function readOpenTaskFromFile($: EngineInterface, taskFilePath: string): Promise<OpenTask | undefined> {
+    const task = JSON.parse(await $.fs.read(taskFilePath));
+    const isOpen = task.status === 'pending' || task.status === 'in_progress';
+    if (!isOpen)
+        return undefined;
+    return { id: String(task.id), subject: task.subject };
+}
+
 export async function loadOpenTasks($: EngineInterface): Promise<OpenTask[]> {
     const taskListId = await getTaskListId($);
     const taskDir = await getTaskDirectory($, taskListId);
@@ -31,10 +39,9 @@ export async function loadOpenTasks($: EngineInterface): Promise<OpenTask[]> {
         const isTaskFile = entry.name.endsWith('.json');
         if (!isTaskFile)
             continue;
-        const task = JSON.parse(await $.fs.read(`${taskDir}/${entry.name}`));
-        const isOpen = task.status === 'pending' || task.status === 'in_progress';
-        if (isOpen)
-            openTasks.push({ id: String(task.id), subject: task.subject });
+        const openTask = await readOpenTaskFromFile($, `${taskDir}/${entry.name}`);
+        if (openTask !== undefined)
+            openTasks.push(openTask);
     }
     return openTasks;
 }

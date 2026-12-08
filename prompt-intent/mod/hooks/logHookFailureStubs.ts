@@ -45,11 +45,11 @@ function createFakeFileSystem(files: Record<string, string>) {
 }
 
 function createLineRecorder(lines: DebugLine[], exitCode: number) {
-    async function recordLine(_argv: string[], init: { stdin: string }) {
+    async function pushLine(_argv: string[], init: { stdin: string }) {
         lines.push(JSON.parse(init.stdin));
         return { exitCode, stdout: '', stderr: '' };
     }
-    return recordLine;
+    return pushLine;
 }
 
 export function createFakeEngine(files: Record<string, string>, lines: DebugLine[], runExitCode = 0): EngineInterface {

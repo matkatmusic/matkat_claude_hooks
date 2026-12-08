@@ -61,7 +61,7 @@ export function readFailureLog(fileWrites: { path: string; text: string }[]): st
     throw new Error('no failure log was written');
 }
 
-export function hasFailureLog(fileWrites: { path: string; text: string }[]): boolean {
+export function containsFailureLog(fileWrites: { path: string; text: string }[]): boolean {
     for (const write of fileWrites) {
         const isFailureLog = write.path.endsWith('/ask-dont-dump.log');
         if (isFailureLog)

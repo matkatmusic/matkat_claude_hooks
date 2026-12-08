@@ -32,11 +32,11 @@ export function createTracer(fixture: Fixture, runsOnImport: boolean = false): C
 
 function listAllNodes(fixture: Fixture): ts.Node[] {
     const nodes: ts.Node[] = [];
-    const visit = (node: ts.Node): void => {
+    const collectNodeAndChildren = (node: ts.Node): void => {
         nodes.push(node);
-        fixture.compiler.typescript.forEachChild(node, visit);
+        fixture.compiler.typescript.forEachChild(node, collectNodeAndChildren);
     };
-    visit(fixture.sourceFile);
+    collectNodeAndChildren(fixture.sourceFile);
     return nodes;
 }
 

@@ -46,7 +46,8 @@ function fillPreToolUseOutput(output: HookOutput, event: string, reasons: string
         specific.updatedInput = updatedInput;
     if (contexts.length > 0)
         specific.additionalContext = contexts.join("\n\n");
-    if (isReportable(specific))
+    const specificIsReportable = isReportable(specific);
+    if (specificIsReportable)
         output.hookSpecificOutput = specific;
 }
 

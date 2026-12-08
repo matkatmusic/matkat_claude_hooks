@@ -1,5 +1,5 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { buildJobValueKey, buildMessageWithRoleText, parseSendTarget } from "./teamText.ts";
 import type { TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
@@ -46,9 +46,9 @@ function getAllJobs(values: Record<string, string>, job: string): string[] {
 }
 
 function findOldChat(context: SendContext): TeamChat {
-    lockTeamFile(context.teamFilePath);
+    createTeamFileLock(context.teamFilePath);
     const teamWithOldChat = readTeamFile(context.teamFilePath);
-    unlockTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
     const oldChat = findChatWithStatus(teamWithOldChat, context.job, "leaving");
     if (oldChat === undefined)
         throw new Error(`job ${context.job} has no old chat`);
@@ -56,14 +56,14 @@ function findOldChat(context: SendContext): TeamChat {
 }
 
 function markRoleTextSent(context: SendContext, targetChat: TeamChat): void {
-    lockTeamFile(context.teamFilePath);
+    createTeamFileLock(context.teamFilePath);
     const teamWithRoleTextSent = readTeamFile(context.teamFilePath);
     for (const chat of teamWithRoleTextSent.chats) {
         if (chat.chatName === targetChat.chatName)
             chat.needsRoleText = false;
     }
     writeTeamFile(context.teamFilePath, teamWithRoleTextSent);
-    unlockTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
 }
 
 function sendMessageToChat(context: SendContext, targetChat: TeamChat, sender: Sender, text: string): void {

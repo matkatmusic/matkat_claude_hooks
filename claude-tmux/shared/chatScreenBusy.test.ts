@@ -3,19 +3,19 @@ import { strict as assert } from "node:assert";
 import { isChatBusy } from "./chatScreen.ts";
 
 function test_isChatBusy_true_for_busy_line_with_seconds(): void {
-    // Scenario: the chat is in a turn and the busy line shows seconds.  Step: check a screen with that line. Check for true.
+    // Scenario: a busy line shows seconds. Step: check that screen. Check for true.
     const screen = "✽ Waiting for the build to finish before testing… (23s · thinking)\n\n──────────\n❯ \n──────────\n  ? for shortcuts";
     assert.equal(isChatBusy(screen), true);
 }
 
 function test_isChatBusy_true_for_busy_line_with_minutes(): void {
-    // Scenario: the chat is in a turn and the busy line shows minutes.  Step: check a screen with that line. Check for true.
+    // Scenario: a busy line shows minutes. Step: check that screen. Check for true.
     const screen = "✶ Waiting for the build to finish before testing… (9m 23s)\n\n──────────\n❯ \n──────────\n  ? for shortcuts";
     assert.equal(isChatBusy(screen), true);
 }
 
 function test_isChatBusy_false_for_finished_turn_line(): void {
-    // Scenario: the turn is over and the screen shows the done line.  Step: check a screen with the done line.
+    // Scenario: the turn is over and the screen shows the done line. Step: check that screen.
     const screen = "✻ Crunched for 1m 41s · done 12:36 AM\n\n──────────\n❯ \n──────────\n  ? for shortcuts";
     assert.equal(isChatBusy(screen), false);
 }
@@ -38,13 +38,13 @@ function buildScreen(textAboveInputBox: string, footer: string): string {
 }
 
 function test_isChatBusy_true_for_task_list_header_without_time_and_busy_footer(): void {
-    // Scenario: the chat is in a turn. The task list header shows no time.  Step: check a screen with the busy footer.
+    // Scenario: the task list header shows no time. Step: check a screen with the busy footer.
     const screen = buildScreen("✢ Watch files and run the type check…\n  ⎿  ◼ Watch files and run the type check\n     … +194 tasks (9 open, 185 done)", getBusyFooter());
     assert.equal(isChatBusy(screen), true);
 }
 
 function test_isChatBusy_true_for_busy_line_without_time_and_busy_footer(): void {
-    // Scenario: the busy line shows no time in brackets.  Step: check a screen with that line and the busy footer.
+    // Scenario: the busy line shows no time. Step: check that screen with the busy footer.
     const screen = buildScreen("✳ Working…", getBusyFooter());
     assert.equal(isChatBusy(screen), true);
 }
@@ -56,13 +56,13 @@ function test_isChatBusy_true_for_no_busy_line_and_busy_footer(): void {
 }
 
 function test_isChatBusy_true_for_busy_line_with_hours_and_busy_footer(): void {
-    // Scenario: the turn is longer than one hour.  Step: check a screen with the hours busy line and busy footer.
+    // Scenario: the turn is longer than one hour. Step: check a screen with the busy footer.
     const screen = buildScreen("✻ Working… (1h 2m 3s · ↓ 9k tokens)", getBusyFooter());
     assert.equal(isChatBusy(screen), true);
 }
 
 function test_isChatBusy_false_for_idle_footer(): void {
-    // Scenario: the turn is over.  Step: check a screen with an empty box and the idle footer. Check for false.
+    // Scenario: the turn is over. Step: check an empty box with the idle footer. Check for false.
     const screen = buildScreen("⏺ Done.", getIdleFooter());
     assert.equal(isChatBusy(screen), false);
 }
@@ -91,13 +91,13 @@ function test_isChatBusy_false_for_a_screen_without_a_prompt_line(): void {
 }
 
 function test_isChatBusy_true_for_busy_line_with_seconds_and_a_cut_footer(): void {
-    // Scenario: a narrow pane cuts the phrase out of the footer.  Step: check a timed busy line with the cut footer.
+    // Scenario: a narrow pane cuts the footer. Step: check a timed busy line with that footer.
     const screen = buildScreen("✻ Working… (12s)", "  ⏵⏵ auto mode on (shift+tab to cycle) · esc to…");
     assert.equal(isChatBusy(screen), true);
 }
 
 function test_isChatBusy_false_when_indented_chat_text_quotes_a_time(): void {
-    // Scenario: the chat is idle and its reply quotes a busy time.  Step: check that screen with the idle footer.
+    // Scenario: an idle chat reply quotes a busy time. Step: check that screen with the idle footer.
     const screen = buildScreen("⏺ Found it.\n  - Cause: the code looks for a time like …(12s in the status line.", getIdleFooter());
     assert.equal(isChatBusy(screen), false);
 }

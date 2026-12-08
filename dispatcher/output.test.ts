@@ -115,7 +115,7 @@ function test_assert_buildHookOutput_sets_continue_false_with_an_empty_stopReaso
     assert.deepEqual(JSON.parse(result), { continue: false, stopReason: "" });
 }
 
-function main(): void {
+function execute_nonPreToolUseTests(): void {
     test("test_buildHookOutput_returns_empty_string_when_nothing_was_collected", test_assert_buildHookOutput_returns_empty_string_when_nothing_was_collected);
     test("test_buildHookOutput_returns_block_decision_for_a_Stop_event_with_reasons", test_assert_buildHookOutput_returns_block_decision_for_a_Stop_event_with_reasons);
     test("test_buildHookOutput_returns_block_decision_for_a_UserPromptSubmit_event_with_reasons", test_assert_buildHookOutput_returns_block_decision_for_a_UserPromptSubmit_event_with_reasons);
@@ -123,6 +123,9 @@ function main(): void {
     test("test_buildHookOutput_moves_reasons_into_systemMessage_for_a_SessionStart_event", test_assert_buildHookOutput_moves_reasons_into_systemMessage_for_a_SessionStart_event);
     test("test_buildHookOutput_returns_additionalContext_for_a_SessionStart_event", test_assert_buildHookOutput_returns_additionalContext_for_a_SessionStart_event);
     test("test_buildHookOutput_joins_systemMessages_with_a_blank_line", test_assert_buildHookOutput_joins_systemMessages_with_a_blank_line);
+}
+
+function execute_preToolUseTests(): void {
     test("test_buildHookOutput_denies_a_PreToolUse_event_with_reasons", test_assert_buildHookOutput_denies_a_PreToolUse_event_with_reasons);
     test("test_buildHookOutput_deny_wins_over_ask_for_a_PreToolUse_event", test_assert_buildHookOutput_deny_wins_over_ask_for_a_PreToolUse_event);
     test("test_buildHookOutput_asks_for_a_PreToolUse_event_with_ask_reasons", test_assert_buildHookOutput_asks_for_a_PreToolUse_event_with_ask_reasons);
@@ -132,6 +135,11 @@ function main(): void {
     test("test_buildHookOutput_returns_context_without_a_decision_for_a_PreToolUse_event_with_none_rank", test_assert_buildHookOutput_returns_context_without_a_decision_for_a_PreToolUse_event_with_none_rank);
     test("test_buildHookOutput_sets_continue_false_and_stopReason_when_continueFalse_is_true", test_assert_buildHookOutput_sets_continue_false_and_stopReason_when_continueFalse_is_true);
     test("test_buildHookOutput_sets_continue_false_with_an_empty_stopReason_when_there_are_no_system_messages", test_assert_buildHookOutput_sets_continue_false_with_an_empty_stopReason_when_there_are_no_system_messages);
+}
+
+function main(): void {
+    execute_nonPreToolUseTests();
+    execute_preToolUseTests();
 }
 
 if (import.meta.main) {

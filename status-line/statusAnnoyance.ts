@@ -21,7 +21,7 @@ function findUpperAnchorIndex(anchors: [number, number[]][], clampedMinutes: num
     return -1;
 }
 
-function blendThresholds(lower: number[], higher: number[], between: number): number[] {
+function computeBlendedThresholds(lower: number[], higher: number[], between: number): number[] {
     const blended: number[] = [];
     for (let i = 0; i < lower.length; i++)
         blended.push(lower[i] + between * (higher[i] - lower[i]));
@@ -38,7 +38,7 @@ function computeAnnoyanceThresholds(minutes: number): number[] {
     const [lowerAt, lower] = ANNOYANCE_ANCHORS[upper - 1];
     const [upperAt, higher] = ANNOYANCE_ANCHORS[upper];
     const between = (clamped - lowerAt) / (upperAt - lowerAt);
-    return blendThresholds(lower, higher, between);
+    return computeBlendedThresholds(lower, higher, between);
 }
 
 export function computeAnnoyanceLevel(usedPercent: number, minutes: number): number {

@@ -42,11 +42,11 @@ function createDispatchReader(dispatchText: string) {
 }
 
 function createProcessRunner(seen: Seen, processResult: ProcessResult) {
-    function runProcess(_$: EngineInterface, e: { argv: readonly string[] }) {
+    function executeProcess(_$: EngineInterface, e: { argv: readonly string[] }) {
         seen.argvs.push([...e.argv]);
         return { value: { ...processResult, isStdoutTruncated: false, isStderrTruncated: false } };
     }
-    return runProcess;
+    return executeProcess;
 }
 
 function createSubmittedTextCollector(seen: Seen) {

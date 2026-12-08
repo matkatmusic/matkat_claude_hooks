@@ -86,7 +86,8 @@ export function findSubagentEditedFilePaths(subagentsDir: string, turnStartTimes
     if (!hasSubagentsDir)
         return files;
     for (const name of readdirSync(subagentsDir)) {
-        if (!isAgentTranscriptName(name))
+        const isTranscriptName = isAgentTranscriptName(name);
+        if (!isTranscriptName)
             continue;
         const content = readFileSync(join(subagentsDir, name), "utf8");
         files.push(...findEditedFilePathsInTranscript(content, turnStartTimestamp));

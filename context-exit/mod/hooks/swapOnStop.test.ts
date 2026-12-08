@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { Hook, On } from 'claude-code';
-import { getDispatchWithSwap, getStopEvent, listCommandsRunWith, watchSwap } from './swapTestHelpers';
+import { getDispatchWithSwap, getStopEvent, listCommandsRunWith, registerSwapWatch } from './swapTestHelpers';
 
 function getEmptyStopResult() {
     return {};
@@ -63,7 +63,7 @@ function createSwapWatcherWithFailedMarker(on: On, teamName: string) {
 }
 
 async function assertStopAboveSwapPercentInTeamChatStartsSwapScriptOnce($: Engine, on: On) {
-    const { swapCommands } = watchSwap($, on, 'team a');
+    const { swapCommands } = registerSwapWatch($, on, 'team a');
     await $.classic.Stop(getStopEvent());
     expect(swapCommands).toHaveLength(1);
     expect(swapCommands[0]!.slice(0, 3)).toEqual(['tmux', 'run-shell', '-b']);
@@ -72,13 +72,13 @@ async function assertStopAboveSwapPercentInTeamChatStartsSwapScriptOnce($: Engin
 }
 
 async function assertSwapCommandPassesSessionIdAsFourthArgumentOfSwapFailed($: Engine, on: On) {
-    const { swapCommands } = watchSwap($, on, 'team a');
+    const { swapCommands } = registerSwapWatch($, on, 'team a');
     await $.classic.Stop(getStopEvent());
     expect(swapCommands[0]![3]).toContain("swapFailed.ts 'team a' 'orchestrator' 'team a orchestrator 1' 'sess-9'");
 }
 
 async function assertSecondStopAboveSwapPercentStartsNoSecondSwap($: Engine, on: On) {
-    const { swapCommands } = watchSwap($, on, 'team a');
+    const { swapCommands } = registerSwapWatch($, on, 'team a');
     await $.classic.Stop(getStopEvent());
     await $.classic.Stop(getStopEvent());
     expect(swapCommands).toHaveLength(1);
@@ -105,7 +105,7 @@ async function assertStopAfterFailedSwapRemovesSwapFailedMarker($: Engine, on: O
 }
 
 async function assertStopWithNoTeamNameStartsNoSwap($: Engine, on: On) {
-    const { swapCommands } = watchSwap($, on, undefined);
+    const { swapCommands } = registerSwapWatch($, on, undefined);
     await $.classic.Stop(getStopEvent());
     expect(swapCommands).toEqual([]);
 }

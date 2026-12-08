@@ -18,7 +18,7 @@ function getNonBlankLines(text: string): string[] {
     return nonBlankLines;
 }
 
-export function runSetupScript(repoFolder: string, branchName: string): string {
+export function executeSetupScript(repoFolder: string, branchName: string): string {
     const result = spawnSync(getSetupScriptPath(), [repoFolder, branchName], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "inherit"],
@@ -35,7 +35,7 @@ export function runSetupScript(repoFolder: string, branchName: string): string {
 
 function main(): void {
     const input = JSON.parse(readFileSync(0, "utf8"));
-    const worktreePath = runSetupScript(input.cwd, input.name);
+    const worktreePath = executeSetupScript(input.cwd, input.name);
     console.log(worktreePath);
 }
 

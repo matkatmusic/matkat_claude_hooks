@@ -5,13 +5,13 @@ import { findPlanAuditorToWaitFor, listChatsInSwap } from "./teamChats.ts";
 import { buildSampleTeam } from "./teamTestHelpers.ts";
 
 function test_listChatsInSwap_empty_when_all_chats_are_active() {
-    // Scenario: no chat swap is in progress.  Step: list the chats in a swap for the sample team. Check for an empty list.
+    // No swap is in progress. List the chats in a swap. Check for an empty list.
     assert.deepEqual(listChatsInSwap(buildSampleTeam()), []);
 }
 test("test_listChatsInSwap_empty_when_all_chats_are_active", test_listChatsInSwap_empty_when_all_chats_are_active);
 
 function test_listChatsInSwap_returns_leaving_and_starting_chats() {
-    // Scenario: the team has an active, a leaving and a starting chat.  Step: list the chats in a swap. Check the leaving and starting chats, in team order.
+    // Active, leaving and starting chats exist. List the chats in a swap. Check leaving and starting, in order.
     const team: Team = {
         teamName: "T",
         workDirectory: "/w",
@@ -29,7 +29,7 @@ function test_listChatsInSwap_returns_leaving_and_starting_chats() {
 test("test_listChatsInSwap_returns_leaving_and_starting_chats", test_listChatsInSwap_returns_leaving_and_starting_chats);
 
 function test_findPlanAuditorToWaitFor_gives_the_active_plan_auditor() {
-    // Scenario: the team has an active TeamLeader, Planner and PlanAuditor.  Step: ask for the plan auditor to wait for. Check the PlanAuditor chat.
+    // An active TeamLeader, Planner and PlanAuditor exist. Find the plan auditor to wait for. Check the PlanAuditor.
     const team: Team = {
         teamName: "J",
         workDirectory: "/w",
@@ -44,7 +44,7 @@ function test_findPlanAuditorToWaitFor_gives_the_active_plan_auditor() {
 test("test_findPlanAuditorToWaitFor_gives_the_active_plan_auditor", test_findPlanAuditorToWaitFor_gives_the_active_plan_auditor);
 
 function test_findPlanAuditorToWaitFor_gives_nothing_without_a_plan_auditor() {
-    // Scenario: the team has only a TeamLeader and a Planner.  Step: ask for the plan auditor to wait for. Check for undefined.
+    // Only a TeamLeader and a Planner exist. Find the plan auditor to wait for. Check for undefined.
     const team: Team = {
         teamName: "J",
         workDirectory: "/w",
@@ -58,7 +58,7 @@ function test_findPlanAuditorToWaitFor_gives_nothing_without_a_plan_auditor() {
 test("test_findPlanAuditorToWaitFor_gives_nothing_without_a_plan_auditor", test_findPlanAuditorToWaitFor_gives_nothing_without_a_plan_auditor);
 
 function test_findPlanAuditorToWaitFor_skips_a_plan_auditor_that_is_not_active() {
-    // Scenario: the only PlanAuditor chat has status "leaving".  Step: ask for the plan auditor to wait for. Check for undefined.
+    // The only PlanAuditor is leaving. Find the plan auditor to wait for. Check for undefined.
     const team: Team = {
         teamName: "J",
         workDirectory: "/w",

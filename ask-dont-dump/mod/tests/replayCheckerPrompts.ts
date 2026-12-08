@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 
 export const OLD_PROMPT_COMMIT = "27dcbb2d18527df9043254a9d85959f7079dbbca";
 export const NEW_PROMPT_COMMIT ="bd6e59c3164ab8a645dc1a7594268a4dfe49ec86";
-function getNewPromptOverrideLines(): string[] {
+function getNewPromptIntroLines(): string[] {
     return [
         "You check one agent reply before the agent stops.",
         "",
@@ -11,6 +11,10 @@ function getNewPromptOverrideLines(): string[] {
         "Read `last_assistant_message`." ,
         "It is the agent's final reply of this turn. Run each check below, accounting for the rules.",
         /// "Count an item as added to the task list, or as asked with `AskUserQuestion`, only when the reply text says so.",
+    ];
+}
+function getNewPromptRulesLines(): string[] {
+    return [
         "",
         "Rules for all checks:",
         "Do not flag the following cases; these cases always pass:",
@@ -22,6 +26,10 @@ function getNewPromptOverrideLines(): string[] {
         "",
         "If every check's result is 'no', answer `{\"ok\": true, \"type\": \"waiting for subagent | idle-state json | waiting for user | task list | AskUserQuestion\"}`.",
         "Otherwise, answer `{\"ok\": false, \"reason\": \"<the reason of each 'yes' check, one after the other>\"}`.",
+    ];
+}
+function getNewPromptChecksLines(): string[] {
+    return [
         "",
         "Check #1: Does the agent's reply leave any expressions that could be interpreted as expecting the user to make a decision on, but don't use `AskUserQuestion` to explicitly ask the user? In other words, are there any cues for the user to catch or interpret without using `AskUserQuestion`?",
         // Old Check #1 detail lines are in git history.
@@ -31,11 +39,23 @@ function getNewPromptOverrideLines(): string[] {
         "",
         "Check #3: Does the reply name work that still needs to be built and was not done this turn?",
         // Old Check #3 detail lines are in git history.
+    ];
+}
+function getNewPromptReasonsLines(): string[] {
+    return [
         "Reasons: ",
         "Check #1: \"<quote the sentence or sentences>. Use AskUserQuestion to resolve them now.\"",
         "Check #2: \"You are starting work on a task. Make or add to the project's task list (TaskCreate) before you continue. Delegate the build to one or more subagents, depending on the task or number of features being built. If spawning multiple subagents, ensure proper isolation of the code being edited; two subagents must not edit the same files at the same time: give each feature its own worktree (Agent isolation: 'worktree') and merge afterward, or run the subagents one after another.\"",
         "Check #3: \"<quote each item>. If an item is not on your task list, add it with TaskCreate, then end the turn.\""
 
+    ];
+}
+function getNewPromptOverrideLines(): string[] {
+    return [
+        ...getNewPromptIntroLines(),
+        ...getNewPromptRulesLines(),
+        ...getNewPromptChecksLines(),
+        ...getNewPromptReasonsLines(),
     ];
 }
 export const NEW_PROMPT_OVERRIDE: string = getNewPromptOverrideLines().join("\n");

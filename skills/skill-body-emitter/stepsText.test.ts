@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildBody, COMPUTING_SKILL, createRepo, createSkill, executeShell, getBackupPath, getNewBodyPath, readPrintedCommand } from "./skillBodyEmitterTestSupport.ts";
+import { buildBody, getComputingSkill, createRepo, createSkill, executeShell, getBackupPath, getNewBodyPath, readPrintedCommand } from "./skillBodyEmitterTestSupport.ts";
 
 // Retired 2026-12-07: step 2 fills real values, so it is no longer a copy of conversion-steps.md.
 
@@ -26,7 +26,7 @@ function assertEveryOldPathExists(paths: string[], newFiles: string[]): void {
 function assertEveryPrintedPathOfAnExistingFileExists(): void {
     // build the body for a skill
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     const body = buildBody(skillFolder, repo);
     // collect each full path between backticks
     const paths = collectPrintedPaths(body);
@@ -43,20 +43,20 @@ function assertEveryPrintedPathOfAnExistingFileExists(): void {
 function assertPrintedCopyCommandPutsTheSkillFileBack(): void {
     // the folder name has a quote, a dollar sign and backticks
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL, "it's $HOME `x`");
+    const skillFolder = createSkill(repo, getComputingSkill(), "it's $HOME `x`");
     const body = buildBody(skillFolder, repo);
     // SKILL.md breaks, then run the printed copy command
     writeFileSync(join(skillFolder, "SKILL.md"), "broken\n");
     const copyCommand = body.slice(body.indexOf("cp '")).split("\n")[0]!;
     executeShell(copyCommand.slice(0, copyCommand.lastIndexOf("'") + 1));
     // the old text is back
-    assert.equal(readFileSync(join(skillFolder, "SKILL.md"), "utf8"), COMPUTING_SKILL);
+    assert.equal(readFileSync(join(skillFolder, "SKILL.md"), "utf8"), getComputingSkill());
 }
 
 function assertInstructionsFileRemovesNothing(): void {
     // the notes of the program own the cleanup, so the backup stays until the work is checked
     const repo = createRepo();
-    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(repo, getComputingSkill()), repo);
     assert.ok(!body.includes("rm '"), body);
     assert.ok(!body.includes("rm -f '"), body);
 }
@@ -64,7 +64,7 @@ function assertInstructionsFileRemovesNothing(): void {
 function assertPrintedSearchCommandFindsAFileThatNamesTheSkill(): void {
     // a test file names the skill
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     writeFileSync(join(repo, "reader.test.ts"), "read('skills/demo skill/SKILL.md');\n");
     const body = buildBody(skillFolder, repo);
     // the printed search command lists that file
@@ -74,7 +74,7 @@ function assertPrintedSearchCommandFindsAFileThatNamesTheSkill(): void {
 function assertBodyHoldsNoRelativeExamplePathAndNoTildeFence(): void {
     // build a full body
     const repo = createRepo();
-    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(repo, getComputingSkill()), repo);
     // none of the old forms is left
     for (const text of ["./example", "../handoff-state", "~~~", "SKILLNAMEEOF"])
         assert.ok(!body.includes(text), text);
@@ -83,7 +83,7 @@ function assertBodyHoldsNoRelativeExamplePathAndNoTildeFence(): void {
 function assertTheStepsNameTheFullPathOfTheNewTestFile(): void {
     // build a full body
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     // the test file is named with its full path
     assert.ok(buildBody(skillFolder, repo).includes(`\`${join(skillFolder, "skillBodyEmitter.test.ts")}\``));
 }
@@ -91,7 +91,7 @@ function assertTheStepsNameTheFullPathOfTheNewTestFile(): void {
 function assertPrintedDiffCommandShowsTheChangeFromTheOldSkillToTheNewBody(): void {
     // the folder name has a quote and a dollar sign
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL, "it's $HOME");
+    const skillFolder = createSkill(repo, getComputingSkill(), "it's $HOME");
     const body = buildBody(skillFolder, repo);
     // save a new body where the steps say
     writeFileSync(getNewBodyPath(repo, "it's $HOME"), "The date is today.\n");

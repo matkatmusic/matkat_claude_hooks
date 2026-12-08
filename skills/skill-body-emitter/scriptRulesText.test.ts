@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
-import { buildBody, COMPUTING_SKILL, createPlugin, createRepo, createSkill } from "./skillBodyEmitterTestSupport.ts";
+import { buildBody, createPlugin, createRepo, createSkill, getComputingSkill } from "./skillBodyEmitterTestSupport.ts";
 
 function assertNewSkillBlock(body: string, scriptPath: string): void {
     const section = body.slice(body.indexOf("\n## New SKILL.md\n"));
@@ -19,7 +19,7 @@ function assertNewSkillBlock(body: string, scriptPath: string): void {
 function assertSkillOutsideAPluginGetsOnlyTheSkillFolderBlock(): void {
     // the skill is in no plugin
     const repo = createRepo();
-    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(repo, getComputingSkill()), repo);
     // one block and one entry, both with the skill folder name of Claude Code
     assertNewSkillBlock(body, "${CLAUDE_SKILL_DIR}/skillBodyEmitter.ts");
 }
@@ -28,7 +28,7 @@ function assertPluginSkillGetsOnlyThePluginBlockWithItsRealFolder(): void {
     // the skill is two folders below skills/, and the names have spaces
     const repo = createRepo();
     createPlugin(join(repo, "plugin"));
-    const body = buildBody(createSkill(join(repo, "plugin", "skills", "a group"), COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(join(repo, "plugin", "skills", "a group"), getComputingSkill()), repo);
     // one block and one entry, both with the folder path below the plugin
     assertNewSkillBlock(body, "${CLAUDE_PLUGIN_ROOT}/skills/a group/skills/demo skill/skillBodyEmitter.ts");
 }
@@ -36,7 +36,7 @@ function assertPluginSkillGetsOnlyThePluginBlockWithItsRealFolder(): void {
 function assertSkillFolderThatIsThePluginFolderGetsNoExtraSlash(): void {
     // the plugin file is in the skill folder itself
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     createPlugin(skillFolder);
     // the path has one slash
     assertNewSkillBlock(buildBody(skillFolder, repo), "${CLAUDE_PLUGIN_ROOT}/skillBodyEmitter.ts");

@@ -77,7 +77,8 @@ function filterBlockingLines(entry: QuotaEntry, current: LineText[]): number[] {
     const currentTexts = collectTexts(current);
     const fixedCount = countFixedBaselineTexts(entry.baseline, currentTexts);
     if (!entry.satisfied) {
-        if (fixedCount >= getSessionFixQuota()) {
+        const sessionFixQuota = getSessionFixQuota();
+        if (fixedCount >= sessionFixQuota) {
             entry.satisfied = true;
         }
     }

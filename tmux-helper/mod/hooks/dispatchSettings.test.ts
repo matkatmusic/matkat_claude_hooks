@@ -18,9 +18,14 @@ function readDispatchOffText() {
     return { value: getDispatchOffText() };
 }
 
+function registerFileStubs(on: On) {
+    on('fs.exists', getNoFileExists);
+    on('fs.read', readDispatchOffText);
+}
+
 function setUpStubs(on: On) {
     const seen: { argvs: string[][]; submitted: string[] } = { argvs: [], submitted: [] };
-    function runProcess(_$: EngineInterface, e: { argv: readonly string[] }) {
+    function executeProcess(_$: EngineInterface, e: { argv: readonly string[] }) {
         seen.argvs.push([...e.argv]);
         return { value: { exitCode: 0, stdout: '[]', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } };
     }
@@ -28,9 +33,8 @@ function setUpStubs(on: On) {
         seen.submitted.push(e.text);
         return { text: e.text };
     }
-    on('fs.exists', getNoFileExists);
-    on('fs.read', readDispatchOffText);
-    on('process.run', runProcess);
+    registerFileStubs(on);
+    on('process.run', executeProcess);
     on('prompt.submit', collectSubmittedText);
     return seen;
 }

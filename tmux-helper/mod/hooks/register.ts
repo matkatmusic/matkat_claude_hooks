@@ -87,7 +87,8 @@ const openHelperChatsForSkill: Hook<'prompt.submit'> = async ($, e, next) => {
         return next(e);
     if (e.command === undefined)
         return next(e);
-    if (e.command.name !== getSkillName())
+    const skillName = getSkillName();
+    if (e.command.name !== skillName)
         return next(e);
     const helperNames = await openHelperChats($, e.command.args);
     const text = await getHelpersCreatedNoticeText($, helperNames);

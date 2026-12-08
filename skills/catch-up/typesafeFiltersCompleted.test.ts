@@ -15,7 +15,7 @@ function createTasksFolderWithCompletedAndPendingTask(): string {
     return tasksFolder;
 }
 
-function decideCompletedTasksByThreshold(name: string) {
+function getCompletedTasksDecisionByThreshold(name: string) {
     if (name === "item_0_from_0")
         return { choice: "task_1", probability: 0.9 };
     if (name === "item_1_from_0")
@@ -27,7 +27,7 @@ function decideCompletedTasksByThreshold(name: string) {
     return { choice: "none", probability: 0.99 };
 }
 
-function decideNoneWithHighProbability() {
+function getNoneDecisionWithHighProbability() {
     return { choice: "none", probability: 0.99 };
 }
 
@@ -47,7 +47,7 @@ function buildItemTexts(count: number): string[] {
 
 async function assertCompletedTasksDropAboveThresholdOnly() {
     const tasksFolder = createTasksFolderWithCompletedAndPendingTask();
-    const { client, requests } = buildFakeClient(decideCompletedTasksByThreshold);
+    const { client, requests } = buildFakeClient(getCompletedTasksDecisionByThreshold);
     const kept = await removeCompletedItems(client, buildItems("a", "b", "c"), tasksFolder, "not_done", []);
     assert.deepEqual(getItemTexts(kept), ["b", "c"]);
     const labels = requests[0].questions.item_0_from_0.criteria;
@@ -99,7 +99,7 @@ async function assertCompletedKeepsItemWhenYesNoCheckSaysNo() {
 async function assertCompletedStepBatchesAtThreeQuestions() {
     const tasksFolder = mkdtempSync(`${tmpdir()}/catch-up-tasks-`);
     writeFileSync(`${tasksFolder}/1.json`, JSON.stringify({ id: "1", subject: "Fix the bug", status: "completed" }));
-    const { client, requests } = buildFakeClient(decideNoneWithHighProbability);
+    const { client, requests } = buildFakeClient(getNoneDecisionWithHighProbability);
     const kept = await removeCompletedItems(client, buildItems(...buildItemTexts(7)), tasksFolder, "not_done", []);
     assert.equal(kept.length, 7);
     assert.equal(requests.length, 3);
@@ -115,4 +115,6 @@ function main() {
     test("completed step sends at most 3 questions per request", assertCompletedStepBatchesAtThreeQuestions);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

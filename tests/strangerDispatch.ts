@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { getIdleMilliseconds } from "./strangerConstants.ts";
 
-function getUserEnablements(): Record<string, Record<string, boolean>> {
+function getUserEnablementsPartOne(): Record<string, Record<string, boolean>> {
     return {
         "blockNpmTest": { PreToolUse: true },
         "blockParentEdits": { PreToolUse: true },
@@ -12,6 +12,11 @@ function getUserEnablements(): Record<string, Record<string, boolean>> {
         "nudgeTaskList": { Stop: true },
         "unlistedItems": { Stop: true },
         "turnCounter": { SessionStart: true, Stop: true, StopFailure: true, SessionEnd: true },
+    };
+}
+
+function getUserEnablementsPartTwo(): Record<string, Record<string, boolean>> {
+    return {
         "ponytailUltraNudge": { UserPromptSubmit: true },
         "clarifyAmbiguous": { UserPromptSubmit: true },
         "typecheckOnStop": { Stop: true, SubagentStop: true },
@@ -22,6 +27,10 @@ function getUserEnablements(): Record<string, Record<string, boolean>> {
         "idle-state": { "session.start": true, "session.end": true, "prompt.submit": true, "turn.complete": true, "turn.start": true, "tool.call": true, "command.run": true },
         "context-exit": { "turn.complete": true },
     };
+}
+
+function getUserEnablements(): Record<string, Record<string, boolean>> {
+    return { ...getUserEnablementsPartOne(), ...getUserEnablementsPartTwo() };
 }
 
 function buildUserValues(bed: string, config: string): Record<string, Record<string, string>> {

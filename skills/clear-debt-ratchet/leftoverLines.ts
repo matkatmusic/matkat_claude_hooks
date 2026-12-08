@@ -1,5 +1,5 @@
 // Lists the lines that still name an old file.
-import { listCommentRanges, maskRanges } from "./commentRanges.ts";
+import { listCommentRanges, hideRanges } from "./commentRanges.ts";
 
 // True for "name.ts", "name.js" and "/name" of an old file. One set lookup for each word.
 function containsOldName(line: string, oldStems: Set<string>): boolean {
@@ -45,7 +45,7 @@ export function listLeftoverLines(filePath: string, shownPath: string, text: str
     if (isBinary)
         return leftovers;
     const lines = text.split("\n");
-    const liveLines = maskRanges(text, listCommentRanges(filePath, text)).split("\n");
+    const liveLines = hideRanges(text, listCommentRanges(filePath, text)).split("\n");
     collectLeftoverLines(shownPath, lines, liveLines, oldStems, leftovers);
     return leftovers;
 }

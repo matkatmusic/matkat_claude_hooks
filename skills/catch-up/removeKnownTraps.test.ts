@@ -144,4 +144,6 @@ function main(): void {
     test("known traps skip project questions when CLAUDE.md is missing", assertTrapsSkipProjectQuestionsWhenClaudeMdMissing);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

@@ -1,20 +1,20 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { ANSWER, watchContext } from './contextTestHelpers';
+import { ANSWER, registerContextWatch } from './contextTestHelpers';
 
 function getDefaultToastMilliseconds(): number {
     return 4000;
 }
 
 async function assertContextBelowLimitShowsNoMessage($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 29);
+    const { toasts } = registerContextWatch($, on, 29);
     await $.turn.complete(ANSWER);
     expect(toasts).toEqual([]);
 }
 
 async function assertContextOverLimitShowsOneMessageAndNoRepeat($: Engine, on: On) {
-    const { toasts, context } = watchContext($, on, 31);
+    const { toasts, context } = registerContextWatch($, on, 31);
     await $.turn.complete(ANSWER);
     expect(toasts).toHaveLength(1);
     context.percent = 32;
@@ -23,7 +23,7 @@ async function assertContextOverLimitShowsOneMessageAndNoRepeat($: Engine, on: O
 }
 
 async function assertHigherLevelShowsNewMessageOnceEach($: Engine, on: On) {
-    const { toasts, context } = watchContext($, on, 31);
+    const { toasts, context } = registerContextWatch($, on, 31);
     await $.turn.complete(ANSWER);
     context.percent = 55;
     await $.turn.complete(ANSWER);
@@ -37,13 +37,13 @@ async function assertHigherLevelShowsNewMessageOnceEach($: Engine, on: On) {
 }
 
 async function assertJumpToHighLevelShowsOneMessage($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 85);
+    const { toasts } = registerContextWatch($, on, 85);
     await $.turn.complete(ANSWER);
     expect(toasts).toHaveLength(1);
 }
 
 async function assertMessageStaysLongerThanDefaultToast($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 31);
+    const { toasts } = registerContextWatch($, on, 31);
     await $.turn.complete(ANSWER);
     expect(toasts[0]?.timeoutMs).toBeGreaterThan(getDefaultToastMilliseconds());
 }

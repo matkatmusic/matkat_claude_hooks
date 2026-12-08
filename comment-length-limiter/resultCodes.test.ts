@@ -1,11 +1,11 @@
-// code registers a result code name, and resultCodeName reads it back.
+// getResultCode registers a result code name, and getResultCodeName reads it back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { code, resultCodeName } from "./resultCodes.ts";
+import { getResultCode, getResultCodeName } from "./resultCodes.ts";
 
 function assertCodeReturnsItsValue(): void {
     // register a new code
-    const registeredValue = code(9001, "TEST_RETURNS_VALUE");
+    const registeredValue = getResultCode(9001, "TEST_RETURNS_VALUE");
     // the call returns the number it registered
     assert.equal(registeredValue, 9001);
 }
@@ -14,17 +14,17 @@ test("test_code_returns_the_value_it_registers", assertCodeReturnsItsValue);
 
 function assertCodeRegistersNameForResultCodeName(): void {
     // register a new code
-    code(9002, "TEST_REGISTERS_NAME");
+    getResultCode(9002, "TEST_REGISTERS_NAME");
     // the name is readable by its value
-    assert.equal(resultCodeName(9002), "TEST_REGISTERS_NAME");
+    assert.equal(getResultCodeName(9002), "TEST_REGISTERS_NAME");
 }
 
 test("test_code_registers_the_name_that_resultCodeName_reads", assertCodeRegistersNameForResultCodeName);
 
 function assertCodeThrowsWhenValueIsTaken(): void {
     // register a value, then register the same value again with another name
-    code(9003, "TEST_FIRST_OWNER");
-    const registerTakenValue = code.bind(null, 9003, "TEST_SECOND_OWNER");
+    getResultCode(9003, "TEST_FIRST_OWNER");
+    const registerTakenValue = getResultCode.bind(null, 9003, "TEST_SECOND_OWNER");
     // the second registration throws
     assert.throws(registerTakenValue);
 }
@@ -33,35 +33,35 @@ test("test_code_throws_when_the_value_is_already_taken", assertCodeThrowsWhenVal
 
 function assertTakenValueKeepsFirstName(): void {
     // register a value, then fail to register it again
-    code(9004, "TEST_KEEPS_FIRST");
-    assert.throws(code.bind(null, 9004, "TEST_REPLACES_FIRST"));
+    getResultCode(9004, "TEST_KEEPS_FIRST");
+    assert.throws(getResultCode.bind(null, 9004, "TEST_REPLACES_FIRST"));
     // the first name is still the one that is stored
-    assert.equal(resultCodeName(9004), "TEST_KEEPS_FIRST");
+    assert.equal(getResultCodeName(9004), "TEST_KEEPS_FIRST");
 }
 
 test("test_code_keeps_the_first_name_when_the_value_is_already_taken", assertTakenValueKeepsFirstName);
 
 function assertCodeAcceptsZero(): void {
     // register the value 0
-    code(0, "TEST_ZERO");
+    getResultCode(0, "TEST_ZERO");
     // the value 0 reads back its name, so 0 is not treated as missing
-    assert.equal(resultCodeName(0), "TEST_ZERO");
+    assert.equal(getResultCodeName(0), "TEST_ZERO");
 }
 
 test("test_code_accepts_the_value_zero", assertCodeAcceptsZero);
 
 function assertCodeAcceptsNegativeValue(): void {
     // register a negative value
-    code(-7, "TEST_NEGATIVE");
+    getResultCode(-7, "TEST_NEGATIVE");
     // the negative value reads back its name
-    assert.equal(resultCodeName(-7), "TEST_NEGATIVE");
+    assert.equal(getResultCodeName(-7), "TEST_NEGATIVE");
 }
 
 test("test_code_accepts_a_negative_value", assertCodeAcceptsNegativeValue);
 
 function assertResultCodeNameReadsBuiltInCode(): void {
     // read a code that the module registers when it loads
-    const name = resultCodeName(400);
+    const name = getResultCodeName(400);
     // the name is the one registered for 400
     assert.equal(name, "LEASE_COMPATIBLE_WITH_INTENT");
 }
@@ -70,7 +70,7 @@ test("test_resultCodeName_reads_a_code_that_the_module_registers", assertResultC
 
 function assertResultCodeNameThrowsForUnknownValue(): void {
     // read a value that no code registers
-    const readUnknownValue = resultCodeName.bind(null, 9999);
+    const readUnknownValue = getResultCodeName.bind(null, 9999);
     // the read throws
     assert.throws(readUnknownValue);
 }
@@ -79,7 +79,7 @@ test("test_resultCodeName_throws_for_an_unknown_value", assertResultCodeNameThro
 
 function assertResultCodeNameThrowsForNonIntegerValue(): void {
     // read a value with a fraction
-    const readFractionValue = resultCodeName.bind(null, 400.5);
+    const readFractionValue = getResultCodeName.bind(null, 400.5);
     // no code registers a fraction, so the read throws
     assert.throws(readFractionValue);
 }

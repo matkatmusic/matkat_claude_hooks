@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 
 class MadeRepoFolders {
     private static instance: MadeRepoFolders | undefined;
-    readonly folders: string[] = [];
+    public readonly folders: string[] = [];
 
     private constructor() {}
 
-    static getInstance(): MadeRepoFolders {
+    public static getInstance(): MadeRepoFolders {
         if (!MadeRepoFolders.instance)
             MadeRepoFolders.instance = new MadeRepoFolders();
         return MadeRepoFolders.instance;

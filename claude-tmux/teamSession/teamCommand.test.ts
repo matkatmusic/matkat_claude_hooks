@@ -80,7 +80,7 @@ function assertDirectorPaneCommandKeepsNameAndStartingTextAsArguments() {
 test("test_buildDirectorPaneCommand_keeps_name_and_starting_text_as_arguments", assertDirectorPaneCommandKeepsNameAndStartingTextAsArguments);
 
 function assertDirectorPaneCommandHasNoTextArgumentForEmptyStartingText() {
-    // Scenario: a job chat has no starting text, so claude gets no "--".  Step 1: build the command with empty text.
+    // Scenario: empty starting text gives claude no "--".  Step 1: build the command with empty text.
     const command = buildDirectorPaneCommand("feature X planner 1", "sonnet", "");
     // Step 2: run it with a fake claude and a fake zsh that evals its second argument.
     const script = `claude() { printf '%s\\n' "$#"; printf '%s\\n' "$@"; }; zsh() { eval "$2"; }; ${command}`;

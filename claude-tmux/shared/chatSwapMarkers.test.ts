@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { makeTemporaryFolder } from "./chatTestHelpers.ts";
+import { createTemporaryFolder } from "./chatTestHelpers.ts";
 import {
     writeHandoffDoneMarker,
     removeHandoffDoneMarker,
@@ -13,7 +13,7 @@ import {
 
 function test_writeHandoffDoneMarker_creates_the_marker_file_of_the_session(): void {
     // Scenario: the marker file of the session exists after the call.  Step 1: make an empty dispatcher folder.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     // Step 2: write the marker of session sess-1.
     writeHandoffDoneMarker(dispatcherFolder, "sess-1");
     // Step 3: the marker file exists.
@@ -22,7 +22,7 @@ function test_writeHandoffDoneMarker_creates_the_marker_file_of_the_session(): v
 
 function test_removeHandoffDoneMarker_removes_the_marker_file_of_the_session(): void {
     // Scenario: the marker file is gone after the call.  Step 1: write the marker of session sess-1.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     writeHandoffDoneMarker(dispatcherFolder, "sess-1");
     assert.equal(existsSync(`${dispatcherFolder}/handoff-done/sess-1`), true);
     // Step 2: remove the marker.
@@ -33,7 +33,7 @@ function test_removeHandoffDoneMarker_removes_the_marker_file_of_the_session(): 
 
 function test_removeHandoffDoneMarker_throws_when_the_marker_is_missing(): void {
     // Scenario: removing a missing marker is an error.  Step 1: make a dispatcher folder with a handoff-done folder.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     mkdirSync(`${dispatcherFolder}/handoff-done`);
     function removeMissingHandoffDoneMarker(): void {
         removeHandoffDoneMarker(dispatcherFolder, "sess-1");
@@ -51,7 +51,7 @@ function test_buildHandoffPathMarkerPath_gives_the_handoff_path_folder_and_the_s
 
 function test_writeHandoffPathMarker_writes_the_handoff_file_path_as_the_whole_content(): void {
     // Scenario: the marker file holds the handoff file path and nothing else.  Step 1: make an empty dispatcher folder.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     // Step 2: write the marker of session sess-1 with a handoff file path.
     writeHandoffPathMarker(dispatcherFolder, "sess-1", "/idle/2026-11-18-0907-abcdefgh.json");
     // Step 3: the marker content is exactly the handoff file path, with no line break.
@@ -60,7 +60,7 @@ function test_writeHandoffPathMarker_writes_the_handoff_file_path_as_the_whole_c
 
 function test_removeHandoffPathMarker_removes_the_marker_file(): void {
     // Scenario: the marker file is gone after the call.  Step 1: write the marker of session sess-1.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     writeHandoffPathMarker(dispatcherFolder, "sess-1", "/idle/handoff.json");
     assert.equal(existsSync(`${dispatcherFolder}/handoff-path/sess-1`), true);
     // Step 2: remove the marker.
@@ -71,7 +71,7 @@ function test_removeHandoffPathMarker_removes_the_marker_file(): void {
 
 function test_removeHandoffPathMarker_does_not_throw_when_the_marker_is_missing(): void {
     // Scenario: removing a missing marker is not an error.  Step 1: make an empty dispatcher folder.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     function removeMissingHandoffPathMarker(): void {
         removeHandoffPathMarker(dispatcherFolder, "sess-1");
     }
@@ -81,7 +81,7 @@ function test_removeHandoffPathMarker_does_not_throw_when_the_marker_is_missing(
 
 function test_writeSwapFailedMarker_creates_the_marker_file_of_the_session(): void {
     // Scenario: the swap-failed marker file of the session exists after the call.  Step 1: make an empty dispatcher folder.
-    const dispatcherFolder = makeTemporaryFolder();
+    const dispatcherFolder = createTemporaryFolder();
     // Step 2: write the swap-failed marker of session sess-1.
     writeSwapFailedMarker(dispatcherFolder, "sess-1");
     // Step 3: the marker file exists.

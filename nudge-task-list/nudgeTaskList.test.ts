@@ -10,7 +10,7 @@ function test_match_replies_that_announce_work_is_starting(): void {
     assert.ok(isStartingWork("Registering the hook, then fanning out three subagents."));
 }
 
-function test_ignore_ordinary_replies(): void {
+function test_assert_ordinary_replies_are_ignored(): void {
     assert.ok(!isStartingWork("Done. Tests pass."));
     assert.ok(!isStartingWork("The build is starting up slowly."));
 }
@@ -21,7 +21,7 @@ function test_match_whole_words_only(): void {
     assert.ok(isStartingWork("Okay, starting on it."));
 }
 
-function test_ignore_phrases_inside_quotes_or_backticks(): void {
+function test_assert_phrases_inside_quotes_or_backticks_are_ignored(): void {
     assert.ok(!isStartingWork('The phrase "starting with" is a trigger word.'));
     assert.ok(!isStartingWork("The phrase `starting with` is a trigger word."));
     assert.ok(!isStartingWork("The phrase “starting with” is a trigger word."));
@@ -50,19 +50,19 @@ function test_add_the_note_and_setup_help_only_when_the_id_check_gives_a_message
     assert.ok(getReason("help").endsWith("\nhelp"));
 }
 
-function test_a_bad_id_value_gets_the_note_and_setup_help(): void {
+function test_assert_a_bad_id_value_gets_the_note_and_setup_help(): void {
     const output = JSON.parse(executeHook({ last_assistant_message: "Starting on the parser now." }, "../tasks"));
     assert.ok(output.reason.includes(getNoIdNote()));
 }
 
 function main(): void {
     test("matches replies that announce work is starting", test_match_replies_that_announce_work_is_starting);
-    test("ignores ordinary replies", test_ignore_ordinary_replies);
+    test("ignores ordinary replies", test_assert_ordinary_replies_are_ignored);
     test("matches whole words only", test_match_whole_words_only);
-    test("ignores phrases inside quotes or backticks", test_ignore_phrases_inside_quotes_or_backticks);
+    test("ignores phrases inside quotes or backticks", test_assert_phrases_inside_quotes_or_backticks_are_ignored);
     test("blocks the first stop and lets the second stop pass", test_block_the_first_stop_and_let_the_second_stop_pass);
     test("adds the note and setup help only when the id check gives a message", test_add_the_note_and_setup_help_only_when_the_id_check_gives_a_message);
-    test("a bad id value gets the note and setup help", test_a_bad_id_value_gets_the_note_and_setup_help);
+    test("a bad id value gets the note and setup help", test_assert_a_bad_id_value_gets_the_note_and_setup_help);
 }
 
 if (import.meta.main) {

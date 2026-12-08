@@ -12,11 +12,11 @@ function setTemporaryHomeUntilTestEnds(t: TestContext): void {
     const originalHome = process.env.HOME;
     const temporaryHome = realpathSync(mkdtempSync(join(tmpdir(), "team-worktree-home-")));
     process.env.HOME = temporaryHome;
-    function restoreHomeAndRemoveTemporaryHome(): void {
+    function resetHomeAndRemoveTemporaryHome(): void {
         process.env.HOME = originalHome;
         rmSync(temporaryHome, { recursive: true, force: true });
     }
-    t.after(restoreHomeAndRemoveTemporaryHome);
+    t.after(resetHomeAndRemoveTemporaryHome);
 }
 
 function executeGit(repository: string, args: string[]): string {
@@ -39,11 +39,11 @@ function createRepositoryOnBranchWork(): string {
 }
 
 function test_addJobWorktree_makes_the_worktree_from_the_checked_out_branch(t: TestContext): void {
-    // Scenario: the repository has the branch main and the checked-out branch work. Only work holds only-on-work.txt.  Step 1: make the repository and add the worktree for team "plan check" and job "jobA".
+    // Step 1: make a repository on branch work, then add the worktree for team "plan check".
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     const result = addJobWorktree(repository, "plan check", "jobA");
-    // Step 2: check the worktree has the file of the work branch, the base branch is work, and the branch name is safe.
+    // Step 2: check the work branch file, the base branch, and the safe branch name.
     assert.equal(existsSync(join(result.worktreePath, "only-on-work.txt")), true);
     assert.equal(result.baseBranch, "work");
     assert.equal(result.branch, "claude-tmux-team/plan-check/jobA");
@@ -51,7 +51,7 @@ function test_addJobWorktree_makes_the_worktree_from_the_checked_out_branch(t: T
 }
 
 function test_addJobWorktree_copies_user_dispatch_file_into_the_worktree(t: TestContext): void {
-    // Scenario: the repository has an untracked dispatcher/user-dispatch.json.  Step 1: make the repository with a committed dispatcher folder and write the untracked file.
+    // Step 1: make a repository with a committed dispatcher folder and an untracked user-dispatch.json.
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     mkdirSync(join(repository, "dispatcher"));
@@ -79,12 +79,12 @@ function test_addJobWorktree_throws_on_a_detached_head(t: TestContext): void {
 }
 
 function test_addJobWorktree_uses_the_existing_work_folder_of_the_job(t: TestContext): void {
-    // Scenario: the work folder of the job already exists, for example after a computer restart.  Step 1: add the worktree and write a new file into it.
+    // Step 1: add the worktree, then write a new file into it.
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     const firstResult = addJobWorktree(repository, "plan check", "jobA");
     writeFileSync(join(firstResult.worktreePath, "written-later.txt"), "later");
-    // Step 2: add the worktree again with the same arguments. Check the same path and branch, and the file stays.
+    // Step 2: add the worktree again. Check the same path, the same branch, and the file stays.
     const secondResult = addJobWorktree(repository, "plan check", "jobA");
     assert.equal(secondResult.worktreePath, firstResult.worktreePath);
     assert.equal(secondResult.branch, firstResult.branch);

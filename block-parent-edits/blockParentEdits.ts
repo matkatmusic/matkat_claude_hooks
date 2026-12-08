@@ -8,12 +8,12 @@ import { isBashCommandBlocked } from "./bashBlockPattern.ts";
 class BlockParentEditsConstants {
     private static instance: BlockParentEditsConstants | undefined;
 
-    readonly opusMajorVersion = /^claude-opus-(\d{1,2})(?!\d)/;
-    readonly savedEditMaxAgeMs = 24 * 60 * 60 * 1000;
+    public readonly opusMajorVersion = /^claude-opus-(\d{1,2})(?!\d)/;
+    public readonly savedEditMaxAgeMs = 24 * 60 * 60 * 1000;
 
     private constructor() {}
 
-    static getInstance(): BlockParentEditsConstants {
+    public static getInstance(): BlockParentEditsConstants {
         if (!BlockParentEditsConstants.instance)
             BlockParentEditsConstants.instance = new BlockParentEditsConstants();
         return BlockParentEditsConstants.instance;
@@ -36,19 +36,31 @@ interface DenyRule {
     reason: string;
 }
 
+interface TranscriptModelEntry {
+    type?: string;
+    message?: { model?: string };
+    attachment?: { type?: string; identity?: { modelId?: string } };
+}
+
+function readModelFromTranscriptEntry(entry: TranscriptModelEntry): string {
+    if (entry.type === "assistant")
+        return entry.message?.model ?? "";
+    if (entry.type === "attachment")
+        if (entry.attachment?.type === "model")
+            return entry.attachment.identity?.modelId ?? "";
+    return "";
+}
+
 function readLastModelFromTranscript(transcriptPath: string): string {
     const lines = readFileSync(transcriptPath, "utf8").split("\n");
     let model = "";
     for (let i = 0; i < lines.length; i++) {
         if (!lines[i])
             continue;
-        const entry = JSON.parse(lines[i]);
-        const isAssistantWithModel = entry.type === "assistant" && entry.message?.model;
-        if (isAssistantWithModel)
-            model = entry.message.model;
-        const isModelAttachment = entry.type === "attachment" && entry.attachment?.type === "model" && entry.attachment.identity?.modelId;
-        if (isModelAttachment)
-            model = entry.attachment.identity.modelId;
+        const entry: TranscriptModelEntry = JSON.parse(lines[i]);
+        const entryModel = readModelFromTranscriptEntry(entry);
+        if (entryModel)
+            model = entryModel;
     }
     return model;
 }
@@ -135,10 +147,12 @@ function main(): void {
     const denyReason = findDenyReason(buildDenyRules(input));
     if (!denyReason)
         process.exit(0);
-    if (!isToolCallBlocked(input))
+    const toolCallBlocked = isToolCallBlocked(input);
+    if (!toolCallBlocked)
         return;
     let finalDenyReason = denyReason;
-    if (isBlockedParentSession(input)) {
+    const parentSessionBlocked = isBlockedParentSession(input);
+    if (parentSessionBlocked) {
         const savedPath = saveBlockedToolCall(input);
         finalDenyReason = `${denyReason} Your blocked tool call is saved at ${savedPath} (JSON of the tool input). Tell the subagent to read that file and apply it. Do not repeat its content in the prompt. Keep the prompt short: file paths, the change, how to check it. No background.`;
     }

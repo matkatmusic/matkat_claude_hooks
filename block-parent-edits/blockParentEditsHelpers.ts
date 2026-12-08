@@ -24,7 +24,7 @@ export function writeTranscript(model: string): string {
     return path;
 }
 
-export function runHook(input: object, env: Record<string, string | undefined> = process.env): string {
+export function executeHook(input: object, env: Record<string, string | undefined> = process.env): string {
     const run = spawnSync("bun", [`${import.meta.dirname}/blockParentEdits.ts`], {
         input: JSON.stringify({ settings: getDefaultSettings(), ...input }),
         encoding: "utf8",
@@ -33,3 +33,5 @@ export function runHook(input: object, env: Record<string, string | undefined> =
     assert.equal(run.status, 0, run.stderr);
     return run.stdout.trim();
 }
+
+// export { executeHook as runHook };

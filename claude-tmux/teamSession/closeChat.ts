@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { removeChat } from "./teamChats.ts";
 import { listReplacedNoticeChats } from "./teamNotices.ts";
 import { buildHandle } from "./teamText.ts";
@@ -31,7 +31,7 @@ function getTeamNameForJob(job: string): string {
     return teamName;
 }
 
-function startCloseInBackgroundAndExit(teamName: string, job: string): never {
+function launchCloseInBackgroundAndExit(teamName: string, job: string): never {
     const logPath = `${DISPATCHER_DIR}/claude-tmux-team-swap.log`;
     const environmentWords = `CLAUDE_TMUX_TEAM_NAME=${wrapShellWord(teamName)} CLAUDE_TMUX_TEAM_JOB=${wrapShellWord(job)} CLAUDE_TMUX_TEAM_CLOSE_IN_BACKGROUND=1`;
     const backgroundCommand = `${environmentWords} bun ${wrapShellWord(import.meta.filename)} ${wrapShellWord(job)} >> ${wrapShellWord(logPath)} 2>&1`;
@@ -41,9 +41,9 @@ function startCloseInBackgroundAndExit(teamName: string, job: string): never {
 }
 
 function readTeamFileUnderLock(teamFilePath: string): Team {
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const team = readTeamFile(teamFilePath);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     return team;
 }
 
@@ -105,11 +105,11 @@ function closeOldChat(oldChat: OldChat, values: Record<string, string>): void {
 
 function removeOldChatFromTeam(teamFilePath: string, oldChat: OldChat, job: string, values: Record<string, string>): void {
     // // tmux_paneExists answers true for a missing pane, so list the panes instead
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamToShrink = readTeamFile(teamFilePath);
     removeChat(teamToShrink, oldChat.chatName);
     writeTeamFile(teamFilePath, teamToShrink);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     removeHandoffDoneMarker(DISPATCHER_DIR, oldChat.sessionId);
     const activeChat = findChatWithStatus(teamToShrink, job, "active")!;
     tmux_lib.tmux_selectLayout(activeChat.pane, values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_WINDOW_LAYOUT"]);
@@ -121,7 +121,7 @@ function main(): void {
     const teamName = getTeamNameForJob(job);
     const isBackgroundRun = process.env.CLAUDE_TMUX_TEAM_CLOSE_IN_BACKGROUND === "1";
     if (!isBackgroundRun)
-        startCloseInBackgroundAndExit(teamName, job);
+        launchCloseInBackgroundAndExit(teamName, job);
     const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
     const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
     const team = readTeamFileUnderLock(teamFilePath);

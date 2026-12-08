@@ -18,10 +18,10 @@ function assertValidateEnabledQuestionsThrowsWhenChoiceHasNoFlagChoices() {
     // Write a choice question with no flagChoices array.
     const config = { enabled: true, activationThreshold: 0.7, did: "did alpha", do: "do alpha" };
     const entries = { alpha: { config, question: { type: "choice" } } };
-    function callValidate() {
+    function validateEntries() {
         validateEnabledQuestions(entries);
     }
     // Check that the function throws and names the missing array.
-    expect(callValidate).toThrow("flagChoices");
+    expect(validateEntries).toThrow("flagChoices");
 }
 test("test_validateEnabledQuestions_throws_when_choice_has_no_flagChoices", assertValidateEnabledQuestionsThrowsWhenChoiceHasNoFlagChoices);

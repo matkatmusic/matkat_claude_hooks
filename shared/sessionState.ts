@@ -1,7 +1,7 @@
 // #!/usr/bin/env bun
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import { lockTeamFile, unlockTeamFile } from "./fileLock.ts";
+import { createTeamFileLock, removeTeamFileLock } from "./fileLock.ts";
 // One JSON file per session holds every hook's per-session state.
 
 export interface Sitting {
@@ -48,9 +48,9 @@ export function writeSessionState(path: string, state: SessionState): void {
 export function updateSessionState<State extends SessionState = SessionState>(path: string, change: (state: State) => void): void {
     // the lock cannot be made in a missing folder
     mkdirSync(dirname(path), { recursive: true });
-    lockTeamFile(path);
+    createTeamFileLock(path);
     const state = readSessionState(path) as State;
     change(state);
     writeSessionState(path, state);
-    unlockTeamFile(path);
+    removeTeamFileLock(path);
 }

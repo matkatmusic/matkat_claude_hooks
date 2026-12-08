@@ -18,10 +18,10 @@ function test_isTmuxSessionNameTaken_false_when_only_a_longer_name_exists(t: Tes
     const longerName = `singleChat-test-${process.pid}-2`;
     const newSession = spawnSync("tmux", ["new-session", "-d", "-s", longerName, "sleep", "60"], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);
-    function killLongerNameSession(): void {
+    function removeLongerNameSession(): void {
         spawnSync("tmux", ["kill-session", "-t", `=${longerName}`]);
     }
-    t.after(killLongerNameSession);
+    t.after(removeLongerNameSession);
     // Step 2: ask if the shorter name is taken, in a Bun child process.
     const child = executeIsTmuxSessionNameTakenInChild(`singleChat-test-${process.pid}`);
     // Step 3: check that the child worked and printed false.
@@ -34,10 +34,10 @@ function test_isTmuxSessionNameTaken_true_for_the_exact_name(t: TestContext): vo
     const exactName = `singleChat-test-${process.pid}-exact`;
     const newSession = spawnSync("tmux", ["new-session", "-d", "-s", exactName, "sleep", "60"], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);
-    function killExactNameSession(): void {
+    function removeExactNameSession(): void {
         spawnSync("tmux", ["kill-session", "-t", `=${exactName}`]);
     }
-    t.after(killExactNameSession);
+    t.after(removeExactNameSession);
     // Step 2: ask if the exact name is taken, in a Bun child process.
     const child = executeIsTmuxSessionNameTakenInChild(exactName);
     // Step 3: check that the child worked and printed true.
@@ -46,16 +46,16 @@ function test_isTmuxSessionNameTaken_true_for_the_exact_name(t: TestContext): vo
 }
 
 function test_isTmuxSessionNameTaken_true_for_a_name_with_a_dot(t: TestContext): void {
-    // Scenario: the session "claude-tmux-test-dot.name PID" exists. tmux reads the text after the dot as a pane.  Step 1: start it.
+    // Scenario: session "claude-tmux-test-dot.name PID" exists; tmux reads text after the dot as a pane.  Step 1: start it.
     const dotName = `claude-tmux-test-dot.name ${process.pid}`;
     const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{session_id}", "-s", dotName, "sleep", "60"], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);
     const dotSessionId = newSession.stdout.trim();
-    function killDotSessionById(): void {
+    function removeDotSessionById(): void {
         // the dot in the name breaks a name target, so kill by session id
         spawnSync("tmux", ["kill-session", "-t", dotSessionId]);
     }
-    t.after(killDotSessionById);
+    t.after(removeDotSessionById);
     // Step 2: ask if the dotted name is taken, in a Bun child process.
     const child = executeIsTmuxSessionNameTakenInChild(dotName);
     // Step 3: check that the child worked and printed true.
@@ -93,7 +93,7 @@ function readEnvironmentNameFromNewWindow(sessionName: string, outputFolder: str
 }
 
 function test_removeSingleChatEnvironmentFromSession_keeps_the_values_out_of_a_hand_made_window(t: TestContext): void {
-    // Scenario: a window opened by hand must not get the single chat variables.  Step 1: start a detached session with them.
+    // Scenario: a hand-made window gets no single chat variables.  Step 1: start a detached session with them.
     const { pane, sessionName, outputFolder } = createEnvironmentTestSession(t, "leak");
     // Step 2: remove the single chat variables from the session environment.
     removeSingleChatEnvironmentFromSession(pane, buildSingleChatEnvironmentFlags("leak test", 1, "sonnet", "/tmp", ""));
@@ -104,7 +104,7 @@ function test_removeSingleChatEnvironmentFromSession_keeps_the_values_out_of_a_h
 }
 
 function test_removeSingleChatEnvironmentFromSession_lets_a_window_with_its_own_flag_keep_its_value(t: TestContext): void {
-    // Scenario: after the removal, a window with its own -e flag keeps that value.  Step 1: start a detached session.
+    // Scenario: after removal, a window with its own -e flag keeps its value.  Step 1: start a session.
     const { pane, sessionName, outputFolder } = createEnvironmentTestSession(t, "own");
     // Step 2: remove the single chat variables from the session environment.
     removeSingleChatEnvironmentFromSession(pane, buildSingleChatEnvironmentFlags("leak test", 1, "sonnet", "/tmp", ""));

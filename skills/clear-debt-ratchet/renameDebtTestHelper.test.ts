@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
-import { createRepo, readGitOutput, readRepoFile, runBun } from "./renameDebtTestHelper.ts";
+import { createRepo, readGitOutput, readRepoFile, executeBun } from "./renameDebtTestHelper.ts";
 
 // createRepo
 
@@ -55,13 +55,13 @@ function assertCreateRepoFolderNameHasASpace(): void {
     assert.ok(repo.includes("rename debt-"));
 }
 
-// runBun
+// executeBun
 
 function assertRunBunRunsTheScriptInTheRepoFolder(): void {
     // Make a repo with a script that prints its folder.
     const repo = createRepo({ "where.ts": "console.log(process.cwd());\n" });
     // Run the script.
-    const run = runBun(repo, `${repo}/where.ts`);
+    const run = executeBun(repo, `${repo}/where.ts`);
     // The script printed the repo folder.
     assert.equal(run.stdout, `${repo}\n`);
 }
@@ -70,7 +70,7 @@ function assertRunBunGivesStatusZeroForAScriptThatEnds(): void {
     // Make a repo with a script that does nothing.
     const repo = createRepo({ "quiet.ts": "export {};\n" });
     // Run the script.
-    const run = runBun(repo, `${repo}/quiet.ts`);
+    const run = executeBun(repo, `${repo}/quiet.ts`);
     // The status is zero.
     assert.equal(run.status, 0);
 }
@@ -79,7 +79,7 @@ function assertRunBunGivesAStatusThatIsNotZeroForAScriptThatThrows(): void {
     // Make a repo with a script that throws.
     const repo = createRepo({ "boom.ts": "throw new Error(\"boom\");\n" });
     // Run the script.
-    const run = runBun(repo, `${repo}/boom.ts`);
+    const run = executeBun(repo, `${repo}/boom.ts`);
     // The status is not zero and the error text is in stderr.
     assert.notEqual(run.status, 0);
     assert.ok(run.stderr.includes("boom"));

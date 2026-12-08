@@ -75,4 +75,6 @@ function main(): void {
     test("missing transcript file", assertMissingTranscriptFileGivesUndefined);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

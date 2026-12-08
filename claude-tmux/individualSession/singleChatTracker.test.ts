@@ -22,12 +22,12 @@ function test_computeNextChatNumber_uses_own_number_when_it_is_higher(): void {
 }
 
 function test_computeNextChatNumber_uses_stored_number_when_it_is_higher(): void {
-    // Scenario: the stored number is 5 and the own chat number is 2.  Step: compute the next number. Check 6.
+    // Scenario: stored number 5, own chat number 2. Compute the next number. Check 6.
     assert.equal(computeNextChatNumber({ "bed": 5 }, "bed", 2), 6);
 }
 
 function test_buildTrackerPath_puts_the_file_in_the_tmux_sessions_folder(): void {
-    // Scenario: a project root and a tmux session id.  Step: build the tracker path. Check the folder and file name.
+    // Scenario: a project root and a tmux session id. Build the path. Check folder and file name.
     assert.equal(buildTrackerPath("/p", "$241"), "/p/.claude_hooks/tmux-sessions/$241.json");
 }
 
@@ -45,7 +45,7 @@ function test_updateTrackerWithNextChatNumber_writes_and_returns_the_next_number
 }
 
 function test_resetTrackerAfterFailedSwap_gives_back_the_number_of_the_failed_chat(): void {
-    // Scenario: a tracker holds {"bed": 3, "bed helper": 2}, and the swap of "bed 3" failed.  Step 1: make the files.
+    // Scenario: tracker holds {"bed": 3, "bed helper": 2}; swap of "bed 3" failed. Step 1: make files.
     const trackerFolder = mkdtempSync(join(tmpdir(), "claude-tmux-tracker-"));
     const trackerPath = join(trackerFolder, "tracker.json");
     writeFileSync(trackerPath, JSON.stringify({ "bed": 3, "bed helper": 2 }));
@@ -56,7 +56,7 @@ function test_resetTrackerAfterFailedSwap_gives_back_the_number_of_the_failed_ch
 }
 
 function test_resetTrackerAfterFailedSwap_keeps_a_higher_number_of_a_later_chat(): void {
-    // Scenario: a tracker holds {"bed helper": 4}, and "bed helper 3" failed after a later chat took 4.  Step 1: make the files.
+    // Scenario: tracker holds {"bed helper": 4}; "bed helper 3" failed after a later chat took 4. Step 1: setup.
     const trackerFolder = mkdtempSync(join(tmpdir(), "claude-tmux-tracker-"));
     const trackerPath = join(trackerFolder, "tracker.json");
     writeFileSync(trackerPath, JSON.stringify({ "bed helper": 4 }));
@@ -85,11 +85,11 @@ function spawnTrackerWriterProcess(trackerPath: string): Promise<{ exitCode: num
         function appendChunkToStdout(chunk: Buffer): void {
             stdout += chunk;
         }
-        function resolveWithExitCodeAndStdout(exitCode: number | null): void {
+        function reportExitCodeAndStdout(exitCode: number | null): void {
             resolve({ exitCode, stdout });
         }
         childProcess.stdout.on("data", appendChunkToStdout);
-        childProcess.on("close", resolveWithExitCodeAndStdout);
+        childProcess.on("close", reportExitCodeAndStdout);
     });
 }
 

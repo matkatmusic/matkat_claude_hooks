@@ -3,7 +3,7 @@ import { loadOpenTasks, isEveryTaskNumberOpen, formatOpenTasks, type OpenTask } 
 import { loadEarlierAnswers, formatEarlierAnswers, type EarlierAnswer } from './earlierAnswers';
 import { getModelReplyWithDebugLog } from './logHookFailure';
 import { parseYesPhrase, type FlaggedCheck } from './nudgeFile';
-import { REPLY_CHECKS, type ReplyCheck } from './replyChecks';
+import { getReplyChecks, type ReplyCheck } from './replyChecks';
 
 function getAnswerFormatLine(): string {
     return 'Answer no, or answer yes followed by the exact sentence from the message that made you say yes.';
@@ -69,7 +69,7 @@ async function getReplyPhrase($: EngineInterface, answer: string, check: ReplyCh
 function listAskedChecks(answer: string, openTasks: OpenTask[]): ReplyCheck[] {
     const isTaskMentioned = isEveryTaskNumberOpen(answer, openTasks);
     const askedChecks: ReplyCheck[] = [];
-    for (const check of REPLY_CHECKS) {
+    for (const check of getReplyChecks()) {
         const isSkipped = check.skipsListedTasks === true && isTaskMentioned;
         if (isSkipped)
             continue;

@@ -17,11 +17,11 @@ function getNoMessages() {
     return { value: [] };
 }
 
-async function callReadTool($: Engine) {
+async function executeReadTool($: Engine) {
     await $.tool.call({ tool: 'Read', file_path: '/a.md' });
 }
 
-async function startStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
+async function launchStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
     await clock.advance(IDLE_MS);
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
 }
@@ -57,15 +57,15 @@ async function assertToolsAreDeniedWhilePromptPending($: Engine, on: On) {
     const { clock, recorded, counter } = setUpToolCountingChat(on);
 
     await $.turn.complete(ANSWER);
-    await callReadTool($);
+    await executeReadTool($);
     expect(counter.toolsRun).toBe(1);
 
-    await startStateTurn($, clock, recorded);
-    await callReadTool($);
+    await launchStateTurn($, clock, recorded);
+    await executeReadTool($);
     expect(counter.toolsRun).toBe(1);
 
     await $.turn.complete({ ...ANSWER, isAborted: true });
-    await callReadTool($);
+    await executeReadTool($);
     expect(counter.toolsRun).toBe(2);
 }
 
@@ -78,7 +78,7 @@ async function assertStopHooksOffMarkerIsWrittenThenRemoved($: Engine, on: On) {
     await $.turn.complete(ANSWER);
     expect(recorded.written).toEqual([]);
 
-    await startStateTurn($, clock, recorded);
+    await launchStateTurn($, clock, recorded);
     expect(recorded.written).toHaveLength(1);
     expect(recorded.written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
     expect(removedCommands).toEqual([]);
@@ -94,7 +94,7 @@ async function assertStopHooksOffMarkerIsRemovedWhenUserTakesOver($: Engine, on:
     setSessionStubs(on, recorded, getNoMessages, createRemovedCommandAppender(removedCommands));
 
     await $.turn.complete(ANSWER);
-    await startStateTurn($, clock, recorded);
+    await launchStateTurn($, clock, recorded);
 
     await $.prompt.submit({ text: 'never mind, do this instead', wait: false, origin: { kind: 'composer' } });
     assertMarkerRemovalCommandWasRun(removedCommands);
@@ -104,12 +104,12 @@ async function assertUserPromptLetsToolsRunAgain($: Engine, on: On) {
     const { clock, recorded, counter } = setUpToolCountingChat(on);
 
     await $.turn.complete(ANSWER);
-    await startStateTurn($, clock, recorded);
-    await callReadTool($);
+    await launchStateTurn($, clock, recorded);
+    await executeReadTool($);
     expect(counter.toolsRun).toBe(0);
 
     await $.prompt.submit({ text: 'never mind, do this instead', wait: false, origin: { kind: 'composer' } });
-    await callReadTool($);
+    await executeReadTool($);
     expect(counter.toolsRun).toBe(1);
 }
 

@@ -9,12 +9,12 @@ import { createRepoWithOneCommittedFile, executeGit, getLastStdoutLine, getProgr
 
 class AnyRepoRun {
     private static instance: AnyRepoRun | undefined;
-    readonly branchName = `worktree-any-repo-test-${process.pid}`;
-    readonly submoduleSourceRepo: string;
-    readonly tempRepo: string;
-    readonly worktreesDir: string;
-    readonly worktreeDir: string;
-    readonly scriptRun: ReturnType<typeof spawnSync>;
+    public readonly branchName = `worktree-any-repo-test-${process.pid}`;
+    public readonly submoduleSourceRepo: string;
+    public readonly tempRepo: string;
+    public readonly worktreesDir: string;
+    public readonly worktreeDir: string;
+    public readonly scriptRun: ReturnType<typeof spawnSync>;
 
     private constructor() {
         this.submoduleSourceRepo = createRepoWithOneCommittedFile();
@@ -26,7 +26,7 @@ class AnyRepoRun {
         this.scriptRun = spawnSync(getScriptPath(), [this.tempRepo, this.branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
     }
 
-    static getInstance(): AnyRepoRun {
+    public static getInstance(): AnyRepoRun {
         if (!AnyRepoRun.instance)
             AnyRepoRun.instance = new AnyRepoRun();
         return AnyRepoRun.instance;
@@ -35,11 +35,11 @@ class AnyRepoRun {
 
 class PlainRepoRun {
     private static instance: PlainRepoRun | undefined;
-    readonly branchName = `worktree-plain-repo-test-${process.pid}`;
-    readonly plainRepo: string;
-    readonly worktreesDir: string;
-    readonly worktreeDir: string;
-    readonly scriptRun: ReturnType<typeof spawnSync>;
+    public readonly branchName = `worktree-plain-repo-test-${process.pid}`;
+    public readonly plainRepo: string;
+    public readonly worktreesDir: string;
+    public readonly worktreeDir: string;
+    public readonly scriptRun: ReturnType<typeof spawnSync>;
 
     private constructor() {
         this.plainRepo = createRepoWithOneCommittedFile();
@@ -48,7 +48,7 @@ class PlainRepoRun {
         this.scriptRun = spawnSync(getScriptPath(), [this.plainRepo, this.branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
     }
 
-    static getInstance(): PlainRepoRun {
+    public static getInstance(): PlainRepoRun {
         if (!PlainRepoRun.instance)
             PlainRepoRun.instance = new PlainRepoRun();
         return PlainRepoRun.instance;
@@ -67,7 +67,7 @@ function removeAnyRepoWorktree(): void {
     spawnSync("rm", ["-rf", anyRepoRun.tempRepo, anyRepoRun.submoduleSourceRepo]);
 }
 
-function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo(): void {
+function assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo(): void {
     const anyRepoRun = AnyRepoRun.getInstance();
     // The script must exit with code 0.
     assert.equal(anyRepoRun.scriptRun.status, 0, `${anyRepoRun.scriptRun.stdout}\n${anyRepoRun.scriptRun.stderr}`);
@@ -75,17 +75,17 @@ function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo()
     assert.equal(getLastStdoutLine(anyRepoRun.scriptRun.stdout as string), anyRepoRun.worktreeDir);
 }
 
-function test_newWorktree_fills_submodule_in_any_repo(): void {
+function assert_newWorktree_fills_submodule_in_any_repo(): void {
     const anyRepoRun = AnyRepoRun.getInstance();
     // The submodule folder in the worktree must contain files.
     assert.ok(readdirSync(`${anyRepoRun.worktreeDir}/sub`).length > 0, "sub is empty");
 }
 
-function describeAnyRepoWithOneSubmodule(): void {
+function registerAnyRepoWithOneSubmoduleTests(): void {
     before(createAnyRepoRun);
     after(removeAnyRepoWorktree);
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", test_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo);
-    test("test_newWorktree_fills_submodule_in_any_repo", test_newWorktree_fills_submodule_in_any_repo);
+    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo);
+    test("test_newWorktree_fills_submodule_in_any_repo", assert_newWorktree_fills_submodule_in_any_repo);
 }
 
 function createPlainRepoRun(): void {
@@ -100,7 +100,7 @@ function removePlainRepoWorktree(): void {
     spawnSync("rm", ["-rf", plainRepoRun.plainRepo]);
 }
 
-function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_plain_repo(): void {
+function assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_plain_repo(): void {
     const plainRepoRun = PlainRepoRun.getInstance();
     // The script must exit with code 0.
     assert.equal(plainRepoRun.scriptRun.status, 0, `${plainRepoRun.scriptRun.stdout}\n${plainRepoRun.scriptRun.stderr}`);
@@ -108,15 +108,15 @@ function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_plain_repo
     assert.equal(getLastStdoutLine(plainRepoRun.scriptRun.stdout as string), plainRepoRun.worktreeDir);
 }
 
-function describePlainRepo(): void {
+function registerPlainRepoTests(): void {
     before(createPlainRepoRun);
     after(removePlainRepoWorktree);
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", test_newWorktree_exits_zero_and_prints_worktree_path_last_in_plain_repo);
+    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_plain_repo);
 }
 
 function main(): void {
-    describe("any repo with one file and one submodule", describeAnyRepoWithOneSubmodule);
-    describe("repo with no .gitmodules and no package.json", describePlainRepo);
+    describe("any repo with one file and one submodule", registerAnyRepoWithOneSubmoduleTests);
+    describe("repo with no .gitmodules and no package.json", registerPlainRepoTests);
 }
 
 if (import.meta.main) {

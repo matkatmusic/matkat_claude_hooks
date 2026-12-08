@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { realpathSync, rmSync, writeFileSync } from "node:fs";
-import { readDebtLog, runReport, setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { readDebtLog, executeReport, setUpRepo } from "./debtRatchetTestHelpers.ts";
 import { readWordLimit } from "../comment-length-limiter/commentText.ts";
 
 function addSubmoduleToRepo(repo: string): void {
@@ -18,7 +18,7 @@ function test_report_scans_tracked_file_inside_submodule(): void {
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     addSubmoduleToRepo(repo);
     // The report names the flagged file inside the submodule.
-    const output = runReport(repo);
+    const output = executeReport(repo);
     assert.match(output, /sub\/subject\.ts: lines 1 /);
     rmSync(readDebtLog(output).logPath);
 }
@@ -29,7 +29,7 @@ function test_report_scans_untracked_file_inside_submodule(): void {
     addSubmoduleToRepo(repo);
     writeFileSync(`${repo}/sub/untracked.ts`, "export function getValue(input: any): number {\n  return 1;\n}\n");
     // The report names the untracked file inside the submodule.
-    const output = runReport(repo);
+    const output = executeReport(repo);
     assert.match(output, /sub\/untracked\.ts: lines 1 /);
     rmSync(readDebtLog(output).logPath);
 }
@@ -41,7 +41,7 @@ function test_report_names_file_over_line_limit(): void {
         longSource += `export function getValue${i}(): number {\n  const value = ${i};\n  return value;\n}\n`;
     const repo = setUpRepo(longSource);
     // The report names the file in a line that states the 150 line limit.
-    const output = runReport(repo);
+    const output = executeReport(repo);
     assert.match(output, /Files over the 150-line limit: .*subject\.ts/);
     assert.doesNotMatch(output, /No style debt found/);
     rmSync(readDebtLog(output).logPath);
@@ -60,7 +60,7 @@ function setUpRepoWithCleanFiles(extraFileCount: number): string {
 
 function measureReportMilliseconds(repo: string): number {
     const startTime = Date.now();
-    const output = runReport(repo);
+    const output = executeReport(repo);
     const elapsed = Date.now() - startTime;
     rmSync(readDebtLog(output).logPath);
     return elapsed;
@@ -100,7 +100,7 @@ function test_report_logs_each_exported_function_that_needs_a_new_name(): void {
     writeFileSync(`${repo}/other.ts`, "function hotel(): number {\n  return 8;\n}\nexport default hotel;\n");
     const subjectPath = realpathSync(`${repo}/subject.ts`);
     const otherPath = realpathSync(`${repo}/other.ts`);
-    const { logPath, log } = readDebtLog(runReport(repo));
+    const { logPath, log } = readDebtLog(executeReport(repo));
     // The log names each exported one with its file. It does not name golf, which is not exported.
     const entries: string[] = [];
     for (const entry of log.exportedFunctionsToRename)
@@ -118,7 +118,7 @@ function test_report_logs_line_of_comment_at_the_word_limit(): void {
     const repo = setUpRepo(`${longComment}export const value = 1;\n`);
     const subjectPath = realpathSync(`${repo}/subject.ts`);
     // The log names line 1 as a long comment line.
-    const { logPath, log } = readDebtLog(runReport(repo));
+    const { logPath, log } = readDebtLog(executeReport(repo));
     assert.deepEqual(log.details[subjectPath].longCommentLines, [1]);
     rmSync(logPath);
 }

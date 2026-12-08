@@ -1,4 +1,4 @@
-import { NEEDS_BUILDING_PHRASES } from "./needsBuildingLines.ts";
+import { getNeedsBuildingPhrases } from "./needsBuildingLines.ts";
 
 function getStopWords(): Set<string> {
     return new Set([
@@ -22,7 +22,8 @@ function getWordStem(word: string): string {
     const stemSuffixes = ["ing", "ed", "es", "s"];
     let stem = word;
     for (const suffix of stemSuffixes) {
-        if (isStrippableSuffix(stem, suffix)) {
+        const isStrippable = isStrippableSuffix(stem, suffix);
+        if (isStrippable) {
             stem = stem.slice(0, stem.length - suffix.length);
             break;
         }
@@ -33,7 +34,7 @@ function getWordStem(word: string): string {
 
 function removeNeedsBuildingPhrases(text: string): string {
     let lowered = text.toLowerCase();
-    for (const phrase of NEEDS_BUILDING_PHRASES)
+    for (const phrase of getNeedsBuildingPhrases())
         lowered = lowered.split(phrase).join(" ");
     return lowered;
 }

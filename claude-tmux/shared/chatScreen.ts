@@ -1,4 +1,4 @@
-export function hasOpenDialog(screen: string): boolean {
+export function isDialogOpen(screen: string): boolean {
     const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
     return screenWithoutWhiteSpace.includes("Esctocancel");
 }
@@ -12,7 +12,7 @@ function findLastPromptLineIndex(lines: string[]): number {
     return -1;
 }
 
-export function inputBoxHoldsMessage(screen: string, text: string): boolean {
+export function isMessageInInputBox(screen: string, text: string): boolean {
     const lines = screen.split("\n");
     const promptLineIndex = findLastPromptLineIndex(lines);
     if (promptLineIndex === -1)
@@ -54,7 +54,7 @@ export function removeDimText(screenWithEscapeCodes: string): string {
     return plainScreen;
 }
 
-export function hasBackgroundWorkDialog(screen: string): boolean {
+export function isBackgroundWorkDialogOpen(screen: string): boolean {
     const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
     const screenShowsBackgroundWorkDialog = screenWithoutWhiteSpace.includes("Backgroundworkisrunning");
     return screenShowsBackgroundWorkDialog;

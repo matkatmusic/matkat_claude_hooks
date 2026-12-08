@@ -31,9 +31,11 @@ function getAnswerText(message: ChatMessage) {
 export function findStateTextAfterStatePrompt(messages: ChatMessages) {
     let stateText = '';
     for (const message of [...messages].reverse()) {
-        if (isStatePromptMessage(message))
+        const messageIsStatePrompt = isStatePromptMessage(message);
+        if (messageIsStatePrompt)
             break;
-        if (isToolResultMessage(message))
+        const messageIsToolResult = isToolResultMessage(message);
+        if (messageIsToolResult)
             continue;
         if (message.role === 'user')
             return { stateText, userTookOver: true };

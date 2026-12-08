@@ -15,7 +15,7 @@ export interface DebtLog {
     files: { [path: string]: number };
     total: number;
     details: {
-    // [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }; A log from an older report has no eslintMessages.
+    // A log from an older report has no eslintMessages.
         [path: string]: { eslintLines: number[]; eslintMessages?: EslintMessage[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
     };
     exportedFunctionsToRename?: { path: string; functionName: string }[];
@@ -23,7 +23,7 @@ export interface DebtLog {
     isFileNameLayer?: boolean;
 }
 
-export function orderDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles: string[]; fixFiles: string[] } {
+export function sortDebtFixes(log: DebtLog, maxFileLines: number): { splitFiles: string[]; fixFiles: string[] } {
     const splitFiles: string[] = [];
     const fixFiles: string[] = [];
     for (const path of Object.keys(log.files)) {
@@ -58,7 +58,7 @@ export function readDebtPaths(folder: string): { logPath: string; maxFileLines: 
 export function readDebtOrder(): { logPath: string; maxFileLines: number; log: DebtLog; splitFiles: string[]; fixFiles: string[] } {
     const { logPath, maxFileLines } = readDebtPaths(process.cwd());
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
-    const { splitFiles, fixFiles } = orderDebtFixes(log, maxFileLines);
+    const { splitFiles, fixFiles } = sortDebtFixes(log, maxFileLines);
     return { logPath, maxFileLines, log, splitFiles, fixFiles };
 }
 

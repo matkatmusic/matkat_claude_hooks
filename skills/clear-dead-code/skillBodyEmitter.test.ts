@@ -1,4 +1,4 @@
-// The emitter removes dead code of the typed path and prints the skill body.  Each test uses a new temp folder, because the emitter removes lines from files.
+// Each test uses a new temp folder, because the emitter removes lines from files.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";

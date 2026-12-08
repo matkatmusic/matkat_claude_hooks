@@ -37,7 +37,7 @@ function isStopHooksSkipped(input: HookInput, settings: DispatcherSettings): boo
     return isStopEvent && hasStopHooksOffMarker;
 }
 
-function shouldRunHook(hook: HookEntry, currentInput: HookInput, settings: DispatcherSettings, skipStopHooks: boolean): boolean {
+function isHookDue(hook: HookEntry, currentInput: HookInput, settings: DispatcherSettings, skipStopHooks: boolean): boolean {
     const isSameEvent = hook.event === currentInput.hook_event_name;
     if (!isSameEvent)
         return false;
@@ -87,7 +87,7 @@ function logHookResult(input: HookInput, hookInput: object, name: string, cwd: s
         logDispatchedHook({ root: cwd, hookName: name, sessionId, event, input: hookInput, result });
 }
 
-function runHook(hook: HookEntry, input: HookInput, state: HookRunState, settings: DispatcherSettings): void {
+function executeHook(hook: HookEntry, input: HookInput, state: HookRunState, settings: DispatcherSettings): void {
     const name = getHookName(hook);
     const cwd = getHookWorkingFolder(input);
     addDeletedFolderMessage(hook, input, state);
@@ -106,9 +106,9 @@ export function executeHooks(input: HookInput, hooks: HookEntry[], settings: Dis
     const state = createHookRunState(input);
     const skipStopHooks = isStopHooksSkipped(input, settings);
     for (const hook of hooks) {
-        const shouldRun = shouldRunHook(hook, state.currentInput, settings, skipStopHooks);
-        if (shouldRun)
-            runHook(hook, input, state, settings);
+        const isDue = isHookDue(hook, state.currentInput, settings, skipStopHooks);
+        if (isDue)
+            executeHook(hook, input, state, settings);
     }
     return buildHookOutput(input.hook_event_name, state.reasons, state.askReasons, state.contexts, state.systemMessages, state.rank, state.updatedInput, state.continueFalse);
 }

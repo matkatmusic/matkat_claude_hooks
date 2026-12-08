@@ -30,18 +30,20 @@ export function createRepo(files: Record<string, string>): string {
     return repo;
 }
 
-export function runBun(repo: string, scriptPath: string): SpawnSyncReturns<string> {
+export function executeBun(repo: string, scriptPath: string): SpawnSyncReturns<string> {
     return spawnSync("bun", [scriptPath], { cwd: repo, encoding: "utf8" });
 }
+// export { executeBun as runBun };
 
 // The real report writes the log, then the rename script reads it. The log is removed after.
-export function runReportThenRename(repo: string): SpawnSyncReturns<string> {
-    const report = runBun(repo, getReportPath());
+export function executeReportThenRename(repo: string): SpawnSyncReturns<string> {
+    const report = executeBun(repo, getReportPath());
     assert.equal(report.status, 0, report.stderr);
-    const run = runBun(repo, getRenamePath());
+    const run = executeBun(repo, getRenamePath());
     rmSync(readDebtPaths(repo).logPath);
     return run;
 }
+// export { executeReportThenRename as runReportThenRename };
 
 export function readRepoFile(repo: string, path: string): string {
     return readFileSync(`${repo}/${path}`, "utf8");
@@ -62,15 +64,16 @@ export function readGitOutput(folder: string, gitArguments: string[]): string[] 
     return nonEmptyLines;
 }
 
-export function commitAll(repo: string): void {
+export function addAllFilesInCommit(repo: string): void {
     readGitOutput(repo, ["add", "-A"]);
     readGitOutput(repo, ["commit", "-q", "-m", "files"]);
 }
+// export { addAllFilesInCommit as commitAll };
 
 export function renameTexts(files: Record<string, string>): { repo: string; run: SpawnSyncReturns<string> } {
     const sourceText = getSourceText();
     const repo = createRepo({ "a-b.ts": sourceText, "tests/c-d.ts": sourceText, ...files });
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     return { repo, run };
 }

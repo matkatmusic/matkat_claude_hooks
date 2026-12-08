@@ -59,7 +59,7 @@ function addAssistantText(turns: Turn[], line: Line) {
     setReplyText(turn, line, text);
 }
 
-function startSession(session: Pick<ParsedTranscript, 'sessionId' | 'projectRoot'>, line: Line) {
+function initSession(session: Pick<ParsedTranscript, 'sessionId' | 'projectRoot'>, line: Line) {
     const isTimestampMissing = line.timestamp === undefined;
     if (isTimestampMissing)
         throw new Error(`first conversation line has no timestamp: ${line.uuid}`);
@@ -88,7 +88,7 @@ function addConversationLine(turns: Turn[], reads: ReadCall[], session: Pick<Par
         return;
     const isFirstConversationLine = session.sessionId === '';
     if (isFirstConversationLine)
-        startSession(session, line);
+        initSession(session, line);
     addLineContent(turns, reads, line);
 }
 

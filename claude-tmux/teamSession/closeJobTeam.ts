@@ -103,7 +103,7 @@ function getJobTeamSessionId(jobTeamName: string): string {
     throw new Error(`team ${jobTeamName} has no tmux session to close`);
 }
 
-function killJobTeamSession(jobTeamName: string): void {
+function closeJobTeamSession(jobTeamName: string): void {
     const jobTeamSessionId = getJobTeamSessionId(jobTeamName);
     tmux_lib.run(["tmux", "kill-session", "-t", jobTeamSessionId], { capture_output: true, text: true, check: true });
 }
@@ -126,7 +126,7 @@ function main(): void {
     waitForPlanAuditorToFinish(jobTeam, values);
     const handoffFilePath = getHandoffFileOfTeamLeader(jobTeam, teamLeader, values);
     const statusResult = tmux_lib.run(["git", "-C", jobTeam.workDirectory, "status", "--short"], { capture_output: true, text: true, check: true });
-    killJobTeamSession(jobTeamName);
+    closeJobTeamSession(jobTeamName);
     console.log(`closed team "${jobTeamName}"`);
     console.log(`handoff file: ${handoffFilePath}`);
     printUncommittedFiles(jobTeam.workDirectory, statusResult.stdout);

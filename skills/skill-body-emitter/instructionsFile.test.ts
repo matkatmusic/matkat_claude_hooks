@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildBody, COMPUTING_SKILL, createRepo, createSkill, getBackupPath } from "./skillBodyEmitterTestSupport.ts";
+import { buildBody, getComputingSkill, createRepo, createSkill, getBackupPath } from "./skillBodyEmitterTestSupport.ts";
 
 function assertBackupIsEqualToTheSkillFileByteForByte(): void {
     // SKILL.md has Windows line ends, a non-ASCII letter, trailing spaces and no last line break
@@ -18,19 +18,19 @@ function assertBackupIsEqualToTheSkillFileByteForByte(): void {
 function assertSecondRunWritesTheNewSkillTextToTheBackup(): void {
     // a first run makes the copy
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     buildBody(skillFolder, repo);
     // SKILL.md changes, then a second run
-    writeFileSync(join(skillFolder, "SKILL.md"), `${COMPUTING_SKILL}changed\n`);
+    writeFileSync(join(skillFolder, "SKILL.md"), `${getComputingSkill()}changed\n`);
     buildBody(skillFolder, repo);
     // the copy holds the new text
-    assert.equal(readFileSync(getBackupPath(repo), "utf8"), `${COMPUTING_SKILL}changed\n`);
+    assert.equal(readFileSync(getBackupPath(repo), "utf8"), `${getComputingSkill()}changed\n`);
 }
 
 function assertAllTypedPathFormsNameTheSameSkill(): void {
     // build the body with the full folder path
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     const expectedBody = buildBody(skillFolder, repo);
     // each other way to type the same skill gives the same body
     const typedForms = [`${skillFolder}/`, `${skillFolder}/SKILL.md`, "skills/demo skill", "./skills/demo skill/SKILL.md", `"${skillFolder}"`, `'skills/demo skill'`, `  ${skillFolder}  \n`];

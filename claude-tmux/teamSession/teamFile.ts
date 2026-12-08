@@ -29,7 +29,7 @@ export function writeTeamFile(teamFilePath: string, team: Team): void {
     writeFileSync(teamFilePath, JSON.stringify(team, null, 2));
 }
 
-export { lockTeamFile, unlockTeamFile } from "../../shared/fileLock.ts";
+export { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 
 /* moved to shared/fileLock.ts
 function sleepSeconds(seconds: number): void {

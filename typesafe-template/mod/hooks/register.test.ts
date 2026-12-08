@@ -1,13 +1,13 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { QUESTIONS_TEXT, TURN_ANSWER, setUpStubs, readRequestBody } from './registerTestHelpers';
+import { getQuestionsText, getTurnAnswer, setUpStubs, readRequestBody } from './registerTestHelpers';
 
 async function assertRequestGoesToTheTypesafeUrlWithTheApiKey($: Engine, on: On) {
     // The state template is a plain text with no placeholders.
-    const { fetchCalls } = setUpStubs(on, QUESTIONS_TEXT, '{"rule":"fixed"}');
+    const { fetchCalls } = setUpStubs(on, getQuestionsText(), '{"rule":"fixed"}');
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook makes one request, to the TypeSafe address.
     expect(fetchCalls).toHaveLength(1);
     expect(fetchCalls[0]!.url).toEqual('https://api.typesafe.ai/v1/systemone');
@@ -20,14 +20,14 @@ test('test_request_goes_to_the_typesafe_url_with_the_api_key', assertRequestGoes
 async function assertRequestBodyHoldsTheFilledStateAndTheUnchangedQuestions($: Engine, on: On) {
     // The template reads one value from the hook input and one from the other data.
     const stateText = '{"agentReply":"{{hook.answer}}","projectFolder":"{{other.projectFolder}}","rule":"fixed"}';
-    const { fetchCalls } = setUpStubs(on, QUESTIONS_TEXT, stateText);
+    const { fetchCalls } = setUpStubs(on, getQuestionsText(), stateText);
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The state has both placeholders filled and the fixed field unchanged.
     const body = readRequestBody(fetchCalls);
     expect(body.state).toEqual({ agentReply: 'found a crash', projectFolder: '/work/p', rule: 'fixed' });
     // The questions go out exactly as questions.json has them.
-    expect(body.questions).toEqual(JSON.parse(QUESTIONS_TEXT));
+    expect(body.questions).toEqual(JSON.parse(getQuestionsText()));
     // The request names the model.
     expect(body.model).toEqual('jev-latest');
 }
@@ -36,9 +36,9 @@ test('test_request_body_holds_the_filled_state_and_the_unchanged_questions', ass
 
 async function assertMissingApiKeyStopsTheRequest($: Engine, on: On) {
     // The environment has no key.
-    const { fetchCalls, envNames } = setUpStubs(on, QUESTIONS_TEXT, '{"rule":"fixed"}', { apiKey: undefined });
+    const { fetchCalls, envNames } = setUpStubs(on, getQuestionsText(), '{"rule":"fixed"}', { apiKey: undefined });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it asked for the key.
     expect(envNames).toEqual(['TYPESAFE_API_KEY']);
     // The hook stopped: it made no request.
@@ -49,9 +49,9 @@ test('test_missing_api_key_stops_the_request', assertMissingApiKeyStopsTheReques
 
 async function assertFailedResponseShowsNoAnswers($: Engine, on: On) {
     // TypeSafe answers with a failure status.
-    const { fetchCalls, toasts } = setUpStubs(on, QUESTIONS_TEXT, '{"rule":"fixed"}', { fetchStatus: 500 });
+    const { fetchCalls, toasts } = setUpStubs(on, getQuestionsText(), '{"rule":"fixed"}', { fetchStatus: 500 });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it made the request.
     expect(fetchCalls).toHaveLength(1);
     // The hook stopped: it showed no toast.
@@ -70,7 +70,7 @@ async function assertAnswersShowAsOneLinePerQuestion($: Engine, on: On) {
     };
     const { toasts } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // One toast shows one line per question, joined by a newline.
     expect(toasts).toEqual(['reportsBug: yes chance 0.98\nmood: calm (chance 0.9)\nsize: score 1.7']);
 }
@@ -79,13 +79,13 @@ test('test_answers_show_as_one_line_per_question', assertAnswersShowAsOneLinePer
 
 async function assertTurnTextPassesThroughUnchanged($: Engine, on: On) {
     // The stubs answer with a normal TypeSafe reply.
-    const { toasts } = setUpStubs(on, QUESTIONS_TEXT, '{"rule":"fixed"}');
+    const { toasts } = setUpStubs(on, getQuestionsText(), '{"rule":"fixed"}');
     // The turn ends, so the hook runs.
-    const result = await $.turn.complete(TURN_ANSWER);
+    const result = await $.turn.complete(getTurnAnswer());
     // The hook did run: it showed its toast.
     expect(toasts).toHaveLength(1);
     // The turn result still has the answer as its text.
-    expect((result as { text: string }).text).toEqual(TURN_ANSWER.answer);
+    expect((result as { text: string }).text).toEqual(getTurnAnswer().answer);
 }
 
 test('test_turn_text_passes_through_unchanged', assertTurnTextPassesThroughUnchanged);

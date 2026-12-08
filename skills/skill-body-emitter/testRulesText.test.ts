@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildBody, COMPUTING_SKILL, createPlugin, createRepo, createSkill } from "./skillBodyEmitterTestSupport.ts";
+import { buildBody, getComputingSkill, createPlugin, createRepo, createSkill } from "./skillBodyEmitterTestSupport.ts";
 
 function readSection(body: string, heading: string, nextHeading: string): string {
     return body.slice(body.indexOf(`\n${heading}\n`), body.indexOf(`\n${nextHeading}\n`));
@@ -30,7 +30,7 @@ ${lastLine}
 function assertPrintedTestLinesRunAndCollectTheOtherCommands(): void {
     // build the body for a skill
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     const body = buildBody(skillFolder, repo);
     // write the files that exist after the conversion
     writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "process.stdout.write('ok');\n");
@@ -46,7 +46,7 @@ function assertPrintedTestLinesRunAndCollectTheOtherCommands(): void {
 function assertTheTestRulesNameTheScriptToRun(): void {
     // build a full body
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     // the test rules name the script of the target skill
     const testRules = readSection(buildBody(skillFolder, repo), "## Test rules", "## Script rules");
     assert.ok(testRules.includes(`\`${join(skillFolder, "skillBodyEmitter.ts")}\``), testRules);
@@ -72,7 +72,7 @@ function assertPluginSkillTestLinesCopyTheSkillToItsRealFolder(): void {
     // the skill is two folders below skills/, and the names have spaces
     const repo = createRepo();
     createPlugin(join(repo, "plugin"));
-    const skillFolder = createSkill(join(repo, "plugin", "skills", "a group"), COMPUTING_SKILL);
+    const skillFolder = createSkill(join(repo, "plugin", "skills", "a group"), getComputingSkill());
     // the printed lines use the same folder path below the plugin
     assert.equal(executePrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "skills/a group/skills/demo skill");
 }
@@ -80,7 +80,7 @@ function assertPluginSkillTestLinesCopyTheSkillToItsRealFolder(): void {
 function assertPluginFolderSkillTestLinesCopyTheSkillToThePluginRoot(): void {
     // the plugin file is in the skill folder itself
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     createPlugin(skillFolder);
     // the copy folder is the copy of the plugin
     assert.equal(executePrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "");
@@ -89,7 +89,7 @@ function assertPluginFolderSkillTestLinesCopyTheSkillToThePluginRoot(): void {
 function assertSkillOutsideAPluginTestLinesCopyTheSkillBelowSkills(): void {
     // the skill is in no plugin
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     // the copy folder is skills/<name>
     assert.equal(executePrintedCopyFolder(buildBody(skillFolder, repo), repo, skillFolder), "skills/demo skill");
 }
@@ -98,7 +98,7 @@ function assertPluginSkillGetsThePluginRootNameAfterTheTestLines(): void {
     // the skill is in a plugin
     const repo = createRepo();
     createPlugin(join(repo, "plugin"));
-    const body = buildBody(createSkill(join(repo, "plugin"), COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(join(repo, "plugin"), getComputingSkill()), repo);
     // the plugin root is the name to replace
     assertRootNameAfterTheTestLines(body, "CLAUDE_PLUGIN_ROOT", "CLAUDE_SKILL_DIR");
 }
@@ -106,7 +106,7 @@ function assertPluginSkillGetsThePluginRootNameAfterTheTestLines(): void {
 function assertSkillOutsideAPluginGetsTheSkillFolderNameAfterTheTestLines(): void {
     // the skill is in no plugin
     const repo = createRepo();
-    const body = buildBody(createSkill(repo, COMPUTING_SKILL), repo);
+    const body = buildBody(createSkill(repo, getComputingSkill()), repo);
     // the skill folder is the name to replace
     assertRootNameAfterTheTestLines(body, "CLAUDE_SKILL_DIR", "CLAUDE_PLUGIN_ROOT");
 }

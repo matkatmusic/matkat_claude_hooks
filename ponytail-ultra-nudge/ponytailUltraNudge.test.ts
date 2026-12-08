@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { typedLine } from "./ponytailUltraNudgeTestLines.ts";
+import { buildTypedLine } from "./ponytailUltraNudgeTestLines.ts";
 import { createSessionId, executeHook, getStateDir, readStateFile, removeStateDir } from "./ponytailUltraNudgeTestRun.ts";
 
 function assertStateMarkingUltraInvokedExitsWithNoOutput() {
@@ -20,7 +20,7 @@ function assertTypedUltraCommandInTranscriptWritesStateKey() {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-a");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
-    writeFileSync(transcriptPath, `${typedLine("/ponytail:ponytail", "ultra")}\n`);
+    writeFileSync(transcriptPath, `${buildTypedLine("/ponytail:ponytail", "ultra")}\n`);
 
     executeHook(home, { transcript_path: transcriptPath });
     const state = readStateFile(sessionId);

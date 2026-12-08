@@ -15,7 +15,7 @@ function createRequest(instructionsByName: Record<string, string>): FakeRequest 
     return { questions, state: {} };
 }
 
-async function askFakeClient(client: TypeSafeClient, request: FakeRequest) {
+async function sendFakeClientRequest(client: TypeSafeClient, request: FakeRequest) {
     const fakeClient = client as unknown as FakeSystemOneClient;
     return fakeClient.systemOne(request);
 }
@@ -36,8 +36,8 @@ async function test_store_every_request_in_call_order() {
     // Send two different requests.
     const firstRequest = createRequest({ item_0: "first" });
     const secondRequest = createRequest({ item_1: "second" });
-    await askFakeClient(client, firstRequest);
-    await askFakeClient(client, secondRequest);
+    await sendFakeClientRequest(client, firstRequest);
+    await sendFakeClientRequest(client, secondRequest);
     // The list holds both requests in the order they were sent.
     assert.deepEqual(requests, [firstRequest, secondRequest]);
 }
@@ -46,7 +46,7 @@ async function test_build_one_answer_for_each_question() {
     // Scenario: the answers hold one entry per question name, in question order.
     const { client } = buildFakeClient(getYesDecision);
     // Send a request with two questions.
-    const response = await askFakeClient(client, createRequest({ item_0: "a", item_1: "b" }));
+    const response = await sendFakeClientRequest(client, createRequest({ item_0: "a", item_1: "b" }));
     // The answers carry both question names.
     assert.deepEqual(Object.keys(response.answers), ["item_0", "item_1"]);
 }
@@ -55,7 +55,7 @@ async function test_build_answer_with_choice_confidence_and_probability() {
     // Scenario: an answer repeats the decision as a choice answer with one probability entry.
     const { client } = buildFakeClient(getYesDecision);
     // Send a request with one question.
-    const response = await askFakeClient(client, createRequest({ item_0: "a" }));
+    const response = await sendFakeClientRequest(client, createRequest({ item_0: "a" }));
     // The answer holds the choice, the confidence and the probability of that choice.
     assert.deepEqual(response.answers.item_0, { type: "choice", choice: "yes", confidence: 0.8, probabilities: { yes: 0.8 } });
 }
@@ -64,7 +64,7 @@ async function test_build_empty_answers_for_request_without_questions() {
     // Scenario: a request with no questions gets an empty answers object.
     const { client } = buildFakeClient(getYesDecision);
     // Send a request with zero questions.
-    const response = await askFakeClient(client, createRequest({}));
+    const response = await sendFakeClientRequest(client, createRequest({}));
     // The answers object has no keys.
     assert.deepEqual(response.answers, {});
 }
@@ -73,7 +73,7 @@ async function test_store_request_without_questions() {
     // Scenario: a request with no questions is still stored in the requests list.
     const { client, requests } = buildFakeClient(getYesDecision);
     // Send a request with zero questions.
-    await askFakeClient(client, createRequest({}));
+    await sendFakeClientRequest(client, createRequest({}));
     // The list holds that one request.
     assert.equal(requests.length, 1);
 }
@@ -87,7 +87,7 @@ async function test_send_question_name_and_instructions_to_decide() {
     }
     // Send a request with one question.
     const { client } = buildFakeClient(storeCall);
-    await askFakeClient(client, createRequest({ item_0: "read this" }));
+    await sendFakeClientRequest(client, createRequest({ item_0: "read this" }));
     // The decide function was called once with the name and the instructions.
     assert.deepEqual(calls, [["item_0", "read this"]]);
 }
@@ -96,7 +96,7 @@ async function test_build_each_answer_from_its_own_decision() {
     // Scenario: two questions with different decisions get two different choices.
     const { client } = buildFakeClient(getDecisionByName);
     // Send a request with two questions.
-    const response = await askFakeClient(client, createRequest({ item_0: "a", item_1: "b" }));
+    const response = await sendFakeClientRequest(client, createRequest({ item_0: "a", item_1: "b" }));
     // The first answer holds task_1 and the second answer holds none.
     assert.deepEqual([response.answers.item_0.choice, response.answers.item_1.choice], ["task_1", "none"]);
 }

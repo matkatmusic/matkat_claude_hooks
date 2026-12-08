@@ -1,16 +1,18 @@
 // Lowercase substrings; the message is lowercased before matching.
-export const NEEDS_BUILDING_PHRASES = [
-    "still needs",
-    "not yet built",
-    "not built yet",
-    "remains to",
-    "left to do",
-    "todo:",
-    "follow-up:",
-    "next step:",
-    "needs to be written",
-    "needs to be added",
-];
+export function getNeedsBuildingPhrases(): string[] {
+    return [
+        "still needs",
+        "not yet built",
+        "not built yet",
+        "remains to",
+        "left to do",
+        "todo:",
+        "follow-up:",
+        "next step:",
+        "needs to be written",
+        "needs to be added",
+    ];
+}
 
 interface QuoteScanState { kept: string; closer: string }
 
@@ -50,7 +52,7 @@ function removeQuotedText(message: string): string {
 }
 
 function containsNeedsBuildingPhrase(loweredLine: string): boolean {
-    for (const phrase of NEEDS_BUILDING_PHRASES) {
+    for (const phrase of getNeedsBuildingPhrases()) {
         const isPhraseFound = loweredLine.includes(phrase);
         if (isPhraseFound)
             return true;

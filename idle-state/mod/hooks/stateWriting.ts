@@ -60,7 +60,7 @@ async function writeStateFileAndJournal($: EngineInterface, root: string, messag
     await addJournalFromStateFile($, path, transcriptPath, root);
 }
 
-async function runExitCommand($: EngineInterface, programsAreRunning: boolean) {
+async function executeExitCommand($: EngineInterface, programsAreRunning: boolean) {
     void $.command.run({ command: 'exit' });
     if (programsAreRunning) {
     /********
@@ -94,5 +94,5 @@ export async function writeStateFileAndExit($: EngineInterface, isAborted: boole
         return;
     const { state, programsAreRunning } = await buildStateFromReply($, root, stateText);
     await writeStateFileAndJournal($, root, messages, state);
-    await runExitCommand($, programsAreRunning);
+    await executeExitCommand($, programsAreRunning);
 }

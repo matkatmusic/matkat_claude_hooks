@@ -24,7 +24,7 @@ function getStepsAndRulesText(): string {
 `;
 }
 
-function runClearDeadCode(typedPath: string): string {
+function executeClearDeadCode(typedPath: string): string {
     return execFileSync("bun", [`${import.meta.dirname}/clearDeadCode.ts`, typedPath], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 }
 
@@ -39,7 +39,7 @@ export function buildSkillBody(typedText: string): string {
         throw new Error(`Path does not exist: ${typedPath}`);
 
     const intro = "# clear-dead-code\n\nRemove commented-out code from a file or a folder.";
-    const output = runClearDeadCode(typedPath);
+    const output = executeClearDeadCode(typedPath);
     const outputBlock = `The script already ran on the typed path. Its output:\n\`\`\`\n${output.trimEnd()}\n\`\`\``;
     return `${intro}\n\n${outputBlock}\n\n${getStepsAndRulesText()}`;
 }

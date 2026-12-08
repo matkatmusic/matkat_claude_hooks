@@ -2,39 +2,36 @@ import { existsSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildChatName, buildDetachedSizeFlags, buildDirectorPaneCommand, parseTeamArguments } from "./teamCommand.ts";
-import { buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { buildHandle, buildJobValueKey, buildPaneEnvironmentFlags } from "./teamText.ts";
 import type { Team } from "./teamFile.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
 import { addSendMessageAllowRuleToProjectSettings, fillTemplate, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
-import { startHelperChats } from "./teamStart.ts";
+import { launchHelperChats } from "./teamStart.ts";
 import { isTmuxSessionNameTaken } from "../individualSession/singleChat.ts";
 
-export function main(): void {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
-    const team = parseTeamArguments(process.argv.slice(2), values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_MODEL"]);
-    // the same start check as claude-tmux --name: it throws outside a git repository
-    const projectRoot = getGitRootOfWorkDirectory(process.cwd());
-    const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
-    const directorChatName = buildChatName(team.name, directorJob, 1);
-    const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.name);
-
+function assertTeamIsNotRunning(teamName: string, teamFilePath: string): void {
     const teamFileExists = existsSync(teamFilePath);
     if (teamFileExists) {
-        const isSessionNameTaken = isTmuxSessionNameTaken(team.name);
+        const isSessionNameTaken = isTmuxSessionNameTaken(teamName);
         if (isSessionNameTaken)
-            throw new Error(`team ${team.name} already exists: ${teamFilePath}`);
+            throw new Error(`team ${teamName} already exists: ${teamFilePath}`);
     }
-    addSendMessageAllowRuleToProjectSettings(projectRoot);
+}
 
+function buildDirectorStartPrompt(teamName: string, values: Record<string, string>): string {
     const readFindJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"];
-    const directorStartPrompt = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT"], {
+    return fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT"], {
         leadScript: `${import.meta.dirname}/leadJobDirectly.ts`,
         jobTeamScript: `${import.meta.dirname}/startJobTeam.ts`,
         closeTeamScript: `${import.meta.dirname}/closeJobTeam.ts`,
         maxTeams: values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MAX_TEAMS"],
-        readFindHandle: buildHandle(buildChatName(team.name, readFindJob, 1)),
+        readFindHandle: buildHandle(buildChatName(teamName, readFindJob, 1)),
     });
+}
+
+function createDirectorSession(team: { name: string; model: string }, directorJob: string, directorChatName: string, teamFilePath: string, values: Record<string, string>): string {
+    const directorStartPrompt = buildDirectorStartPrompt(team.name, values);
 
     // The old Director start text and the --parent path. startJobTeam.ts replaces them.
 
@@ -43,43 +40,51 @@ export function main(): void {
         workDirectory: process.cwd(),
         chats: [{ job: directorJob, chatNumber: 1, chatName: directorChatName, pane: "", model: team.model, status: "starting" }],
     };
-
     const directorPaneCommand = buildDirectorPaneCommand(directorChatName, team.model, directorStartPrompt);
-
     const newSessionCommand = ["tmux", "new-session", "-d", ...buildDetachedSizeFlags(values), "-P", "-F", "#{pane_id}", "-s", team.name, "-c", process.cwd(), ...buildPaneEnvironmentFlags(team.name, directorJob, directorChatName), directorPaneCommand];
     const newSessionResult = tmux_lib.run(newSessionCommand, { capture_output: true, text: true, check: true });
     const directorPane = newSessionResult.stdout.trim();
     newTeamFile.chats[0].pane = directorPane;
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     writeTeamFile(teamFilePath, newTeamFile);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
+    return directorPane;
+}
 
-    startHelperChats(teamFilePath, directorPane, values);
-
+function markDirectorChatActive(directorPane: string, directorChatName: string, directorJob: string, teamFilePath: string): void {
     console.log(`Starting ${directorChatName}. Waiting for the chat to be ready.`);
     const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(directorPane);
     if (readinessCode !== 0)
         throw new Error(`${directorChatName} did not become ready in pane ${directorPane}`);
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamFile = readTeamFile(teamFilePath);
     findChatWithStatus(teamFile, directorJob, "starting")!.status = "active";
     writeTeamFile(teamFilePath, teamFile);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
+}
 
+function buildReadFindText(readFindJob: string, directorChatName: string, directorJob: string, values: Record<string, string>): string {
+    const directorHandleLine = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LINE"], { chatName: directorChatName, role: directorJob });
+    const handleSection = `${values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LIST_HEADER"]}\n${directorHandleLine}`;
+    return [values[buildJobValueKey(readFindJob, "PROMPT")], handleSection].join("\n\n");
+}
+
+function sendRoleTextToReadFindChat(teamFilePath: string, directorChatName: string, directorJob: string, values: Record<string, string>): void {
+    const readFindJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"];
     const teamWithHelpers = readTeamFile(teamFilePath);
     const readFindChat = findChatWithStatus(teamWithHelpers, readFindJob, "active");
     if (readFindChat === undefined)
         throw new Error(`job ${readFindJob} has no active chat`);
-    const directorHandleLine = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LINE"], { chatName: directorChatName, role: directorJob });
-    const handleSection = `${values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HANDLE_LIST_HEADER"]}\n${directorHandleLine}`;
-    const readFindText = [values[buildJobValueKey(readFindJob, "PROMPT")], handleSection].join("\n\n");
+    const readFindText = buildReadFindText(readFindJob, directorChatName, directorJob, values);
     sendTextToChat(readFindChat.pane, readFindChat.chatName, readFindText, Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]));
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamWithRoleTextSent = readTeamFile(teamFilePath);
     findChatWithStatus(teamWithRoleTextSent, readFindJob, "active")!.needsRoleText = false;
     writeTeamFile(teamFilePath, teamWithRoleTextSent);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
+}
 
+function attachToDirectorPaneWhenInteractive(directorPane: string): void {
     if (process.stdout.isTTY) {
         const isInsideTmux = process.env.TMUX !== undefined;
         if (isInsideTmux) {
@@ -89,6 +94,23 @@ export function main(): void {
         const attachResult = tmux_lib.run(["tmux", "attach-session", "-t", directorPane], { check: false });
         process.exit(attachResult.returncode);
     }
+}
+
+export function main(): void {
+    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
+    const team = parseTeamArguments(process.argv.slice(2), values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_MODEL"]);
+    // the same start check as claude-tmux --name: it throws outside a git repository
+    const projectRoot = getGitRootOfWorkDirectory(process.cwd());
+    const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
+    const directorChatName = buildChatName(team.name, directorJob, 1);
+    const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], team.name);
+    assertTeamIsNotRunning(team.name, teamFilePath);
+    addSendMessageAllowRuleToProjectSettings(projectRoot);
+    const directorPane = createDirectorSession(team, directorJob, directorChatName, teamFilePath, values);
+    launchHelperChats(teamFilePath, directorPane, values);
+    markDirectorChatActive(directorPane, directorChatName, directorJob, teamFilePath);
+    sendRoleTextToReadFindChat(teamFilePath, directorChatName, directorJob, values);
+    attachToDirectorPaneWhenInteractive(directorPane);
 }
 
 if (import.meta.main) {

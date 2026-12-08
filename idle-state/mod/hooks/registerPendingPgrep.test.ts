@@ -14,7 +14,7 @@ import type { RecordedCalls } from './idleStateTestHelpers';
 
 type TestClock = ReturnType<typeof setUpClockAndEnv>;
 
-async function startStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
+async function launchStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
     await clock.advance(IDLE_MS);
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
 }
@@ -41,7 +41,7 @@ async function assertPgrepGetsEscapedProgramCommand($: Engine, on: On) {
     setSessionStubs(on, recorded, getMessagesWithRunningProgram, createPgrepPatternAppender(patterns));
 
     await $.turn.complete(ANSWER);
-    await startStateTurn($, clock, recorded);
+    await launchStateTurn($, clock, recorded);
     await $.turn.complete(ANSWER);
     await clock.settle();
     expect(patterns).toEqual(['node server\\.js --port=\\(80\\)']);

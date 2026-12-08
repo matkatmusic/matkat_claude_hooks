@@ -107,7 +107,7 @@ function test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_fo
 }
 
 function test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone(t: TestContext): void {
-    // Scenario: the tmux session remembers a tracker path, but the file is gone.  Step 1: make the folder and session.
+    // Scenario: the tmux session holds a tracker path, but the file is gone. Step 1: make folder and session.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
     const { pane } = createTrackerTestSession(t, "gone");

@@ -48,8 +48,8 @@ function assertPaneScreenIsEmpty(pane: string): void {
     assert.equal(captureResult.stdout.trim(), "");
 }
 
-function test_swapFailed_does_not_type_the_fail_notice_into_the_chat(t: TestContext): void {
-    // Scenario: a failed team swap must not type the fail notice into the old chat.  Step 1: start a tmux session whose pane runs cat. Cat shows every typed character.
+function assertSwapFailedDoesNotTypeFailNoticeIntoChat(t: TestContext): void {
+    // Scenario: a failed swap types no fail notice into the old chat.  Step 1: start a pane running cat.
     const { sessionId, pane } = createCatSession();
     // Step 2: write a team file: an old chat in the cat pane, a new chat with no pane.
     const teamName = `swapfailed-test-${process.pid}`;
@@ -70,8 +70,8 @@ function test_swapFailed_does_not_type_the_fail_notice_into_the_chat(t: TestCont
     assert.ok(existsSync(swapFailedMarkerPath));
 }
 
-function test_swapFailed_removes_the_handoff_path_marker(t: TestContext): void {
-    // Scenario: after a failed team swap, the handoff path marker of the old chat must be gone.  Step 1: start a tmux session whose pane runs cat.
+function assertSwapFailedRemovesHandoffPathMarker(t: TestContext): void {
+    // Scenario: a failed swap removes the old chat's handoff path marker.  Step 1: start a pane running cat.
     const { sessionId, pane } = createCatSession();
     // Step 2: write a team file with an old chat (leaving) and a new chat (starting).
     const teamName = `swapfailed-marker-test-${process.pid}`;
@@ -92,5 +92,5 @@ function test_swapFailed_removes_the_handoff_path_marker(t: TestContext): void {
     assert.equal(existsSync(handoffPathMarkerPath), false);
 }
 
-test("test_swapFailed_does_not_type_the_fail_notice_into_the_chat", test_swapFailed_does_not_type_the_fail_notice_into_the_chat);
-test("test_swapFailed_removes_the_handoff_path_marker", test_swapFailed_removes_the_handoff_path_marker);
+test("test_swapFailed_does_not_type_the_fail_notice_into_the_chat", assertSwapFailedDoesNotTypeFailNoticeIntoChat);
+test("test_swapFailed_removes_the_handoff_path_marker", assertSwapFailedRemovesHandoffPathMarker);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildCreateLines, createFixture, runCollect, writeLog, writeTaskFile } from "./collectTaskFactsFixture.ts";
+import { buildCreateLines, createFixture, executeCollect, writeLog, writeTaskFile } from "./collectTaskFactsFixture.ts";
 
 function buildRequestBlobLine(taskNumber: number): string {
     const toolUseBlock = { type: "tool_use", id: "toolu_blob", name: "TaskUpdate", input: { taskId: String(taskNumber), status: "completed" } };
@@ -14,7 +14,7 @@ async function assertCreateTimeIsFoundFromTaskCreateLine(): Promise<void> {
     writeTaskFile(fixture, 7, "pending");
     writeLog(fixture, "aaaaaaaa-1111", buildCreateLines(7, "2026-11-10T10:00:00.123Z"));
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: created is in the roadmap date format without a fraction.
     assert.equal(facts.openTasks[0].created, "2026-11-10T10:00:00Z");
 }
@@ -25,7 +25,7 @@ async function assertRequestBlobLineIsIgnored(): Promise<void> {
     writeTaskFile(fixture, 7, "pending");
     writeLog(fixture, "aaaaaaaa-1111", [buildRequestBlobLine(7)]);
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: the task has no event and no session.
     assert.equal(facts.openTasks[0].lastEvent, "");
     assert.deepEqual(facts.openTasks[0].sessions, []);
@@ -36,4 +36,6 @@ function main(): void {
     test("an api-request-blob line that repeats a TaskUpdate is ignored", assertRequestBlobLineIsIgnored);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

@@ -14,7 +14,7 @@ export function readSavedLedger(ledgerPath: string): SavedLedger {
     return { files: ledger.files, total: ledger.total };
 }
 
-function shouldRemeasureSavedFile(savedPath: string, measuredFiles: Record<string, number>): boolean {
+function isSavedFileDueForRemeasure(savedPath: string, measuredFiles: Record<string, number>): boolean {
     const isMeasuredThisTurn = savedPath in measuredFiles;
     const isDotTestFile = savedPath.endsWith(".test.ts");
     const isSpecFile = savedPath.endsWith(".spec.ts");
@@ -30,7 +30,8 @@ export function measureLedgerFiles(debts: FileDebt[], savedFiles: Record<string,
     const savedFilePaths = Object.keys(savedFiles);
     for (let i = 0; i < savedFilePaths.length; i++) {
         const savedPath = savedFilePaths[i];
-        if (!shouldRemeasureSavedFile(savedPath, measuredFiles))
+        const isDueForRemeasure = isSavedFileDueForRemeasure(savedPath, measuredFiles);
+        if (!isDueForRemeasure)
             continue;
         const freshDebt = computeDebt(savedPath);
         if (freshDebt)

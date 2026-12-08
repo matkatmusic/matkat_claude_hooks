@@ -2,7 +2,7 @@ import type { Register, Hook, EngineInterface } from 'claude-code';
 import { logAndRethrowHookFailure, wrapNextForDebugLog } from './logHookFailure';
 import { getPluginName, getToastMilliseconds, getDispatcherDir, isEventEnabled, readValue } from './dispatchSettings';
 import { isSingleChatPromptBlocked } from './singleChatSwap';
-import { startSwapOnStop } from './swapOnStop';
+import { launchSwapOnStop } from './swapOnStop';
 
 type TurnCompleteEvent = Parameters<Hook<'turn.complete'>>[1];
 
@@ -99,8 +99,8 @@ const reportContextUsageOnTurnComplete: Hook<'turn.complete'> = async ($, e, nex
 };
 
 const launchSwapOnStopWithDebugLog: Hook<'classic.Stop'> = async ($, e, next) => {
-    const debugLog = await wrapNextForDebugLog($, 'startSwapOnStop', 'classic.Stop', e, next);
-    const returned = await startSwapOnStop($, e, debugLog.next);
+    const debugLog = await wrapNextForDebugLog($, 'launchSwapOnStop','classic.Stop', e, next);
+    const returned = await launchSwapOnStop($, e, debugLog.next);
     await debugLog.finish(returned);
     return returned;
 };

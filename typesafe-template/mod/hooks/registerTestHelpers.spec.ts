@@ -17,8 +17,11 @@ test('test_readRequestBody_parses_the_body_of_the_first_call', assertReadRequest
 function assertReadRequestBodyThrowsWithoutFetchCalls() {
     // No fetch calls exist.
     const fetchCalls: { url: string; init?: import('claude-code').HttpInit }[] = [];
+    function readRequestBodyOfNoFetchCalls() {
+        return readRequestBody(fetchCalls);
+    }
     // Reading the request body throws.
-    expect(() => readRequestBody(fetchCalls)).toThrow();
+    expect(readRequestBodyOfNoFetchCalls).toThrow();
 }
 
 test('test_readRequestBody_throws_without_fetch_calls', assertReadRequestBodyThrowsWithoutFetchCalls);
@@ -26,8 +29,11 @@ test('test_readRequestBody_throws_without_fetch_calls', assertReadRequestBodyThr
 function assertReadRequestBodyThrowsForBodyThatIsNotJson() {
     // One fetch call whose body is not JSON.
     const fetchCalls = [{ url: 'u1', init: { body: 'not json' } }];
+    function readRequestBodyThatIsNotJson() {
+        return readRequestBody(fetchCalls);
+    }
     // Reading the request body throws.
-    expect(() => readRequestBody(fetchCalls)).toThrow();
+    expect(readRequestBodyThatIsNotJson).toThrow();
 }
 
 test('test_readRequestBody_throws_for_body_that_is_not_json', assertReadRequestBodyThrowsForBodyThatIsNotJson);

@@ -19,15 +19,15 @@ function createTmuxCatSession(): { sessionId: string; pane: string } {
 }
 
 function registerCleanupAfterTest(t: TestContext, sessionTarget: string, markerPaths: string[]): void {
-    function killSessionAndRemoveMarkers(): void {
+    function removeSessionAndMarkers(): void {
         spawnSync("tmux", ["kill-session", "-t", sessionTarget]);
         for (const markerPath of markerPaths)
             rmSync(markerPath, { force: true });
     }
-    t.after(killSessionAndRemoveMarkers);
+    t.after(removeSessionAndMarkers);
 }
 
-function test_startClaudeTmux_throws_without_a_name(): void {
+function assertStartClaudeTmuxThrowsWithoutAName(): void {
     // Scenario: claude-tmux starts with no arguments.  Step 1: run startClaudeTmux.ts with no arguments.
     const result = spawnScriptWithBun("startClaudeTmux.ts", [], import.meta.dirname);
     // Step 2: check that it fails and the error says a name is needed.
@@ -35,7 +35,7 @@ function test_startClaudeTmux_throws_without_a_name(): void {
     assert.match(result.stderr, /claude-tmux needs --name/);
 }
 
-function test_startClaudeTmux_throws_outside_a_git_repository(): void {
+function assertStartClaudeTmuxThrowsOutsideAGitRepository(): void {
     // Scenario: claude-tmux starts outside a git repository.  Step 1: make a temporary folder with no git.
     const plainFolder = mkdtempSync(join(tmpdir(), "claude-tmux-plain-"));
     // Step 2: check that git fails in that folder, so the test proves what it claims.
@@ -48,7 +48,7 @@ function test_startClaudeTmux_throws_outside_a_git_repository(): void {
     assert.match(result.stderr, /must start inside a git repository/);
 }
 
-function test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_anything(): void {
+function assertStartClaudeTmuxThrowsForABadSwapPercentBeforeItStartsAnything(): void {
     // Scenario: a bad CLAUDE_TMUX_SWAP_PERCENT must fail before the git check.  Step 1: make a temporary folder with no git.
     const plainFolder = mkdtempSync(join(tmpdir(), "claude-tmux-plain-"));
     // Step 2: run startClaudeTmux.ts with a name and CLAUDE_TMUX_SWAP_PERCENT set to "abc".
@@ -60,7 +60,7 @@ function test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_any
 
 // weak test (4): same as test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken
 
-function test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken(t: TestContext): void {
+function assertStartClaudeTmuxWritesNoSettingsFileWhenTheSessionNameIsTaken(t: TestContext): void {
     // Scenario: a taken session name must not write the settings file.  Step 1: start tmux session claude-tmux-nowrite-PID.
     const sessionName = `claude-tmux-nowrite-${process.pid}`;
     const newSessionResult = spawnSync("tmux", ["new-session", "-d", "-s", sessionName, "sleep", "60"], { encoding: "utf8" });
@@ -79,7 +79,7 @@ function test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_t
     assert.equal(existsSync(join(gitFolder, ".claude", "settings.json")), false);
 }
 
-function test_swapSingleChat_throws_without_exactly_seven_arguments(): void {
+function assertSwapSingleChatThrowsWithoutExactlySevenArguments(): void {
     // Scenario: swapSingleChat.ts gets five arguments, not seven.  Step 1: run swapSingleChat.ts with five arguments.
     const result = spawnScriptWithBun("swapSingleChat.ts", ["a", "1", "sonnet", "/w", "%1"], import.meta.dirname);
     // Step 2: check that it fails and the error shows the usage line.
@@ -87,7 +87,7 @@ function test_swapSingleChat_throws_without_exactly_seven_arguments(): void {
     assert.match(result.stderr, /usage: swapSingleChat\.ts .*<swapPercent>/);
 }
 
-function test_swapSingleChatFailed_throws_without_exactly_seven_arguments(): void {
+function assertSwapSingleChatFailedThrowsWithoutExactlySevenArguments(): void {
     // Scenario: swapSingleChatFailed.ts gets five arguments, not seven.  Step 1: run swapSingleChatFailed.ts with five arguments.
     const result = spawnScriptWithBun("swapSingleChatFailed.ts", ["a", "1", "sonnet", "/w", "%1"], import.meta.dirname);
     // Step 2: check that it fails and the error shows the usage line.
@@ -95,7 +95,7 @@ function test_swapSingleChatFailed_throws_without_exactly_seven_arguments(): voi
     assert.match(result.stderr, /usage: swapSingleChatFailed\.ts .*<swapPercent>/);
 }
 
-function test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat(t: TestContext): void {
+function assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat(t: TestContext): void {
     // Scenario: the fail notice must not reach the old chat.  Step 1: start a tmux session running cat.
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: kill that session by its id when the test ends. Also remove the swap-failed marker.
@@ -104,7 +104,7 @@ function test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat(t
     registerCleanupAfterTest(t, sessionId, [swapFailedMarkerPath]);
     // Step 3: run swapSingleChatFailed.ts for that pane. No swap record exists for oldSessionId.
     const result = spawnScriptWithBun("swapSingleChatFailed.ts", ["a", "1", "sonnet", "/w", pane, oldSessionId, "80"], import.meta.dirname);
-    // Step 4: check that the screen of the pane does not show the fail notice. Cat shows every typed character.
+    // Step 4: check that the pane screen does not show the fail notice. Cat shows typed text.
     const captureResult = spawnSync("tmux", ["capture-pane", "-p", "-t", pane], { encoding: "utf8" });
     assert.equal(captureResult.status, 0);
     assert.doesNotMatch(captureResult.stdout, /The swap to a new chat failed/);
@@ -114,7 +114,7 @@ function test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat(t
     assert.equal(result.status, 0, result.stderr);
 }
 
-function test_swapSingleChatFailed_removes_the_handoff_path_marker(t: TestContext): void {
+function assertSwapSingleChatFailedRemovesTheHandoffPathMarker(t: TestContext): void {
     // Scenario: a failed swap removes the old chat's handoff path marker.  Step 1: start a tmux session running cat.
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: write a handoff path marker for a made-up session id.
@@ -134,11 +134,11 @@ function test_swapSingleChatFailed_removes_the_handoff_path_marker(t: TestContex
     assert.ok(!existsSync(handoffPathMarkerPath));
 }
 
-test("test_startClaudeTmux_throws_without_a_name", test_startClaudeTmux_throws_without_a_name);
-test("test_startClaudeTmux_throws_outside_a_git_repository", test_startClaudeTmux_throws_outside_a_git_repository);
-test("test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_anything", test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_anything);
-test("test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken", test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken);
-test("test_swapSingleChat_throws_without_exactly_seven_arguments", test_swapSingleChat_throws_without_exactly_seven_arguments);
-test("test_swapSingleChatFailed_throws_without_exactly_seven_arguments", test_swapSingleChatFailed_throws_without_exactly_seven_arguments);
-test("test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat", test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat);
-test("test_swapSingleChatFailed_removes_the_handoff_path_marker", test_swapSingleChatFailed_removes_the_handoff_path_marker);
+test("test_startClaudeTmux_throws_without_a_name", assertStartClaudeTmuxThrowsWithoutAName);
+test("test_startClaudeTmux_throws_outside_a_git_repository", assertStartClaudeTmuxThrowsOutsideAGitRepository);
+test("test_startClaudeTmux_throws_for_a_bad_swap_percent_before_it_starts_anything", assertStartClaudeTmuxThrowsForABadSwapPercentBeforeItStartsAnything);
+test("test_startClaudeTmux_writes_no_settings_file_when_the_session_name_is_taken", assertStartClaudeTmuxWritesNoSettingsFileWhenTheSessionNameIsTaken);
+test("test_swapSingleChat_throws_without_exactly_seven_arguments", assertSwapSingleChatThrowsWithoutExactlySevenArguments);
+test("test_swapSingleChatFailed_throws_without_exactly_seven_arguments", assertSwapSingleChatFailedThrowsWithoutExactlySevenArguments);
+test("test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat", assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat);
+test("test_swapSingleChatFailed_removes_the_handoff_path_marker", assertSwapSingleChatFailedRemovesTheHandoffPathMarker);

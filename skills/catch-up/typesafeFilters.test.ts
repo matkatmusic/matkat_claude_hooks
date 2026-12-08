@@ -91,4 +91,6 @@ function main(): void {
     test("the log file holds item text and answers", logHoldsItemTextAndAnswers);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

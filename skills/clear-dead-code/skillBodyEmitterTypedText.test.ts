@@ -1,4 +1,4 @@
-// The emitter reads the path from the typed text.  Each test uses a new temp folder, because the emitter removes lines from files.
+// Each test uses a new temp folder, because the emitter removes lines from files.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
@@ -26,7 +26,7 @@ function assertEmptyTypedTextChangesNoFile(typedText: string): void {
     assert.equal(String(result.stdout).includes("removed"), false);
 }
 
-function registerTypedTextTests(): void {
+function main(): void {
     for (const typedText of ['"with space.ts"', "'with space.ts'", "  with space.ts  \n\n"]) {
         const assertNamesFile = assertTypedTextNamesFileWithSpace.bind(null, typedText);
         test(`test_typed text ${JSON.stringify(typedText)} names the file with space.ts`, { timeout: 30000 }, assertNamesFile);
@@ -42,5 +42,5 @@ function registerTypedTextTests(): void {
 }
 
 if (import.meta.main) {
-    registerTypedTextTests();
+    main();
 }

@@ -107,7 +107,7 @@ function createPromptSubmitHandler(submittedTexts: string[]): Hook<'prompt.submi
     return storeSubmittedText;
 }
 
-export function watchSingleChatSwap($: Engine, on: On, environmentValues: Record<string, string>, runShellExitCode: number) {
+export function registerSingleChatSwapWatch($: Engine, on: On, environmentValues: Record<string, string>, runShellExitCode: number) {
     const runCommands: string[][] = [];
     const toasts: string[] = [];
     const statuses: (string | undefined)[] = [];
@@ -122,3 +122,5 @@ export function watchSingleChatSwap($: Engine, on: On, environmentValues: Record
     on('prompt.submit', createPromptSubmitHandler(submittedTexts));
     return { runCommands, toasts, statuses, submittedTexts, swapFailedMarker };
 }
+
+// export { registerSingleChatSwapWatch as watchSingleChatSwap };

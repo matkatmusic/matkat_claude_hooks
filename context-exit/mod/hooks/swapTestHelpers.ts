@@ -55,7 +55,7 @@ function createProcessRunHandler(swapCommands: string[][]): Hook<'process.run'> 
     return storeRunCommand;
 }
 
-export function watchSwap($: Engine, on: On, teamName: string | undefined) {
+export function registerSwapWatch($: Engine, on: On, teamName: string | undefined) {
     const swapCommands: string[][] = [];
     registerStaticHandlers(on);
     on('env.get', createEnvGetHandler(teamName));

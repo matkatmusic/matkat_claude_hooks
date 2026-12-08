@@ -1,5 +1,5 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import type { Team } from "./teamFile.ts";
 import { markDirectorAsTeamLeader } from "./teamChats.ts";
 import { buildHandleList, buildJobValueKey, buildMessageWithRoleText } from "./teamText.ts";
@@ -28,20 +28,20 @@ function getJobTextFromArguments(): string {
 
 function markDirectorAsTeamLeaderInFile(teamFilePath: string, directorJob: string): Team {
     markDirectorAsTeamLeader(readTeamFile(teamFilePath), directorJob);
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const team = readTeamFile(teamFilePath);
     markDirectorAsTeamLeader(team, directorJob);
     writeTeamFile(teamFilePath, team);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     return team;
 }
 
 function markRoleTextSentInFile(teamFilePath: string, job: string): void {
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamWithRoleTextSent = readTeamFile(teamFilePath);
     findChatWithStatus(teamWithRoleTextSent, job, "active")!.needsRoleText = false;
     writeTeamFile(teamFilePath, teamWithRoleTextSent);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
 }
 
 function sendRoleTextToHelperChats(team: Team, teamFilePath: string, values: Record<string, string>, helperMessage: string): void {

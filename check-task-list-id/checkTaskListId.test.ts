@@ -49,6 +49,8 @@ function main() {
         test(`good id ${JSON.stringify(goodId)}: prints nothing`, assertGoodIdPrintsNothing.bind(undefined, goodId));
 }
 
-main();
+if (import.meta.main) {
+    main();
+}
 
 // weak test (4): same input and assert as the 'good id "my-project"' test

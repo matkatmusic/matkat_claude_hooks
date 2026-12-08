@@ -45,7 +45,7 @@ function collectReflowedFiles(files: FileReflow[]): FileReflow[] {
     return reflowed;
 }
 
-function hasJoinedRun(files: FileReflow[]): boolean {
+function containsJoinedRun(files: FileReflow[]): boolean {
     for (const file of files) {
         for (const run of file.runs) {
             if (run.joined)
@@ -81,7 +81,7 @@ export function emitReflows(hookEventName: string, files: FileReflow[], maxRewri
         return REFLOW_NOT_EMITTED;
     const overCap = collectOverCapFiles(reflowed, sessionId);
     if (overCap.length === 0) {
-        const joined = hasJoinedRun(reflowed);
+        const joined = containsJoinedRun(reflowed);
         if (!joined)
             return REFLOW_NOT_EMITTED;
     }

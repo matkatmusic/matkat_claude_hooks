@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { assertStopped, COMPUTING_SKILL, createFolder, createRepo, createSkill, EMITTER, getBackupPath, getInstructionsPath, PLAIN_SKILL, runProgram, SESSION_ID, writeChatLog } from "./skillBodyEmitterTestSupport.ts";
+import { assertStopped, createFolder, createRepo, createSkill, getBackupPath, getComputingSkill, getEmitterPath, getInstructionsPath, getPlainSkill, getSessionId, runProgram, writeChatLog } from "./skillBodyEmitterTestSupport.ts";
 
 function getPluginRoot(): string {
     return resolve(import.meta.dirname, "../..");
@@ -13,7 +13,7 @@ function getPluginRoot(): string {
 function assertStoppedRunPrintsTheStopBodyAndWritesNoFile(): void {
     // run the program on a skill with nothing to compute
     const repo = createRepo();
-    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    const skillFolder = createSkill(repo, getPlainSkill());
     // the stop body comes back as the output
     assertStopped(runProgram(repo, skillFolder, "claude-opus-5-5"), repo, join(skillFolder, "SKILL.md"));
 }
@@ -21,9 +21,9 @@ function assertStoppedRunPrintsTheStopBodyAndWritesNoFile(): void {
 function assertProgramReadsTheTypedPathFromStdinAndExpandsTheHomeFolder(): void {
     // run the script as a program, with a temporary home folder
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     writeChatLog(repo, "claude-sonnet-5-5");
-    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: createFolder(), input: "~/skills/demo skill\n", env: { ...process.env, HOME: repo }, encoding: "utf8" });
+    const result = spawnSync("bun", [getEmitterPath(), getSessionId()],{ cwd: createFolder(), input: "~/skills/demo skill\n", env: { ...process.env, HOME: repo }, encoding: "utf8" });
     // it finds the skill and makes the copy
     assert.equal(result.status, 0, result.stderr);
     assert.ok(readFileSync(getInstructionsPath(repo), "utf8").includes(join(skillFolder, "SKILL.md")), result.stdout);

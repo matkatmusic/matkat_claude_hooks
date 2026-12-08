@@ -11,8 +11,11 @@ import {
     getTestWeek,
 } from "./weekFileTestHelpers.ts";
 
-function getSentence(entry: JournalEntry): string {
-    return entry.sentence;
+function getSentences(entries: JournalEntry[]): string[] {
+    const sentences: string[] = [];
+    for (const entry of entries)
+        sentences.push(entry.sentence);
+    return sentences;
 }
 
 function test_getTestWeekReturnsTheMondayDate(): void {
@@ -40,7 +43,7 @@ function test_createEntriesNumbersSentencesFromTheFirstNumber(): void {
     // ask for 3 entries that start at number 5
     const entries = createEntries(3, 5);
     // the sentences are numbered 5, 6, 7
-    assert.deepEqual(entries.map(getSentence), ["Entry 5.", "Entry 6.", "Entry 7."]);
+    assert.deepEqual(getSentences(entries), ["Entry 5.", "Entry 6.", "Entry 7."]);
 }
 
 function test_createEntriesWithCountZeroReturnsNoEntries(): void {
@@ -79,7 +82,7 @@ function test_createSmallAdditionHoldsExactlyOneEntry(): void {
     // make a small addition numbered 42
     const addition = createSmallAddition("2030-01-01", "a", "09:00", 42);
     // it holds one entry with the number 42
-    assert.deepEqual(addition.session.items.map(getSentence), ["Entry 42."]);
+    assert.deepEqual(getSentences(addition.session.items), ["Entry 42."]);
 }
 
 function test_createBigAdditionHolds1360Entries(): void {

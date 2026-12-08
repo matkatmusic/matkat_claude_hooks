@@ -65,4 +65,6 @@ function main(): void {
     test("deletes archive files older than 7 days", removeArchiveFilesOlderThanSevenDays);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

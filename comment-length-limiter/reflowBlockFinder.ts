@@ -64,12 +64,19 @@ function listBlockBodies(raw: string[], kind: BlockKind): string[] {
     return bodies;
 }
 
-function isBlockUnsafeToReflow(bodies: string[], kind: BlockKind): boolean {
+function isAnyBodyCode(bodies: string[]): boolean {
     for (const body of bodies) {
         const isCodeBody = body !== "" && isBodyCode(body) === BODY_LOOKS_LIKE_CODE;
         if (isCodeBody)
             return true;
     }
+    return false;
+}
+
+function isBlockUnsafeToReflow(bodies: string[], kind: BlockKind): boolean {
+    const hasCodeBody = isAnyBodyCode(bodies);
+    if (hasCodeBody)
+        return true;
     const skipPattern = kind.skipIf;
     if (skipPattern) {
         for (const body of bodies) {

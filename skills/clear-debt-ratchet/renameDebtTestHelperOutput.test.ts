@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { type SpawnSyncReturns } from "node:child_process";
 import { listLeftForYouLines, readCommentLineCount, renameTexts } from "./renameDebtTestHelper.ts";
 
-function makeRunWithOutput(stdout: string): SpawnSyncReturns<string> {
+function createRunWithOutput(stdout: string): SpawnSyncReturns<string> {
     return { stdout } as SpawnSyncReturns<string>;
 }
 
@@ -11,28 +11,28 @@ function makeRunWithOutput(stdout: string): SpawnSyncReturns<string> {
 
 function assertReadCommentLineCountReadsASingleDigit(): void {
     // Make a run with a count of 7.
-    const run = makeRunWithOutput("comment lines with an old name: 7\n");
+    const run = createRunWithOutput("comment lines with an old name: 7\n");
     // The count is 7.
     assert.equal(readCommentLineCount(run), 7);
 }
 
 function assertReadCommentLineCountReadsMoreThanOneDigit(): void {
     // Make a run with a count of 120 after other lines.
-    const run = makeRunWithOutput("renamed: 2\ncomment lines with an old name: 120\n");
+    const run = createRunWithOutput("renamed: 2\ncomment lines with an old name: 120\n");
     // The count is 120.
     assert.equal(readCommentLineCount(run), 120);
 }
 
 function assertReadCommentLineCountReadsZero(): void {
     // Make a run with a count of 0.
-    const run = makeRunWithOutput("comment lines with an old name: 0\n");
+    const run = createRunWithOutput("comment lines with an old name: 0\n");
     // The count is 0.
     assert.equal(readCommentLineCount(run), 0);
 }
 
 function assertReadCommentLineCountThrowsWhenTheLineIsMissing(): void {
     // Make a run with no count line.
-    const run = makeRunWithOutput("nothing here\n");
+    const run = createRunWithOutput("nothing here\n");
     // Reading the count throws.
     assert.throws(readCommentLineCount.bind(null, run), TypeError);
 }
@@ -48,28 +48,28 @@ function assertReadCommentLineCountReadsTheCountOfARealRun(): void {
 
 function assertListLeftForYouLinesKeepsOnlyThoseLinesInOrder(): void {
     // Make a run with two left-for-you lines and one other line.
-    const run = makeRunWithOutput("left for you: a.ts:1\nother\nleft for you: b.ts:2\n");
+    const run = createRunWithOutput("left for you: a.ts:1\nother\nleft for you: b.ts:2\n");
     // Only the two lines come back, in the same order.
     assert.deepEqual(listLeftForYouLines(run), ["left for you: a.ts:1", "left for you: b.ts:2"]);
 }
 
 function assertListLeftForYouLinesGivesNoLinesWhenNoneMatch(): void {
     // Make a run with no left-for-you line.
-    const run = makeRunWithOutput("renamed: 2\n");
+    const run = createRunWithOutput("renamed: 2\n");
     // The list is empty.
     assert.deepEqual(listLeftForYouLines(run), []);
 }
 
 function assertListLeftForYouLinesGivesNoLinesForEmptyOutput(): void {
     // Make a run with no output.
-    const run = makeRunWithOutput("");
+    const run = createRunWithOutput("");
     // The list is empty.
     assert.deepEqual(listLeftForYouLines(run), []);
 }
 
 function assertListLeftForYouLinesSkipsALineThatDoesNotStartWithTheText(): void {
     // Make a run with the text in the middle of a line and after a space.
-    const run = makeRunWithOutput("note left for you: a\n left for you: b\n");
+    const run = createRunWithOutput("note left for you: a\n left for you: b\n");
     // No line comes back.
     assert.deepEqual(listLeftForYouLines(run), []);
 }

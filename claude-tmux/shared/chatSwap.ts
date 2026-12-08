@@ -41,7 +41,7 @@ export function fillTemplate(template: string, fields: Record<string, string>): 
     return filled;
 }
 
-export function startChatInNewWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string): string {
+export function launchChatInNewWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string): string {
     // tmux new-window -a rejects a pane id as target: use the window id of the anchor pane
     const anchorWindowResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", anchorPane, "#{window_id}"], { capture_output: true, text: true, check: true });
     const anchorWindow = anchorWindowResult.stdout.trim();
@@ -49,6 +49,8 @@ export function startChatInNewWindow(anchorPane: string, workDirectory: string, 
     const newWindowResult = tmux_lib.run(newWindowCommand, { capture_output: true, text: true, check: true });
     return newWindowResult.stdout.trim();
 }
+
+// export const startChatInNewWindow = launchChatInNewWindow;
 
 export function wrapShellWord(text: string): string {
     return "'" + text.replaceAll("'", "'\\''") + "'";

@@ -1,8 +1,10 @@
 import { test, expect } from 'claude-code/testing';
+import type { Engine } from 'claude-code/testing';
+import type { On } from 'claude-code';
 import { executeTurnAndWait } from './checkerTestHelpers';
 import { DEFAULT_QUESTION, buildChoiceEntry, buildNoulEntry, buildQuestionsText, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
 
-async function assertMissingApiKeyThrows($: any, on: any) {
+async function assertMissingApiKeyThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, apiKey: '' });
     await executeTurnAndWait($);
@@ -10,7 +12,7 @@ async function assertMissingApiKeyThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertNonOkResponseThrowsWithStatusAndText($: any, on: any) {
+async function assertNonOkResponseThrowsWithStatusAndText($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
     const { fileWrites, submittedTexts } = setUpTypesafeStubs(on, { questionsText, fetchStatus: 429, fetchText: 'too many requests' });
     await executeTurnAndWait($);
@@ -20,7 +22,7 @@ async function assertNonOkResponseThrowsWithStatusAndText($: any, on: any) {
     expect(submittedTexts).toHaveLength(0);
 }
 
-async function assertEnabledQuestionWithoutAnActivationThresholdThrowsNamingTheQuestion($: any, on: any) {
+async function assertEnabledQuestionWithoutAnActivationThresholdThrowsNamingTheQuestion($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { activationThreshold: undefined }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -28,7 +30,7 @@ async function assertEnabledQuestionWithoutAnActivationThresholdThrowsNamingTheQ
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertChoiceQuestionWithoutFlagChoicesThrowsNamingTheQuestion($: any, on: any) {
+async function assertChoiceQuestionWithoutFlagChoicesThrowsNamingTheQuestion($: Engine, on: On) {
     const choiceEntry = buildChoiceEntry('gamma', 0.6, ['bad']);
     const config: Record<string, unknown> = choiceEntry.config;
     delete config.flagChoices;
@@ -38,7 +40,7 @@ async function assertChoiceQuestionWithoutFlagChoicesThrowsNamingTheQuestion($: 
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertQuestionWithAnUnknownTypeThrows($: any, on: any) {
+async function assertQuestionWithAnUnknownTypeThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { type: 'number' }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -46,7 +48,7 @@ async function assertQuestionWithAnUnknownTypeThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertQuestionWithANonBooleanEnabledThrows($: any, on: any) {
+async function assertQuestionWithANonBooleanEnabledThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { enabled: 'yes' }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -54,7 +56,7 @@ async function assertQuestionWithANonBooleanEnabledThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertEntryWithoutAConfigThrowsNamingTheQuestion($: any, on: any) {
+async function assertEntryWithoutAConfigThrowsNamingTheQuestion($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: { question: DEFAULT_QUESTION } });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -62,7 +64,7 @@ async function assertEntryWithoutAConfigThrowsNamingTheQuestion($: any, on: any)
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertEntryWithoutAQuestionThrowsNamingTheQuestion($: any, on: any) {
+async function assertEntryWithoutAQuestionThrowsNamingTheQuestion($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: { config: buildNoulEntry('alpha').config } });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -70,7 +72,7 @@ async function assertEntryWithoutAQuestionThrowsNamingTheQuestion($: any, on: an
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertNoRealUserPromptThrows($: any, on: any) {
+async function assertNoRealUserPromptThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText }, [{ role: 'assistant', text: 'hello', toolUses: [] }]);
     await executeTurnAndWait($);
@@ -78,7 +80,7 @@ async function assertNoRealUserPromptThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertExpectedInputsThatIsNotAnArrayThrows($: any, on: any) {
+async function assertExpectedInputsThatIsNotAnArrayThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs: 'agentReply' }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -86,7 +88,7 @@ async function assertExpectedInputsThatIsNotAnArrayThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertExpectedInputWithANonStringNameThrows($: any, on: any) {
+async function assertExpectedInputWithANonStringNameThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs: [{ name: 7, used: true }] }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);
@@ -94,7 +96,7 @@ async function assertExpectedInputWithANonStringNameThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertExpectedInputWithANonBooleanUsedThrows($: any, on: any) {
+async function assertExpectedInputWithANonBooleanUsedThrows($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs: [{ name: 'agentReply', used: 'yes' }] }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
     await executeTurnAndWait($);

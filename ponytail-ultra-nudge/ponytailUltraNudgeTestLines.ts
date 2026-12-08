@@ -1,4 +1,4 @@
-export function typedLine(commandName: string, args: string): string {
+export function buildTypedLine(commandName: string, args: string): string {
     const typedPrompt = {
         type: "user",
         message: {
@@ -9,10 +9,12 @@ export function typedLine(commandName: string, args: string): string {
     return JSON.stringify(typedPrompt);
 }
 
-export function skillLine(skill: string, args: string): string {
+export function buildSkillLine(skill: string, args: string): string {
     const skillCall = {
         type: "assistant",
         message: { role: "assistant", content: [{ type: "tool_use", name: "Skill", input: { skill, args } }] },
     };
     return JSON.stringify(skillCall);
 }
+
+// export { buildTypedLine as typedLine, buildSkillLine as skillLine };

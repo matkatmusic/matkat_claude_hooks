@@ -14,9 +14,7 @@ export function getUserDispatchPath(): string {
     return "/plug/../../dispatcher/user-dispatch.json";
 }
 
-export function createFakeEngine(files: Record<string, string>, processExitCode: number = 0): FakeEngineRecords {
-    const fileWrites: { path: string; text: string }[] = [];
-    const processRuns: { argv: string[]; stdin: string }[] = [];
+function createFakeFileSystem(files: Record<string, string>, fileWrites: { path: string; text: string }[]) {
     async function existsFile(path: string) {
         return path in files;
     }
@@ -27,10 +25,18 @@ export function createFakeEngine(files: Record<string, string>, processExitCode:
         fileWrites.push({ path, text });
         files[path] = text;
     }
-    async function runProcess(argv: string[], init: { stdin: string }) {
+    return { exists: existsFile, read: readFile, write: writeFile };
+}
+
+function createFakeProcess(processRuns: { argv: string[]; stdin: string }[], processExitCode: number) {
+    async function executeProcess(argv: string[], init: { stdin: string }) {
         processRuns.push({ argv, stdin: init.stdin });
         return { exitCode: processExitCode, stdout: "", stderr: "disk full" };
     }
+    return { run: executeProcess };
+}
+
+function createFakeSessionAndClock() {
     async function getRoot() {
         return "/work/p";
     }
@@ -40,11 +46,16 @@ export function createFakeEngine(files: Record<string, string>, processExitCode:
     async function getNow() {
         return Date.UTC(2026, 0, 2, 3, 4, 5);
     }
+    return { session: { root: getRoot, id: getSessionId }, clock: { now: getNow } };
+}
+
+export function createFakeEngine(files: Record<string, string>, processExitCode: number = 0): FakeEngineRecords {
+    const fileWrites: { path: string; text: string }[] = [];
+    const processRuns: { argv: string[]; stdin: string }[] = [];
     const fakeEngine = {
-        fs: { exists: existsFile, read: readFile, write: writeFile },
-        process: { run: runProcess },
-        session: { root: getRoot, id: getSessionId },
-        clock: { now: getNow },
+        fs: createFakeFileSystem(files, fileWrites),
+        process: createFakeProcess(processRuns, processExitCode),
+        ...createFakeSessionAndClock(),
         plugin: { name: "ask-dont-dump", root: "/plug" },
     } as unknown as EngineInterface;
     return { fakeEngine, fileWrites, processRuns };

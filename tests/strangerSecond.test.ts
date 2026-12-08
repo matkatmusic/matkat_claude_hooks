@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { Row, Session } from "./strangerConstants.ts";
 import { addIdleProgramRow, executeSecondSession } from "./strangerSecond.ts";
 
-function testAddIdleProgramRowPassesWhenStateFileListsRunningIdleProgram() {
+function assertAddIdleProgramRowPassesWhenStateFileListsRunningIdleProgram() {
     const folder = mkdtempSync(path.join(tmpdir(), "stranger-second-"));
     const stateFile = path.join(folder, "state.json");
     writeFileSync(stateFile, JSON.stringify({ runningPrograms: [{ command: "bash ./server+80.sh", isRunning: true, pids: [7] }] }));
@@ -17,9 +17,9 @@ function testAddIdleProgramRowPassesWhenStateFileListsRunningIdleProgram() {
     assert.equal(rows[0]!.number, 44);
 }
 
-test("addIdleProgramRow passes when the state file lists the running idle program", testAddIdleProgramRowPassesWhenStateFileListsRunningIdleProgram);
+test("addIdleProgramRow passes when the state file lists the running idle program", assertAddIdleProgramRowPassesWhenStateFileListsRunningIdleProgram);
 
-function testAddIdleProgramRowFailsWhenNoStateFileListsIdleProgram() {
+function assertAddIdleProgramRowFailsWhenNoStateFileListsIdleProgram() {
     const folder = mkdtempSync(path.join(tmpdir(), "stranger-second-"));
     const session: Session = { name: "%1", id: "x", model: "m", projectsDir: folder, knownJsonlFiles: new Set(), jsonlPath: null, bed: folder };
     const rows: Row[] = [];
@@ -28,4 +28,4 @@ function testAddIdleProgramRowFailsWhenNoStateFileListsIdleProgram() {
     assert.equal(executeSecondSession.length, 3);
 }
 
-test("addIdleProgramRow fails when no state file lists the idle program", testAddIdleProgramRowFailsWhenNoStateFileListsIdleProgram);
+test("addIdleProgramRow fails when no state file lists the idle program", assertAddIdleProgramRowFailsWhenNoStateFileListsIdleProgram);

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findBashWrittenDebtCheckedPaths, filterUniqueDebtCheckedFiles } from "./debtFiles.ts";
 
-// Sets HOME to a new folder that holds h.ts, and makes a work folder that holds a.css, a.html, a.ts and b.ts.
+// Makes a HOME folder with h.ts and a work folder with a.css, a.html, a.ts, b.ts.
 function createFixture(): { home: string; cwd: string } {
     const home = mkdtempSync(`${tmpdir()}/debt-files-home-`);
     process.env.HOME = home;

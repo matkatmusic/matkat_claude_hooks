@@ -1,23 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertBlocksWithCommit, makeCommitInChat, runHook, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { assertBlocksWithCommit, createCommitInChat, executeHook, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 function assertInProgressTaskAlsoCountsAsOpen() {
     // Scenario: the only open task is in progress, not pending.
     const fixture = setUpFixture("in_progress");
     writeTranscript(fixture);
-    const commitHash = makeCommitInChat(fixture, fixture.repo, "second.txt");
+    const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
     // The stop is blocked.
-    assertBlocksWithCommit(runHook(fixture), commitHash);
+    assertBlocksWithCommit(executeHook(fixture), commitHash);
 }
 
 function assertNoOpenTasksPasses() {
     // Scenario: a commit exists but the only task is completed.
     const fixture = setUpFixture("completed");
     writeTranscript(fixture);
-    makeCommitInChat(fixture, fixture.repo, "second.txt");
+    createCommitInChat(fixture, fixture.repo, "second.txt");
     // The stop prints nothing.
-    assert.equal(runHook(fixture), "");
+    assert.equal(executeHook(fixture), "");
 }
 
 test("test_in_progress_task_also_counts_as_open", assertInProgressTaskAlsoCountsAsOpen);
@@ -32,7 +32,7 @@ test("test_team_leader_reason_lists_only_tasks_named_in_commit_messages", () => 
     writeTranscript(fixture);
     const commitHash = makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "work", tasks: [OPEN_TASK_NUMBER] }));
     // The TeamLeader stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
     assert.equal(decision.decision, "block");
     // The reason holds the commit and the named task, and not the other task.
     assert.ok(decision.reason.includes(commitHash));
@@ -47,7 +47,7 @@ test("test_director_reason_lists_only_tasks_named_in_commit_messages", () => {
     writeTranscript(fixture);
     const commitHash = makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "work", tasks: [OPEN_TASK_NUMBER] }));
     // The Director stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, DIRECTOR_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, DIRECTOR_JOB));
     assert.equal(decision.decision, "block");
     // The reason holds the commit and the named task, and not the other task.
     assert.ok(decision.reason.includes(commitHash));
@@ -61,7 +61,7 @@ test("test_team_leader_reason_holds_no_changed_file_names", () => {
     writeTranscript(fixture);
     makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "work", tasks: [OPEN_TASK_NUMBER] }));
     // The TeamLeader stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
     assert.equal(decision.decision, "block");
     // The reason does not name the changed file.
     assert.ok(!decision.reason.includes("second.txt"));
@@ -75,7 +75,7 @@ test("test_team_leader_passes_when_no_commit_names_a_task", () => {
     writeTranscript(fixture);
     makeCommit(fixture.repo, "second.txt", "work");
     // The TeamLeader stop prints nothing.
-    assert.equal(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB), "");
+    assert.equal(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB), "");
 });
 
 */
@@ -87,7 +87,7 @@ test("test_hash_text_no_longer_names_a_task_for_team_leader", () => {
     writeTranscript(fixture);
     makeCommit(fixture.repo, "second.txt", `work for #${OPEN_TASK_NUMBER}`);
     // The TeamLeader stop prints nothing.
-    assert.equal(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB), "");
+    assert.equal(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB), "");
 });
 
 test("test_reason_shows_json_subject_value_for_team_leader", () => {
@@ -96,7 +96,7 @@ test("test_reason_shows_json_subject_value_for_team_leader", () => {
     writeTranscript(fixture);
     const commitHash = makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "fix swap retry", tasks: [OPEN_TASK_NUMBER] }));
     // The TeamLeader stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
     assert.equal(decision.decision, "block");
     // The commit line holds the hash and the subject value.
     assert.ok(decision.reason.includes(`commit ${commitHash} fix swap retry`));
@@ -111,7 +111,7 @@ test("test_reason_shows_normal_subject_of_non_json_commit_for_team_leader", () =
     const userHash = makeCommit(fixture.repo, "first-user.txt", "user work");
     const jsonHash = makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "json work", tasks: [OPEN_TASK_NUMBER] }));
     // The TeamLeader stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, TEAM_LEADER_JOB));
     assert.equal(decision.decision, "block");
     // The reason holds the plain subject line of the user commit.
     assert.ok(decision.reason.includes(`commit ${userHash} user work`));
@@ -135,7 +135,7 @@ test("test_director_gets_tasks_from_json_commit_message", () => {
     writeTranscript(fixture);
     makeCommit(fixture.repo, "second.txt", JSON.stringify({ subject: "work", tasks: [OTHER_OPEN_TASK_NUMBER] }));
     // The Director stop is blocked.
-    const decision = JSON.parse(runHook(fixture, {}, TASK_LIST_ID, DIRECTOR_JOB));
+    const decision = JSON.parse(executeHook(fixture, {}, TASK_LIST_ID, DIRECTOR_JOB));
     assert.equal(decision.decision, "block");
     // The reason holds the named task, and not the other task.
     assert.ok(decision.reason.includes(`subject ${OTHER_OPEN_TASK_NUMBER}`));

@@ -9,11 +9,11 @@ function createDebugSettingsText(debugLoggingEnabled: boolean): string {
 }
 
 function createLineRecorder(lines: LoggedLine[]) {
-    async function recordLine(_argv: string[], init: { stdin: string }) {
+    async function pushLine(_argv: string[], init: { stdin: string }) {
         lines.push(JSON.parse(init.stdin));
         return { exitCode: 0, stdout: '', stderr: '' };
     }
-    return recordLine;
+    return pushLine;
 }
 
 function createFakeEngine(settingsText: string) {

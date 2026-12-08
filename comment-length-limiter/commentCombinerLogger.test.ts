@@ -24,7 +24,7 @@ function createFileWith(contents: string): string {
     return path;
 }
 
-function test_an_edited_file_path_is_recorded_once_in_the_session_state(): void {
+function test_validate_an_edited_file_path_is_recorded_once_in_the_session_state(): void {
     const path = createFileWith("const x = 1;");
     const stateDirectory = createStateDirectory();
     executeScript({ file_path: path }, stateDirectory);
@@ -38,7 +38,7 @@ function test_an_edited_file_path_is_recorded_once_in_the_session_state(): void 
     assert.equal(timesRecorded, 1);
 }
 
-function test_an_edit_is_recorded_well_inside_the_dispatcher_timeout(): void {
+function test_validate_an_edit_is_recorded_well_inside_the_dispatcher_timeout(): void {
     const path = createFileWith("const x = 1;");
     const start = performance.now();
     executeScript({ file_path: path }, createStateDirectory());
@@ -46,12 +46,12 @@ function test_an_edit_is_recorded_well_inside_the_dispatcher_timeout(): void {
     assert.ok(elapsedMs < 10_000, `hook took ${elapsedMs}ms`);
 }
 
-function test_missing_path_or_notebook_edit_is_silent(): void {
+function test_validate_missing_path_or_notebook_edit_is_silent(): void {
     const stateDirectory = createStateDirectory();
     assert.equal(executeScript({ notebook_path: "/nope/x.ipynb" }, stateDirectory), "");
     assert.equal(executeScript({ file_path: "/definitely/not/here.ts" }, stateDirectory), "");
 }
 
-test("an edited file path is recorded once in the session state", test_an_edited_file_path_is_recorded_once_in_the_session_state);
-test("an edit is recorded well inside the dispatcher's 60 second timeout", test_an_edit_is_recorded_well_inside_the_dispatcher_timeout);
-test("missing path or notebook edit: silent", test_missing_path_or_notebook_edit_is_silent);
+test("an edited file path is recorded once in the session state", test_validate_an_edited_file_path_is_recorded_once_in_the_session_state);
+test("an edit is recorded well inside the dispatcher's 60 second timeout", test_validate_an_edit_is_recorded_well_inside_the_dispatcher_timeout);
+test("missing path or notebook edit: silent", test_validate_missing_path_or_notebook_edit_is_silent);

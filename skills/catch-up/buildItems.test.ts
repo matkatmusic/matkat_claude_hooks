@@ -18,14 +18,14 @@ function test_build_no_items_for_no_texts() {
 }
 
 function test_build_one_item_with_file_and_session_id() {
-    // Scenario: one text gives one item with the fixed file name and the fixed session id.  Build items from one text.
+    // Scenario: one text gives one item with the fixed file name and session id.
     const items = buildItems("a");
     // The item holds the text, the file name and the session id.
     assert.deepEqual(items, [{ text: "a", file: "2026-10-15-0900-aaaaaaaa", sessionId: "s" }]);
 }
 
 function test_build_items_in_text_order() {
-    // Scenario: the items keep the order of the texts.  Build items from three texts that are not in alphabetical order.
+    // Scenario: items keep the text order when the texts are not alphabetical.
     const items = buildItems("c", "a", "b");
     // The item texts match the input order.
     assert.deepEqual(readItemTexts(items), ["c", "a", "b"]);

@@ -1,9 +1,11 @@
 import { test, expect } from 'claude-code/testing';
+import type { Engine } from 'claude-code/testing';
+import type { On } from 'claude-code';
 import { executeTurnAndWait } from './checkerTestHelpers';
 import { getSeedQuestions } from './typesafeSeedCopy';
-import { DEFAULT_INPUTS, buildAnswersText, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, hasFailureLog, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
+import { DEFAULT_INPUTS, buildAnswersText, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, containsFailureLog, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
 
-async function assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoRequest($: any, on: any) {
+async function assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoRequest($: Engine, on: On) {
     const instructions = { background: '`agentRepy` is a reply. `openTasks` lists tasks.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -14,7 +16,7 @@ async function assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoReques
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest($: any, on: any) {
+async function assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest($: Engine, on: On) {
     const criteria = { true: 'the `agentReply` says it', false: 'the `openTaks` lists it' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { criteria }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -25,7 +27,7 @@ async function assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest($:
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertUsedTrueKeyAbsentFromTheTextThrows($: any, on: any) {
+async function assertUsedTrueKeyAbsentFromTheTextThrows($: Engine, on: On) {
     const instructions = { background: '`agentReply` is a reply.', question: 'Is it so?' };
     const criteria = { true: 'the `agentReply` says it', false: 'it does not' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions, criteria }) });
@@ -37,24 +39,24 @@ async function assertUsedTrueKeyAbsentFromTheTextThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertUsedFalseKeyAbsentFromTheTextPasses($: any, on: any) {
+async function assertUsedFalseKeyAbsentFromTheTextPasses($: Engine, on: On) {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
 }
 
-async function assertUsedFalseKeyPresentInTheTextPasses($: any, on: any) {
+async function assertUsedFalseKeyPresentInTheTextPasses($: Engine, on: On) {
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks. `userPrompt` is the prompt.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
 }
 
-async function assertSameTypoInExpectedInputsAndTheTextThrows($: any, on: any) {
+async function assertSameTypoInExpectedInputsAndTheTextThrows($: Engine, on: On) {
     const expectedInputs = [{ name: 'agentRepy', used: true }, { name: 'openTasks', used: true }];
     const instructions = { background: '`agentRepy` is a reply. `openTasks` lists tasks.', question: 'Is it so?' };
     const criteria = { true: 'the `agentRepy` says it', false: 'it does not' };
@@ -67,17 +69,17 @@ async function assertSameTypoInExpectedInputsAndTheTextThrows($: any, on: any) {
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertDottedNamePassesWhenListedInExpectedInputs($: any, on: any) {
+async function assertDottedNamePassesWhenListedInExpectedInputs($: Engine, on: On) {
     const expectedInputs = [...DEFAULT_INPUTS, { name: 'openTasks.0', used: true }];
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks. `openTasks.0` is the first.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
 }
 
-async function assertDottedNameNotListedInExpectedInputsThrows($: any, on: any) {
+async function assertDottedNameNotListedInExpectedInputsThrows($: Engine, on: On) {
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks. `openTasks.0` is the first.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -86,17 +88,17 @@ async function assertDottedNameNotListedInExpectedInputsThrows($: any, on: any) 
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertNameThatIsAnInstructionsFieldPasses($: any, on: any) {
+async function assertNameThatIsAnInstructionsFieldPasses($: Engine, on: On) {
     const expectedInputs = [...DEFAULT_INPUTS, { name: 'exclusions', used: true }];
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks.', exclusions: ['a thing'], question: 'Given `exclusions`, is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
 }
 
-async function assertNameThatIsNotAStateKeyOrInstructionsFieldThrows($: any, on: any) {
+async function assertNameThatIsNotAStateKeyOrInstructionsFieldThrows($: Engine, on: On) {
     const expectedInputs = [...DEFAULT_INPUTS, { name: 'exclusions', used: false }];
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', { expectedInputs }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -105,22 +107,22 @@ async function assertNameThatIsNotAStateKeyOrInstructionsFieldThrows($: any, on:
     expect(fetchCalls).toHaveLength(0);
 }
 
-async function assertDisabledQuestionWithATypoIsNotChecked($: any, on: any) {
+async function assertDisabledQuestionWithATypoIsNotChecked($: Engine, on: On) {
     const instructions = { background: '`agentRepy` is a reply.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha'), beta: buildNoulEntry('beta', { enabled: false }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
 }
 
-async function assertSeedQuestionsPassTheSpellcheckAndSendOneRequest($: any, on: any) {
+async function assertSeedQuestionsPassTheSpellcheckAndSendOneRequest($: Engine, on: On) {
     const answers: Record<string, unknown> = {};
     for (const name of Object.keys(getSeedQuestions()))
         answers[name] = { type: 'noul', noul: 0.1 };
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText: JSON.stringify(getSeedQuestions()), fetchText: buildAnswersText(answers) });
     await executeTurnAndWait($);
-    expect(hasFailureLog(fileWrites)).toBe(false);
+    expect(containsFailureLog(fileWrites)).toBe(false);
     expect(fetchCalls).toHaveLength(1);
     const requestBody = fetchCalls[0]?.init.body;
     if (requestBody === undefined)

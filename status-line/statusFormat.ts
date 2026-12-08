@@ -47,15 +47,21 @@ export function computeWeeklyBudget(day: number): number {
     return (100 / 7) * day;
 }
 
+function isWeeklyResetCountdownShown(day: number, secondsLeft: number, showHours: number): boolean {
+    if (day !== 7)
+        return false;
+    if (secondsLeft <= 0)
+        return false;
+    if (secondsLeft > showHours * 3600)
+        return false;
+    return true;
+}
+
 // The nearer the weekly reset, the better the news, so the countdown cools toward green
 export function formatWeeklyResetSuffix(day: number, secondsLeft: number): string {
     const { WEEKLY_RESET_ORANGE_MINUTES, WEEKLY_RESET_RED_MINUTES, WEEKLY_RESET_SHOW_HOURS, WEEKLY_RESET_YELLOW_MINUTES } = getStatusLineConfig();
     const { RESET } = getStatusColors();
-    if (day !== 7)
-        return "";
-    if (secondsLeft <= 0)
-        return "";
-    if (secondsLeft > WEEKLY_RESET_SHOW_HOURS * 3600)
+    if (!isWeeklyResetCountdownShown(day, secondsLeft, WEEKLY_RESET_SHOW_HOURS))
         return "";
     const color = selectColor(
         Math.floor(secondsLeft / 60),

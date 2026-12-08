@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { isAmbiguous } from "./ambiguousPrompt.ts";
 
-function getAmbiguousCases(): [boolean, string][] {
+function getFirstAmbiguousCases(): [boolean, string][] {
     return [
         [false, "yes"],
         [true, "add a prefix to the handler name in src/config.ts"],
@@ -14,6 +14,11 @@ function getAmbiguousCases(): [boolean, string][] {
         [false, "option A"],
         [false, "the second one"],
         [false, "typescript"],
+    ];
+}
+
+function getSecondAmbiguousCases(): [boolean, string][] {
+    return [
         [false, "/jot park this idea for later"],
         [false, "<task-notification>\n<task-id>abc</task-id>\n</task-notification>"],
         [false, "Another Claude session sent a message:\nthe report is done"],
@@ -23,6 +28,10 @@ function getAmbiguousCases(): [boolean, string][] {
         [true, "add a newline to the config"],
         [true, "make this better"],
     ];
+}
+
+function getAmbiguousCases(): [boolean, string][] {
+    return [...getFirstAmbiguousCases(), ...getSecondAmbiguousCases()];
 }
 
 function test_is_ambiguous(): void {

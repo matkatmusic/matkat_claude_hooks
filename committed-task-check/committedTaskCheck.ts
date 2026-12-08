@@ -105,7 +105,8 @@ function main(): void {
     const input: StopHookInput = JSON.parse(readFileSync(0, "utf8"));
     if (input.stop_hook_active)
         process.exit(0);
-    if (isTeamJobIgnored())
+    const teamJobIgnored = isTeamJobIgnored();
+    if (teamJobIgnored)
         process.exit(0);
     const blockMessage = buildBlockMessage(input);
     if (blockMessage === "")

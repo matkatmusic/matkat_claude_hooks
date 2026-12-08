@@ -1,65 +1,65 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { findTopLevelFolder, makeCommit, makeCommitInChat, OPEN_TASK_NUMBER, runGit, setUpFixture, TASK_LIST_ID, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { createCommit, createCommitInChat, executeGit, findTopLevelFolder, getOpenTaskNumber, getTaskListId, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 function assertRunGitReturnsTrimmedOutput() {
     // Set up a repo whose branch is main.
     const fixture = setUpFixture("pending");
     // Ask git for the branch name.
-    const branchName = runGit(fixture.repo, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    const branchName = executeGit(fixture.repo, ["rev-parse", "--abbrev-ref", "HEAD"]);
     // The output has no trailing line break.
     assert.equal(branchName, "main");
 }
 
 function assertRunGitThrowsOnBadCommand() {
     const fixture = setUpFixture("pending");
-    function runBadGitCommand() {
-        runGit(fixture.repo, ["no-such-git-command"]);
+    function executeBadGitCommand() {
+        executeGit(fixture.repo, ["no-such-git-command"]);
     }
     // A git command that fails throws.
-    assert.throws(runBadGitCommand);
+    assert.throws(executeBadGitCommand);
 }
 
 function assertMakeCommitReturnsShortHashOfHead() {
     const fixture = setUpFixture("pending");
     // Make a commit.
-    const commitHash = makeCommit(fixture.repo, "second.txt");
+    const commitHash = createCommit(fixture.repo, "second.txt");
     // The returned hash is the short hash of HEAD.
-    assert.equal(commitHash, runGit(fixture.repo, ["rev-parse", "--short", "HEAD"]));
+    assert.equal(commitHash, executeGit(fixture.repo, ["rev-parse", "--short", "HEAD"]));
 }
 
 function assertMakeCommitWritesFileWithItsOwnName() {
     const fixture = setUpFixture("pending");
-    makeCommit(fixture.repo, "second.txt");
+    createCommit(fixture.repo, "second.txt");
     // The file holds its own name.
     assert.equal(readFileSync(`${fixture.repo}/second.txt`, "utf8"), "second.txt");
 }
 
 function assertMakeCommitUsesGivenMessage() {
     const fixture = setUpFixture("pending");
-    makeCommit(fixture.repo, "second.txt", "my message");
+    createCommit(fixture.repo, "second.txt", "my message");
     // The commit title is the given message.
-    assert.equal(runGit(fixture.repo, ["log", "-1", "--format=%s"]), "my message");
+    assert.equal(executeGit(fixture.repo, ["log", "-1", "--format=%s"]), "my message");
 }
 
 function assertMakeCommitDefaultMessageNamesTheFile() {
     const fixture = setUpFixture("pending");
-    makeCommit(fixture.repo, "second.txt");
+    createCommit(fixture.repo, "second.txt");
     // Without a message, the title names the file.
-    assert.equal(runGit(fixture.repo, ["log", "-1", "--format=%s"]), "title of second.txt");
+    assert.equal(executeGit(fixture.repo, ["log", "-1", "--format=%s"]), "title of second.txt");
 }
 
 function assertSetUpFixtureCreatesRepoWithOneCommit() {
     const fixture = setUpFixture("pending");
     // The repo holds exactly the first commit.
-    assert.equal(runGit(fixture.repo, ["rev-list", "--count", "HEAD"]), "1");
+    assert.equal(executeGit(fixture.repo, ["rev-list", "--count", "HEAD"]), "1");
 }
 
 function assertSetUpFixtureWritesTaskWithGivenStatus() {
     const fixture = setUpFixture("in_progress");
     // The task file of the open task holds the given status.
-    const taskText = readFileSync(`${fixture.home}/.claude/tasks/${TASK_LIST_ID}/${OPEN_TASK_NUMBER}.json`, "utf8");
+    const taskText = readFileSync(`${fixture.home}/.claude/tasks/${getTaskListId()}/${getOpenTaskNumber()}.json`, "utf8");
     assert.equal(JSON.parse(taskText).status, "in_progress");
 }
 
@@ -86,9 +86,9 @@ function assertWriteTranscriptCreatesEmptyFile() {
 function assertMakeCommitInChatPassesTheMessage() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    makeCommitInChat(fixture, fixture.repo, "second.txt", "chosen message");
+    createCommitInChat(fixture, fixture.repo, "second.txt", "chosen message");
     // The commit title is the given message.
-    assert.equal(runGit(fixture.repo, ["log", "-1", "--format=%s"]), "chosen message");
+    assert.equal(executeGit(fixture.repo, ["log", "-1", "--format=%s"]), "chosen message");
 }
 
 function assertFindTopLevelFolderReturnsRepoFolder() {

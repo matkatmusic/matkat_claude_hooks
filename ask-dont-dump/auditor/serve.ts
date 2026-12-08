@@ -13,7 +13,7 @@ function getStaticFilePaths(): string[] {
     return ['/pageStyle.css', '/pageSave.js', '/pageDraw.js'];
 }
 
-async function routePostRequest(request: Request, pathname: string, transcriptPath: string): Promise<Response | undefined> {
+async function dispatchPostRequest(request: Request, pathname: string, transcriptPath: string): Promise<Response | undefined> {
     const isMarkPost = pathname === '/mark';
     if (isMarkPost)
         return applyMarkRequest(request, transcriptPath);
@@ -23,7 +23,7 @@ async function routePostRequest(request: Request, pathname: string, transcriptPa
     return undefined;
 }
 
-async function routeGetRequest(pathname: string, transcriptPath: string): Promise<Response | undefined> {
+async function dispatchGetRequest(pathname: string, transcriptPath: string): Promise<Response | undefined> {
     const isBatchStateGet = pathname === '/batch-state';
     if (isBatchStateGet)
         return Response.json(await buildBatchState(transcriptPath));
@@ -36,14 +36,20 @@ async function routeGetRequest(pathname: string, transcriptPath: string): Promis
     return undefined;
 }
 
-async function routeRequest(request: Request, transcriptPath: string): Promise<Response> {
+async function dispatchRequest(request: Request, transcriptPath: string): Promise<Response> {
     const { pathname } = new URL(request.url);
-    let response: Response | undefined;
-    if (request.method === 'POST')
-        response = await routePostRequest(request, pathname, transcriptPath);
-    if (request.method === 'GET')
-        response = await routeGetRequest(pathname, transcriptPath);
-    return response ?? new Response('not found', { status: 404 });
+    const notFoundResponse = new Response('not found', { status: 404 });
+    const isPostMethod = request.method === 'POST';
+    if (isPostMethod) {
+        const postResponse = await dispatchPostRequest(request, pathname, transcriptPath);
+        return postResponse ?? notFoundResponse;
+    }
+    const isGetMethod = request.method === 'GET';
+    if (isGetMethod) {
+        const getResponse = await dispatchGetRequest(pathname, transcriptPath);
+        return getResponse ?? notFoundResponse;
+    }
+    return notFoundResponse;
 }
 
 function main() {
@@ -55,7 +61,7 @@ function main() {
         hostname: getServerHostname(),
         port: getServerPort(),
         fetch(request) {
-            return routeRequest(request, transcriptPath);
+            return dispatchRequest(request, transcriptPath);
         },
     });
     console.log(`http://${getServerHostname()}:${server.port}/`);

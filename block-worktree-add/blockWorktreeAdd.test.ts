@@ -79,4 +79,6 @@ function main() {
     test("allows a command that runs newWorktree.sh", assertAllowsCommandThatRunsSetupScript);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

@@ -31,14 +31,14 @@ function getSessionId() {
 }
 
 function createProcessRunRecorder(runs: ProcessRunRecord[]) {
-    function recordProcessRun(_$: EngineInterface, e: { argv: readonly string[]; init?: ProcessRunInit }) {
+    function pushProcessRun(_$: EngineInterface, e: { argv: readonly string[]; init?: ProcessRunInit }) {
         runs.push({ argv: e.argv, stdin: String(e.init?.stdin) });
         return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } };
     }
-    return recordProcessRun;
+    return pushProcessRun;
 }
 
-export function watchDebugLines(on: On) {
+export function registerDebugLineWatch(on: On) {
     const runs: ProcessRunRecord[] = [];
     on('session.root', getSessionRoot);
     on('session.id', getSessionId);

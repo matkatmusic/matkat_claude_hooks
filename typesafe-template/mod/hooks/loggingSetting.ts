@@ -2,11 +2,11 @@ import type { EngineInterface } from 'claude-code';
 
 class LoggingSetting {
     private static instance: LoggingSetting | undefined;
-    shouldLogResponse: boolean = true;
+    public shouldLogResponse: boolean = true;
 
     private constructor() {}
 
-    static getInstance(): LoggingSetting {
+    public static getInstance(): LoggingSetting {
         if (!LoggingSetting.instance)
             LoggingSetting.instance = new LoggingSetting();
         return LoggingSetting.instance;

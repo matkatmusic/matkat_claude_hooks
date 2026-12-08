@@ -6,7 +6,7 @@ interface TranscriptLineEntry {
     message?: { content?: unknown };
 }
 
-function hasToolResultBlock(content: unknown): boolean {
+function containsToolResultBlock(content: unknown): boolean {
     const blocks = Array.isArray(content) ? (content as { type?: string }[]) : [];
     for (const block of blocks) {
         const isToolResult = block.type === "tool_result";
@@ -29,6 +29,6 @@ export function isPromptLine(entry: TranscriptLineEntry): boolean {
     // Hook feedback and injected context are marked isMeta; skip them.
     if (entry.isMeta === true)
         return false;
-    const hasToolResult = hasToolResultBlock(entry.message?.content);
+    const hasToolResult = containsToolResultBlock(entry.message?.content);
     return !hasToolResult;
 }

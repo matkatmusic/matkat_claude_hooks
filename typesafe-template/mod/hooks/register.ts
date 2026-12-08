@@ -44,7 +44,8 @@ async function fetchTypesafeAnswers($: EngineInterface, state: unknown, question
     });
     if (!response.ok)
         throw new Error(`typesafe-template: TypeSafe answered ${response.status}: ${response.text}`);
-    if (getShouldLogResponse() === true)
+    const shouldLogResponse = getShouldLogResponse();
+    if (shouldLogResponse === true)
         await writeResponseToLogFile($, response, questions, await $.clock.now());
     return JSON.parse(response.text).answers;
 }

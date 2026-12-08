@@ -22,13 +22,13 @@ interface WorkflowRun {
     prompts: string[];
     maxInFlight: number;
 }
-export function makeValues(fixFiles: string[], maxHelpers: number, filesPerAgent = 1): FixWorkflowValues {
+export function createValues(fixFiles: string[], maxHelpers: number, filesPerAgent = 1): FixWorkflowValues {
     const fixJobs: [string, string][] = [];
     for (const path of fixFiles)
         fixJobs.push([path, `${path}.prompt.md`]);
     return { fixJobs, maxHelpers, filesPerAgent };
 }
-export function makeFilledWorkflow(values: FixWorkflowValues): string {
+export function createFilledWorkflow(values: FixWorkflowValues): string {
     const template = readFileSync(join(import.meta.dirname, "clearDebtFixFiles.workflow.js"), "utf8");
     return buildFixWorkflow(template, values);
 }
@@ -51,8 +51,8 @@ async function executeInParallel(thunks: (() => Promise<unknown>)[]): Promise<un
         promises.push(thunk());
     return Promise.all(promises);
 }
-export async function runWorkflow(values: FixWorkflowValues, pathsWithoutReport: string[] = []): Promise<WorkflowRun> {
-    const workflowBody = makeFilledWorkflow(values).replace("export const meta", "const meta");
+export async function executeWorkflow(values: FixWorkflowValues, pathsWithoutReport: string[] = []): Promise<WorkflowRun> {
+    const workflowBody = createFilledWorkflow(values).replace("export const meta", "const meta");
     const tracker: WorkflowTracker = { startedPaths: [], prompts: [], inFlight: 0, maxInFlight: 0 };
     const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport);
     const AsyncFunction = getAsyncFunctionConstructor();

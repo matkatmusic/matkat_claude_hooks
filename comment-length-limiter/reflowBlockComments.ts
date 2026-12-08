@@ -4,6 +4,11 @@ import { findReflowableBlock, type BlockKind } from "./reflowBlockFinder.ts";
 interface BlockParagraph { bodies: string[]; start: number; end: number }
 interface PlacedParagraph { paragraph: BlockParagraph; line: number }
 
+function extendParagraph(paragraph: BlockParagraph, body: string, line: number): void {
+    paragraph.bodies.push(body);
+    paragraph.end = line;
+}
+
 function listParagraphs(bodies: string[], start: number): BlockParagraph[] {
     const paragraphs: BlockParagraph[] = [];
     for (let n = 0; n < bodies.length; n += 1) {
@@ -12,10 +17,8 @@ function listParagraphs(bodies: string[], start: number): BlockParagraph[] {
             continue;
         const last = paragraphs.at(-1);
         const continuesParagraph = last && bodies[n - 1] !== "";
-        if (continuesParagraph) {
-            last.bodies.push(body);
-            last.end = start + n + 1;
-        }
+        if (continuesParagraph)
+            extendParagraph(last, body, start + n + 1);
         else
             paragraphs.push({ bodies: [body], start: start + n + 1, end: start + n + 1 });
     }

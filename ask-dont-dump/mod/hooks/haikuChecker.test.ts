@@ -1,31 +1,32 @@
-import { test, expect } from 'claude-code/testing';
+import type { On } from 'claude-code';
+import { test, expect, type Engine } from 'claude-code/testing';
 import { getDispatchText, getNudgePath,executeTurnAndWait, readNudgeFile, setUpCheckerStubs } from './checkerTestHelpers';
 
-async function assertQuestionOrChoiceYesSubmitsOnePrompt($: any, on: any) {
+async function assertQuestionOrChoiceYesSubmitsOnePrompt($: Engine, on: On) {
     const { submittedTexts } = setUpCheckerStubs(on, ['yes', 'no', 'no']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 }
 
-async function assertUnfinishedWorkYesSubmitsOnePrompt($: any, on: any) {
+async function assertUnfinishedWorkYesSubmitsOnePrompt($: Engine, on: On) {
     const { submittedTexts } = setUpCheckerStubs(on, ['no', 'yes', 'no']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 }
 
-async function assertBugReportYesSubmitsOnePrompt($: any, on: any) {
+async function assertBugReportYesSubmitsOnePrompt($: Engine, on: On) {
     const { submittedTexts } = setUpCheckerStubs(on, ['no', 'no', 'yes']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 }
 
-async function assertThreeYesAnswersSubmitOneCombinedPrompt($: any, on: any) {
+async function assertThreeYesAnswersSubmitOneCombinedPrompt($: Engine, on: On) {
     const { submittedTexts } = setUpCheckerStubs(on, ['yes', 'yes', 'yes']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 }
 
-async function assertYesWithASentenceInTheReplyWritesTheFileAndSubmitsTheShortText($: any, on: any) {
+async function assertYesWithASentenceInTheReplyWritesTheFileAndSubmitsTheShortText($: Engine, on: On) {
     const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['yes', 'no', 'yes']);
     await executeTurnAndWait($, 'What next? There is a crash.');
     const nudgeFile = readNudgeFile(fileWrites);
@@ -38,14 +39,14 @@ async function assertYesWithASentenceInTheReplyWritesTheFileAndSubmitsTheShortTe
     expect(submittedTexts[0]).toContain(getNudgePath());
 }
 
-async function assertYesWithASentenceNotInTheReplySubmitsNothing($: any, on: any) {
+async function assertYesWithASentenceNotInTheReplySubmitsNothing($: Engine, on: On) {
     const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['yes-sentence-not-in-reply', 'yes-sentence-not-in-reply', 'yes-sentence-not-in-reply']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(0);
     expect(fileWrites).toHaveLength(0);
 }
 
-async function assertModelWithNoAnswerMakesTheHookThrowAndSubmitsNoPrompt($: any, on: any) {
+async function assertModelWithNoAnswerMakesTheHookThrowAndSubmitsNoPrompt($: Engine, on: On) {
     const { submittedTexts, modelCalls } = setUpCheckerStubs(on, [], getDispatchText(), undefined, false);
     await executeTurnAndWait($);
     expect(modelCalls.count).toBeGreaterThan(0);

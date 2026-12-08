@@ -23,7 +23,7 @@ function markUltraInvoked(path: string): void {
     updateSessionState<NudgeState>(path, setUltraInvoked);
 }
 
-function handlePostToolUse(input: NudgeHookInput, path: string): void {
+function executePostToolUse(input: NudgeHookInput, path: string): void {
     const isUltraSkillRun = isPonytailUltraSkillCall(input.tool_name ?? "", input.tool_input);
     if (isUltraSkillRun)
         markUltraInvoked(path);
@@ -60,7 +60,7 @@ function printUltraNudge(): void {
     );
 }
 
-function handleUserPromptSubmit(input: NudgeHookInput, path: string, state: NudgeState): void {
+function executeUserPromptSubmit(input: NudgeHookInput, path: string, state: NudgeState): void {
     let isPonytailUltraInvoked = isPonytailUltraTypedPrompt(input.prompt ?? "");
     if (!isPonytailUltraInvoked)
         isPonytailUltraInvoked = scanNewTranscriptBytesForUltra(input, state);
@@ -77,10 +77,10 @@ function main(): void {
         process.exit(0);
     const isPostToolUse = input.hook_event_name === "PostToolUse";
     if (isPostToolUse) {
-        handlePostToolUse(input, path);
+        executePostToolUse(input, path);
         process.exit(0);
     }
-    handleUserPromptSubmit(input, path, state);
+    executeUserPromptSubmit(input, path, state);
 }
 
 if (import.meta.main) {

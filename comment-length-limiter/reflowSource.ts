@@ -52,7 +52,7 @@ function appendProseRun(state: ReflowState, i: number, end: number, bodies: stri
     state.out.push(`${indent}${marker} ${text}`);
 }
 
-function reflowCommentRun(state: ReflowState, i: number, head: RegExpMatchArray): number {
+function appendReflowedCommentRun(state: ReflowState, i: number, head: RegExpMatchArray): number {
     const [, indent, marker, headText] = head;
     const { bodies, end } = collectRunBodies(state.lines, i, headText.trim(), indent, marker);
     const runIsProse = isRunProse(bodies) === RUN_IS_PROSE;
@@ -63,7 +63,7 @@ function reflowCommentRun(state: ReflowState, i: number, head: RegExpMatchArray)
     return end + 1;
 }
 
-function reflowFromHead(state: ReflowState, i: number): number {
+function applyReflowFromHead(state: ReflowState, i: number): number {
     const head = state.lines[i].match(getCommentPattern());
     // A bare `//` or a `---- section ----` rule separates comments, it never starts one.
     const headBody = head ? head[3].trim() : "";
@@ -73,10 +73,10 @@ function reflowFromHead(state: ReflowState, i: number): number {
         state.out.push(state.lines[i]);
         return i + 1;
     }
-    return reflowCommentRun(state, i, head!);
+    return appendReflowedCommentRun(state, i, head!);
 }
 
-function reflowFromLine(state: ReflowState, i: number): number {
+function applyReflowFromLine(state: ReflowState, i: number): number {
     const isInsideString = state.lineIndexesInsideStrings.has(i);
     if (isInsideString) {
         state.out.push(state.lines[i]);
@@ -88,7 +88,7 @@ function reflowFromLine(state: ReflowState, i: number): number {
         state.runs.push(...block.runs);
         return block.end + 1;
     }
-    return reflowFromHead(state, i);
+    return applyReflowFromHead(state, i);
 }
 
 export function applyReflowToSource(source: string, path = ""): { text: string; runs: Reflow[] } {
@@ -98,6 +98,6 @@ export function applyReflowToSource(source: string, path = ""): { text: string; 
     const state: ReflowState = { lines, out: [], runs: [], lineIndexesInsideStrings, wordLimit };
     let i = 0;
     while (i < lines.length)
-        i = reflowFromLine(state, i);
+        i = applyReflowFromLine(state, i);
     return { text: state.out.join("\n"), runs: state.runs };
 }

@@ -120,4 +120,6 @@ function main(): void {
     test("keeps the version key", assertVersionIsKept);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

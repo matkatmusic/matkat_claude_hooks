@@ -8,7 +8,7 @@ import { writeTaskListSettings } from "./strangerFirst.ts";
 
 // weak test (2): checks only the argument count, so it passes with an empty function body
 
-function testWriteTaskListSettingsWritesTaskListIdAndMakesTaskFolder() {
+function assertWriteTaskListSettingsWritesTaskListIdAndMakesTaskFolder() {
     const bed = mkdtempSync(path.join(tmpdir(), "stranger-first-bed-"));
     const config = mkdtempSync(path.join(tmpdir(), "stranger-first-config-"));
     writeTaskListSettings(bed, config);
@@ -17,4 +17,4 @@ function testWriteTaskListSettingsWritesTaskListIdAndMakesTaskFolder() {
     assert.equal(existsSync(path.join(config, "tasks", getStrangerTaskListId())), true);
 }
 
-test("writeTaskListSettings writes the task list id into the project settings and makes its task folder", testWriteTaskListSettingsWritesTaskListIdAndMakesTaskFolder);
+test("writeTaskListSettings writes the task list id into the project settings and makes its task folder", assertWriteTaskListSettingsWritesTaskListIdAndMakesTaskFolder);

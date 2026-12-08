@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { skillLine, typedLine } from "./ponytailUltraNudgeTestLines.ts";
+import { buildSkillLine, buildTypedLine } from "./ponytailUltraNudgeTestLines.ts";
 import { createSessionId, executeHook, getStateDir, readStateFile, removeStateDir } from "./ponytailUltraNudgeTestRun.ts";
 
 function assertNudgeOnEveryPromptWhenUltraIsNotInvokedYet() {
@@ -19,7 +19,7 @@ function assertNudgeOnEveryPromptWhenUltraIsNotInvokedYet() {
 }
 
 function assertFirstPromptStoresTranscriptOffsetOfOldLine(home: string, sessionId: string, transcriptPath: string) {
-    const oldLine = `${typedLine("/ponytail:ponytail", "full")}\n`;
+    const oldLine = `${buildTypedLine("/ponytail:ponytail", "full")}\n`;
     writeFileSync(transcriptPath, oldLine);
 
     executeHook(home, { hook_event_name: "UserPromptSubmit", transcript_path: transcriptPath, prompt: "one" });
@@ -27,7 +27,7 @@ function assertFirstPromptStoresTranscriptOffsetOfOldLine(home: string, sessionI
 }
 
 function assertSecondPromptSkipsTheOldPartOfTheTranscript(home: string, sessionId: string, transcriptPath: string) {
-    const ultraLine = `${typedLine("/ponytail:ponytail", "ultra")}\n`;
+    const ultraLine = `${buildTypedLine("/ponytail:ponytail", "ultra")}\n`;
     writeFileSync(transcriptPath, ultraLine);
     writeFileSync(`${getStateDir()}/${sessionId}.json`, JSON.stringify({ ponytailTranscriptOffset: Buffer.byteLength(ultraLine) }));
     const output = executeHook(home, { hook_event_name: "UserPromptSubmit", transcript_path: transcriptPath, prompt: "two" });
@@ -42,7 +42,7 @@ function assertSecondPromptReadsOnlyTheNewPartOfTheTranscript() {
     assertFirstPromptStoresTranscriptOffsetOfOldLine(home, sessionId, transcriptPath);
     assertSecondPromptSkipsTheOldPartOfTheTranscript(home, sessionId, transcriptPath);
 
-    appendFileSync(transcriptPath, `${skillLine("ponytail:ponytail", "ultra")}\n`);
+    appendFileSync(transcriptPath, `${buildSkillLine("ponytail:ponytail", "ultra")}\n`);
     const lastOutput = executeHook(home, { hook_event_name: "UserPromptSubmit", transcript_path: transcriptPath, prompt: "three" });
     const state = readStateFile(sessionId);
     rmSync(`${getStateDir()}/${sessionId}.json`);
@@ -54,7 +54,7 @@ function assertHalfWrittenLastLineIsReadOnTheNextPrompt() {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-g");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
-    const fullLine = skillLine("ponytail:ponytail", "ultra");
+    const fullLine = buildSkillLine("ponytail:ponytail", "ultra");
     writeFileSync(transcriptPath, fullLine.slice(0, 40));
 
     const first = executeHook(home, { hook_event_name: "UserPromptSubmit", transcript_path: transcriptPath, prompt: "one" });

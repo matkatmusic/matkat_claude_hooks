@@ -4,16 +4,16 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SESSION_ID, makeTemporaryFolder, runInBun, startFakeHandoffChat, startPane } from "./chatTestHelpers.ts";
+import { SESSION_ID, createTemporaryFolder, executeInBun, launchFakeHandoffChat, launchPane } from "./chatTestHelpers.ts";
 
 function test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_writes_after_the_command(t: TestContext): void {
     // Scenario: the chat writes a handoff file after the command.  Step 1: start a fake chat.
-    const idleFolder = makeTemporaryFolder();
+    const idleFolder = createTemporaryFolder();
     const handoffFilePath = `${idleFolder}/2026-01-01-0000-abcdefgh.json`;
-    const { pane, receivedFile } = startFakeHandoffChat(t, handoffFilePath);
+    const { pane, receivedFile } = launchFakeHandoffChat(t, handoffFilePath);
     // Step 2: send the handoff command in a child process.
     const code = `import { sendHandoffCommandAndWaitForFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(sendHandoffCommandAndWaitForFile(${JSON.stringify(pane)}, "test chat", "/handoff-state", [${JSON.stringify(idleFolder)}], ${JSON.stringify(SESSION_ID)}, 1, 30)));`;
-    const send = runInBun(code);
+    const send = executeInBun(code);
     // Step 3: the call succeeds and the result is the path that the chat wrote.
     assert.equal(send.status, 0, send.stderr);
     assert.equal(JSON.parse(send.stdout.trim()), handoffFilePath);
@@ -21,7 +21,7 @@ function test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_wr
     assert.ok(readFileSync(receivedFile, "utf8").includes("/handoff-state"));
 }
 
-function getFakeAfterHandoffChatProgram(): string {
+function getFakeAfterHandoffChatSetupCode(): string {
     return `
 const fs = require("node:fs");
 const [receivedFile, handoffFilePath, afterHandoff] = process.argv.slice(2);
@@ -32,54 +32,88 @@ const idleFooter = "  auto mode on";
 let received = "";
 let isHandoffSent = false;
 fs.writeFileSync(receivedFile, received);
+`;
+}
+
+function getFakeAfterHandoffChatBusyCode(): string {
+    return `
 function redrawScreen(boxText, footer) {
   process.stdout.write("\\x1b[2J\\x1b[H❯ " + boxText + "\\r\\n──────────\\r\\n" + footer);
 }
-process.stdin.on("data", (chunk) => {
-  const text = chunk.toString();
-  received += text;
-  fs.writeFileSync(receivedFile, received);
+function startBusyThenIdle() {
+  redrawScreen("", busyFooter);
+  setTimeout(() => {
+    fs.writeFileSync(receivedFile + ".finished", "");
+    redrawScreen("", idleFooter);
+  }, 12000);
+}
+`;
+}
+
+function getFakeAfterHandoffChatEnterCode(): string {
+    return `function handleHandoffEnter() {
+  isHandoffSent = true;
+  fs.writeFileSync(handoffFilePath, "{}");
+  if (afterHandoff === "idle")
+    redrawScreen("", idleFooter);
+  if (afterHandoff === "unsentText")
+    redrawScreen("unsent words", idleFooter);
+  if (afterHandoff === "busyForever")
+    redrawScreen("", busyFooter);
+  if (afterHandoff === "busyThenIdle")
+    startBusyThenIdle();
+}`;
+}
+
+function getFakeAfterHandoffChatInputTextCode(): string {
+    return `function handleInputText(text) {
   if (isHandoffSent) {
     if (text.includes("\\x15"))
       redrawScreen("", idleFooter);
     return;
   }
   if (text === "\\r") {
-    isHandoffSent = true;
-    fs.writeFileSync(handoffFilePath, "{}");
-    if (afterHandoff === "idle")
-      redrawScreen("", idleFooter);
-    if (afterHandoff === "unsentText")
-      redrawScreen("unsent words", idleFooter);
-    if (afterHandoff === "busyForever")
-      redrawScreen("", busyFooter);
-    if (afterHandoff === "busyThenIdle") {
-      redrawScreen("", busyFooter);
-      setTimeout(() => {
-        fs.writeFileSync(receivedFile + ".finished", "");
-        redrawScreen("", idleFooter);
-      }, 12000);
-    }
+    handleHandoffEnter();
     return;
   }
   if (received.endsWith("\\x1b[201~"))
     process.stdout.write("\\r\\x1b[2K❯ [Pasted text #1 +59 lines]");
+}`;
+}
+
+function getFakeAfterHandoffChatDataCode(): string {
+    return `
+process.stdin.on("data", (chunk) => {
+  const text = chunk.toString();
+  received += text;
+  fs.writeFileSync(receivedFile, received);
+  handleInputText(text);
 });
 `;
 }
 
+function getFakeAfterHandoffChatProgram(): string {
+    return [
+        getFakeAfterHandoffChatSetupCode(),
+        getFakeAfterHandoffChatBusyCode(),
+        getFakeAfterHandoffChatEnterCode(),
+        getFakeAfterHandoffChatInputTextCode(),
+        getFakeAfterHandoffChatDataCode(),
+    ].join("\n");
+}
+
 function sendHandoffCommandToFakeChat(t: TestContext, afterHandoff: string, handoffWaitSeconds: number) {
-    const testFolder = makeTemporaryFolder();
+    const testFolder = createTemporaryFolder();
     const receivedFile = join(testFolder, "received.txt");
     const programFile = join(testFolder, "fakeAfterHandoffChat.cjs");
     const handoffFilePath = `${testFolder}/2026-01-01-0000-abcdefgh.json`;
     writeFileSync(programFile, getFakeAfterHandoffChatProgram());
-    const { pane } = startPane(t, afterHandoff, ["node", programFile, receivedFile, handoffFilePath, afterHandoff]);
+    const { pane } = launchPane(t, afterHandoff, ["node", programFile, receivedFile, handoffFilePath, afterHandoff]);
     for (let waited = 0; waited < 50 && !existsSync(receivedFile); waited++)
         spawnSync("sleep", ["0.1"]);
     assert.equal(existsSync(receivedFile), true);
     const code = `import { sendHandoffCommandAndWaitForFile } from "./shared/chatSwap.ts"; console.log(JSON.stringify(sendHandoffCommandAndWaitForFile(${JSON.stringify(pane)}, "test chat", "/handoff-state", [${JSON.stringify(testFolder)}], ${JSON.stringify(SESSION_ID)}, 1, ${handoffWaitSeconds})));`;
-    const send = runInBun(code);
+    const send = executeInBun(code);
     return { send, pane, receivedFile, handoffFilePath };
 }
 

@@ -12,9 +12,9 @@ function getPluginName(): string {
 
 class CheckerReasonState {
     private static readonly instance = new CheckerReasonState();
-    isAnsweringCheckerReason = false;
+    public isAnsweringCheckerReason = false;
     private constructor() {}
-    static getInstance(): CheckerReasonState {
+    public static getInstance(): CheckerReasonState {
         return CheckerReasonState.instance;
     }
 }
@@ -40,7 +40,8 @@ async function isReplyCheckable($: EngineInterface, e: TurnCompleteEvent): Promi
         return false;
     if (e.reason !== 'answer')
         return false;
-    if (CheckerReasonState.getInstance().isAnsweringCheckerReason)
+    const checkerReasonState = CheckerReasonState.getInstance();
+    if (checkerReasonState.isAnsweringCheckerReason)
         return false;
     return true;
 }

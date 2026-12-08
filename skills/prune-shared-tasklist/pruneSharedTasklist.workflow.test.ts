@@ -34,7 +34,7 @@ function findCannedCloseResult(closeResults: CloseResult[], taskId: string): unk
 }
 
 function createAgentStub(proposals: Proposal[], closeResults: CloseResult[], closePromptTaskIds: string[]): (prompt: string, options: { phase: string }) => Promise<unknown> {
-    async function askAgent(prompt: string, options: { phase: string }): Promise<unknown> {
+    async function getAgentAnswer(prompt: string, options: { phase: string }): Promise<unknown> {
         if (options.phase === "Propose")
             return { proposals };
         const taskIdLine = prompt.split("\n")[0];
@@ -42,7 +42,7 @@ function createAgentStub(proposals: Proposal[], closeResults: CloseResult[], clo
         closePromptTaskIds.push(taskId);
         return findCannedCloseResult(closeResults, taskId);
     }
-    return askAgent;
+    return getAgentAnswer;
 }
 
 async function executeThunksInOrder(thunks: (() => Promise<unknown>)[]): Promise<unknown[]> {
@@ -107,11 +107,12 @@ async function assertHeldOutDuplicateIsNotSentToClosePhase(): Promise<void> {
     const closeResults: CloseResult[] = [{ id: "22", action: "closed", finalReason: "done" }];
     // Action: run the workflow.
     const workflowResult = await executeWorkflow(["21", "22"], proposals, closeResults);
-    // Verification: task 21 is on a held out line, the count is 1, and only task 22 got a Close agent.
+    // Verification: task 21 is held out, the count is 1, and only task 22 is closed.
     const lines = workflowResult.report.split("\n");
     const heldOutLines: string[] = [];
     for (const line of lines) {
-        if (line.startsWith("#21 held out: "))
+        const isHeldOutLineOfTask21 = line.startsWith("#21 held out: ");
+        if (isHeldOutLineOfTask21)
             heldOutLines.push(line);
     }
     assert.equal(heldOutLines.length > 0, true);

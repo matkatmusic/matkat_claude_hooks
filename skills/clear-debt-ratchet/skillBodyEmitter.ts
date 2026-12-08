@@ -2,7 +2,7 @@
 // Prints the whole /clear-debt-ratchet skill body from the debt log at invoke time.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { orderDebtFixes, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
+import { sortDebtFixes, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { addGitignoreLine } from "./fixWorkflowFolder.ts";
 import { parseCommandText } from "./skillBodyCommandText.ts";
 import { listNumberedSteps, listWorkflowSteps, type SkillBodySettings } from "./skillBodySteps.ts";
@@ -89,7 +89,7 @@ function formatLogBody(settings: SkillBodySettings): string {
     const log: DebtLog = JSON.parse(readFileSync(settings.logPath, "utf8"));
     if (log.isFileNameLayer)
         return formatFileNameBody(settings.workingFolder, Object.keys(log.files).length);
-    const { splitFiles, fixFiles } = orderDebtFixes(log, settings.maxFileLines);
+    const { splitFiles, fixFiles } = sortDebtFixes(log, settings.maxFileLines);
     const absoluteSplitFiles = listAbsoluteSplitFiles(splitFiles, settings.projectTop);
     const numberedSteps = listNumberedSteps(listWorkflowSteps(settings, absoluteSplitFiles, fixFiles));
     return formatSkillSettingsText(settings, fixFiles.length, absoluteSplitFiles) + formatSkillStepsText(settings.workingFolder, numberedSteps);

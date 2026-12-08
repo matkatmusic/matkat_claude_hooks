@@ -66,7 +66,7 @@ function assert_texts_use_only_fields_that_the_scripts_give() {
 test("test_texts_use_only_fields_that_the_scripts_give", assert_texts_use_only_fields_that_the_scripts_give);
 
 function assert_directorStartPrompt_names_both_scripts_and_the_team_limit() {
-    // Scenario: the Director needs the exact commands of Mode 1 and Mode 2.  Step: read the text. Check both commands and the placeholders.
+    // The Director needs the exact commands of Mode 1 and Mode 2: check commands and placeholders.
     const directorStartPrompt = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_START_PROMPT");
     assert.ok(directorStartPrompt.includes('bun {leadScript} "JOB-TEXT"'));
     assert.ok(directorStartPrompt.includes('bun {jobTeamScript} "JOB-NAME" "JOB-TEXT"'));
@@ -83,7 +83,7 @@ function assert_director_start_prompt_holds_the_close_team_command() {
 test("test_director_start_prompt_holds_the_close_team_command", assert_director_start_prompt_holds_the_close_team_command);
 
 function assert_teamValues_name_the_read_find_job() {
-    // Scenario: the Director needs the Read-Find job name.  Step: read the job value and the job list. Check the name is in both.
+    // The Director needs the Read-Find job name: check the name is in the job value and list.
     const teamValues = getTeamValues();
     assert.equal(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"], "Read-Find-orchestrator");
     const jobsText = String(teamValues["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"]);
@@ -93,7 +93,7 @@ function assert_teamValues_name_the_read_find_job() {
 test("test_teamValues_name_the_read_find_job", assert_teamValues_name_the_read_find_job);
 
 function assert_teamLeaderPrompt_has_seven_steps_and_the_send_message_rule() {
-    // Scenario: the TeamLeader runs seven steps and sends messages with SendMessage.  Step: read the text. Check step 7 and the placeholders.
+    // The TeamLeader runs seven steps and sends with SendMessage: check step 7 and placeholders.
     const teamLeaderPrompt = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_TEAMLEADER_PROMPT");
     assert.ok(teamLeaderPrompt.includes("\n7. "));
     assert.ok(teamLeaderPrompt.includes("{maxRounds}"));
@@ -118,7 +118,7 @@ function assert_leavingNotice_tells_the_old_chat_to_pass_on_messages() {
 test("test_leavingNotice_tells_the_old_chat_to_pass_on_messages", assert_leavingNotice_tells_the_old_chat_to_pass_on_messages);
 
 function assert_leavingNotice_has_the_prefix_and_the_list_agents_and_no_task_sentences() {
-    // Scenario: the old chat checks chat names and makes no task.  Step: read the notice. Check the prefix and both sentences.
+    // The old chat checks chat names and makes no task: check the prefix and both sentences.
     const leavingNotice = joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_LEAVING_NOTICE");
     assert.ok(leavingNotice.startsWith("[claude-tmux-team] "));
     assert.ok(leavingNotice.includes("Use the ListAgents tool to check chat names. Do not create a task for this replacement."));

@@ -35,23 +35,26 @@ function getProjectTaskListId(cwd: string): string | undefined {
     }
 }
 
+function printDenial(projectTaskListId: string, sessionTaskListId: string | undefined): void {
+    const sessionDescription = sessionTaskListId ? `the task list "${sessionTaskListId}"` : "no shared task list";
+    console.log(
+        JSON.stringify({
+            hookSpecificOutput: {
+                hookEventName: "PreToolUse",
+                permissionDecision: "deny",
+                permissionDecisionReason: `This chat uses ${sessionDescription}. The project uses the shared task list "${projectTaskListId}". Do not make or change tasks in this chat. Tell the user to restart this chat with CLAUDE_CODE_TASK_LIST_ID set to "${projectTaskListId}".`,
+            },
+        }),
+    );
+}
+
 function main(): void {
     const input = JSON.parse(readFileSync(0, "utf8"));
     const projectTaskListId = getProjectTaskListId(input.cwd);
     if (projectTaskListId) {
         const sessionTaskListId = process.env.CLAUDE_CODE_TASK_LIST_ID;
-        if (sessionTaskListId !== projectTaskListId) {
-            const sessionDescription = sessionTaskListId ? `the task list "${sessionTaskListId}"` : "no shared task list";
-            console.log(
-                JSON.stringify({
-                    hookSpecificOutput: {
-                        hookEventName: "PreToolUse",
-                        permissionDecision: "deny",
-                        permissionDecisionReason: `This chat uses ${sessionDescription}. The project uses the shared task list "${projectTaskListId}". Do not make or change tasks in this chat. Tell the user to restart this chat with CLAUDE_CODE_TASK_LIST_ID set to "${projectTaskListId}".`,
-                    },
-                }),
-            );
-        }
+        if (sessionTaskListId !== projectTaskListId)
+            printDenial(projectTaskListId, sessionTaskListId);
     }
 }
 

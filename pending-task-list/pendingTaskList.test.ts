@@ -40,7 +40,7 @@ function getMixedStatusTasks(): Record<string, unknown>[] {
     ];
 }
 
-function test_pending_task_list_prints_pending_subjects_sorted_by_number(): void {
+function test_print_pending_subjects_sorted_by_number(): void {
     // Setup: a temp home with pending, in_progress and completed tasks.
     const home = createHomeWithTasks(getMixedStatusTasks());
     // Action: run the hook with "/pending-task-list".
@@ -51,7 +51,7 @@ function test_pending_task_list_prints_pending_subjects_sorted_by_number(): void
     assert.equal(output.reason, "#2 two pending\n#10 ten pending");
 }
 
-function test_namespaced_pending_task_list_works(): void {
+function test_print_namespaced_pending_task_list(): void {
     // Setup: a temp home with pending, in_progress and completed tasks.
     const home = createHomeWithTasks(getMixedStatusTasks());
     // Action: run the hook with the plugin-namespaced command.
@@ -60,7 +60,7 @@ function test_namespaced_pending_task_list_works(): void {
     assert.equal(JSON.parse(result.stdout).reason, "#2 two pending\n#10 ten pending");
 }
 
-function test_task_list_with_no_matching_tasks_says_there_are_none(): void {
+function test_print_none_for_task_list_with_no_matching_tasks(): void {
     // Setup: a temp home with one completed task.
     const home = createHomeWithTasks([{ id: "4", subject: "four done", description: "d", status: "completed" }]);
     // Action: run the hook with "/pending-task-list".
@@ -71,7 +71,7 @@ function test_task_list_with_no_matching_tasks_says_there_are_none(): void {
     assert.equal(output.reason, "No pending tasks.");
 }
 
-function test_task_list_with_unset_task_list_id_says_it_is_not_set(): void {
+function test_print_not_set_for_unset_task_list_id(): void {
     // Setup: a temp home with tasks and no CLAUDE_CODE_TASK_LIST_ID.
     const home = createHomeWithTasks(getMixedStatusTasks());
     // Action: run the hook with "/pending-task-list".
@@ -82,7 +82,7 @@ function test_task_list_with_unset_task_list_id_says_it_is_not_set(): void {
     assert.ok(output.reason.includes("CLAUDE_CODE_TASK_LIST_ID is not set"));
 }
 
-function test_other_prompt_prints_nothing(): void {
+function test_print_nothing_for_other_prompt(): void {
     // Setup: a temp home with tasks.
     const home = createHomeWithTasks(getMixedStatusTasks());
     // Action: run the hook with the in-progress command, which this hook ignores.
@@ -93,11 +93,11 @@ function test_other_prompt_prints_nothing(): void {
 }
 
 function main(): void {
-    test("test_pending_task_list_prints_pending_subjects_sorted_by_number", test_pending_task_list_prints_pending_subjects_sorted_by_number);
-    test("test_namespaced_pending_task_list_works", test_namespaced_pending_task_list_works);
-    test("test_task_list_with_no_matching_tasks_says_there_are_none", test_task_list_with_no_matching_tasks_says_there_are_none);
-    test("test_task_list_with_unset_task_list_id_says_it_is_not_set", test_task_list_with_unset_task_list_id_says_it_is_not_set);
-    test("test_other_prompt_prints_nothing", test_other_prompt_prints_nothing);
+    test("test_pending_task_list_prints_pending_subjects_sorted_by_number", test_print_pending_subjects_sorted_by_number);
+    test("test_namespaced_pending_task_list_works", test_print_namespaced_pending_task_list);
+    test("test_task_list_with_no_matching_tasks_says_there_are_none", test_print_none_for_task_list_with_no_matching_tasks);
+    test("test_task_list_with_unset_task_list_id_says_it_is_not_set", test_print_not_set_for_unset_task_list_id);
+    test("test_other_prompt_prints_nothing", test_print_nothing_for_other_prompt);
 }
 
 if (import.meta.main) {

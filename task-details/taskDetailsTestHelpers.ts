@@ -41,7 +41,8 @@ export function getCompletedTask() {
 
 export function containsLineStartingWith(lines: string[], prefix: string): boolean {
     for (const line of lines) {
-        if (line.startsWith(prefix))
+        const hasPrefix = line.startsWith(prefix);
+        if (hasPrefix)
             return true;
     }
     return false;

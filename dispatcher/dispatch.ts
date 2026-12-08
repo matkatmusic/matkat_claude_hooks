@@ -12,11 +12,8 @@ function extractSystemMessage(result: string): string {
     return parsedResult.systemMessage ?? "";
 }
 
-function main(): void {
-    const input = JSON.parse(readFileSync(0, "utf8"));
-    const settings = readSettings(DISPATCHER_DIR);
-    const result = executeHooks(input, getHooks(settings), settings);
-    const isSessionEnd = input.hook_event_name === "SessionEnd";
+function blockSessionEndOnSystemMessage(hookEventName: string, result: string): void {
+    const isSessionEnd = hookEventName === "SessionEnd";
     const systemMessage = extractSystemMessage(result);
     if (isSessionEnd) {
         if (systemMessage) {
@@ -24,6 +21,13 @@ function main(): void {
             process.exit(2);
         }
     }
+}
+
+function main(): void {
+    const input = JSON.parse(readFileSync(0, "utf8"));
+    const settings = readSettings(DISPATCHER_DIR);
+    const result = executeHooks(input, getHooks(settings), settings);
+    blockSessionEndOnSystemMessage(input.hook_event_name, result);
     if (result)
         console.log(result);
     process.exit(0);

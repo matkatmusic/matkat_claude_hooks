@@ -113,4 +113,6 @@ function main() {
     test("test_checks_the_result_of_an_edit_of_plan_json", assertChecksTheResultOfAnEditOfPlanJson);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

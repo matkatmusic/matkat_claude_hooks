@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync } from "node:fs";
-import { buildOldEntry, createFixture, runCollect, writeOldRoadmap, writeTaskFile } from "./collectTaskFactsFixture.ts";
+import { buildOldEntry, createFixture, executeCollect, writeOldRoadmap, writeTaskFile } from "./collectTaskFactsFixture.ts";
 
 function assertBuildOldEntryFillsTheDefaults(): void {
     // Action: build the old entry of task 7 with no overrides.
@@ -46,7 +46,7 @@ async function assertRunCollectReturnsTheOpenTaskFacts(): Promise<void> {
     writeTaskFile(fixture, 7, "pending");
     writeTaskFile(fixture, 8, "completed");
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: only task 7 is listed as open.
     assert.equal(facts.openTasks.length, 1);
     assert.equal(facts.openTasks[0]!.taskNumber, 7);
@@ -57,7 +57,7 @@ async function assertRunCollectWritesTheFactsFile(): Promise<void> {
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
     // Action: collect the facts.
-    await runCollect(fixture);
+    await executeCollect(fixture);
     // Verification: the facts file exists.
     assert.ok(existsSync(fixture.factsFile));
 }
@@ -66,7 +66,7 @@ async function assertRunCollectReturnsNoOpenTasksForAnEmptyTaskFolder(): Promise
     // Setup: a fixture with no task files.
     const fixture = createFixture();
     // Action: collect the facts.
-    const facts = await runCollect(fixture);
+    const facts = await executeCollect(fixture);
     // Verification: no task is open and none closed.
     assert.deepEqual(facts.openTasks, []);
     assert.deepEqual(facts.closedSinceLastRun, []);
@@ -78,7 +78,7 @@ async function assertRunCollectFullRunNeedsResearchForEveryTask(): Promise<void>
     writeTaskFile(fixture, 7, "pending");
     writeOldRoadmap(fixture, [buildOldEntry(7, {})]);
     // Action: collect the facts with fullRun true.
-    const facts = await runCollect(fixture, true);
+    const facts = await executeCollect(fixture, true);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
 }

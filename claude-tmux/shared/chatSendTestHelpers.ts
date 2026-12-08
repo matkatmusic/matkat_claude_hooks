@@ -76,7 +76,7 @@ function createSessionKiller(sessionName: string): () => void {
 }
 
 export function launchFakeChat(t: TestContext, delayText: string, enterClearDelayText: string = "0"): { pane: string; receivedFile: string } {
-    // The fake chat shows a pasted text marker after delayText milliseconds.  It clears the line enterClearDelayText milliseconds after the first Enter.
+    // Pasted marker appears after delayText milliseconds. Line clears enterClearDelayText milliseconds after the first Enter.
     const sessionName = `teamSend-test-${process.pid}-${delayText}-${enterClearDelayText}`;
     const testFolder = mkdtempSync(join(tmpdir(), "team-send-"));
     const receivedFile = join(testFolder, "received.txt");

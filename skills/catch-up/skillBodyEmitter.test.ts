@@ -15,4 +15,6 @@ function main(): void {
     test("buildSkillBody throws when CLAUDE_CODE_TASK_LIST_ID is unset", buildThrowsWhenTaskListIdIsUnset);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

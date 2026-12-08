@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { commitAll, createRepo, readGitOutput, readRepoFile } from "./renameDebtTestHelper.ts";
+import { addAllFilesInCommit, createRepo, readGitOutput, readRepoFile } from "./renameDebtTestHelper.ts";
 
 // readRepoFile
 
@@ -59,12 +59,12 @@ function assertReadGitOutputThrowsForAGitCommandThatFails(): void {
     assert.throws(readGitOutput.bind(null, repo, ["not-a-git-command"]));
 }
 
-// commitAll
+// addAllFilesInCommit
 
 function assertCommitAllMakesOneCommitWithTheMessageFiles(): void {
     // Make a repo with one file, then commit.
     const repo = createRepo({ "a.ts": "x\n" });
-    commitAll(repo);
+    addAllFilesInCommit(repo);
     // The log has one commit with the message files.
     assert.deepEqual(readGitOutput(repo, ["log", "--format=%s"]), ["files"]);
 }
@@ -72,7 +72,7 @@ function assertCommitAllMakesOneCommitWithTheMessageFiles(): void {
 function assertCommitAllLeavesNoChangeInTheRepo(): void {
     // Make a repo with one file, then commit.
     const repo = createRepo({ "a.ts": "x\n" });
-    commitAll(repo);
+    addAllFilesInCommit(repo);
     // Git sees no change.
     assert.deepEqual(readGitOutput(repo, ["status", "--porcelain"]), []);
 }
@@ -80,7 +80,7 @@ function assertCommitAllLeavesNoChangeInTheRepo(): void {
 function assertCommitAllCommitsAFileInAFolder(): void {
     // Make a repo with a file in a folder, then commit.
     const repo = createRepo({ "sub/a.ts": "x\n" });
-    commitAll(repo);
+    addAllFilesInCommit(repo);
     // The commit holds the file.
     assert.deepEqual(readGitOutput(repo, ["ls-tree", "-r", "--name-only", "HEAD"]), ["sub/a.ts"]);
 }
@@ -89,7 +89,7 @@ function assertCommitAllThrowsForARepoWithNoFiles(): void {
     // Make a repo with no files.
     const repo = createRepo({});
     // There is nothing to commit, so the commit throws.
-    assert.throws(commitAll.bind(null, repo));
+    assert.throws(addAllFilesInCommit.bind(null, repo));
 }
 
 test("test_read_repo_file_reads_the_text_of_a_file", assertReadRepoFileReadsTheTextOfAFile);

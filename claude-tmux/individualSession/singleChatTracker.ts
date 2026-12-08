@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { lockTeamFile, unlockTeamFile } from "../teamSession/teamFile.ts";
+import { createTeamFileLock, removeTeamFileLock } from "../teamSession/teamFile.ts";
 
 export function buildTrackerPath(projectRoot: string, sessionId: string): string {
     return `${projectRoot}/.claude_hooks/tmux-sessions/${sessionId}.json`;
@@ -13,18 +13,18 @@ export function computeNextChatNumber(lastChatNumbers: Record<string, number>, c
 }
 
 export function updateTrackerWithNextChatNumber(trackerPath: string, counterName: string, currentChatNumber: number): number {
-    lockTeamFile(trackerPath);
+    createTeamFileLock(trackerPath);
     const lastChatNumbers: Record<string, number> = JSON.parse(readFileSync(trackerPath, "utf8"));
     const nextChatNumber = computeNextChatNumber(lastChatNumbers, counterName, currentChatNumber);
     lastChatNumbers[counterName] = nextChatNumber;
     writeFileSync(trackerPath, JSON.stringify(lastChatNumbers, null, 2) + "\n");
-    unlockTeamFile(trackerPath);
+    removeTeamFileLock(trackerPath);
     return nextChatNumber;
 }
 
 export function resetTrackerAfterFailedSwap(trackerPath: string, counterName: string, failedChatName: string): void {
     const failedChatNumber = Number(failedChatName.slice(counterName.length + 1));
-    lockTeamFile(trackerPath);
+    createTeamFileLock(trackerPath);
     const lastChatNumbers: Record<string, number> = JSON.parse(readFileSync(trackerPath, "utf8"));
     // a later chat that took a higher number keeps it, so no chat name repeats
     const isFailedChatNumberLast = lastChatNumbers[counterName] === failedChatNumber;
@@ -32,7 +32,7 @@ export function resetTrackerAfterFailedSwap(trackerPath: string, counterName: st
         lastChatNumbers[counterName] = failedChatNumber - 1;
         writeFileSync(trackerPath, JSON.stringify(lastChatNumbers, null, 2) + "\n");
     }
-    unlockTeamFile(trackerPath);
+    removeTeamFileLock(trackerPath);
 }
 
 export function readTmuxOutput(tmuxArguments: string[]): string {

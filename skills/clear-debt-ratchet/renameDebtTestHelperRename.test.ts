@@ -2,15 +2,15 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { createRepo, readRepoFile, renameTexts, runReportThenRename } from "./renameDebtTestHelper.ts";
+import { createRepo, readRepoFile, renameTexts, executeReportThenRename } from "./renameDebtTestHelper.ts";
 
-// runReportThenRename
+// executeReportThenRename
 
 function assertRunReportThenRenameRenamesTheBadFileName(): void {
     // Make a repo with one file that has a bad name.
     const repo = createRepo({ "a-b.ts": "export const a = 1;\n" });
     // Run the report, then the rename.
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     // The rename ended well and the file has the new name.
     assert.equal(run.status, 0, run.stderr);
     assert.equal(existsSync(`${repo}/aB.ts`), true);
@@ -21,7 +21,7 @@ function assertRunReportThenRenameRemovesTheLog(): void {
     // Make a repo with one file that has a bad name.
     const repo = createRepo({ "a-b.ts": "export const a = 1;\n" });
     // Run the report, then the rename.
-    runReportThenRename(repo);
+    executeReportThenRename(repo);
     // The log file is gone.
     assert.equal(existsSync(readDebtPaths(repo).logPath), false);
 }
@@ -30,7 +30,7 @@ function assertRunReportThenRenameGivesAStatusThatIsNotZeroForAGoodName(): void 
     // Make a repo with one file that has a good name.
     const repo = createRepo({ "goodName.ts": "export const a = 1;\n" });
     // Run the report, then the rename.
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     // The rename did not end well.
     assert.notEqual(run.status, 0);
 }

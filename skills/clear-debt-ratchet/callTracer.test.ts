@@ -1,4 +1,4 @@
-// The call tracer walks the code that a test would start, and collects why it cannot start in a plain test.
+// The call tracer collects why the code a test starts cannot run in a plain test.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { BlockReason } from "./sourceFacts.ts";

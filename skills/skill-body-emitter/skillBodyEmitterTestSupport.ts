@@ -6,12 +6,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateInstructionsFile } from "./instructionsFile.ts";
 
-export const EMITTER = join(import.meta.dirname, "skillBodyEmitter.ts");
+export function getEmitterPath(): string {
+    return join(import.meta.dirname, "skillBodyEmitter.ts");
+}
+
 // Only the full body holds the block examples, so this text tells a full body from a stop body.
-export const FULL_BODY_MARK = "<<'HEREDOC'";
-export const SESSION_ID = "abcdef12-3456-7890-abcd-ef1234567890";
-export const COMPUTING_SKILL = "---\nname: demo\n---\nThe date is !`date`.\n";
-export const PLAIN_SKILL = "---\nname: demo\nallowed-tools: Bash(bun \"${CLAUDE_SKILL_DIR}/x.ts\" *)\n---\nprint out \"hello <username>\".\n";
+export function getFullBodyMark(): string {
+    return "<<'HEREDOC'";
+}
+
+export function getSessionId(): string {
+    return "abcdef12-3456-7890-abcd-ef1234567890";
+}
+
+export function getComputingSkill(): string {
+    return "---\nname: demo\n---\nThe date is !`date`.\n";
+}
+
+export function getPlainSkill(): string {
+    return "---\nname: demo\nallowed-tools: Bash(bun \"${CLAUDE_SKILL_DIR}/x.ts\" *)\n---\nprint out \"hello <username>\".\n";
+}
 
 export function createFolder(): string {
     return realpathSync(mkdtempSync(join(tmpdir(), "emitter body ")));
@@ -47,13 +61,13 @@ export function getInstructionsPath(repo: string): string {
 export function writeChatLog(home: string, model: string): void {
     const projectFolder = join(home, ".claude", "projects", "demo");
     mkdirSync(projectFolder, { recursive: true });
-    writeFileSync(join(projectFolder, `${SESSION_ID}.jsonl`), `${JSON.stringify({ type: "assistant", message: { model } })}\n`);
+    writeFileSync(join(projectFolder, `${getSessionId()}.jsonl`), `${JSON.stringify({ type: "assistant", message: { model } })}\n`);
 }
 
 function executeProgram(repo: string, skillFolder: string, model: string): string {
     const home = createFolder();
     writeChatLog(home, model);
-    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: repo, input: `${skillFolder}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
+    const result = spawnSync("bun", [getEmitterPath(), getSessionId()], { cwd: repo, input: `${skillFolder}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout;
 }
@@ -75,7 +89,7 @@ export function createPlugin(folder: string): void {
 }
 
 export function assertStopped(body: string, repo: string, reasonPath: string): void {
-    assert.ok(!body.includes(FULL_BODY_MARK), body);
+    assert.ok(!body.includes(getFullBodyMark()), body);
     assert.ok(body.includes(reasonPath), body);
     assert.ok(!existsSync(join(repo, ".claude_hooks")), body);
     assert.ok(!existsSync(join(repo, ".gitignore")), body);

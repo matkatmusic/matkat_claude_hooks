@@ -61,8 +61,9 @@ export function getNudgePath() {
 
 export function readNudgeFile(fileWrites: { path: string; text: string }[]) {
     const nudgeTexts: string[] = [];
+    const nudgePath = getNudgePath();
     for (const write of fileWrites) {
-        if (write.path === getNudgePath())
+        if (write.path === nudgePath)
             nudgeTexts.push(write.text);
     }
     const nudgeText = nudgeTexts.pop();
@@ -72,13 +73,17 @@ export function readNudgeFile(fileWrites: { path: string; text: string }[]) {
 }
 
 function findFileText(path: string, inputs: FileStubInputs): string | undefined {
-    if (path.endsWith('user-dispatch.json'))
+    const isUserDispatchPath = path.endsWith('user-dispatch.json');
+    if (isUserDispatchPath)
         return inputs.userDispatchText;
-    if (path.endsWith('/.claude/settings.json'))
+    const isSettingsPath = path.endsWith('/.claude/settings.json');
+    if (isSettingsPath)
         return inputs.settingsText;
-    if (path.endsWith('typesafeQuestions.json'))
+    const isQuestionsPath = path.endsWith('typesafeQuestions.json');
+    if (isQuestionsPath)
         return inputs.questionsText;
-    if (path.startsWith('/home/u/.claude/tasks/proj/'))
+    const isTaskPath = path.startsWith('/home/u/.claude/tasks/proj/');
+    if (isTaskPath)
         return getTaskFiles()[path.slice(path.lastIndexOf('/') + 1)];
     return inputs.dispatchText;
 }

@@ -6,13 +6,13 @@ import { spawnSync } from "node:child_process";
 
 class StateDirectory {
     private static instance: StateDirectory | undefined;
-    readonly path: string;
+    public readonly path: string;
 
     private constructor() {
         this.path = mkdtempSync(`${tmpdir()}/typecheck-on-stop-state-`);
     }
 
-    static getInstance(): StateDirectory {
+    public static getInstance(): StateDirectory {
         if (!StateDirectory.instance)
             StateDirectory.instance = new StateDirectory();
         return StateDirectory.instance;

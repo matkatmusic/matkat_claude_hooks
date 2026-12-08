@@ -1,10 +1,10 @@
 // @ts-ignore bun:test has no types in this tsconfig
 import { test, expect } from 'bun:test';
-import { watchSwapWithRecordedHandlers } from './swapRecordedHandlers';
+import { registerSwapWithRecordedHandlers } from './swapRecordedHandlers';
 
 function assertTeamNameEnvironmentValueIsTheTeamName() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the environment handler for the team name.
     const result = registeredHandlers['env.get']!({}, { name: 'CLAUDE_TMUX_TEAM_NAME' });
     // The answer is the team name.
@@ -13,7 +13,7 @@ function assertTeamNameEnvironmentValueIsTheTeamName() {
 
 function assertTeamJobEnvironmentValueIsOrchestrator() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the environment handler for the team job.
     const result = registeredHandlers['env.get']!({}, { name: 'CLAUDE_TMUX_TEAM_JOB' });
     // The answer is the orchestrator job.
@@ -22,7 +22,7 @@ function assertTeamJobEnvironmentValueIsOrchestrator() {
 
 function assertTeamChatNameEnvironmentValueNamesTheTeamAndJob() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the environment handler for the team chat name.
     const result = registeredHandlers['env.get']!({}, { name: 'CLAUDE_TMUX_TEAM_CHAT_NAME' });
     // The answer holds the team name, the job and the chat number.
@@ -31,7 +31,7 @@ function assertTeamChatNameEnvironmentValueNamesTheTeamAndJob() {
 
 function assertUnknownEnvironmentNameHasNoValue() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Ask the environment handler for a name it does not know.
     const result = registeredHandlers['env.get']!({}, { name: 'CLAUDE_TMUX_NAME' });
     // The answer has no value.
@@ -40,7 +40,7 @@ function assertUnknownEnvironmentNameHasNoValue() {
 
 function assertMissingTeamNameLeavesTheTeamNameEnvironmentValueEmpty() {
     // Register the handlers with no team name.
-    const { registeredHandlers } = watchSwapWithRecordedHandlers(undefined);
+    const { registeredHandlers } = registerSwapWithRecordedHandlers(undefined);
     // Ask the environment handler for the team name.
     const result = registeredHandlers['env.get']!({}, { name: 'CLAUDE_TMUX_TEAM_NAME' });
     // The answer has no value.
@@ -49,7 +49,7 @@ function assertMissingTeamNameLeavesTheTeamNameEnvironmentValueEmpty() {
 
 function assertProcessRunHandlerStoresTheCommand() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers, swapCommands } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers, swapCommands } = registerSwapWithRecordedHandlers('team a');
     // Run one command through the process handler.
     registeredHandlers['process.run']!({}, { argv: ['tmux', 'run-shell'] });
     // The command list holds that command.
@@ -58,7 +58,7 @@ function assertProcessRunHandlerStoresTheCommand() {
 
 function assertProcessRunHandlerAnswersWithExitCodeZero() {
     // Register the handlers for a team named "team a".
-    const { registeredHandlers } = watchSwapWithRecordedHandlers('team a');
+    const { registeredHandlers } = registerSwapWithRecordedHandlers('team a');
     // Run one command through the process handler.
     const result = registeredHandlers['process.run']!({}, { argv: ['tmux', 'run-shell'] });
     // The answer reports exit code zero.
@@ -67,7 +67,7 @@ function assertProcessRunHandlerAnswersWithExitCodeZero() {
 
 function assertNoCommandIsStoredBeforeAnyRun() {
     // Register the handlers for a team named "team a".
-    const { swapCommands } = watchSwapWithRecordedHandlers('team a');
+    const { swapCommands } = registerSwapWithRecordedHandlers('team a');
     // No command ran, so the command list is empty.
     expect(swapCommands).toEqual([]);
 }

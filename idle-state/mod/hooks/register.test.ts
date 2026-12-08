@@ -71,7 +71,7 @@ function createStatePromptMessagesGetter(submitted: string[]) {
     return getMessages;
 }
 
-async function runExitUntilStatePromptIsSent($: Engine, clock: TestClock, recorded: RecordedCalls) {
+async function executeExitUntilStatePromptIsSent($: Engine, clock: TestClock, recorded: RecordedCalls) {
     await $.classic.Stop(STOP_EVENT);
     await $.command.run(getExitCommand());
     await clock.settle();
@@ -85,7 +85,7 @@ async function assertTypingExitWritesStateFileThenExits($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, createStatePromptMessagesGetter(recorded.submitted));
 
-    await runExitUntilStatePromptIsSent($, clock, recorded);
+    await executeExitUntilStatePromptIsSent($, clock, recorded);
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
 
     await $.turn.complete(ANSWER);

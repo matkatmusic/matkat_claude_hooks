@@ -31,6 +31,10 @@ function assertCalledName(preface: string, initializerText: string, expectedName
 }
 
 function listRootCases(): [string, string, string][] {
+    return [...listNameRootCases(), ...listFallbackRootCases()];
+}
+
+function listNameRootCases(): [string, string, string][] {
     return [
         ["a_plain_name", "a", "a"],
         ["a_member_chain", "a.b.c", "a"],
@@ -39,6 +43,11 @@ function listRootCases(): [string, string, string][] {
         ["a_construction", "new Foo()", "Foo"],
         ["a_parenthesized_name", "(a)", "a"],
         ["a_non_null_name", "a!", "a"],
+    ];
+}
+
+function listFallbackRootCases(): [string, string, string][] {
+    return [
         ["a_cast_name", "a as string", "a"],
         ["an_awaited_call", "await load()", "load"],
         ["a_null_fallback", "(value ?? '')", "value"],

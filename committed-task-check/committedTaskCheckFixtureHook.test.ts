@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertBlocksWithCommit, makeCommitInChat, readReason, runHook, setUpFixture, sleepPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { assertBlocksWithCommit, createCommitInChat, executeHook, readReason, setUpFixture, waitPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 function assertReadReasonReturnsReasonOfBlock() {
     const output = JSON.stringify({ decision: "block", reason: "the reason" });
@@ -27,7 +27,7 @@ function assertReadReasonThrowsOnEmptyOutput() {
 
 function assertSleepPastNextSecondWaitsOverOneSecond() {
     const startTime = Date.now();
-    sleepPastNextSecond();
+    waitPastNextSecond();
     // The wait lasts at least one second.
     assert.ok(Date.now() - startTime >= 1000);
 }
@@ -36,31 +36,31 @@ function assertRunHookPrintsNothingForQuietChat() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
     // No commit was made, so the hook prints nothing.
-    assert.equal(runHook(fixture), "");
+    assert.equal(executeHook(fixture), "");
 }
 
 function assertRunHookBlocksForCommitOfTheChat() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    const commitHash = makeCommitInChat(fixture, fixture.repo, "second.txt");
+    const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
     // The hook output is a block that names the commit.
-    assert.ok(readReason(runHook(fixture)).includes(commitHash));
+    assert.ok(readReason(executeHook(fixture)).includes(commitHash));
 }
 
 function assertRunHookPrintsNothingWithoutTaskListId() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    makeCommitInChat(fixture, fixture.repo, "second.txt");
+    createCommitInChat(fixture, fixture.repo, "second.txt");
     // With a null task list id, the hook prints nothing.
-    assert.equal(runHook(fixture, {}, null), "");
+    assert.equal(executeHook(fixture, {}, null), "");
 }
 
 function assertRunHookAppliesPayloadOverrides() {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
-    makeCommitInChat(fixture, fixture.repo, "second.txt");
+    createCommitInChat(fixture, fixture.repo, "second.txt");
     // A forced continuation makes the hook print nothing.
-    assert.equal(runHook(fixture, { stop_hook_active: true }), "");
+    assert.equal(executeHook(fixture, { stop_hook_active: true }), "");
 }
 
 function assertAssertBlocksWithCommitPassesForNamedCommit() {

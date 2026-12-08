@@ -15,7 +15,7 @@ function createLockFolderWithPid(lockPath: string): boolean {
     return madeLockFolder;
 }
 
-export function lockTeamFile(teamFilePath: string): void {
+export function createTeamFileLock(teamFilePath: string): void {
     const lockPath = `${teamFilePath}.lock`;
     const startedAt = Date.now();
     while (Date.now() - startedAt < getLockGiveUpSeconds() * 1000) {
@@ -27,6 +27,6 @@ export function lockTeamFile(teamFilePath: string): void {
     throw new Error(`team file is locked: ${teamFilePath}`);
 }
 
-export function unlockTeamFile(teamFilePath: string): void {
+export function removeTeamFileLock(teamFilePath: string): void {
     rmSync(`${teamFilePath}.lock`, { recursive: true });
 }

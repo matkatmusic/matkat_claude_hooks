@@ -35,7 +35,7 @@ function readSamples(context: ReplayContext): Sample[] {
     return JSON.parse(readFileSync(`${context.dir}/samples.json`, "utf8"));
 }
 
-function startLogFile(context: ReplayContext, startedAt: string): string {
+function initLogFile(context: ReplayContext, startedAt: string): string {
     const resultsDir = `${context.dir}/results`;
     mkdirSync(resultsDir, { recursive: true });
     const timestamp = startedAt.slice(0, 19).replaceAll(":", "-");
@@ -46,7 +46,7 @@ function startLogFile(context: ReplayContext, startedAt: string): string {
     return `${resultsDir}/${timestamp}.json`;
 }
 
-function runAllPasses(context: ReplayContext, plan: RunPlan): PassRecord[] {
+function executeAllPasses(context: ReplayContext, plan: RunPlan): PassRecord[] {
     const all: PassRecord[] = [];
     for (const version of plan.versionsToRun) {
         for (const s of plan.samplesToRun) {
@@ -94,8 +94,8 @@ function main(): void {
     const context = createReplayContext();
     const plan = buildRunPlan(context, readSamples(context), process.argv.slice(2));
     const startedAt = new Date().toISOString();
-    const outPath = startLogFile(context, startedAt);
-    const all = runAllPasses(context, plan);
+    const outPath = initLogFile(context, startedAt);
+    const all = executeAllPasses(context, plan);
     const finishedAt = new Date().toISOString();
     const rows = buildSummaryRows(plan, all);
     if (plan.isSingleRun)

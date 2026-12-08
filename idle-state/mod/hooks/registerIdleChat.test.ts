@@ -65,7 +65,7 @@ function assertWrittenFilesHoldMarkerIgnoreFileAndState(written: RecordedCalls['
     expect(stateFile?.text).not.toContain('an old reply');
 }
 
-async function startStateTurnAfterIdleTime($: Engine, clock: TestClock, submitted: string[]) {
+async function launchStateTurnAfterIdleTime($: Engine, clock: TestClock, submitted: string[]) {
     await $.classic.Stop(STOP_EVENT);
     await $.turn.complete(ANSWER);
     expect(submitted).toEqual([]);
@@ -80,7 +80,7 @@ async function assertIdleChatWritesStateFileThenDropsPrompts($: Engine, on: On) 
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, createIdleChatMessagesGetter(recorded.submitted), getProcessResultWithServer);
 
-    await startStateTurnAfterIdleTime($, clock, recorded.submitted);
+    await launchStateTurnAfterIdleTime($, clock, recorded.submitted);
     await $.turn.complete({ ...ANSWER, answer: 'I ran the turn-done script.' });
     assertWrittenFilesHoldMarkerIgnoreFileAndState(recorded.written);
     await clock.settle();

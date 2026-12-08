@@ -53,7 +53,8 @@ function printPassingResult(context: TypeCheckContext): void {
 }
 
 function getBlockReason(context: TypeCheckContext): string {
-    if (isTscFailedToStart(context))
+    const didTscFailToStart = isTscFailedToStart(context);
+    if (didTscFailToStart)
         return `TSC FAILED TO START. Exit status ${context.run.status}. The type check did not run.\nstderr:\n${context.run.stderr}\nstdout:\n${context.run.stdout}`;
     let reason = `Type errors remain in files you edited. Fix every error below before you stop.\n${getSummaryLine(context)}\n${context.editedFileErrors.slice(0, context.maxErrorLines).join("\n")}`;
     const hasOtherFileErrors = context.otherFileErrors.length > 0;

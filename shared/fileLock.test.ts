@@ -3,60 +3,63 @@ import { strict as assert } from "node:assert";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { lockTeamFile, unlockTeamFile } from "./fileLock.ts";
+import { createTeamFileLock, removeTeamFileLock } from "./fileLock.ts";
 
 function createTeamFilePath(): string {
     const folder = mkdtempSync(`${tmpdir()}/file-lock-`);
     return join(folder, "team.json");
 }
 
-function test_lockTeamFileCreatesLockFolderBesideFile(): void {
+function assertLockTeamFileCreatesLockFolderBesideFile(): void {
     // Make a team file path in an empty folder.
     const teamFilePath = createTeamFilePath();
     // Lock the team file.
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // The lock folder exists next to the team file.
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
 }
-test("lockTeamFile creates a lock folder beside the file", test_lockTeamFileCreatesLockFolderBesideFile);
+test("createTeamFileLock creates a lock folder beside the file", assertLockTeamFileCreatesLockFolderBesideFile);
 
-function test_lockTeamFileWritesOwnProcessIdToPidFile(): void {
+function assertLockTeamFileWritesOwnProcessIdToPidFile(): void {
     // Make a team file path in an empty folder.
     const teamFilePath = createTeamFilePath();
     // Lock the team file.
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // The pid file holds the id of this process.
     assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(process.pid));
 }
-test("lockTeamFile writes its own process id to the pid file", test_lockTeamFileWritesOwnProcessIdToPidFile);
+test("createTeamFileLock writes its own process id to the pid file", assertLockTeamFileWritesOwnProcessIdToPidFile);
 
-function test_unlockTeamFileRemovesLockFolder(): void {
+function assertUncreateTeamFileLockRemovesLockFolder(): void {
     // Lock a team file.
     const teamFilePath = createTeamFilePath();
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // Unlock the team file.
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     // The lock folder is gone.
     assert.equal(existsSync(`${teamFilePath}.lock`), false);
 }
-test("unlockTeamFile removes the lock folder", test_unlockTeamFileRemovesLockFolder);
+test("removeTeamFileLock removes the lock folder", assertUncreateTeamFileLockRemovesLockFolder);
 
-function test_unlockTeamFileThrowsWhenNoLockExists(): void {
+function assertUncreateTeamFileLockThrowsWhenNoLockExists(): void {
     // Make a team file path that has no lock folder.
     const teamFilePath = createTeamFilePath();
     // Unlock the team file: it throws because there is nothing to remove.
-    assert.throws(() => unlockTeamFile(teamFilePath), { code: "ENOENT" });
+    function removeTeamFileLockWithoutLock(): void {
+        removeTeamFileLock(teamFilePath);
+    }
+    assert.throws(removeTeamFileLockWithoutLock, { code: "ENOENT" });
 }
-test("unlockTeamFile throws when no lock exists", test_unlockTeamFileThrowsWhenNoLockExists);
+test("removeTeamFileLock throws when no lock exists", assertUncreateTeamFileLockThrowsWhenNoLockExists);
 
-function test_lockTeamFileLocksAgainAfterUnlock(): void {
+function assertLockTeamFileLocksAgainAfterUnlock(): void {
     // Lock a team file, then unlock it.
     const teamFilePath = createTeamFilePath();
-    lockTeamFile(teamFilePath);
-    unlockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     // Lock the team file a second time.
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     // The lock folder exists again.
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
 }
-test("lockTeamFile locks again after an unlock", test_lockTeamFileLocksAgainAfterUnlock);
+test("createTeamFileLock locks again after an unlock", assertLockTeamFileLocksAgainAfterUnlock);

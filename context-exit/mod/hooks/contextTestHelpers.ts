@@ -30,7 +30,7 @@ function getAnswerText(_$: unknown, e: { answer: string }) {
     return { text: e.answer };
 }
 
-export function watchContext($: unknown, on: OnRegistrar, startPercent: number, dispatchText = DISPATCH_WITH_PERCENTS, userText?: string) {
+export function registerContextWatch($: unknown, on: OnRegistrar, startPercent: number, dispatchText = DISPATCH_WITH_PERCENTS, userText?: string) {
     const toasts: Toast[] = [];
     const context: ContextState = { percent: startPercent };
     on('fs.exists', getUserFileExists.bind(null, userText));
@@ -40,3 +40,5 @@ export function watchContext($: unknown, on: OnRegistrar, startPercent: number, 
     on('turn.complete', getAnswerText);
     return { toasts, context };
 }
+
+// export { registerContextWatch as watchContext };

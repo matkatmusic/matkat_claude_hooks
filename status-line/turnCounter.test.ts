@@ -12,8 +12,8 @@ function getScratchRoot(): string {
     return "/private/tmp";
 }
 
-function computeSittingsAfterEvents(): Sitting[] {
-    const events = [
+function getSampleEvents(): string[] {
+    return [
         "SessionStart",
         "Stop",
         "Stop",
@@ -22,6 +22,10 @@ function computeSittingsAfterEvents(): Sitting[] {
         "SessionStart",
         "Stop",
     ];
+}
+
+function computeSittingsAfterEvents(): Sitting[] {
+    const events = getSampleEvents();
     let sittings: Sitting[] = [];
     let clock = 1000;
     for (const event of events)

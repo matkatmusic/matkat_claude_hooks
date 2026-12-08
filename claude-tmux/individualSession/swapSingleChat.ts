@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, startChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
+import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 import { isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
 import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
@@ -65,7 +65,7 @@ function launchNewChat(swapPlan: SwapPlan, values: SettingsValues, handoffFilePa
     const environmentFlags = buildSingleChatEnvironmentFlags(swapPlan.name, swapPlan.newChatNumber, swapPlan.model, swapPlan.workDirectory, swapPlan.swapPercent);
     const paneCommand = buildSingleChatPaneCommand(swapPlan.newChatName, swapPlan.model, takeoverPrompt);
     const isOldWindowActive = isWindowOfPaneActive(swapPlan.oldPane);
-    const newPane = startChatInNewWindow(swapPlan.oldPane, swapPlan.workDirectory, environmentFlags, paneCommand);
+    const newPane = launchChatInNewWindow(swapPlan.oldPane, swapPlan.workDirectory, environmentFlags, paneCommand);
     writeSwapRecord(swapPlan.swapRecordPath, { newChatName: swapPlan.newChatName, newPane, isNewChatReady: false });
     waitForChatReady(newPane, swapPlan.newChatName);
     writeSwapRecord(swapPlan.swapRecordPath, { newChatName: swapPlan.newChatName, newPane, isNewChatReady: true });

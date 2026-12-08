@@ -4,21 +4,21 @@ import { isBashContentWrite } from "../shared/bashContentWrite.ts";
 class RegexTokens {
     private static instance: RegexTokens | undefined;
 
-    readonly startAnchor = "^";     // matches the start position
-    readonly wordBoundary = "\\b";  // a transition between a word char and a non-word char
-    readonly wordChar = "\\w";      // one word char: letter, digit, or underscore
-    readonly whitespace = "\\s";    // one whitespace char
-    readonly nonWhitespace = "\\S"; // one NON-whitespace char
-    readonly digit = "\\d";         // one digit, 0-9
-    readonly oneOrMore = "+";       // one or more of the token immediately before it
-    readonly zeroOrMore = "*";      // zero or more of the token immediately before it
+    public readonly startAnchor = "^";     // matches the start position
+    public readonly wordBoundary = "\\b";  // a transition between a word char and a non-word char
+    public readonly wordChar = "\\w";      // one word char: letter, digit, or underscore
+    public readonly whitespace = "\\s";    // one whitespace char
+    public readonly nonWhitespace = "\\S"; // one NON-whitespace char
+    public readonly digit = "\\d";         // one digit, 0-9
+    public readonly oneOrMore = "+";       // one or more of the token immediately before it
+    public readonly zeroOrMore = "*";      // zero or more of the token immediately before it
 
-    readonly whitespaceStar = this.whitespace + this.zeroOrMore; // `\s*`: optional spaces
-    readonly whitespacePlus = this.whitespace + this.oneOrMore;  // `\s+`: a run of spaces
+    public readonly whitespaceStar = this.whitespace + this.zeroOrMore; // `\s*`: optional spaces
+    public readonly whitespacePlus = this.whitespace + this.oneOrMore;  // `\s+`: a run of spaces
 
     private constructor() {}
 
-    static getInstance(): RegexTokens {
+    public static getInstance(): RegexTokens {
         if (!RegexTokens.instance)
             RegexTokens.instance = new RegexTokens();
         return RegexTokens.instance;
@@ -102,12 +102,12 @@ function buildBashBlockPattern(): RegExp {
 class BashBlockRegexes {
     private static instance: BashBlockRegexes | undefined;
 
-    readonly idleStateRedirect = />{1,2}\s*["']?\S*\/\.idleState\/[^\s"']*["']?/g;
-    readonly blockPattern = buildBashBlockPattern();
+    public readonly idleStateRedirect = />{1,2}\s*["']?\S*\/\.idleState\/[^\s"']*["']?/g;
+    public readonly blockPattern = buildBashBlockPattern();
 
     private constructor() {}
 
-    static getInstance(): BashBlockRegexes {
+    public static getInstance(): BashBlockRegexes {
         if (!BashBlockRegexes.instance)
             BashBlockRegexes.instance = new BashBlockRegexes();
         return BashBlockRegexes.instance;

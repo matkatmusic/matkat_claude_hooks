@@ -8,15 +8,15 @@ import { join } from "node:path";
 export const SESSION_ID = "abcdefgh-0000";
 
 // Functions that reach tmux_lib.run or tmux_lib.sleep need Bun, so each one runs in a child process.
-export function runInBun(code: string) {
+export function executeInBun(code: string) {
     return spawnSync("bun", ["-e", code], { encoding: "utf8", env: { ...process.env, BUN_JSC_useTailCalls: "0" }, cwd: join(import.meta.dirname, "..") });
 }
 
-export function makeTemporaryFolder(): string {
+export function createTemporaryFolder(): string {
     return mkdtempSync(join(tmpdir(), "claude-tmux-shared-"));
 }
 
-export function startPane(t: TestContext, caseName: string, command: string[]): { pane: string; sessionName: string } {
+export function launchPane(t: TestContext, caseName: string, command: string[]): { pane: string; sessionName: string } {
     const sessionName = `chatSwap-test-${process.pid}-${caseName}`;
     const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{pane_id}", "-s", sessionName, ...command], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);
@@ -28,7 +28,7 @@ export function startPane(t: TestContext, caseName: string, command: string[]): 
     return { pane: newSession.stdout.trim(), sessionName };
 }
 
-function getFakeChatProgram(): string {
+function getFakeChatProgramSetup(): string {
     return `
 const fs = require("node:fs");
 const [receivedFile, delayText, handoffFilePath] = process.argv.slice(2);
@@ -36,7 +36,11 @@ process.stdin.setRawMode(true);
 process.stdout.write("\\x1b[?2004h❯ ");
 let received = "";
 fs.writeFileSync(receivedFile, received);
-process.stdin.on("data", (chunk) => {
+`;
+}
+
+function getFakeChatProgramDataHandler(): string {
+    return `process.stdin.on("data", (chunk) => {
   const text = chunk.toString();
   received += text;
   fs.writeFileSync(receivedFile, received);
@@ -51,19 +55,25 @@ process.stdin.on("data", (chunk) => {
 `;
 }
 
-export function startFakeHandoffChat(t: TestContext, handoffFilePath: string): { pane: string; receivedFile: string } {
+function getFakeChatProgram(): string {
+    return getFakeChatProgramSetup() + getFakeChatProgramDataHandler();
+}
+
+export function launchFakeHandoffChat(t: TestContext, handoffFilePath: string): { pane: string; receivedFile: string } {
     // The fake chat shows pasted text in its input box at once. It writes handoffFilePath on Enter.
-    const testFolder = makeTemporaryFolder();
+    const testFolder = createTemporaryFolder();
     const receivedFile = join(testFolder, "received.txt");
     const programFile = join(testFolder, "fakeChat.cjs");
     writeFileSync(programFile, getFakeChatProgram());
-    const { pane } = startPane(t, "handoff", ["node", programFile, receivedFile, "0", handoffFilePath]);
+    const { pane } = launchPane(t, "handoff", ["node", programFile, receivedFile, "0", handoffFilePath]);
     for (let waited = 0; waited < 50 && !existsSync(receivedFile); waited++)
         spawnSync("sleep", ["0.1"]);
     assert.equal(existsSync(receivedFile), true);
     spawnSync("sleep", ["0.5"]);
     return { pane, receivedFile };
 }
+
+// export { executeInBun as runInBun, createTemporaryFolder as makeTemporaryFolder, launchPane as startPane, launchFakeHandoffChat as startFakeHandoffChat };
 
 export const fakeTwoLineInputChatProgram = `
 const fs = require("node:fs");

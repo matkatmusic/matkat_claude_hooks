@@ -43,7 +43,8 @@ function collectAssistantBlocks(transcript: string): AssistantBlock[] {
         if (line === "")
             continue;
         const entry: TranscriptEntry = JSON.parse(line);
-        if (!isAssistantEntry(entry))
+        const entryIsAssistant = isAssistantEntry(entry);
+        if (!entryIsAssistant)
             continue;
         const content = entry.message?.content;
         const entryBlocks = Array.isArray(content) ? content : [];

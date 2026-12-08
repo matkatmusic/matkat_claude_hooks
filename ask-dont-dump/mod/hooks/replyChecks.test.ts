@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing';
 import { executeTurnAndWait, readNudgeFile, setUpCheckerStubs } from './checkerTestHelpers';
-import { REPLY_CHECKS } from './replyChecks';
+import { getReplyChecks } from './replyChecks';
 
 type TurnContext = Parameters<typeof executeTurnAndWait>[0];
 type StubRegistrar = Parameters<typeof setUpCheckerStubs>[0];
@@ -9,7 +9,7 @@ async function assertRepoStateClaimYesWritesRepoStateItem($: TurnContext, on: St
     const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['no', 'no', 'no', 'yes']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
-    const repoStateCheck = REPLY_CHECKS[4];
+    const repoStateCheck = getReplyChecks()[4];
     if (repoStateCheck === undefined)
         throw new Error('REPLY_CHECKS has no fifth check');
     const nudgeDids: string[] = [];
@@ -23,7 +23,7 @@ test('test_repo_state_claim_yes_writes_the_repo_state_item_to_the_nudge_file', a
 async function assertMissingFunctionalityYesWritesMissingFunctionalityItem($: TurnContext, on: StubRegistrar) {
     const { fileWrites } = setUpCheckerStubs(on, ['no', 'no', 'no', 'no', 'no', 'yes']);
     await executeTurnAndWait($);
-    const missingFunctionalityCheck = REPLY_CHECKS[6];
+    const missingFunctionalityCheck = getReplyChecks()[6];
     if (missingFunctionalityCheck === undefined)
         throw new Error('REPLY_CHECKS has no seventh check');
     const nudgeFile = readNudgeFile(fileWrites);
@@ -38,7 +38,7 @@ async function assertOpenItemsListYesWritesOpenItemsItem($: TurnContext, on: Stu
     const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['no', 'no', 'no', 'no', 'no', 'no', 'yes']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
-    const openItemsCheck = REPLY_CHECKS[1];
+    const openItemsCheck = getReplyChecks()[1];
     if (openItemsCheck === undefined)
         throw new Error('REPLY_CHECKS has no second check');
     const nudgeFile = readNudgeFile(fileWrites);

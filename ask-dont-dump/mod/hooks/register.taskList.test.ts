@@ -2,7 +2,7 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
 import { getCompletedSubject, getInProgressSubject, getOpenSubject, executeTurnAndWait, readNudgeFile, setUpCheckerStubs } from './checkerTestHelpers';
-import { REPLY_CHECKS } from './replyChecks';
+import { getReplyChecks } from './replyChecks';
 
 async function assertReplyNamingOpenTaskSkipsTwoTaskChecks($: Engine, on: On) {
     const { submittedTexts, modelCalls, modelPrompts, fileWrites } = setUpCheckerStubs(on, ['yes', 'yes', 'yes']);
@@ -44,7 +44,7 @@ async function assertReplyNamingOnlyCompletedTaskAsksAllSevenChecks($: Engine, o
     await executeTurnAndWait($, 'finished #291');
     expect(modelCalls.count).toBe(7);
     expect(submittedTexts).toHaveLength(1);
-    const unfinishedWorkCheck = REPLY_CHECKS[3];
+    const unfinishedWorkCheck = getReplyChecks()[3];
     if (unfinishedWorkCheck === undefined)
         throw new Error('REPLY_CHECKS has no fourth check');
     const flaggedDids: string[] = [];
@@ -55,15 +55,20 @@ async function assertReplyNamingOnlyCompletedTaskAsksAllSevenChecks($: Engine, o
 
 test('test_reply_naming_only_a_completed_task_asks_the_model_about_all_seven_checks', assertReplyNamingOnlyCompletedTaskAsksAllSevenChecks);
 
-async function assertReplyWithoutNumbersSendsOpenTaskSubjectsToModel($: Engine, on: On) {
-    const { modelPrompts } = setUpCheckerStubs(on, ['no', 'no', 'no']);
-    await executeTurnAndWait($, 'there is a crash in the viewer');
+function collectPromptsWithOpenSubject(modelPrompts: string[]): string[] {
     const taskCheckPrompts: string[] = [];
     for (const prompt of modelPrompts) {
         const hasOpenSubject = prompt.includes(getOpenSubject());
         if (hasOpenSubject)
             taskCheckPrompts.push(prompt);
     }
+    return taskCheckPrompts;
+}
+
+async function assertReplyWithoutNumbersSendsOpenTaskSubjectsToModel($: Engine, on: On) {
+    const { modelPrompts } = setUpCheckerStubs(on, ['no', 'no', 'no']);
+    await executeTurnAndWait($, 'there is a crash in the viewer');
+    const taskCheckPrompts = collectPromptsWithOpenSubject(modelPrompts);
     expect(taskCheckPrompts).toHaveLength(2);
     for (const prompt of taskCheckPrompts) {
         expect(prompt).toContain(getOpenSubject());

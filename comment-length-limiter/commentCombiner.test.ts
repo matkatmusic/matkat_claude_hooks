@@ -21,7 +21,7 @@ function createFileWith(contents: string): string {
     return path;
 }
 
-function test_long_wrapped_comment_rewrites_the_file_without_blocking(): void {
+function test_validate_long_wrapped_comment_rewrites_the_file_without_blocking(): void {
     const path = createFileWith(["// A wrapped comment that runs well past the twenty word cap once it",
         "// has been joined back together into one single long line of prose here.",
         "const x = 1;"].join("\n"));
@@ -33,7 +33,7 @@ function test_long_wrapped_comment_rewrites_the_file_without_blocking(): void {
     assert.equal(readFileSync(path, "utf8").split("\n").length, 2);
 }
 
-function test_short_wrapped_comment_reports_the_rewrite_without_blocking(): void {
+function test_validate_short_wrapped_comment_reports_the_rewrite_without_blocking(): void {
     const path = createFileWith(["// a wrapped", "// short note", "const x = 1;"].join("\n"));
     const out = JSON.parse(executeScript({ file_path: path }));
     assert.equal(out.decision, undefined);
@@ -44,19 +44,19 @@ function test_short_wrapped_comment_reports_the_rewrite_without_blocking(): void
     assert.equal(readFileSync(path, "utf8"), "// a wrapped short note\nconst x = 1;");
 }
 
-function test_commented_out_code_and_already_flat_files_stay_silent(): void {
+function test_validate_commented_out_code_and_already_flat_files_stay_silent(): void {
     const source = ["// const a = 1;", "// const b = 2;", "// a lone flat comment"].join("\n");
     const path = createFileWith(source);
     assert.equal(executeScript({ file_path: path }), "");
     assert.equal(readFileSync(path, "utf8"), source);
 }
 
-function test_missing_path_or_notebook_edit_is_silent(): void {
+function test_validate_missing_path_or_notebook_edit_is_silent(): void {
     assert.equal(executeScript({ notebook_path: "/nope/x.ipynb" }), "");
     assert.equal(executeScript({ file_path: "/definitely/not/here.ts" }), "");
 }
 
-test("long wrapped comment: rewrites the file without blocking; the Stop hook owns the rewrite ask", test_long_wrapped_comment_rewrites_the_file_without_blocking);
-test("short wrapped comment: reports the rewrite without blocking", test_short_wrapped_comment_reports_the_rewrite_without_blocking);
-test("commented-out code and already-flat files stay silent", test_commented_out_code_and_already_flat_files_stay_silent);
-test("missing path or notebook edit: silent", test_missing_path_or_notebook_edit_is_silent);
+test("long wrapped comment: rewrites the file without blocking; the Stop hook owns the rewrite ask", test_validate_long_wrapped_comment_rewrites_the_file_without_blocking);
+test("short wrapped comment: reports the rewrite without blocking", test_validate_short_wrapped_comment_reports_the_rewrite_without_blocking);
+test("commented-out code and already-flat files stay silent", test_validate_commented_out_code_and_already_flat_files_stay_silent);
+test("missing path or notebook edit: silent", test_validate_missing_path_or_notebook_edit_is_silent);

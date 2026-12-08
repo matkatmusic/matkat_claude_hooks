@@ -48,7 +48,7 @@ export function countLiveJobTeams(team: Team, childTeams: Team[], liveSessionNam
     return liveJobTeamCount;
 }
 
-export function undoReplacementChat(team: Team, job: string, oldChatName: string): TeamChat | undefined {
+export function removeReplacementChat(team: Team, job: string, oldChatName: string): TeamChat | undefined {
     const startingChat = findChatWithStatus(team, job, "starting");
     if (startingChat === undefined)
         return undefined;

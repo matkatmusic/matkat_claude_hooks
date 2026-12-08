@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { filterDebugLines, findDebugLine, getCallIds, getDebugLineKinds, getDebugOffDispatchText, getDebugOnDispatchText, getReplyTexts, parseDebugLines, watchDebugLines, type DebugLine } from './debugLineStubs';
+import { filterDebugLines, findDebugLine, getCallIds, getDebugLineKinds, getDebugOffDispatchText, getDebugOnDispatchText, getReplyTexts, parseDebugLines, registerDebugLineWatch, type DebugLine } from './debugLineStubs';
 import { getNoReply, getTypedPrompt, getYesReply, setUpStubs } from './testStubs';
 
 function getNoWriteResult() {
@@ -22,14 +22,14 @@ function assertHookOutputLine(output: DebugLine | undefined) {
 }
 
 async function assertDebugOffWritesNoDebugLines($: Engine, on: On) {
-    const runs = watchDebugLines(on);
+    const runs = registerDebugLineWatch(on);
     setUpStubs(on, [getYesReply(), getNoReply(), getNoReply()], getDebugOffDispatchText());
     await $.prompt.submit(getTypedPrompt());
     expect(runs).toHaveLength(0);
 }
 
 async function assertDebugOnLogsHookInputAndOutput($: Engine, on: On) {
-    const runs = watchDebugLines(on);
+    const runs = registerDebugLineWatch(on);
     setUpStubs(on, [getYesReply(), getNoReply(), getNoReply()], getDebugOnDispatchText());
     await $.prompt.submit(getTypedPrompt());
     const lines = parseDebugLines(runs);
@@ -39,7 +39,7 @@ async function assertDebugOnLogsHookInputAndOutput($: Engine, on: On) {
 }
 
 async function assertDebugOnLogsEachModelRequestAndReply($: Engine, on: On) {
-    const runs = watchDebugLines(on);
+    const runs = registerDebugLineWatch(on);
     setUpStubs(on, [getYesReply(), getNoReply(), getNoReply(), getNoReply()], getDebugOnDispatchText());
     await $.prompt.submit(getTypedPrompt());
     const lines = parseDebugLines(runs);
@@ -54,7 +54,7 @@ async function assertDebugOnLogsEachModelRequestAndReply($: Engine, on: On) {
 }
 
 async function assertThrowingHookLeavesInputLineWithNoOutputLine($: Engine, on: On) {
-    const runs = watchDebugLines(on);
+    const runs = registerDebugLineWatch(on);
     setUpStubs(on, ['yes, a bug', getNoReply(), getNoReply()], getDebugOnDispatchText());
     on('fs.write', getNoWriteResult);
     await $.prompt.submit(getTypedPrompt());

@@ -64,10 +64,7 @@ export default [
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'CallExpression[callee.type="MemberExpression"][callee.property.name=/^(map|filter|reduce|forEach|flatMap|some|every|find|findIndex)$/]',
-          message: 'Use a for loop that pushes into a named result array.',
-        },
+        { selector: 'CallExpression[callee.type="MemberExpression"][callee.property.name=/^(map|filter|reduce|forEach|flatMap|some|every|find|findIndex)$/]', message: 'Use a for loop that pushes into a named result array.' },
       ],
     },
   },
@@ -127,7 +124,7 @@ export function executeHook(input: object): string {
     return run.stdout.trim();
 }
 
-export function runReport(repo: string): string {
+export function executeReport(repo: string): string {
     const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     return run.stdout.trim();

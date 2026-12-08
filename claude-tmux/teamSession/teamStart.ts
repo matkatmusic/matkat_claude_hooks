@@ -1,7 +1,7 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { startChatInNewWindow } from "../shared/chatSwap.ts";
+import { launchChatInNewWindow } from "../shared/chatSwap.ts";
 import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
-import { lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
 import { buildJobValueKey, buildPaneEnvironmentFlags } from "./teamText.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
 
@@ -15,7 +15,7 @@ export function listHelperWindowJobs(values: Record<string, string>): string[][]
 }
 
 
-export function startChatInSameWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string, values: Record<string, string>): string {
+export function launchChatInSameWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string, values: Record<string, string>): string {
     const splitCommand = ["tmux", "split-window", "-d", "-h", "-t", anchorPane, "-c", workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, paneCommand];
     const splitResult = tmux_lib.run(splitCommand, { capture_output: true, text: true, check: true });
     const newPane = splitResult.stdout.trim();
@@ -41,17 +41,17 @@ function buildStartingHelperChats(teamName: string, jobs: string[], values: Reco
 }
 
 function addStartingHelperChatsToTeamFile(teamFilePath: string, jobs: string[], values: Record<string, string>): { team: Team; helperChats: TeamChat[] } {
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const team = readTeamFile(teamFilePath);
     const helperChatExists = containsHelperChat(team, jobs);
     if (helperChatExists) {
-        unlockTeamFile(teamFilePath);
+        removeTeamFileLock(teamFilePath);
         throw new Error("the helper chats already exist");
     }
     const helperChats = buildStartingHelperChats(team.teamName, jobs, values);
     team.chats.push(...helperChats);
     writeTeamFile(teamFilePath, team);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
     return { team, helperChats };
 }
 
@@ -64,36 +64,36 @@ function findHelperChatOfJob(helperChats: TeamChat[], job: string): TeamChat {
 }
 
 function storeHelperChatPane(teamFilePath: string, chatName: string, pane: string): void {
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamWithPane = readTeamFile(teamFilePath);
     for (const chat of teamWithPane.chats) {
         if (chat.chatName === chatName)
             chat.pane = pane;
     }
     writeTeamFile(teamFilePath, teamWithPane);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
 }
 
 function markHelperChatActive(teamFilePath: string, chatName: string): void {
-    lockTeamFile(teamFilePath);
+    createTeamFileLock(teamFilePath);
     const teamToActivate = readTeamFile(teamFilePath);
     for (const chat of teamToActivate.chats) {
         if (chat.chatName === chatName)
             chat.status = "active";
     }
     writeTeamFile(teamFilePath, teamToActivate);
-    unlockTeamFile(teamFilePath);
+    removeTeamFileLock(teamFilePath);
 }
 
 function createHelperChatPane(team: Team, helperChat: TeamChat, anchorPane: string, startsNewWindow: boolean, values: Record<string, string>): string {
     const environmentFlags = buildPaneEnvironmentFlags(team.teamName, helperChat.job, helperChat.chatName);
     const paneCommand = buildDirectorPaneCommand(helperChat.chatName, helperChat.model, "");
     if (startsNewWindow)
-        return startChatInNewWindow(anchorPane, team.workDirectory, environmentFlags, paneCommand);
-    return startChatInSameWindow(anchorPane, team.workDirectory, environmentFlags, paneCommand, values);
+        return launchChatInNewWindow(anchorPane, team.workDirectory, environmentFlags, paneCommand);
+    return launchChatInSameWindow(anchorPane, team.workDirectory, environmentFlags, paneCommand, values);
 }
 
-function startWindowOfHelperChats(teamFilePath: string, team: Team, helperChats: TeamChat[], windowJobs: string[], previousWindowPane: string, values: Record<string, string>): string {
+function launchWindowOfHelperChats(teamFilePath: string, team: Team, helperChats: TeamChat[], windowJobs: string[], previousWindowPane: string, values: Record<string, string>): string {
     let lastPaneInWindow = previousWindowPane;
     let firstPaneInWindow = "";
     for (const job of windowJobs) {
@@ -125,12 +125,12 @@ function listHelperChatNames(helperChats: TeamChat[]): string[] {
     return helperChatNames;
 }
 
-export function startHelperChats(teamFilePath: string, directorPane: string, values: Record<string, string>): string[] {
+export function launchHelperChats(teamFilePath: string, directorPane: string, values: Record<string, string>): string[] {
     const jobs = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"].split(",");
     const { team, helperChats } = addStartingHelperChatsToTeamFile(teamFilePath, jobs, values);
     let previousWindowPane = directorPane;
     for (const windowJobs of listHelperWindowJobs(values))
-        previousWindowPane = startWindowOfHelperChats(teamFilePath, team, helperChats, windowJobs, previousWindowPane, values);
+        previousWindowPane = launchWindowOfHelperChats(teamFilePath, team, helperChats, windowJobs, previousWindowPane, values);
     waitForHelperChatsAndMarkActive(teamFilePath, helperChats);
     return listHelperChatNames(helperChats);
 }

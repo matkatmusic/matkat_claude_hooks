@@ -1,8 +1,8 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { Hook, On } from 'claude-code';
-import { getSingleChatEnvironment, getSingleChatPromptDropReasonText, getSingleChatSwapToastText, watchSingleChatSwap } from './singleChatTestHelpers';
-import { getStopEvent, watchSwap } from './swapTestHelpers';
+import { getSingleChatEnvironment, getSingleChatPromptDropReasonText, getSingleChatSwapToastText, registerSingleChatSwapWatch } from './singleChatTestHelpers';
+import { getStopEvent, registerSwapWatch } from './swapTestHelpers';
 
 async function sendPrompt($: Engine, text: string) {
     return await $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } });
@@ -19,14 +19,14 @@ function listTmuxCommands(runCommands: string[][]): string[][] {
 }
 
 async function assertStopBelowEnvironmentSwapPercentStartsNoSwap($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '40' }, 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '40' }, 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands).toHaveLength(0);
 }
 
 async function assertSwapCommandPassesEnvironmentSwapPercentAsSeventhArgument($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '5' }, 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '5' }, 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands[0]![3]).toContain("swapSingleChat.ts 'bed' '1' 'haiku' '/work/bed' '%7' 'sess-9' '5'");
@@ -34,14 +34,14 @@ async function assertSwapCommandPassesEnvironmentSwapPercentAsSeventhArgument($:
 }
 
 async function assertSwapCommandPassesEmptySeventhArgumentWithoutEnvironmentValue($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands[0]![3]).toContain("swapSingleChat.ts 'bed' '1' 'haiku' '/work/bed' '%7' 'sess-9' ''");
 }
 
 async function assertStopAboveSwapPercentStartsSwapSingleChatWithSixArguments($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands).toHaveLength(1);
@@ -50,7 +50,7 @@ async function assertStopAboveSwapPercentStartsSwapSingleChatWithSixArguments($:
 }
 
 async function assertSwapCommandRunsSwapSingleChatFailedWithSameArguments($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands[0]![3]).toContain('|| bun');
@@ -58,13 +58,13 @@ async function assertSwapCommandRunsSwapSingleChatFailedWithSameArguments($: Eng
 }
 
 async function assertStopAboveSwapPercentShowsSwapToast($: Engine, on: On) {
-    const { toasts } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { toasts } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     expect(toasts).toEqual([getSingleChatSwapToastText()]);
 }
 
 async function assertFailedRunShellLetsNextStopTryAgain($: Engine, on: On) {
-    const { runCommands } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 1);
+    const { runCommands } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 1);
     await $.classic.Stop(getStopEvent());
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
@@ -73,14 +73,14 @@ async function assertFailedRunShellLetsNextStopTryAgain($: Engine, on: On) {
 
 async function assertStopWithoutPaneValueStartsNoSwap($: Engine, on: On) {
     const { TMUX_PANE: _unusedPane, ...environmentWithoutPane } = getSingleChatEnvironment();
-    const { runCommands } = watchSingleChatSwap($, on, environmentWithoutPane, 0);
+    const { runCommands } = registerSingleChatSwapWatch($, on, environmentWithoutPane, 0);
     await $.classic.Stop(getStopEvent());
     const tmuxCommands = listTmuxCommands(runCommands);
     expect(tmuxCommands).toHaveLength(0);
 }
 
 async function assertUserPromptAfterSwapStartedIsDropped($: Engine, on: On) {
-    const { submittedTexts } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { submittedTexts } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     const result = await sendPrompt($, 'fix the bug');
     expect(result.drop).toBe(getSingleChatPromptDropReasonText());
@@ -88,14 +88,14 @@ async function assertUserPromptAfterSwapStartedIsDropped($: Engine, on: On) {
 }
 
 async function assertSlashCommandAfterSwapStartedPasses($: Engine, on: On) {
-    watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     const result = await sendPrompt($, '/exit');
     expect(result.drop).toBe(undefined);
 }
 
 async function assertUserPromptAfterFailedSwapPasses($: Engine, on: On) {
-    const { swapFailedMarker } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { swapFailedMarker } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     await $.classic.Stop(getStopEvent());
     swapFailedMarker.exists = true;
     const result = await sendPrompt($, '[claude-tmux] The swap failed');
@@ -103,13 +103,13 @@ async function assertUserPromptAfterFailedSwapPasses($: Engine, on: On) {
 }
 
 async function assertUserPromptBeforeSwapStartsPasses($: Engine, on: On) {
-    watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     const result = await sendPrompt($, 'fix the bug');
     expect(result.drop).toBe(undefined);
 }
 
 async function assertUserPromptAfterSwapStartedInTeamChatPasses($: Engine, on: On) {
-    watchSwap($, on, 'team a');
+    registerSwapWatch($, on, 'team a');
     const getPromptResult: Hook<'prompt.submit'> = (_$, e) => ({ text: e.text });
     on('prompt.submit', getPromptResult);
     await $.classic.Stop(getStopEvent());

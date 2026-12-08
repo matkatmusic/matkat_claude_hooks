@@ -76,4 +76,6 @@ function main(): void {
     test("a prose blockedBy that names a later open task prints a line and does not fail", assertProseBlockerNamingLaterTaskPrintsLine);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

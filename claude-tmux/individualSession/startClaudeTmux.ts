@@ -4,7 +4,7 @@ import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { addSendMessageAllowRuleToProjectSettings, getGitRootOfWorkDirectory } from "../shared/chatSwap.ts";
 import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, isTmuxSessionNameTaken, parseSingleChatArguments, removeSingleChatEnvironmentFromSession, validateSwapPercentText } from "./singleChat.ts";
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
-import { startHelperChat } from "./tmuxHelper.ts";
+import { launchHelperChat } from "./tmuxHelper.ts";
 
 type SingleChatArguments = ReturnType<typeof parseSingleChatArguments>;
 
@@ -38,12 +38,12 @@ function writeFirstChatTracker(firstPane: string, projectRoot: string, sessionNa
 }
 
 function launchHelperChats(singleChat: SingleChatArguments, workDirectory: string, firstPane: string, firstChatName: string): void {
-    // startHelperChat names the helpers from CLAUDE_TMUX_NAME: a claude-tmux started inside another chat still has that chat's name
+    // launchHelperChat names the helpers from CLAUDE_TMUX_NAME: a claude-tmux started inside another chat still has that chat's name
     process.env.CLAUDE_TMUX_NAME = singleChat.name;
     process.env.CLAUDE_TMUX_WORK_DIRECTORY = workDirectory;
     const helperChatNames: string[] = [];
     for (let helperIndex = 0; helperIndex < singleChat.helperCount; helperIndex++) {
-        const helperChatName = startHelperChat(firstPane, { cwd: workDirectory, session_title: singleChat.name }, "", firstChatName);
+        const helperChatName = launchHelperChat(firstPane, { cwd: workDirectory, session_title: singleChat.name }, "", firstChatName);
         helperChatNames.push(helperChatName);
         console.log(`${helperChatName} is ready.`);
     }

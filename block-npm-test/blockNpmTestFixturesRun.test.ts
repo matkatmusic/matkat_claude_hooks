@@ -84,7 +84,10 @@ test("test_getMonitorLogPaths_ignores_a_path_that_does_not_end_in_log", test_get
 
 function test_getMonitorLogPaths_throws_when_the_output_is_not_json() {
     // Call the function with text that is not JSON.  The call throws.
-    assert.throws(() => getMonitorLogPaths("not json"));
+    function getMonitorLogPathsFromNotJson() {
+        return getMonitorLogPaths("not json");
+    }
+    assert.throws(getMonitorLogPathsFromNotJson);
 }
 test("test_getMonitorLogPaths_throws_when_the_output_is_not_json", test_getMonitorLogPaths_throws_when_the_output_is_not_json);
 

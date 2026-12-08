@@ -8,7 +8,7 @@ import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPa
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
 // UserPromptSubmit hook: /tmux-new-helper [model] starts a helper chat in a new tmux window.
 
-export function stripHelperSuffix(chatName: string): string {
+export function removeHelperSuffix(chatName: string): string {
     return chatName.replace(/ helper \d+$/, "");
 }
 
@@ -19,7 +19,7 @@ export function getHelperBaseName(claudeTmuxName: string | undefined, sessionTit
     // session_title is the chat name in the hook payload.
     if (!sessionTitle)
         throw new Error("The hook payload has no session_title.");
-    return stripHelperSuffix(sessionTitle);
+    return removeHelperSuffix(sessionTitle);
 }
 
 export function getHelperWorkDirectory(claudeTmuxWorkDirectory: string | undefined, currentDirectory: string): string {
@@ -93,7 +93,7 @@ function createHelperWindow(tmuxPane: string, helperChatName: string, helperCoun
     executeTmux(["new-window", "-d", "-a", "-t", windowId, "-n", helperChatName, "-c", workDirectory, ...environmentFlags, paneCommand]);
 }
 
-export function startHelperChat(tmuxPane: string, payload: Record<string, string>, model: string, supervisorChatName: string): string {
+export function launchHelperChat(tmuxPane: string, payload: Record<string, string>, model: string, supervisorChatName: string): string {
     // // session_title is the chat name in the hook payload.
     const workDirectory = getHelperWorkDirectory(process.env.CLAUDE_TMUX_WORK_DIRECTORY, payload.cwd);
     const gitRoot = findGitRootOfWorkDirectory(workDirectory);
@@ -123,7 +123,7 @@ function readSlashPrompt(payload: Record<string, unknown>): string {
 function buildReadyMessage(tmuxPane: string, payload: Record<string, string>, model: string, helperCount: number): string {
     const readyLines: string[] = [];
     for (let helperIndex = 0; helperIndex < helperCount; helperIndex++)
-        readyLines.push(`${startHelperChat(tmuxPane, payload, model, payload.session_title)} is ready.`);
+        readyLines.push(`${launchHelperChat(tmuxPane, payload, model, payload.session_title)} is ready.`);
     return readyLines.join("\n");
 }
 

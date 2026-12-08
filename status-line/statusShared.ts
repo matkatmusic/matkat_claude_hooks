@@ -3,6 +3,10 @@ export function getEffortAbbreviation() {
 }
 
 function getModelNames(): Record<string, string> {
+    return { ...getFableAndOpusModelNames(), ...getSonnetAndHaikuModelNames() };
+}
+
+function getFableAndOpusModelNames(): Record<string, string> {
     return {
         "claude-fable-5": "Fable 5",
         "claude-fable-5-1": "Fable 5.1",
@@ -11,6 +15,11 @@ function getModelNames(): Record<string, string> {
         "claude-opus-4-8": "Opus 4.8",
         "claude-opus-5": "Opus 5",
         "claude-opus-5-5": "Opus 5.5",
+    };
+}
+
+function getSonnetAndHaikuModelNames(): Record<string, string> {
+    return {
         "claude-sonnet-4-6": "Sonnet 4.6",
         "claude-sonnet-5": "Sonnet 5",
         "claude-sonnet-5-5": "Sonnet 5.5" ,
@@ -35,6 +44,10 @@ export function formatModelName(id: string): string {
 }
 
 function getShortModelNames(): Record<string, string> {
+    return { ...getShortFableNames(), ...getShortOpusNames(), ...getShortSonnetAndHaikuNames() };
+}
+
+function getShortFableNames(): Record<string, string> {
     return {
         "Fable 5": "fable5",
         "Fable 5 (1M context)": "fable5[1m]",
@@ -42,6 +55,11 @@ function getShortModelNames(): Record<string, string> {
         "Fable 5.1 (1M context)": "fable5.1[1m]",
         "Fable 5.2": "fable5.2",
         "Fable 5.2 (1M context)": "fable5.2[1m]",
+    };
+}
+
+function getShortOpusNames(): Record<string, string> {
+    return {
         "Opus 4.7": "opus4.7",
         "Opus 4.7 (1M context)": "opus4.7[1m]",
         "Opus 4.8": "opus4.8",
@@ -50,6 +68,11 @@ function getShortModelNames(): Record<string, string> {
         "Opus 5 (1M context)": "opus5[1m]",
         "Opus 5.5": "opus5.5",
         "Opus 5.5 (1M context)": "opus5.5[1m]",
+    };
+}
+
+function getShortSonnetAndHaikuNames(): Record<string, string> {
+    return {
         "Sonnet 4.6": "sonnet4.6",
         "Sonnet 4.6 (1M context)": "sonnet4.6[1m]",
         "Sonnet 5": "sonnet5[1m]",

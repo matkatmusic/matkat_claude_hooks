@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { filterDebugLines, findDebugLine, getCallIds, getDebugLineKinds, getDebugOffDispatchText, getDebugOnDispatchText, getReplyTexts, parseDebugLines, watchDebugLines } from './debugLineStubs';
+import { filterDebugLines, findDebugLine, getCallIds, getDebugLineKinds, getDebugOffDispatchText, getDebugOnDispatchText, getReplyTexts, parseDebugLines, registerDebugLineWatch } from './debugLineStubs';
 import { getTypedPrompt, setUpStubs } from './testStubs';
 
 function getSampleLines() {
@@ -32,7 +32,7 @@ async function assertDispatchTextsSetDebugLogging() {
 }
 
 async function assertWatchedProcessRunsAreRecorded($: Engine, on: On) {
-    const runs = watchDebugLines(on);
+    const runs = registerDebugLineWatch(on);
     setUpStubs(on, [], getDebugOnDispatchText());
     await $.prompt.submit(getTypedPrompt());
     expect(runs.length).toBeGreaterThan(0);

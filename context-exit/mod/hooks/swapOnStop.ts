@@ -44,7 +44,7 @@ async function buildSwapInput($: StopHookArguments[0], e: StopHookArguments[1], 
     return { swapMode, percent: usage.context.percent, swapPercent, backgroundTaskCount, isSwapStarted };
 }
 
-async function showBlockedSwapNotice($: StopHookArguments[0], e: StopHookArguments[1], swapInput: SwapInput) {
+async function notifyBlockedSwap($: StopHookArguments[0], e: StopHookArguments[1], swapInput: SwapInput) {
     const isBlockedByBackgroundTasks = isSwapDue({ ...swapInput, backgroundTaskCount: 0 });
     if (!isBlockedByBackgroundTasks)
         return;
@@ -80,7 +80,7 @@ async function launchSwap($: StopHookArguments[0], swapMode: SwapInput['swapMode
 }
 
 // A function declaration: the mod loader follows $ past an import only into one.
-export async function startSwapOnStop($: StopHookArguments[0], e: StopHookArguments[1], next: StopHookArguments[2]) {
+export async function launchSwapOnStop($: StopHookArguments[0], e: StopHookArguments[1], next: StopHookArguments[2]) {
     const enabled = await isEventEnabled($, getPluginName(), 'classic.Stop');
     if (!enabled)
         return next(e);
@@ -89,7 +89,7 @@ export async function startSwapOnStop($: StopHookArguments[0], e: StopHookArgume
     const swapInput = await buildSwapInput($, e, swapMode, sessionId);
     const isDue = isSwapDue(swapInput);
     if (!isDue) {
-        await showBlockedSwapNotice($, e, swapInput);
+        await notifyBlockedSwap($, e, swapInput);
         return next(e);
     }
     await launchSwap($, swapMode, sessionId);

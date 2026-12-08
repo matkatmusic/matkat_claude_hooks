@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMPUTING_SKILL, createFolder, createRepo, createSkill, EMITTER, executeShell, getBackupPath, getInstructionsPath, getNewBodyPath, readPrintedCommand, runProgram, SESSION_ID } from "./skillBodyEmitterTestSupport.ts";
+import { createFolder, createRepo, createSkill, executeShell, getBackupPath, getComputingSkill, getEmitterPath, getInstructionsPath, getNewBodyPath, getSessionId, readPrintedCommand, runProgram } from "./skillBodyEmitterTestSupport.ts";
 
 // Only the note for Opus and Fable chats names a helper agent.
 function getHelperMark(): string {
@@ -15,7 +15,7 @@ function createHelperChatTest(model: string): () => void {
     function assertChatIsToldToUseAHelper(): void {
         // run the program in a chat of this model
         const repo = createRepo();
-        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        const note = runProgram(repo, createSkill(repo, getComputingSkill()), model);
         // the note names the file and a helper
         assert.ok(note.includes(getInstructionsPath(repo)), note);
         assert.ok(note.includes(getHelperMark()), note);
@@ -33,7 +33,7 @@ function createFollowTheFileChatTest(model: string): () => void {
     function assertChatIsToldToFollowTheFileItself(): void {
         // run the program in a chat of this model
         const repo = createRepo();
-        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        const note = runProgram(repo, createSkill(repo, getComputingSkill()), model);
         // the note names the file and no helper
         assert.ok(note.includes(getInstructionsPath(repo)), note);
         assert.ok(!note.includes(getHelperMark()), note);
@@ -51,7 +51,7 @@ function createRemoveBothFilesTest(model: string): () => void {
     function assertRemoveCommandRemovesBothFiles(): void {
         // run the program, which writes both files
         const repo = createRepo();
-        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        const note = runProgram(repo, createSkill(repo, getComputingSkill()), model);
         const instructionsFileExists = existsSync(getInstructionsPath(repo));
         const backupFileExists = existsSync(getBackupPath(repo));
         const bothFilesExist = instructionsFileExists && backupFileExists;
@@ -76,7 +76,7 @@ function assertChatWithNoChatLogYetIsToldToUseAHelper(): void {
     const repo = createRepo();
     const home = createFolder();
     mkdirSync(join(home, ".claude", "projects", "demo"), { recursive: true });
-    const result = spawnSync("bun", [EMITTER, SESSION_ID], { cwd: repo, input: `${createSkill(repo, COMPUTING_SKILL)}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
+    const result = spawnSync("bun", [getEmitterPath(), getSessionId()], { cwd: repo, input: `${createSkill(repo, getComputingSkill())}\n`, env: { ...process.env, HOME: home }, encoding: "utf8" });
     // the run works and names a helper
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(getHelperMark()), result.stdout);
@@ -86,7 +86,7 @@ function createRemoveNewBodyFileTest(model: string): () => void {
     function assertRemoveCommandRemovesTheNewBodyFile(): void {
         // run the program, then save a new body as the conversion does
         const repo = createRepo();
-        const note = runProgram(repo, createSkill(repo, COMPUTING_SKILL), model);
+        const note = runProgram(repo, createSkill(repo, getComputingSkill()), model);
         writeFileSync(getNewBodyPath(repo), "new body\n");
         // run the printed remove command
         executeShell(readPrintedCommand(note, "rm -f '"));

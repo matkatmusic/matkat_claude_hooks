@@ -8,16 +8,16 @@ import { getLastStdoutLine, getMainCheckout, getProgrammingDir, getScriptPath } 
 
 class ClaudeHooksRun {
     private static instance: ClaudeHooksRun | undefined;
-    readonly branchName = `worktree-script-test-${process.pid}`;
-    readonly worktreeDir = `${getProgrammingDir()}/claude_hooks-worktrees/${this.branchName}`;
-    readonly submodulePaths = ["tests/external/tmux_lib", "typesafe-template/mod/typesafe-checks"];
-    readonly scriptRun: ReturnType<typeof spawnSync>;
+    public readonly branchName = `worktree-script-test-${process.pid}`;
+    public readonly worktreeDir = `${getProgrammingDir()}/claude_hooks-worktrees/${this.branchName}`;
+    public readonly submodulePaths = ["tests/external/tmux_lib", "typesafe-template/mod/typesafe-checks"];
+    public readonly scriptRun: ReturnType<typeof spawnSync>;
 
     private constructor() {
         this.scriptRun = spawnSync(getScriptPath(), [getMainCheckout(), this.branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
     }
 
-    static getInstance(): ClaudeHooksRun {
+    public static getInstance(): ClaudeHooksRun {
         if (!ClaudeHooksRun.instance)
             ClaudeHooksRun.instance = new ClaudeHooksRun();
         return ClaudeHooksRun.instance;
@@ -34,7 +34,7 @@ function removeClaudeHooksWorktree(): void {
     spawnSync("git", ["-C", getMainCheckout(), "branch", "-D", claudeHooksRun.branchName]);
 }
 
-function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo(): void {
+function assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo(): void {
     const claudeHooksRun = ClaudeHooksRun.getInstance();
     // The script ran once in before(): it must exit with code 0.
     assert.equal(claudeHooksRun.scriptRun.status, 0, `${claudeHooksRun.scriptRun.stdout}\n${claudeHooksRun.scriptRun.stderr}`);
@@ -42,7 +42,7 @@ function test_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hoo
     assert.equal(getLastStdoutLine(claudeHooksRun.scriptRun.stdout as string), claudeHooksRun.worktreeDir);
 }
 
-function test_newWorktree_fills_every_submodule(): void {
+function assert_newWorktree_fills_every_submodule(): void {
     const claudeHooksRun = ClaudeHooksRun.getInstance();
     // Ask git for the submodule status of the new worktree.
     const submoduleStatus = spawnSync("git", ["-C", claudeHooksRun.worktreeDir, "submodule", "status", "--recursive"], { encoding: "utf8" });
@@ -56,22 +56,22 @@ function test_newWorktree_fills_every_submodule(): void {
     }
 }
 
-function test_newWorktree_copies_user_dispatch_settings(): void {
+function assert_newWorktree_copies_user_dispatch_settings(): void {
     const claudeHooksRun = ClaudeHooksRun.getInstance();
     // The untracked settings file must exist in the new worktree.
     assert.ok(existsSync(`${claudeHooksRun.worktreeDir}/dispatcher/user-dispatch.json`));
 }
 
-function describeClaudeHooksRepo(): void {
+function registerClaudeHooksRepoTests(): void {
     before(createClaudeHooksRun);
     after(removeClaudeHooksWorktree);
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", test_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo);
-    test("test_newWorktree_fills_every_submodule", test_newWorktree_fills_every_submodule);
-    test("test_newWorktree_copies_user_dispatch_settings", test_newWorktree_copies_user_dispatch_settings);
+    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo);
+    test("test_newWorktree_fills_every_submodule", assert_newWorktree_fills_every_submodule);
+    test("test_newWorktree_copies_user_dispatch_settings", assert_newWorktree_copies_user_dispatch_settings);
 }
 
 function main(): void {
-    describe("claude_hooks repo", describeClaudeHooksRepo);
+    describe("claude_hooks repo", registerClaudeHooksRepoTests);
 }
 
 if (import.meta.main) {

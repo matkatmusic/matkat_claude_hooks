@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { TURN_ANSWER, setUpStubs } from './registerTestHelpers';
+import { getTurnAnswer, setUpStubs } from './registerTestHelpers';
 
 function isStateFileRead(readPaths: string[]): boolean {
     let isRead = false;
@@ -18,7 +18,7 @@ async function assertUnknownBacktickNameStopsTheRequest($: Engine, on: On) {
     const questionsText = '{"reportsBug":{"type":"noul","instructions":"Does `nope` report a bug?"}}';
     const { fetchCalls, readPaths } = setUpStubs(on, questionsText, '{"rule":"fixed"}');
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it read state.json.
     expect(isStateFileRead(readPaths)).toEqual(true);
     // The hook stopped before the paid call.
@@ -32,7 +32,7 @@ async function assertBadQuestionShapeStopsTheRequest($: Engine, on: On) {
     const questionsText = '{"mood":{"type":"choice","instructions":"How does it sound?"}}';
     const { fetchCalls, readPaths } = setUpStubs(on, questionsText, '{"rule":"fixed"}');
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it read state.json.
     expect(isStateFileRead(readPaths)).toEqual(true);
     // The hook stopped before the paid call.
@@ -45,7 +45,7 @@ async function assertBadStateShapeStopsTheRequest($: Engine, on: On) {
     // state.json holds a number, which is not a string, object or array.
     const { fetchCalls, readPaths } = setUpStubs(on, '{"isBox":{"type":"box"}}', '5');
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it read state.json.
     expect(isStateFileRead(readPaths)).toEqual(true);
     // The hook stopped before the paid call.
@@ -60,7 +60,7 @@ async function assertNameInOwnInstructionsPasses($: Engine, on: On) {
     const answers = { isValid: { type: 'noul', noul: 0.9 } };
     const { fetchCalls, readPaths } = setUpStubs(on, questionsText, '{"rule":"fixed"}', { answers });
     // The turn ends, so the hook runs.
-    await $.turn.complete(TURN_ANSWER);
+    await $.turn.complete(getTurnAnswer());
     // The hook did run: it read state.json.
     expect(isStateFileRead(readPaths)).toEqual(true);
     // The name is found, so the hook makes the request.

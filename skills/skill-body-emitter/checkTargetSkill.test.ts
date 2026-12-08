@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assertStopped, buildBody, COMPUTING_SKILL, createFolder, createRepo, createSkill, FULL_BODY_MARK, getBackupPath, PLAIN_SKILL } from "./skillBodyEmitterTestSupport.ts";
+import { assertStopped, buildBody, getComputingSkill, createFolder, createRepo, createSkill, getFullBodyMark, getBackupPath, getPlainSkill } from "./skillBodyEmitterTestSupport.ts";
 
 function assertNoTypedPathGivesTheStopBody(): void {
     // the user types only an empty line
@@ -38,7 +38,7 @@ function assertAFileThatIsNotTheSkillFileGivesTheStopBody(): void {
 function assertSkillInThePluginCacheGivesTheStopBody(): void {
     // a skill is below the plugin cache folder
     const repo = createRepo();
-    const skillFolder = createSkill(join(repo, "plugins", "cache", "p"), COMPUTING_SKILL);
+    const skillFolder = createSkill(join(repo, "plugins", "cache", "p"), getComputingSkill());
     // the stop body names the skill folder
     assertStopped(buildBody(skillFolder, repo, join(repo, "plugins", "cache")), repo, skillFolder);
 }
@@ -48,7 +48,7 @@ function assertLinkIntoThePluginCacheGivesTheStopBody(): void {
     const repo = createRepo();
     const cacheRoot = createFolder();
     const link = join(repo, "linked");
-    symlinkSync(createSkill(cacheRoot, COMPUTING_SKILL), link);
+    symlinkSync(createSkill(cacheRoot, getComputingSkill()), link);
     // the link stops too
     assertStopped(buildBody(link, repo, cacheRoot), repo, link);
 }
@@ -64,7 +64,7 @@ function assertSkillThatAlreadyRunsTheEmitterGivesTheStopBody(): void {
 function assertEmitterFileThatTheSkillDoesNotRunGivesTheStopBody(): void {
     // a script file exists, but SKILL.md does not run it
     const repo = createRepo();
-    const skillFolder = createSkill(repo, COMPUTING_SKILL);
+    const skillFolder = createSkill(repo, getComputingSkill());
     writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "export {};\n");
     // the stop body names the script file
     assertStopped(buildBody(skillFolder, repo), repo, join(skillFolder, "skillBodyEmitter.ts"));
@@ -75,13 +75,13 @@ function assertEmitterNameInProseDoesNotStop(): void {
     const repo = createRepo();
     const skillFolder = createSkill(repo, "---\nname: demo\n---\nA `skillBodyEmitter.ts` file is a script. !`date`\n");
     // the full body comes
-    assert.ok(buildBody(skillFolder, repo).includes(FULL_BODY_MARK));
+    assert.ok(buildBody(skillFolder, repo).includes(getFullBodyMark()));
 }
 
 function assertSkillWithNothingToComputeGivesTheStopBody(): void {
     // the only ${...} is in the frontmatter, so the skill text has nothing to compute
     const repo = createRepo();
-    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    const skillFolder = createSkill(repo, getPlainSkill());
     // the body says stop, and nothing is copied or changed
     assertStopped(buildBody(skillFolder, repo), repo, join(skillFolder, "SKILL.md"));
 }
@@ -89,7 +89,7 @@ function assertSkillWithNothingToComputeGivesTheStopBody(): void {
 function assertTheNothingToComputeBodyNamesTheForceCommand(): void {
     // a skill with nothing to compute
     const repo = createRepo();
-    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    const skillFolder = createSkill(repo, getPlainSkill());
     // the stop body gives the command that converts the skill anyway
     assert.ok(buildBody(skillFolder, repo).includes(`/skill-body-emitter ${skillFolder} --force`));
 }
@@ -97,12 +97,12 @@ function assertTheNothingToComputeBodyNamesTheForceCommand(): void {
 function assertForceGivesTheFullBodyForASkillWithNothingToCompute(): void {
     // a skill with nothing to compute
     const repo = createRepo();
-    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    const skillFolder = createSkill(repo, getPlainSkill());
     // --force after or before the path, with or without quotes
     for (const typedText of [`${skillFolder} --force`, `--force ${skillFolder}`, `"${skillFolder}"  --force\n`]) {
         const body = buildBody(typedText, repo);
         // the full body comes, and the copy is made
-        assert.ok(body.includes(FULL_BODY_MARK), body);
+        assert.ok(body.includes(getFullBodyMark()), body);
         assert.ok(existsSync(getBackupPath(repo)), typedText);
     }
 }
@@ -110,7 +110,7 @@ function assertForceGivesTheFullBodyForASkillWithNothingToCompute(): void {
 function assertForceDoesNotPassTheOtherStopChecks(): void {
     // a script file exists, but SKILL.md does not run it
     const repo = createRepo();
-    const skillFolder = createSkill(repo, PLAIN_SKILL);
+    const skillFolder = createSkill(repo, getPlainSkill());
     writeFileSync(join(skillFolder, "skillBodyEmitter.ts"), "export {};\n");
     // the stop stays, with --force and with --force alone
     assertStopped(buildBody(`${skillFolder} --force`, repo), repo, join(skillFolder, "skillBodyEmitter.ts"));

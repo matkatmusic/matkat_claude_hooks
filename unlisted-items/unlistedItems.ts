@@ -5,7 +5,10 @@ import { findNeedsBuildingLines } from "./needsBuildingLines.ts";
 import { isListed } from "./listedMatch.ts";
 // Stop hook: blocks when the reply names work still to build that isn't on the task list.
 
-function joinTextBlocks(entry: any): string {
+interface TranscriptTextBlock { type: string; text: string }
+interface TranscriptEntry { message?: { content?: TranscriptTextBlock[] | string } }
+
+function joinTextBlocks(entry: TranscriptEntry): string {
     const blocks = Array.isArray(entry.message?.content) ? entry.message.content : [];
     let text = "";
     for (const block of blocks) {

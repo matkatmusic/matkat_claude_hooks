@@ -41,7 +41,7 @@ function test_buildTeamRuleContext_returns_nothing_when_the_name_is_missing(): v
     assert.equal(buildTeamRuleContext(undefined, getMainRuleText(), getHelperRuleText()), undefined);
 }
 
-function test_teamRuleOnStart_script_prints_nothing_without_CLAUDE_TMUX_NAME(): void {
+function test_assertScriptPrintsNothingWithoutClaudeTmuxName(): void {
     // Step: run the script with no CLAUDE_TMUX_NAME. Check that it exits 0 and prints nothing.
     const environment = { ...process.env };
     delete environment.CLAUDE_TMUX_NAME;
@@ -50,7 +50,7 @@ function test_teamRuleOnStart_script_prints_nothing_without_CLAUDE_TMUX_NAME(): 
     assert.equal(scriptResult.stdout, "");
 }
 
-function test_teamRuleOnStart_script_prints_the_helper_rule_as_additional_context(): void {
+function test_assertScriptPrintsTheHelperRuleAsAdditionalContext(): void {
     // Step: run the script with CLAUDE_TMUX_NAME "bed helper". Check that the output holds the helper rule for "bed".
     const scriptResult = spawnSync("bun", [`${import.meta.dirname}/teamRuleOnStart.ts`], { encoding: "utf8", env: { ...process.env, CLAUDE_TMUX_NAME: "bed helper" }, input: "{}" });
     assert.equal(scriptResult.status, 0);
@@ -65,5 +65,5 @@ test("test_getTeamRole_returns_helper_without_the_helper_suffix", test_getTeamRo
 test("test_buildTeamRuleContext_fills_the_main_rule", test_buildTeamRuleContext_fills_the_main_rule);
 test("test_buildTeamRuleContext_fills_the_helper_rule", test_buildTeamRuleContext_fills_the_helper_rule);
 test("test_buildTeamRuleContext_returns_nothing_when_the_name_is_missing", test_buildTeamRuleContext_returns_nothing_when_the_name_is_missing);
-test("test_teamRuleOnStart_script_prints_nothing_without_CLAUDE_TMUX_NAME", test_teamRuleOnStart_script_prints_nothing_without_CLAUDE_TMUX_NAME);
-test("test_teamRuleOnStart_script_prints_the_helper_rule_as_additional_context", test_teamRuleOnStart_script_prints_the_helper_rule_as_additional_context);
+test("test_teamRuleOnStart_script_prints_nothing_without_CLAUDE_TMUX_NAME", test_assertScriptPrintsNothingWithoutClaudeTmuxName);
+test("test_teamRuleOnStart_script_prints_the_helper_rule_as_additional_context", test_assertScriptPrintsTheHelperRuleAsAdditionalContext);

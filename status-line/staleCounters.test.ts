@@ -80,4 +80,6 @@ function main(): void {
     test("test_lock_file_is_gone_after_a_cleanup_with_no_prior_lock", assertLockFileIsGoneAfterCleanupWithNoPriorLock);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

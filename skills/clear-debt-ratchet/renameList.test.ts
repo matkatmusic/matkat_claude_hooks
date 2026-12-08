@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { scanSourceText, listMessagesWithRuleId } from "../../debt-ratchet/lintRuleTestHelper.ts";
 import { getCamelCaseFileName } from "./renameList.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { createRepo, getReportPath, getSourceText, readRepoFile, runBun, runReportThenRename } from "./renameDebtTestHelper.ts";
+import { addAllFilesInCommit, createRepo, getReportPath, getSourceText, readRepoFile, executeBun, executeReportThenRename } from "./renameDebtTestHelper.ts";
 
 function assertNameBecomesNewNameAndPassesTheRealRule(oldName: string, newName: string): void {
     assert.equal(getCamelCaseFileName(oldName), newName);
@@ -20,7 +20,7 @@ function assertNameHasNoGoodNameAndThrows(oldName: string): void {
 function assertTheTestFilesOfAListedFileAreRenamedOneTime(): void {
     const sourceText = getSourceText();
     const repo = createRepo({ "a-b.ts": sourceText, "a-b.test.ts": `import "./a-b.ts";\n`, "tests/a-b.test.ts": `import "../a-b.ts";\n` });
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(readRepoFile(repo, "aB.test.ts"), `import "./aB.ts";\n`);
     assert.equal(readRepoFile(repo, "tests/aB.test.ts"), `import "../aB.ts";\n`);
@@ -30,16 +30,15 @@ function assertTheTestFilesOfAListedFileAreRenamedOneTime(): void {
 function assertAfterTheScriptANewReportHasNoFileNameItems(): void {
     const sourceText = getSourceText();
     const repo = createRepo({ "a-b.ts": sourceText, "c_d.ts": sourceText, "Name.ts": sourceText });
-    spawnSync("git", ["add", "-A"], { cwd: repo });
-    spawnSync("git", ["commit", "-q", "-m", "files"], { cwd: repo });
-    const run = runReportThenRename(repo);
+    addAllFilesInCommit(repo);
+    const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     assert.ok(readdirSync(repo).includes("name.ts"));
     // A change of letter case only: the script gives git the new name itself.
     const listed = spawnSync("git", ["ls-files"], { cwd: repo, encoding: "utf8" }).stdout.split("\n");
     assert.ok(listed.includes("name.ts"));
     assert.equal(listed.includes("Name.ts"), false);
-    assert.equal(runBun(repo, getReportPath()).status, 0);
+    assert.equal(executeBun(repo, getReportPath()).status, 0);
     const logPath = readDebtPaths(repo).logPath;
     assert.equal(JSON.parse(readFileSync(logPath, "utf8")).isFileNameLayer, undefined);
     rmSync(logPath);
@@ -47,7 +46,7 @@ function assertAfterTheScriptANewReportHasNoFileNameItems(): void {
 
 function assertTheScriptThrowsAndChangesNothing(files: Record<string, string>): void {
     const repo = createRepo({ ...files, "importer.ts": `import "./a-b.ts";\n` });
-    const run = runReportThenRename(repo);
+    const run = executeReportThenRename(repo);
     assert.notEqual(run.status, 0);
     for (const [path, text] of Object.entries(files)) {
         assert.equal(readRepoFile(repo, path), text);

@@ -1,1 +1,1 @@
-// No test, because the function calls code the script could not trace: - watchContext
+// No test, because the function calls code the script could not trace: - registerContextWatch

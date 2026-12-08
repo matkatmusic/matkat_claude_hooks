@@ -62,8 +62,8 @@ function getProcessResult(fake: FakeState, argv: string[]) {
 }
 
 export function createFakeProcess(fake: FakeState) {
-    async function runProcess(argv: string[]) {
+    async function executeProcess(argv: string[]) {
         return getProcessResult(fake, argv);
     }
-    return { run: runProcess };
+    return { run: executeProcess };
 }

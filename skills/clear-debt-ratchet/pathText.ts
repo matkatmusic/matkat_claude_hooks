@@ -1,7 +1,7 @@
 // Changes the written paths that name a renamed file.
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { listCommentRanges, maskRanges } from "./commentRanges.ts";
+import { listCommentRanges, hideRanges } from "./commentRanges.ts";
 
 // The folders that a written path can start from. A "./" path can also start at the repo top.
 function listFolderCandidates(holderPath: string, repoRoot: string, folders: string): string[] {
@@ -51,7 +51,7 @@ function formatPathToken(holderPath: string, repoRoot: string, token: string, re
 
 // Changes each path with a file ending that names a renamed file, outside comments.
 export function formatPathText(holderPath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>): string {
-    const liveText = maskRanges(text, listCommentRanges(holderPath, text));
+    const liveText = hideRanges(text, listCommentRanges(holderPath, text));
     const pathPattern = /[\w@./-]+\.(?:ts|js)(?![\w-]|\.\w)/g;
     let newText = "";
     let position = 0;

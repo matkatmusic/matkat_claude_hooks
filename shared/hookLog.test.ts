@@ -84,17 +84,17 @@ function test_appendLineToExistingGitignoreWithoutIt(): void {
 }
 test("an existing .gitignore without the line gets it appended, other lines stay", test_appendLineToExistingGitignoreWithoutIt);
 
-function test_keepExistingGitignoreThatHasTheLine(): void {
+function test_appendNothingToGitignoreThatHasTheLine(): void {
     const root = createRoot(true);
     writeFileSync(`${root}/.gitignore`, "a\n.claude_hooks/\nb\n");
     logHookFailure({ root, hookName: "oops", sessionId: "s1", event: "Stop", result: buildResult({ status: 1 }) });
     assert.equal(readFileSync(`${root}/.gitignore`, "utf8"), "a\n.claude_hooks/\nb\n");
 }
-test("an existing .gitignore that has the line is left as it is", test_keepExistingGitignoreThatHasTheLine);
+test("an existing .gitignore that has the line is left as it is", test_appendNothingToGitignoreThatHasTheLine);
 
-function test_skipGitignoreWithoutGitFolder(): void {
+function test_writeNoGitignoreWithoutGitFolder(): void {
     const root = createRoot(false);
     logHookFailure({ root, hookName: "oops", sessionId: "s1", event: "Stop", result: buildResult({ status: 1 }) });
     assert.equal(existsSync(`${root}/.gitignore`), false);
 }
-test("without a .git folder, .gitignore is not touched", test_skipGitignoreWithoutGitFolder);
+test("without a .git folder, .gitignore is not touched", test_writeNoGitignoreWithoutGitFolder);

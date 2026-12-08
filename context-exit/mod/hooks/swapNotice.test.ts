@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { getSingleChatEnvironment, watchSingleChatSwap } from './singleChatTestHelpers';
+import { getSingleChatEnvironment, registerSingleChatSwapWatch } from './singleChatTestHelpers';
 import { getStopEvent, listCommandsRunWith } from './swapTestHelpers';
 
 function getWaitLoopTask() {
@@ -10,7 +10,7 @@ function getWaitLoopTask() {
 
 async function assertNoticeShownWhenOnlyBackgroundTasksBlockSwap($: Engine, on: On) {
     // Setup: a claude-tmux chat at 35 percent, above the swap percent of 30.
-    const { runCommands, toasts, statuses } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
+    const { runCommands, toasts, statuses } = registerSingleChatSwapWatch($, on, getSingleChatEnvironment(), 0);
     // Action: the chat stops while one background task named "wait loop" still runs.
     await $.classic.Stop({ ...getStopEvent(), background_tasks: [getWaitLoopTask()] });
     // The toast and the status line both name the blocking task.
@@ -24,7 +24,7 @@ async function assertNoticeShownWhenOnlyBackgroundTasksBlockSwap($: Engine, on: 
 
 async function assertNoNoticeShownBelowSwapPercent($: Engine, on: On) {
     // Setup: a claude-tmux chat at 35 percent, below the swap percent of 40.
-    const { runCommands, toasts, statuses } = watchSingleChatSwap($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '40' }, 0);
+    const { runCommands, toasts, statuses } = registerSingleChatSwapWatch($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '40' }, 0);
     // Action: the chat stops while one background task still runs.
     await $.classic.Stop({ ...getStopEvent(), background_tasks: [getWaitLoopTask()] });
     // No toast and no status line show.

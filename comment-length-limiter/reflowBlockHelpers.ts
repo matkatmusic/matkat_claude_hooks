@@ -27,8 +27,7 @@ function isLastBodyBlank(bodies: string[]): boolean {
     return hasBodies && lastIsBlank;
 }
 
-// Blank separators between paragraphs, ignoring blanks left behind by delimiter-only lines.
-export function countParagraphs(text: string, markers: RegExp): number {
+function listTrimmedBodies(text: string, markers: RegExp): string[] {
     const bodies: string[] = [];
     for (const line of text.split("\n")) {
         const strippedLine = line.replace(markers, "");
@@ -38,6 +37,12 @@ export function countParagraphs(text: string, markers: RegExp): number {
         bodies.shift();
     while (isLastBodyBlank(bodies))
         bodies.pop();
+    return bodies;
+}
+
+// Blank separators between paragraphs, ignoring blanks left behind by delimiter-only lines.
+export function countParagraphs(text: string, markers: RegExp): number {
+    const bodies = listTrimmedBodies(text, markers);
     let blankCount = 0;
     for (const body of bodies) {
         const isBlank = body === "";

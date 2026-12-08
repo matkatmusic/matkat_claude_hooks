@@ -43,7 +43,7 @@ function getSessionEnd(_$: EngineInterface, e: { sessionId: string }) {
     return { sessionId: e.sessionId };
 }
 
-async function runStatePromptTurn($: Engine, clock: TestClock, recorded: RecordedCalls, stateTurnResult: TurnResult) {
+async function executeStatePromptTurn($: Engine, clock: TestClock, recorded: RecordedCalls, stateTurnResult: TurnResult) {
     await $.turn.complete(ANSWER);
     await clock.advance(IDLE_MS);
     await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
@@ -56,7 +56,7 @@ async function assertAbortedStateTurnWritesNoFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, getMessagesWithStateReply);
 
-    await runStatePromptTurn($, clock, recorded, { ...ANSWER, isAborted: true });
+    await executeStatePromptTurn($, clock, recorded, { ...ANSWER, isAborted: true });
     expect(recorded.written).toHaveLength(1);
     expect(recorded.written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
     expect(recorded.commands).toEqual([]);
@@ -70,7 +70,7 @@ async function assertUserTypingAfterStatePromptWritesNoFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, createMessagesGetterWithUserTyping(recorded));
 
-    await runStatePromptTurn($, clock, recorded, ANSWER);
+    await executeStatePromptTurn($, clock, recorded, ANSWER);
     expect(recorded.written).toHaveLength(1);
     expect(recorded.written[0]!.path.endsWith(MARKER_PATH_END)).toBe(true);
 }
@@ -80,7 +80,7 @@ async function assertWrappedReplyWritesNoStateFile($: Engine, on: On) {
     const recorded = createRecordedCalls();
     setSessionStubs(on, recorded, getMessagesWithWrappedReply);
 
-    await runStatePromptTurn($, clock, recorded, ANSWER);
+    await executeStatePromptTurn($, clock, recorded, ANSWER);
     const writtenPaths: string[] = [];
     for (const file of recorded.written)
         writtenPaths.push(file.path);
@@ -96,7 +96,7 @@ async function assertSessionEndStopsDroppingPrompts($: Engine, on: On) {
     on('session.end', getSessionEnd);
 
     await $.classic.Stop(STOP_EVENT);
-    await runStatePromptTurn($, clock, recorded, ANSWER);
+    await executeStatePromptTurn($, clock, recorded, ANSWER);
     const dropped = await $.prompt.submit({ text: 'before end', wait: false, origin: { kind: 'composer' } });
     expect(dropped.drop).toBeDefined();
 

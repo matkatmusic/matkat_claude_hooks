@@ -27,22 +27,25 @@ function createFakeProcess(exitCode: number, processCalls: ProcessCall[]) {
     return { run: executeProcess };
 }
 
+async function getFakeRoot() {
+    return '/work/p';
+}
+
+async function getFakeSessionId() {
+    return 'sess-9';
+}
+
+async function getFakeNow() {
+    return Date.UTC(2026, 0, 2, 3, 4, 5);
+}
+
 export function createFakeEngine(options: FakeEngineOptions = {}) {
     const files = new Map(Object.entries(options.files ?? {}));
     const processCalls: ProcessCall[] = [];
-    async function getRoot() {
-        return '/work/p';
-    }
-    async function getSessionId() {
-        return 'sess-9';
-    }
-    async function getNow() {
-        return Date.UTC(2026, 0, 2, 3, 4, 5);
-    }
     const engine = {
         plugin: { name: 'demo-plugin', root: '/plug' },
-        session: { root: getRoot, id: getSessionId },
-        clock: { now: getNow },
+        session: { root: getFakeRoot, id: getFakeSessionId },
+        clock: { now: getFakeNow },
         fs: createFakeFileSystem(files),
         process: createFakeProcess(options.exitCode ?? 0, processCalls),
     } as unknown as EngineInterface;

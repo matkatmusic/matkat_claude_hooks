@@ -3,7 +3,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 
-export function runGit(args: string[], cwd: string): string {
+export function executeGit(args: string[], cwd: string): string {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
     if (result.error)
         throw result.error;
@@ -12,7 +12,7 @@ export function runGit(args: string[], cwd: string): string {
 
 function listScanRoots(repoRoot: string): string[] {
     const scanRoots = [repoRoot];
-    const submoduleLines = runGit(["submodule", "foreach", "--quiet", "--recursive", "pwd"], repoRoot).split("\n");
+    const submoduleLines = executeGit(["submodule", "foreach", "--quiet", "--recursive", "pwd"], repoRoot).split("\n");
     for (let i = 0; i < submoduleLines.length; i++) {
         const isEmpty = submoduleLines[i].length === 0;
         if (isEmpty)
@@ -22,9 +22,16 @@ function listScanRoots(repoRoot: string): string[] {
     return scanRoots;
 }
 
+function getPathWithDiskCase(absolutePath: string): string {
+    // git keeps the old name after a change of letter case only, so take that name from the disk.
+    const diskPath = realpathSync.native(absolutePath);
+    const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
+    return isSameButCase ? diskPath : absolutePath;
+}
+
 function listAbsolutePathsOfRoot(scanRoot: string): string[] {
     const absolutePaths: string[] = [];
-    const lines = runGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css"], scanRoot).split("\n");
+    const lines = executeGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css"], scanRoot).split("\n");
     for (let i = 0; i < lines.length; i++) {
         const isEmpty = lines[i].length === 0;
         if (isEmpty)
@@ -33,10 +40,7 @@ function listAbsolutePathsOfRoot(scanRoot: string): string[] {
         const existsOnDisk = existsSync(absolutePath);
         if (!existsOnDisk)
             continue;
-        // git keeps the old name after a change of letter case only, so take that name from the disk.
-        const diskPath = realpathSync.native(absolutePath);
-        const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
-        absolutePaths.push(isSameButCase ? diskPath : absolutePath);
+        absolutePaths.push(getPathWithDiskCase(absolutePath));
     }
     return absolutePaths;
 }

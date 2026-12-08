@@ -70,4 +70,6 @@ function main() {
     test("findSubagentEditedFilePaths resolves a Bash write in an api-request-blob line against the last seen cwd", assertBlobBashWriteResolvesAgainstLastSeenCwd);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

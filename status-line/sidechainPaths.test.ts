@@ -19,4 +19,6 @@ function main(): void {
     test("finds only the sidechain files of a session", assertOnlySidechainFilesAreFound);
 }
 
-main();
+if (import.meta.main) {
+    main();
+}

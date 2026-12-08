@@ -1,16 +1,26 @@
 import type { EngineInterface, HttpInit, On } from 'claude-code';
 
-export const QUESTIONS_TEXT = '{ "reportsBug": { "type": "noul", "instructions": "Does the reply report a bug?" } }';
-export const TURN_ANSWER = { answer: 'found a crash', durationMs: 12, isAborted: false, turnId: 't1', reason: 'answer' } as const;
+export function getQuestionsText() {
+    return '{ "reportsBug": { "type": "noul", "instructions": "Does the reply report a bug?" } }';
+}
 
-export const EXAMPLE_QUESTIONS_TEXT = JSON.stringify({
-    reportsBug: {
-        type: 'noul',
-        instructions: '`projectFolder` is the project. `rule` defines a bug. Does `agentReply` report a bug?',
-        criteria: { true: '`agentReply` reports a bug.', false: '`agentReply` does not report a bug.' },
-    },
-});
-export const EXAMPLE_STATE_TEXT = '{"agentReply":"found a crash","projectFolder":"/work/p","rule":"fixed"}';
+export function getTurnAnswer() {
+    return { answer: 'found a crash', durationMs: 12, isAborted: false, turnId: 't1', reason: 'answer' } as const;
+}
+
+export function getExampleQuestionsText() {
+    return JSON.stringify({
+        reportsBug: {
+            type: 'noul',
+            instructions: '`projectFolder` is the project. `rule` defines a bug. Does `agentReply` report a bug?',
+            criteria: { true: '`agentReply` reports a bug.', false: '`agentReply` does not report a bug.' },
+        },
+    });
+}
+
+export function getExampleStateText() {
+    return '{"agentReply":"found a crash","projectFolder":"/work/p","rule":"fixed"}';
+}
 
 interface StubOptions { apiKey?: string; fetchStatus?: number; answers?: unknown; userDispatchText?: string; dispatchText?: string }
 interface FetchCall { url: string; init?: HttpInit }

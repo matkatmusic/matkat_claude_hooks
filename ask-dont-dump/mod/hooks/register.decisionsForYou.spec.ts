@@ -2,7 +2,7 @@
 import { test, expect } from "bun:test";
 // @ts-ignore node:child_process has no types in this tsconfig
 import { spawnSync } from "node:child_process";
-import { REPLY_CHECKS } from "./replyChecks";
+import { getReplyChecks } from "./replyChecks";
 import { buildPrompt } from "./haikuChecker";
 import { parseYesPhrase } from "./nudgeFile";
 
@@ -11,7 +11,7 @@ function getTimeoutMs(): number {
 }
 
 function getQuestionOrChoiceCheck() {
-    return REPLY_CHECKS[2];
+    return getReplyChecks()[2];
 }
 
 function fetchHaikuReply(prompt: string): string {
