@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildFakeClient, buildItems } from "./typesafeFiltersTestHelpers.ts";
+import { buildFakeClient } from "./typesafeFiltersTestHelpers.ts";
 import type { FakeRequest } from "./typesafeFiltersTestHelpers.ts";
 import type { TypeSafeClient } from "@typesafe-ai/sdk";
 
@@ -28,13 +28,6 @@ function getDecisionByName(name: string): { choice: string; probability: number 
     if (name === "item_0")
         return { choice: "task_1", probability: 0.9 };
     return { choice: "none", probability: 0.99 };
-}
-
-function readItemTexts(items: { text: string }[]): string[] {
-    const itemTexts: string[] = [];
-    for (const item of items)
-        itemTexts.push(item.text);
-    return itemTexts;
 }
 
 async function test_store_every_request_in_call_order() {
@@ -108,38 +101,6 @@ async function test_build_each_answer_from_its_own_decision() {
     assert.deepEqual([response.answers.item_0.choice, response.answers.item_1.choice], ["task_1", "none"]);
 }
 
-function test_build_no_items_for_no_texts() {
-    // Scenario: no texts give an empty list.
-    // Build items from zero texts.
-    const items = buildItems();
-    // The list is empty.
-    assert.deepEqual(items, []);
-}
-
-function test_build_one_item_with_file_and_session_id() {
-    // Scenario: one text gives one item with the fixed file name and the fixed session id.
-    // Build items from one text.
-    const items = buildItems("a");
-    // The item holds the text, the file name and the session id.
-    assert.deepEqual(items, [{ text: "a", file: "2026-10-15-0900-aaaaaaaa", sessionId: "s" }]);
-}
-
-function test_build_items_in_text_order() {
-    // Scenario: the items keep the order of the texts.
-    // Build items from three texts that are not in alphabetical order.
-    const items = buildItems("c", "a", "b");
-    // The item texts match the input order.
-    assert.deepEqual(readItemTexts(items), ["c", "a", "b"]);
-}
-
-function test_build_item_for_empty_text() {
-    // Scenario: an empty text still gives one item.
-    // Build items from one empty text.
-    const items = buildItems("");
-    // The list holds one item with an empty text.
-    assert.deepEqual(readItemTexts(items), [""]);
-}
-
 function main(): void {
     test("buildFakeClient stores every request in call order", test_store_every_request_in_call_order);
     test("buildFakeClient builds one answer for each question", test_build_one_answer_for_each_question);
@@ -148,10 +109,6 @@ function main(): void {
     test("buildFakeClient stores a request without questions", test_store_request_without_questions);
     test("buildFakeClient sends the question name and instructions to decide", test_send_question_name_and_instructions_to_decide);
     test("buildFakeClient builds each answer from its own decision", test_build_each_answer_from_its_own_decision);
-    test("buildItems builds no items for no texts", test_build_no_items_for_no_texts);
-    test("buildItems builds one item with file and session id", test_build_one_item_with_file_and_session_id);
-    test("buildItems builds items in text order", test_build_items_in_text_order);
-    test("buildItems builds an item for an empty text", test_build_item_for_empty_text);
 }
 
 if (import.meta.main) {

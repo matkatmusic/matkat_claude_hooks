@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing';
 import { createFakeEngine } from './fakeEngineHelpers';
-import { NO_PROCESS_FOUND, getAssistantMessage } from './idleStateTestHelpers';
+import { getAssistantMessage } from './idleStateTestHelpers';
 
 async function assertFakeEngineRecordsWritesCommandsAndPrompts() {
     const { fake, engine: $ } = createFakeEngine([]);
@@ -31,24 +31,6 @@ async function assertFakeEngineRecordsTimersAndClock() {
     expect(await $.clock.now()).toBe(fake.nowMs);
 }
 
-async function assertFakeEngineProcessResultFollowsFoundPids() {
-    const { fake, engine: $ } = createFakeEngine([]);
-    expect(await $.process.run(['pgrep', '-f', 'x'])).toEqual(NO_PROCESS_FOUND);
-    fake.foundPids = '7\n';
-    expect((await $.process.run(['pgrep', '-f', 'x'])).stdout).toBe('7\n');
-    expect((await $.process.run(['python3', '-I'])).exitCode).toBe(0);
-    expect(fake.argvs).toHaveLength(3);
-}
-
-async function assertFakeEngineGitStatusFollowsGitStatusLines() {
-    const { fake, engine: $ } = createFakeEngine([]);
-    // a path with no status line prints nothing
-    expect(await $.process.run(['git', '-C', '/work/p', 'status', '--porcelain', '--', 'a.ts'])).toEqual({ ...NO_PROCESS_FOUND, exitCode: 0 });
-    // a path with a status line prints that line
-    fake.gitStatusLines['/work/p/a.ts'] = ' M a.ts\n';
-    expect((await $.process.run(['git', '-C', '/work/p', 'status', '--porcelain', '--', 'a.ts'])).stdout).toBe(' M a.ts\n');
-}
-
 async function assertFakeEngineExistsFollowsExistingPaths() {
     const { fake, engine: $ } = createFakeEngine([]);
     expect(await $.fs.exists('/work/p')).toBe(false);
@@ -56,9 +38,7 @@ async function assertFakeEngineExistsFollowsExistingPaths() {
     expect(await $.fs.exists('/work/p')).toBe(true);
 }
 
-test('fake engine git status follows gitStatusLines', assertFakeEngineGitStatusFollowsGitStatusLines);
 test('fake engine fs.exists follows existingPaths', assertFakeEngineExistsFollowsExistingPaths);
 test('fake engine records writes, commands and prompts',assertFakeEngineRecordsWritesCommandsAndPrompts);
 test('fake engine returns the messages and session values', assertFakeEngineReturnsMessagesAndSessionValues);
 test('fake engine records timers and moves the clock', assertFakeEngineRecordsTimersAndClock);
-test('fake engine process result follows foundPids', assertFakeEngineProcessResultFollowsFoundPids);

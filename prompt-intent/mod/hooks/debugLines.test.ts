@@ -1,103 +1,11 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
-import type { EngineInterface, On, ProcessRunInit } from 'claude-code';
+import type { On } from 'claude-code';
+import { filterDebugLines, findDebugLine, getCallIds, getDebugLineKinds, getDebugOffDispatchText, getDebugOnDispatchText, getReplyTexts, parseDebugLines, watchDebugLines, type DebugLine } from './debugLineStubs';
 import { getNoReply, getTypedPrompt, getYesReply, setUpStubs } from './testStubs';
-
-type ProcessRunRecord = { argv: readonly string[]; stdin: string };
-type DebugLine = {
-    kind: string;
-    callId?: string;
-    source?: string;
-    event?: string;
-    hook?: string;
-    input?: { text: string };
-    passedToNext?: { context: readonly string[] }[];
-    returned?: { context: readonly string[] };
-    request?: { prompt: string; model: string };
-    reply?: { text: string };
-};
-
-function getDebugOnDispatchText() {
-    return '{ "debugLoggingEnabled": true, "enablements": { "bug-report": { "prompt.submit": true }, "feature-request": { "prompt.submit": true }, "change-request": { "prompt.submit": true }, "ask-if-unclear": { "prompt.submit": true } } }';
-}
-
-function getDebugOffDispatchText() {
-    return '{ "debugLoggingEnabled": false, "enablements": { "bug-report": { "prompt.submit": true }, "feature-request": { "prompt.submit": true }, "change-request": { "prompt.submit": true }, "ask-if-unclear": { "prompt.submit": true } } }';
-}
-
-function getSessionRoot() {
-    return { value: '/work/p' };
-}
-
-function getSessionId() {
-    return { value: 'sess-9' };
-}
 
 function getNoWriteResult() {
     return { value: undefined };
-}
-
-function createProcessRunRecorder(runs: ProcessRunRecord[]) {
-    function recordProcessRun(_$: EngineInterface, e: { argv: readonly string[]; init?: ProcessRunInit }) {
-        runs.push({ argv: e.argv, stdin: String(e.init?.stdin) });
-        return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } };
-    }
-    return recordProcessRun;
-}
-
-function watchDebugLines(on: On) {
-    const runs: ProcessRunRecord[] = [];
-    on('session.root', getSessionRoot);
-    on('session.id', getSessionId);
-    on('process.run', createProcessRunRecorder(runs));
-    return runs;
-}
-
-function parseDebugLines(runs: { stdin: string }[]): DebugLine[] {
-    const lines: DebugLine[] = [];
-    for (const run of runs)
-        lines.push(JSON.parse(run.stdin));
-    return lines;
-}
-
-function findDebugLine(lines: DebugLine[], kind: string): DebugLine | undefined {
-    for (const line of lines) {
-        const isKind = line.kind === kind;
-        if (isKind)
-            return line;
-    }
-    return undefined;
-}
-
-function filterDebugLines(lines: DebugLine[], kind: string): DebugLine[] {
-    const matching: DebugLine[] = [];
-    for (const line of lines) {
-        const isKind = line.kind === kind;
-        if (isKind)
-            matching.push(line);
-    }
-    return matching;
-}
-
-function getReplyTexts(replies: DebugLine[]): (string | undefined)[] {
-    const texts: (string | undefined)[] = [];
-    for (const reply of replies)
-        texts.push(reply.reply?.text);
-    return texts;
-}
-
-function getCallIds(replies: DebugLine[]): (string | undefined)[] {
-    const callIds: (string | undefined)[] = [];
-    for (const reply of replies)
-        callIds.push(reply.callId);
-    return callIds;
-}
-
-function getDebugLineKinds(lines: DebugLine[]): string[] {
-    const kinds: string[] = [];
-    for (const line of lines)
-        kinds.push(line.kind);
-    return kinds;
 }
 
 function assertHookInputLine(input: DebugLine | undefined) {

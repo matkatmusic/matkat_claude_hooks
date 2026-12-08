@@ -1,9 +1,9 @@
 import { test, expect } from 'claude-code/testing';
 import { EXIT_KEY_DELAY_MINUTES, MS_PER_MINUTE, idleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
-import { STATE_OBJECT, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';
+import { STATE_OBJECT } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
-import { getStatePromptText, getErrorMessage, getStateMessages, resetIdleState } from './stateWritingTestHelpers';
+import { getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
 async function assertWriteStateFileAndExitSkipsWhenAborted() {
     resetIdleState();
@@ -30,44 +30,6 @@ async function assertWriteStateFileAndExitWritesFileThenExits() {
     expect(fake.timers).toEqual([]);
 }
 
-async function assertWriteStateFileAndExitSkipsWhenUserTookOver() {
-    resetIdleState();
-    idleState.isWritingState = true;
-    const { fake, engine } = createFakeEngine([getUserMessage('never mind'), getAssistantMessage('Here is the answer.')]);
-    await writeStateFileAndExit(engine, false);
-    expect(fake.written).toEqual([]);
-    expect(idleState.stateFilePath).toBeUndefined();
-}
-
-function getDeniedToolResultMessage() {
-    return {
-        ...getUserMessage(''),
-        toolResults: [{ tool_use_id: 'toolu_1', text: 'denied while the state prompt is pending', isError: true }],
-    };
-}
-
-async function assertWriteStateFileAndExitWritesFileAfterDeniedToolCall() {
-    resetIdleState();
-    idleState.isWritingState = true;
-    const { fake, engine } = createFakeEngine([
-        getUserMessage(`sent: ${getStatePromptText()}`),
-        getAssistantMessage(''),
-        getDeniedToolResultMessage(),
-        getAssistantMessage(JSON.stringify(STATE_OBJECT)),
-    ]);
-    await writeStateFileAndExit(engine, false);
-    expect(fake.written).toHaveLength(2);
-    expect(fake.commands).toEqual(['exit']);
-}
-
-async function assertWriteStateFileAndExitThrowsOnWrappedReply() {
-    resetIdleState();
-    const { fake, engine } = createFakeEngine(getStateMessages(`Sure: ${JSON.stringify(STATE_OBJECT)} done.`));
-    const message = await writeStateFileAndExit(engine, false).catch(getErrorMessage);
-    expect(message).toContain('not a bare JSON object');
-    expect(fake.commands).toEqual([]);
-}
-
 async function assertWriteStateFileAndExitPushesKeysWhenProgramRuns() {
     resetIdleState();
     const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(STATE_OBJECT)));
@@ -82,7 +44,4 @@ async function assertWriteStateFileAndExitPushesKeysWhenProgramRuns() {
 
 test('writeStateFileAndExit writes no file after an aborted turn', assertWriteStateFileAndExitSkipsWhenAborted);
 test('writeStateFileAndExit writes the state file, then exits', assertWriteStateFileAndExitWritesFileThenExits);
-test('writeStateFileAndExit writes no file when the user took over', assertWriteStateFileAndExitSkipsWhenUserTookOver);
-test('writeStateFileAndExit writes the state file after a denied tool call', assertWriteStateFileAndExitWritesFileAfterDeniedToolCall);
-test('writeStateFileAndExit throws when the reply is not a bare JSON object', assertWriteStateFileAndExitThrowsOnWrappedReply);
 test('writeStateFileAndExit pushes the exit keys when a program runs', assertWriteStateFileAndExitPushesKeysWhenProgramRuns);

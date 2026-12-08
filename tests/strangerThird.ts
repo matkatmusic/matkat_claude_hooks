@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
-import { getIdleCheckPrompt, getMovedBlockedEditsFolder, getOpusModelId, getParentDenyText, getRedirectFile, type Row, type Session, getTaskListIdMessage, getTurnCounterEvents, getTwoDaysSeconds } from "./strangerConstants.ts";
+import { getOpusModelId, type Row, type Session } from "./strangerConstants.ts";
+import { getIdleCheckPrompt, getMovedBlockedEditsFolder, getParentDenyText, getRedirectFile, getTaskListIdMessage, getTurnCounterEvents, getTwoDaysSeconds } from "./strangerScenarioConstants.ts";
 import { setEnablement, setValue } from "./strangerDispatch.ts";
 import { addHookRow, addRow, findEvidence } from "./strangerEvidence.ts";
 import { listFilesWithSuffix } from "./strangerHelpers.ts";

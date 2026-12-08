@@ -1,0 +1,48 @@
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
+import { computeDebt, type FileDebt } from "./debtCompute.ts";
+
+interface SavedLedger {
+    files: Record<string, number>;
+    total: number | undefined;
+}
+
+export function readSavedLedger(ledgerPath: string): SavedLedger {
+    const ledgerExists = existsSync(ledgerPath);
+    if (!ledgerExists)
+        return { files: {}, total: undefined };
+    const ledger = JSON.parse(readFileSync(ledgerPath, "utf8"));
+    return { files: ledger.files, total: ledger.total };
+}
+
+function shouldRemeasureSavedFile(savedPath: string, measuredFiles: Record<string, number>): boolean {
+    const isMeasuredThisTurn = savedPath in measuredFiles;
+    const isDotTestFile = savedPath.endsWith(".test.ts");
+    const isSpecFile = savedPath.endsWith(".spec.ts");
+    const isTestFile = isDotTestFile || isSpecFile;
+    const isStillThere = existsSync(savedPath);
+    return !isMeasuredThisTurn && !isTestFile && isStillThere;
+}
+
+export function measureLedgerFiles(debts: FileDebt[], savedFiles: Record<string, number>): Record<string, number> {
+    const measuredFiles: Record<string, number> = {};
+    for (let i = 0; i < debts.length; i++)
+        measuredFiles[debts[i].file] = debts[i].current;
+    const savedFilePaths = Object.keys(savedFiles);
+    for (let i = 0; i < savedFilePaths.length; i++) {
+        const savedPath = savedFilePaths[i];
+        if (!shouldRemeasureSavedFile(savedPath, measuredFiles))
+            continue;
+        const freshDebt = computeDebt(savedPath);
+        if (freshDebt)
+            measuredFiles[savedPath] = freshDebt.current;
+    }
+    return measuredFiles;
+}
+
+export function saveLedgerIfNeeded(ledgerPath: string, ledger: { files: Record<string, number>; total: number }): void {
+    const hasDebt = ledger.total > 0;
+    const ledgerExists = existsSync(ledgerPath);
+    const shouldSaveLedger = hasDebt || ledgerExists;
+    if (shouldSaveLedger)
+        writeFileSync(ledgerPath, JSON.stringify(ledger));
+}

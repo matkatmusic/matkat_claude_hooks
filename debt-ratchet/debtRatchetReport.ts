@@ -1,14 +1,13 @@
 #!/usr/bin/env bun
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { writeFileNameLayer } from "./fileNameLayer.ts";
-import { basename, resolve } from "node:path";
+import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
 import { computeDebtForFiles } from "./debtComputeBatch.ts";
+import { listFilesToScan, runGit } from "./debtRatchetReportScan.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";
 import { listOverCapLines } from "../comment-length-limiter/reflowReport.ts";
 import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
-import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 // On-demand, non-blocking debt report: unlike the Stop hook, never blocks the turn.
 
@@ -43,52 +42,6 @@ function listExportedNames(filePath: string, names: string[]): string[] {
             exportedNames.push(name);
     }
     return exportedNames;
-}
-
-function runGit(args: string[], cwd: string): string {
-    const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-    if (result.error)
-        throw result.error;
-    return result.stdout;
-}
-
-function listScanRoots(repoRoot: string): string[] {
-    const scanRoots = [repoRoot];
-    const submoduleLines = runGit(["submodule", "foreach", "--quiet", "--recursive", "pwd"], repoRoot).split("\n");
-    for (let i = 0; i < submoduleLines.length; i++) {
-        const isEmpty = submoduleLines[i].length === 0;
-        if (isEmpty)
-            continue;
-        scanRoots.push(submoduleLines[i]);
-    }
-    return scanRoots;
-}
-
-function listAbsolutePathsOfRoot(scanRoot: string): string[] {
-    const absolutePaths: string[] = [];
-    const lines = runGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css"], scanRoot).split("\n");
-    for (let i = 0; i < lines.length; i++) {
-        const isEmpty = lines[i].length === 0;
-        if (isEmpty)
-            continue;
-        const absolutePath = resolve(scanRoot, lines[i]);
-        const existsOnDisk = existsSync(absolutePath);
-        if (!existsOnDisk)
-            continue;
-        // git keeps the old name after a change of letter case only, so take that name from the disk.
-        const diskPath = realpathSync.native(absolutePath);
-        const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
-        absolutePaths.push(isSameButCase ? diskPath : absolutePath);
-    }
-    return absolutePaths;
-}
-
-function listFilesToScan(repoRoot: string): string[] {
-    const absolutePaths: string[] = [];
-    const scanRoots = listScanRoots(repoRoot);
-    for (let r = 0; r < scanRoots.length; r++)
-        absolutePaths.push(...listAbsolutePathsOfRoot(scanRoots[r]));
-    return filterUniqueDebtCheckedFiles(absolutePaths);
 }
 
 function buildDebtLine(filePath: string, printedLines: number[]): string {

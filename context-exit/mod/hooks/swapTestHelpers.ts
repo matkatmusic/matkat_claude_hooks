@@ -62,3 +62,13 @@ export function watchSwap($: Engine, on: On, teamName: string | undefined) {
     on('process.run', createProcessRunHandler(swapCommands));
     return { swapCommands };
 }
+
+export function listCommandsRunWith(runCommands: string[][], executableName: string): string[][] {
+    const matchingCommands: string[][] = [];
+    for (const command of runCommands) {
+        const isMatchingCommand = command[0] === executableName;
+        if (isMatchingCommand)
+            matchingCommands.push(command);
+    }
+    return matchingCommands;
+}

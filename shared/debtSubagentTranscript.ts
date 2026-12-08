@@ -1,7 +1,8 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { findBashWrittenDebtCheckedPaths } from "./debtFiles.ts";
-import { findErroredToolUseIds, type ToolUseBlock } from "./debtTranscript.ts";
+import { findErroredToolUseIds } from "./debtErroredResults.ts";
+import type { ToolUseBlock } from "./debtTranscript.ts";
 
 interface TranscriptEntry { type?: string; cwd?: unknown; timestamp?: string; message?: { role?: string; content?: unknown } }
 

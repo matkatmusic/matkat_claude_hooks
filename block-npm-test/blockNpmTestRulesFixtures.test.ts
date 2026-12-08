@@ -1,5 +1,4 @@
-// No test, because the function starts a program the script could not name:
-// - getHookOutcome
+// No test, because the function starts a program the script could not name: - getHookOutcome
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, readFileSync, statSync } from "node:fs";

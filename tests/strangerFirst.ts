@@ -1,7 +1,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
-import { getAskDontDumpPrompt, getCheckerWaitSeconds, getHookFlushSeconds, type Row, getSettleSeconds, type Session, getSonnetModelId, getStrangerTaskListId, getSubagentLinePattern } from "./strangerConstants.ts";
+import { getAskDontDumpPrompt, getCheckerWaitSeconds, getHookFlushSeconds, type Row, getSettleSeconds, type Session, getSonnetModelId, getSubagentLinePattern } from "./strangerConstants.ts";
+import { getStrangerTaskListId } from "./strangerScenarioConstants.ts";
 import { executeContextExitRow } from "./strangerContextExit.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addHookRow, addRow, containsAssistantText, findPluginPromptRecord, readRecordText } from "./strangerEvidence.ts";

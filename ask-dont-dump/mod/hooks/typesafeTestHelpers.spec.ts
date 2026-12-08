@@ -1,5 +1,4 @@
-// No test, because the function calls code the script could not trace:
-// - setUpTypesafeStubs
+// No test, because the function calls code the script could not trace: - setUpTypesafeStubs
 // @ts-ignore bun:test has no types in this tsconfig
 import { test, expect } from "bun:test";
 import { buildAnswersText, buildChoiceEntry, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, hasFailureLog, readFailureLog } from "./typesafeTestHelpers";

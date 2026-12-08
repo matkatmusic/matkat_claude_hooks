@@ -1,3 +1,5 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import type { TypeSafeClient } from "@typesafe-ai/sdk";
 
 interface Decision { choice: string; probability: number }
@@ -31,6 +33,17 @@ export function buildFakeClient(decide: (name: string, instructions: string) => 
         },
     };
     return { client: client as unknown as TypeSafeClient, requests };
+}
+
+export function createTasksFolder(): string {
+    return mkdtempSync(`${tmpdir()}/catch-up-tasks-`);
+}
+
+export function readItemTexts(items: { text: string }[]): string[] {
+    const itemTexts: string[] = [];
+    for (const item of items)
+        itemTexts.push(item.text);
+    return itemTexts;
 }
 
 export function buildItems(...texts: string[]) {

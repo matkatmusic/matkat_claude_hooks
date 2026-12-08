@@ -3,7 +3,8 @@ import type ts from "typescript";
 import { scanCall, scanShell, scanStdinName } from "./blockedCalls.ts";
 import type { Bindings, Compiler } from "./callOrigins.ts";
 import { findText } from "./textOrigins.ts";
-import { scanReference, storeArguments } from "./tracedValues.ts";
+import { scanReference } from "./tracedReferences.ts";
+import { storeArguments } from "./tracedValues.ts";
 import type { BlockReason } from "./sourceFacts.ts";
 
 function buildVisitKey(declaration: ts.SignatureDeclaration, args: readonly ts.Expression[], values: (string | undefined)[]): string {

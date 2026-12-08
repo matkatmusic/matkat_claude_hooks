@@ -5,10 +5,6 @@ import { ANSWER, watchContext } from './contextTestHelpers';
 
 interface WrittenFile { path: string; text: string }
 
-function getDefaultToastMilliseconds(): number {
-    return 4000;
-}
-
 function getSessionIdResult() {
     return { value: 'sess-9' };
 }
@@ -118,47 +114,6 @@ async function assertThrowingHookIsLoggedUnderHooksLogsFolder($: Engine, on: On)
     expect(writes).toEqual([{ path: '/work/p/.claude_hooks/logs/2026-01-02/context-exit.log', text: '2026-01-02T03:04:05.000Z session=sess-9 event=turn.complete throw: no implementation for fs.read\n' }]);
 }
 
-async function assertContextBelowLimitShowsNoMessage($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 29);
-    await $.turn.complete(ANSWER);
-    expect(toasts).toEqual([]);
-}
-
-async function assertContextOverLimitShowsOneMessageAndNoRepeat($: Engine, on: On) {
-    const { toasts, context } = watchContext($, on, 31);
-    await $.turn.complete(ANSWER);
-    expect(toasts).toHaveLength(1);
-    context.percent = 32;
-    await $.turn.complete(ANSWER);
-    expect(toasts).toHaveLength(1);
-}
-
-async function assertHigherLevelShowsNewMessageOnceEach($: Engine, on: On) {
-    const { toasts, context } = watchContext($, on, 31);
-    await $.turn.complete(ANSWER);
-    context.percent = 55;
-    await $.turn.complete(ANSWER);
-    context.percent = 60;
-    await $.turn.complete(ANSWER);
-    context.percent = 85;
-    await $.turn.complete(ANSWER);
-    context.percent = 90;
-    await $.turn.complete(ANSWER);
-    expect(toasts).toHaveLength(3);
-}
-
-async function assertJumpToHighLevelShowsOneMessage($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 85);
-    await $.turn.complete(ANSWER);
-    expect(toasts).toHaveLength(1);
-}
-
-async function assertMessageStaysLongerThanDefaultToast($: Engine, on: On) {
-    const { toasts } = watchContext($, on, 31);
-    await $.turn.complete(ANSWER);
-    expect(toasts[0]?.timeoutMs).toBeGreaterThan(getDefaultToastMilliseconds());
-}
-
 test('a /handoff-state prompt writes the stop-hooks-off marker and turn.complete removes it', assertHandoffPromptWritesMarkerAndTurnCompleteRemovesIt);
 
 test('a /matkat-hooks:handoff-state prompt writes the stop-hooks-off marker', assertLongHandoffPromptWritesMarker);
@@ -166,15 +121,3 @@ test('a /matkat-hooks:handoff-state prompt writes the stop-hooks-off marker', as
 test('a normal prompt writes no marker and its turn.complete removes none', assertNormalPromptWritesNoMarker);
 
 test('a hook that throws is logged under .claude_hooks/logs and the failure still stands', assertThrowingHookIsLoggedUnderHooksLogsFolder);
-
-test('context below the limit shows no message', assertContextBelowLimitShowsNoMessage);
-
-test('context over the limit shows one message and no repeat at the same level', assertContextOverLimitShowsOneMessageAndNoRepeat);
-
-test('a higher level shows a new message once each', assertHigherLevelShowsNewMessageOnceEach);
-
-test('a jump straight to a high level shows one message', assertJumpToHighLevelShowsOneMessage);
-
-test('the message stays on screen longer than the default', assertMessageStaysLongerThanDefaultToast);
-
-// weak test (4): same as 'context over the limit shows one message and no repeat at the same level'

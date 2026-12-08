@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
-import { getBogusModelId, getCancelRulePrompt, getExitNotice, getHookFlushSeconds, type Row, type Session, getStandingRulePrompt, getToolDenyMessage } from "./strangerConstants.ts";
+import { getHookFlushSeconds, type Row, type Session } from "./strangerConstants.ts";
+import { getBogusModelId, getCancelRulePrompt, getExitNotice, getStandingRulePrompt, getToolDenyMessage } from "./strangerScenarioConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, findEvidence } from "./strangerEvidence.ts";
 import { listFilesWithSuffix } from "./strangerHelpers.ts";

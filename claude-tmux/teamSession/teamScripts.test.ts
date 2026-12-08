@@ -49,8 +49,7 @@ function assertPaneScreenIsEmpty(pane: string): void {
 }
 
 function test_swapFailed_does_not_type_the_fail_notice_into_the_chat(t: TestContext): void {
-    // Scenario: a failed team swap must not type the fail notice into the old chat.
-    // Step 1: start a tmux session whose pane runs cat. Cat shows every typed character.
+    // Scenario: a failed team swap must not type the fail notice into the old chat.  Step 1: start a tmux session whose pane runs cat. Cat shows every typed character.
     const { sessionId, pane } = createCatSession();
     // Step 2: write a team file: an old chat in the cat pane, a new chat with no pane.
     const teamName = `swapfailed-test-${process.pid}`;
@@ -72,8 +71,7 @@ function test_swapFailed_does_not_type_the_fail_notice_into_the_chat(t: TestCont
 }
 
 function test_swapFailed_removes_the_handoff_path_marker(t: TestContext): void {
-    // Scenario: after a failed team swap, the handoff path marker of the old chat must be gone.
-    // Step 1: start a tmux session whose pane runs cat.
+    // Scenario: after a failed team swap, the handoff path marker of the old chat must be gone.  Step 1: start a tmux session whose pane runs cat.
     const { sessionId, pane } = createCatSession();
     // Step 2: write a team file with an old chat (leaving) and a new chat (starting).
     const teamName = `swapfailed-marker-test-${process.pid}`;

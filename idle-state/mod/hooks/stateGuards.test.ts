@@ -3,9 +3,8 @@ import {
     existingFsPathEnds,
     fsFileTextsByPathEnd,
     createRecordedCalls,
-    setSessionStubs,
-    setUpClockAndEnv,
 } from './idleStateTestHelpers';
+import { setSessionStubs, setUpClockAndEnv } from './sessionStubHelpers';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
 

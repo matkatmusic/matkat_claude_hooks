@@ -15,8 +15,7 @@ export interface DebtLog {
     files: { [path: string]: number };
     total: number;
     details: {
-    // [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
-    // A log from an older report has no eslintMessages.
+    // [path: string]: { eslintLines: number[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }; A log from an older report has no eslintMessages.
         [path: string]: { eslintLines: number[]; eslintMessages?: EslintMessage[]; longCommentLines: number[]; lineCount: number; missingTest: boolean };
     };
     exportedFunctionsToRename?: { path: string; functionName: string }[];

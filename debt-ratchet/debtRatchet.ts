@@ -1,27 +1,12 @@
 #!/usr/bin/env bun
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, basename } from "node:path";
-import { findEditedFilePaths } from "../shared/debtTranscript.ts";
-import { findSubagentEditedFilePaths } from "../shared/debtSubagentTranscript.ts";
-import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 import { getSetting } from "../shared/settings.ts";
-import { computeDebt, blockReason, buildLedger, type DebtLimits, type FileDebt } from "./debtCompute.ts";
+import { buildLedger, type DebtLimits, type FileDebt } from "./debtCompute.ts";
+import { blockReason } from "./debtComputeBlockReason.ts";
+import { readSavedLedger, measureLedgerFiles, saveLedgerIfNeeded } from "./debtRatchetLedger.ts";
 import { removeOldLedgers } from "./debtRatchetLedgerCleanup.ts";
+import { collectTurnDebts, type StopHookInput } from "./debtRatchetTurnDebts.ts";
 // Stop hook: blocks the turn if its edits raised eslint violation counts above the HEAD baseline.
-
-interface StopHookInput {
-    settings?: Record<string, string>;
-    session_id: string;
-    stop_hook_active?: boolean;
-    agent_transcript_path?: string;
-    transcript_path: string;
-    hook_event_name: string;
-}
-
-interface SavedLedger {
-    files: Record<string, number>;
-    total: number | undefined;
-}
 
 function readLimits(input: StopHookInput): DebtLimits {
     return {
@@ -39,107 +24,6 @@ function readChainBlocks(input: StopHookInput, blocksPath: string): number {
     if (shouldReadBlocks)
         return Number(readFileSync(blocksPath, "utf8"));
     return 0;
-}
-
-function collectSubagentEditedFiles(transcriptPath: string, turnStartTimestamp: string): string[] {
-    const transcriptDir = dirname(transcriptPath);
-    const sessionId = basename(transcriptPath, ".jsonl");
-    const subagentsDir = join(transcriptDir, sessionId, "subagents");
-    return findSubagentEditedFilePaths(subagentsDir, turnStartTimestamp);
-}
-
-function collectEditedFiles(input: StopHookInput): string[] {
-    if (typeof input.agent_transcript_path === "string") {
-        const hasAgentTranscript = existsSync(input.agent_transcript_path);
-        if (!hasAgentTranscript)
-            process.exit(0);
-        return findEditedFilePaths(readFileSync(input.agent_transcript_path, "utf8")).files;
-    }
-    const turn = findEditedFilePaths(readFileSync(input.transcript_path, "utf8"));
-    const files = turn.files;
-    const turnStartTimestamp = turn.turnStartTimestamp;
-    const hasTurnStart = turnStartTimestamp !== undefined;
-    if (hasTurnStart)
-        files.push(...collectSubagentEditedFiles(input.transcript_path, turnStartTimestamp));
-    return files;
-}
-
-function removeDeletedFiles(files: string[]): void {
-    for (let i = files.length - 1; i >= 0; i--) {
-        const isDeleted = !existsSync(files[i]);
-        if (isDeleted)
-            files.splice(i, 1);
-    }
-}
-
-function computeFileDebts(files: string[]): FileDebt[] {
-    const debts: FileDebt[] = [];
-    const uniqueFiles = filterUniqueDebtCheckedFiles(files);
-    for (let i = 0; i < uniqueFiles.length; i++) {
-        const debt = computeDebt(uniqueFiles[i]);
-        if (!debt)
-            continue;
-        debts.push(debt);
-    }
-    return debts;
-}
-
-function collectTestFiles(files: string[]): string[] {
-    const testFiles: string[] = [];
-    for (let i = 0; i < files.length; i++) {
-        const isDotTestFile = files[i].endsWith(".test.ts");
-        const isSpecFile = files[i].endsWith(".spec.ts");
-        const isTestFile = isDotTestFile || isSpecFile;
-        const alreadyAdded = testFiles.includes(files[i]);
-        const isNewTestFile = isTestFile && !alreadyAdded;
-        if (isNewTestFile)
-            testFiles.push(files[i]);
-    }
-    return testFiles;
-}
-
-function buildTestFileDebts(testFiles: string[]): FileDebt[] {
-    const testFileDebts: FileDebt[] = [];
-    for (let i = 0; i < testFiles.length; i++) {
-        const testSource = readFileSync(testFiles[i], "utf8");
-        const trimmedSource = testSource.trimEnd();
-        const lineCount = trimmedSource.split("\n").length;
-        testFileDebts.push({ file: testFiles[i], current: 0, lines: [], reformatted: false, lineCount, missingTest: false, misnamedFunctionNames: [] });
-    }
-    return testFileDebts;
-}
-
-function readSavedLedger(ledgerPath: string): SavedLedger {
-    const ledgerExists = existsSync(ledgerPath);
-    if (!ledgerExists)
-        return { files: {}, total: undefined };
-    const ledger = JSON.parse(readFileSync(ledgerPath, "utf8"));
-    return { files: ledger.files, total: ledger.total };
-}
-
-function shouldRemeasureSavedFile(savedPath: string, measuredFiles: Record<string, number>): boolean {
-    const isMeasuredThisTurn = savedPath in measuredFiles;
-    const isDotTestFile = savedPath.endsWith(".test.ts");
-    const isSpecFile = savedPath.endsWith(".spec.ts");
-    const isTestFile = isDotTestFile || isSpecFile;
-    const isStillThere = existsSync(savedPath);
-    return !isMeasuredThisTurn && !isTestFile && isStillThere;
-}
-
-function measureLedgerFiles(debts: FileDebt[], savedFiles: Record<string, number>): Record<string, number> {
-    const measuredFiles: Record<string, number> = {};
-    for (let i = 0; i < debts.length; i++)
-        measuredFiles[debts[i].file] = debts[i].current;
-    const savedFilePaths = Object.keys(savedFiles);
-    for (let i = 0; i < savedFilePaths.length; i++) {
-        const savedPath = savedFilePaths[i];
-        if (!shouldRemeasureSavedFile(savedPath, measuredFiles))
-            continue;
-        const freshDebt = computeDebt(savedPath);
-        if (freshDebt)
-            measuredFiles[savedPath] = freshDebt.current;
-    }
-    return measuredFiles;
 }
 
 function collectReformattedFiles(debts: FileDebt[]): string[] {
@@ -160,22 +44,6 @@ function printReformatNotice(input: StopHookInput, reformattedFiles: string[]): 
     console.log(
         JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext } }),
     );
-}
-
-function collectTurnDebts(input: StopHookInput): FileDebt[] {
-    const files = collectEditedFiles(input);
-    removeDeletedFiles(files);
-    const debts = computeFileDebts(files);
-    debts.push(...buildTestFileDebts(collectTestFiles(files)));
-    return debts;
-}
-
-function saveLedgerIfNeeded(ledgerPath: string, ledger: { files: Record<string, number>; total: number }): void {
-    const hasDebt = ledger.total > 0;
-    const ledgerExists = existsSync(ledgerPath);
-    const shouldSaveLedger = hasDebt || ledgerExists;
-    if (shouldSaveLedger)
-        writeFileSync(ledgerPath, JSON.stringify(ledger));
 }
 
 function blockTurn(blocksPath: string, chainBlocks: number, reason: string): void {

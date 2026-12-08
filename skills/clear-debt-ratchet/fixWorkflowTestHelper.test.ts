@@ -1,5 +1,4 @@
-// No test, because the function calls code the script could not trace:
-// - runWorkflow
+// No test, because the function calls code the script could not trace: - runWorkflow
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { makeFilledWorkflow, makeValues } from "./fixWorkflowTestHelper.ts";

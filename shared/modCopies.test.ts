@@ -10,7 +10,7 @@ function getRegisterPaths(): string[] {
         "idle-state/mod/hooks/dispatchSettings.ts",
         "context-exit/mod/hooks/dispatchSettings.ts",
         "prompt-intent/mod/hooks/register.ts",
-        "tmux-helper/mod/hooks/register.ts",
+        "tmux-helper/mod/hooks/dispatchSettings.ts",
     ];
 }
 
@@ -18,7 +18,7 @@ function getValueRegisterPaths(): string[] {
     return [
         "idle-state/mod/hooks/dispatchSettings.ts",
         "context-exit/mod/hooks/dispatchSettings.ts",
-        "tmux-helper/mod/hooks/register.ts",
+        "tmux-helper/mod/hooks/dispatchSettings.ts",
     ];
 }
 

@@ -10,8 +10,7 @@ import { startHelperChats, listHelperWindowJobs } from "./teamStart.ts";
 import { writeTeamFile, buildTeamFilePath } from "./teamFile.ts";
 
 function test_startHelperChats_throws_when_a_helper_chat_exists(): void {
-    // Scenario: the team file already has a chat for one of the helper roles.
-    // Step 1: write a team file with a Planner chat.
+    // Scenario: the team file already has a chat for one of the helper roles.  Step 1: write a team file with a Planner chat.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-start-")), "team.json");
     writeTeamFile(teamFilePath, { teamName: "t", workDirectory: "/w", chats: [{ job: "Planner", chatNumber: 1, chatName: "t Planner 1", pane: "%1", model: "sonnet", status: "active" }] });
     // Step 2: start the helper chats. Check that it throws before any pane starts.
@@ -21,14 +20,12 @@ function test_startHelperChats_throws_when_a_helper_chat_exists(): void {
 // findWindowWithFreeSlot is no longer used: fixed window groups replace it.
 
 function test_listHelperWindowJobs_returns_the_roles_of_each_window(): void {
-    // Scenario: the settings value has two lines, one for each window.
-    // Step: list the window jobs. Check that each line gives one array of role names.
+    // Scenario: the settings value has two lines, one for each window.  Step: list the window jobs. Check that each line gives one array of role names.
     assert.deepEqual(listHelperWindowJobs({ CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS: "Read-Find-orchestrator,Planner,PlanReviewer\nPlanAuditor,Build-orchestrator" }), [["Read-Find-orchestrator", "Planner", "PlanReviewer"], ["PlanAuditor", "Build-orchestrator"]]);
 }
 
 function test_listHelperWindowJobs_returns_one_window_for_one_line(): void {
-    // Scenario: the settings value has one line with one role.
-    // Step: list the window jobs. Check that the answer is one window with that role.
+    // Scenario: the settings value has one line with one role.  Step: list the window jobs. Check that the answer is one window with that role.
     assert.deepEqual(listHelperWindowJobs({ CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS: "Planner" }), [["Planner"]]);
 }
 
@@ -37,40 +34,35 @@ function executeScriptAs(scriptName: string, scriptArguments: string[], job: str
 }
 
 function test_leadJobDirectly_throws_for_a_chat_that_is_not_the_director(): void {
-    // Scenario: only the Director leads a job directly.
-    // Step: run the script as a Planner with one argument. Check the message.
+    // Scenario: only the Director leads a job directly.  Step: run the script as a Planner with one argument. Check the message.
     const result = executeScriptAs("leadJobDirectly.ts", ["JOB"], "Planner");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /only the Director can run leadJobDirectly.ts/);
 }
 
 function test_leadJobDirectly_throws_without_exactly_one_argument(): void {
-    // Scenario: the script needs the job text.
-    // Step: run the script as the Director with no argument. Check the message.
+    // Scenario: the script needs the job text.  Step: run the script as the Director with no argument. Check the message.
     const result = executeScriptAs("leadJobDirectly.ts", [], "Director");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: leadJobDirectly.ts/);
 }
 
 function test_startJobTeam_throws_for_a_chat_that_is_not_the_director(): void {
-    // Scenario: only the Director starts job teams.
-    // Step: run the script as a Planner with two arguments. Check the message.
+    // Scenario: only the Director starts job teams.  Step: run the script as a Planner with two arguments. Check the message.
     const result = executeScriptAs("startJobTeam.ts", ["jobA", "JOB"], "Planner");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /only the Director can run startJobTeam.ts/);
 }
 
 function test_startJobTeam_throws_without_exactly_two_arguments(): void {
-    // Scenario: the script needs the job name and the job text.
-    // Step: run the script as the Director with one argument. Check the message.
+    // Scenario: the script needs the job name and the job text.  Step: run the script as the Director with one argument. Check the message.
     const result = executeScriptAs("startJobTeam.ts", ["jobA"], "Director");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: startJobTeam.ts/);
 }
 
 function test_startTeamHelpers_throws_for_a_chat_that_is_not_the_director(): void {
-    // Scenario: only the Director starts the helper chats.
-    // Step 1: run the script as a Planner chat.
+    // Scenario: only the Director starts the helper chats.  Step 1: run the script as a Planner chat.
     const result = spawnSync("bun", [`${import.meta.dirname}/startTeamHelpers.ts`], { encoding: "utf8", env: { ...process.env, CLAUDE_TMUX_TEAM_NAME: "t", CLAUDE_TMUX_TEAM_JOB: "Planner" } });
     // Step 2: check that it fails with the message.
     assert.notEqual(result.status, 0);
@@ -96,8 +88,7 @@ function removeSessionAndTeamFile(sessionId: string, teamFilePath: string): void
 }
 
 function test_startClaudeTeam_throws_outside_a_git_repository(): void {
-    // Scenario: the work folder is not in a git repository. The script must stop before it starts tmux.
-    // Step 1: make a plain folder. Check that git does not see a repository there.
+    // Scenario: the work folder is not in a git repository. The script must stop before it starts tmux.  Step 1: make a plain folder. Check that git does not see a repository there.
     const plainFolder = mkdtempSync(join(tmpdir(), "claude-team-plain-"));
     assert.notEqual(spawnSync("git", ["-C", plainFolder, "rev-parse"]).status, 0);
     // Step 2: put a fake tmux first on PATH. It fails every call, so no tmux session can start.
@@ -112,8 +103,7 @@ function test_startClaudeTeam_throws_outside_a_git_repository(): void {
 }
 
 function test_startClaudeTeam_stops_when_a_team_with_a_dotted_name_is_running(t: TestContext): void {
-    // Scenario: a team file and a tmux session with the same dotted name exist. The script must say the team exists.
-    // Step 1: start a tmux session named with a dot and write the team file for that name.
+    // Scenario: a team file and a tmux session with the same dotted name exist. The script must say the team exists.  Step 1: start a tmux session named with a dot and write the team file for that name.
     const teamName = `ct.dot ${process.pid}-${Date.now()}`;
     const { sessionId, teamFilePath } = createTeamSessionWithTeamFile(teamName);
     // Step 2: after the test, kill the session by its id: the dot breaks a name target. Remove the team file.
@@ -126,8 +116,7 @@ function test_startClaudeTeam_stops_when_a_team_with_a_dotted_name_is_running(t:
 }
 
 function test_startClaudeTeam_writes_no_settings_file_when_the_team_already_exists(t: TestContext): void {
-    // Scenario: a team that already exists makes the start fail. The start must not write the project settings file.
-    // Step 1: start a tmux session with the team name and write the team file for that name.
+    // Scenario: a team that already exists makes the start fail. The start must not write the project settings file.  Step 1: start a tmux session with the team name and write the team file for that name.
     const teamName = `ct.nowrite ${process.pid}-${Date.now()}`;
     const { sessionId, teamFilePath } = createTeamSessionWithTeamFile(teamName);
     // Step 2: after the test, kill the session by its id and remove the team file.

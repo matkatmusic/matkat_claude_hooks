@@ -12,6 +12,7 @@ Type `/prune-shared-tasklist` to start it.
 - `listTasksClosedByRun.ts`: it lists the tasks that one run closed, with their status. Claude runs it after the workflow.
 - `listTasksClosedByPruning.ts`: it lists the tasks that every prune run closed, with status, `closedBy`, and reason. Claude runs it after the workflow.
 - `skillBodyEmitter.test.ts`: the tests for the emitter.
+- `skillBodyEmitterTextAfterJsonBlock.test.ts`: the tests for the text after the JSON block.
 - `listTasksClosedByRun.test.ts`: the tests for the first list script.
 - `listTasksClosedByPruning.test.ts`: the tests for the second list script.
 - `pruneSharedTasklist.workflow.test.ts`: the tests for the Workflow script. They run it with stub agents.
@@ -66,4 +67,4 @@ If the variable names a list whose folder `~/.claude/tasks/<name>` does not exis
 
 ## Test
 
-Run `node --test skills/prune-shared-tasklist/skillBodyEmitter.test.ts skills/prune-shared-tasklist/listTasksClosedByRun.test.ts skills/prune-shared-tasklist/listTasksClosedByPruning.test.ts skills/prune-shared-tasklist/pruneSharedTasklist.workflow.test.ts` from the `claude_hooks` folder.
+Run `node --test skills/prune-shared-tasklist/skillBodyEmitter.test.ts skills/prune-shared-tasklist/skillBodyEmitterTextAfterJsonBlock.test.ts skills/prune-shared-tasklist/listTasksClosedByRun.test.ts skills/prune-shared-tasklist/listTasksClosedByPruning.test.ts skills/prune-shared-tasklist/pruneSharedTasklist.workflow.test.ts` from the `claude_hooks` folder.

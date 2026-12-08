@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
-import { getChainBlocks, getChainDebtPrompt, getChainTypePrompt, getHookFlushSeconds, type JsonRecord, type Row, type Session } from "./strangerConstants.ts";
+import { getHookFlushSeconds, type JsonRecord, type Row, type Session } from "./strangerConstants.ts";
+import { getChainBlocks, getChainDebtPrompt, getChainTypePrompt } from "./strangerScenarioConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, countEvidence, findEvidence } from "./strangerEvidence.ts";
 import { listFilesWithSuffix } from "./strangerHelpers.ts";

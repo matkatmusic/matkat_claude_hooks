@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { removeCompletedItems } from "./typesafeFilters.ts";
+import { removeCompletedItems } from "./typesafeFiltersCompleted.ts";
 import { buildFakeClient, buildItems, type FakeRequest } from "./typesafeFiltersTestHelpers.ts";
 import type { TypeSafeClient } from "@typesafe-ai/sdk";
 

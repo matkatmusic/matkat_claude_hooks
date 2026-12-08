@@ -39,12 +39,6 @@ function assertAFileWithNoExportListsNothing(): void {
     assert.deepEqual(getTracedSourceFacts("const a = 1;\n").exportedNames, []);
 }
 
-function assertAnUnnamedDefaultExportIsListedAsDefault(): void {
-    assert.deepEqual(getTracedSourceFacts("export default () => 1;\n").exportedNames, ["default"]);
-}
-
 test("test_each_kind_of_export_is_listed", assertEachKindOfExportIsListed);
 
 test("test_a_file_with_no_export_lists_nothing", assertAFileWithNoExportListsNothing);
-
-test("test_an_unnamed_default_export_is_listed_as_default", assertAnUnnamedDefaultExportIsListedAsDefault);

@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename } from "node:path";
 import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { buildBodyFromLog, createFolder, getCopyPath, getMaxFileLines, getOrderPath, getPromptsFolder, getReportPath, getWritePath, writeDebtLog } from "./skillBodyTestHelper.ts";
+import { buildBodyFromLog, createFolder, getCopyPath, getMaxFileLines, getOrderPath, getReportPath, getWritePath, writeDebtLog } from "./skillBodyTestHelper.ts";
 
 function assertMissingLogGivesOnlyDebtRatchetOrder(): void {
     // build the body for a log that does not exist
@@ -54,28 +54,6 @@ function assertNoSplitFileWritesCopyAndGivesItsPath(): void {
     assert.equal(body.includes(getWritePath()), false);
 }
 test("test_no split file writes the copy and gives its path", assertNoSplitFileWritesCopyAndGivesItsPath);
-
-function assertTwoSplitFilesAreListedAndNoCopyIsWritten(): void {
-    const { body, repo } = buildBodyFromLog("7", [], ["long one.ts", "b.ts"]);
-    assert.ok(body.includes(`\`${repo}/long one.ts\``));
-    assert.ok(body.includes(`\`${repo}/b.ts\``));
-    assert.ok(body.includes(String(getMaxFileLines())));
-    // the commands to run after the splits are complete
-    assert.ok(body.includes(`bun "${getReportPath()}"`));
-    assert.ok(body.includes(`bun "${getWritePath()}" 7 1`));
-    assert.ok(body.includes(JSON.stringify({ scriptPath: getCopyPath(repo) })));
-    assert.ok(body.includes(`rm -rf '${getPromptsFolder(repo)}'`));
-    assert.equal(existsSync(getCopyPath(repo)), false);
-}
-test("test_two split files are listed with absolute paths and no copy is written", assertTwoSplitFilesAreListedAndNoCopyIsWritten);
-
-function assertNoFileToFixWritesNoCopyAndKeepsRenameStep(): void {
-    const { body, repo } = buildBodyFromLog("", [], []);
-    assert.equal(existsSync(getCopyPath(repo)), false);
-    assert.equal(body.includes(".workflow.js"), false);
-    assert.ok(body.includes(`bun "${getOrderPath()}" --renames`));
-}
-test("test_no file to fix writes no copy and keeps the rename step", assertNoFileToFixWritesNoCopyAndKeepsRenameStep);
 
 function assertSecondRunWritesOverOldCopy(): void {
     const { repo, logPath } = buildBodyFromLog("", ["old.ts"], []);

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getPonytailNudgeText, type Row, type Session } from "./strangerConstants.ts";
+import { type Row, type Session } from "./strangerConstants.ts";
+import { getPonytailNudgeText } from "./strangerScenarioConstants.ts";
 import { addRow, findEvidence } from "./strangerEvidence.ts";
 import { getJsonlSize } from "./strangerSession.ts";
 import { executeFullTurn, getSessionModel } from "./strangerTurn.ts";

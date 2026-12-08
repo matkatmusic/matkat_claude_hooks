@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { getStrangerTaskListId } from "./strangerConstants.ts";
+import { getStrangerTaskListId } from "./strangerScenarioConstants.ts";
 import { writeTaskListSettings } from "./strangerFirst.ts";
 
 // weak test (2): checks only the argument count, so it passes with an empty function body

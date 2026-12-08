@@ -1,8 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { Hook, On } from 'claude-code';
-import { getSingleChatEnvironment, watchSingleChatSwap } from './singleChatTestHelpers';
-import { getDispatchWithSwap, getStopEvent, watchSwap } from './swapTestHelpers';
+import { getDispatchWithSwap, getStopEvent, listCommandsRunWith, watchSwap } from './swapTestHelpers';
 
 function getEmptyStopResult() {
     return {};
@@ -63,20 +62,6 @@ function createSwapWatcherWithFailedMarker(on: On, teamName: string) {
     return { runCommands, swapFailedMarker };
 }
 
-function listCommandsRunWith(runCommands: string[][], executableName: string): string[][] {
-    const matchingCommands: string[][] = [];
-    for (const command of runCommands) {
-        const isMatchingCommand = command[0] === executableName;
-        if (isMatchingCommand)
-            matchingCommands.push(command);
-    }
-    return matchingCommands;
-}
-
-function getWaitLoopTask() {
-    return { id: 'b1', type: 'shell', status: 'running', description: 'wait loop', command: 'while true; do sleep 1; done' } as const;
-}
-
 async function assertStopAboveSwapPercentInTeamChatStartsSwapScriptOnce($: Engine, on: On) {
     const { swapCommands } = watchSwap($, on, 'team a');
     await $.classic.Stop(getStopEvent());
@@ -125,37 +110,9 @@ async function assertStopWithNoTeamNameStartsNoSwap($: Engine, on: On) {
     expect(swapCommands).toEqual([]);
 }
 
-async function assertNoticeShownWhenOnlyBackgroundTasksBlockSwap($: Engine, on: On) {
-    // Setup: a claude-tmux chat at 35 percent, above the swap percent of 30.
-    const { runCommands, toasts, statuses } = watchSingleChatSwap($, on, getSingleChatEnvironment(), 0);
-    // Action: the chat stops while one background task named "wait loop" still runs.
-    await $.classic.Stop({ ...getStopEvent(), background_tasks: [getWaitLoopTask()] });
-    // The toast and the status line both name the blocking task.
-    expect(toasts).toHaveLength(1);
-    expect(toasts[0]).toContain('wait loop');
-    expect(statuses).toHaveLength(1);
-    expect(statuses[0]).toContain('wait loop');
-    // The swap does not start.
-    expect(listCommandsRunWith(runCommands, 'tmux')).toHaveLength(0);
-}
-
-async function assertNoNoticeShownBelowSwapPercent($: Engine, on: On) {
-    // Setup: a claude-tmux chat at 35 percent, below the swap percent of 40.
-    const { runCommands, toasts, statuses } = watchSingleChatSwap($, on, { ...getSingleChatEnvironment(), CLAUDE_TMUX_SWAP_PERCENT: '40' }, 0);
-    // Action: the chat stops while one background task still runs.
-    await $.classic.Stop({ ...getStopEvent(), background_tasks: [getWaitLoopTask()] });
-    // No toast and no status line show.
-    expect(toasts).toEqual([]);
-    expect(statuses).toEqual([]);
-    // The swap does not start.
-    expect(listCommandsRunWith(runCommands, 'tmux')).toHaveLength(0);
-}
-
 test('a Stop above the swap percent in a team chat starts the swap script once', assertStopAboveSwapPercentInTeamChatStartsSwapScriptOnce);
 test('the swap command passes the session id as the fourth argument of swapFailed.ts', assertSwapCommandPassesSessionIdAsFourthArgumentOfSwapFailed);
 test('a second Stop above the swap percent starts no second swap', assertSecondStopAboveSwapPercentStartsNoSecondSwap);
 test('a Stop after a failed swap starts the swap script again', assertStopAfterFailedSwapStartsSwapScriptAgain);
 test('a Stop after a failed swap removes the swap-failed marker', assertStopAfterFailedSwapRemovesSwapFailedMarker);
 test('a Stop with no team name starts no swap', assertStopWithNoTeamNameStartsNoSwap);
-test('test_startSwapOnStop_shows_a_notice_when_only_background_tasks_block_the_swap', assertNoticeShownWhenOnlyBackgroundTasksBlockSwap);
-test('test_startSwapOnStop_shows_no_notice_below_the_swap_percent', assertNoNoticeShownBelowSwapPercent);

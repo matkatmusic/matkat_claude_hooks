@@ -4,13 +4,11 @@ import {
     type StubEvent,
     type StubHandler,
     DISPATCH_ALL_OFF,
-    NO_PROCESS_FOUND,
     TEMPLATE_TEXT,
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
     setFsStubs,
-    setSessionStubs,
 } from './idleStateTestHelpers';
 
 function createHandlerCollector() {
@@ -23,10 +21,6 @@ function createHandlerCollector() {
 
 function createStubEvent(fields: Partial<StubEvent>): StubEvent {
     return { path: '', text: '', command: '', answer: '', turnId: '', ...fields };
-}
-
-function getEmptyMessages() {
-    return { value: [] };
 }
 
 function assertMessageBuildersSetRole() {
@@ -51,30 +45,6 @@ function assertSetFsStubsReadsDispatchFileOrTemplate() {
     expect(handlers['fs.read']?.(undefined, createStubEvent({ path: '/p/template.json' }))).toEqual({ value: TEMPLATE_TEXT });
 }
 
-function assertSetSessionStubsRecordsWritesAndCommands() {
-    const { handlers, appendHandler } = createHandlerCollector();
-    const recorded = createRecordedCalls();
-    setSessionStubs(appendHandler, recorded, getEmptyMessages);
-    const writeEvent = createStubEvent({ path: '/a', text: 'b' });
-    handlers['fs.write']?.(undefined, writeEvent);
-    handlers['command.run']?.(undefined, createStubEvent({ command: 'exit' }));
-    handlers['prompt.submit']?.(undefined, createStubEvent({ text: 'hello' }));
-    expect(recorded.written).toEqual([writeEvent]);
-    expect(recorded.commands).toEqual(['exit']);
-    expect(recorded.submitted).toEqual(['hello']);
-    expect(handlers['process.run']?.(undefined, createStubEvent({}))).toEqual({ value: NO_PROCESS_FOUND });
-    expect(handlers['session.root']?.(undefined, createStubEvent({}))).toEqual({ value: '/work/my-project' });
-}
-
-function assertSetSessionStubsAnswersTheJournalScriptWithSuccess() {
-    const { handlers, appendHandler } = createHandlerCollector();
-    setSessionStubs(appendHandler, createRecordedCalls(), getEmptyMessages);
-    const answer = handlers['process.run']?.(undefined, createStubEvent({ argv: ['bun', 'addJournalFromState.ts'] }));
-    expect(answer).toEqual({ value: { ...NO_PROCESS_FOUND, exitCode: 0 } });
-}
-
-test('setSessionStubs answers the journal script with success', assertSetSessionStubsAnswersTheJournalScriptWithSuccess);
 test('message builders set the role and keep the text', assertMessageBuildersSetRole);
 test('createRecordedCalls returns a fresh set of arrays each time', assertCreateRecordedCallsReturnsFreshArrays);
 test('setFsStubs reads the dispatch file or the template', assertSetFsStubsReadsDispatchFileOrTemplate);
-test('setSessionStubs records writes, commands and submitted prompts', assertSetSessionStubsRecordsWritesAndCommands);

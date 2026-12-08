@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { TypeSafeClient } from "@typesafe-ai/sdk";
 import { collectLists, getProjectFolderName } from "./collect.ts";
 import { removeKnownTraps } from "./removeKnownTraps.ts";
-import { mergeSameMeaningItems, removeCompletedItems, writeTypesafeLog, type TypesafeLog } from "./typesafeFilters.ts";
+import { mergeSameMeaningItems, writeTypesafeLog, type TypesafeLog } from "./typesafeFilters.ts";
+import { removeCompletedItems } from "./typesafeFiltersCompleted.ts";
 
 type CollectedLists = ReturnType<typeof collectLists>;
 

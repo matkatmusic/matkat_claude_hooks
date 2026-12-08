@@ -13,8 +13,7 @@ function runCloseChatWithBun(scriptArguments: string[], environment: Record<stri
 }
 
 function test_closeChat_fails_when_it_gets_no_job() {
-    // Scenario: closeChat.ts needs exactly one job argument.
-    // Step 1: run the script with no argument.
+    // Scenario: closeChat.ts needs exactly one job argument.  Step 1: run the script with no argument.
     const result = runCloseChatWithBun([], {});
     // Step 2: the script fails with the usage error.
     assert.notEqual(result.status, 0);
@@ -23,8 +22,7 @@ function test_closeChat_fails_when_it_gets_no_job() {
 test("test_closeChat_fails_when_it_gets_no_job", test_closeChat_fails_when_it_gets_no_job);
 
 function test_closeChat_fails_outside_a_team_chat() {
-    // Scenario: closeChat.ts fails when the team environment variables are missing.
-    // Step 1: run the script with a job and no team environment variables.
+    // Scenario: closeChat.ts fails when the team environment variables are missing.  Step 1: run the script with a job and no team environment variables.
     const result = runCloseChatWithBun(["planner"], {});
     // Step 2: the script fails with the must run inside a team chat error.
     assert.notEqual(result.status, 0);
@@ -33,8 +31,7 @@ function test_closeChat_fails_outside_a_team_chat() {
 test("test_closeChat_fails_outside_a_team_chat", test_closeChat_fails_outside_a_team_chat);
 
 function test_closeChat_fails_when_the_job_is_not_the_job_of_the_chat() {
-    // Scenario: only the chat of a job can close its old chat.
-    // Step 1: run the script for job planner in a chat of job builder.
+    // Scenario: only the chat of a job can close its old chat.  Step 1: run the script for job planner in a chat of job builder.
     const result = runCloseChatWithBun(["planner"], { CLAUDE_TMUX_TEAM_NAME: "closechat-test", CLAUDE_TMUX_TEAM_JOB: "builder" });
     // Step 2: the script fails with the only the chat of the job error.
     assert.notEqual(result.status, 0);

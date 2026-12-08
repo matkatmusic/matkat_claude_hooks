@@ -1,63 +1,83 @@
-#!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { isPonytailUltraInTranscript, isPonytailUltraSkillCall, isPonytailUltraTypedPrompt } from "./ponytailUltraNudge.ts";
-import { skillLine, typedLine } from "./ponytailUltraNudgeTestLines.ts";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { typedLine } from "./ponytailUltraNudgeTestLines.ts";
+import { createSessionId, executeHook, getStateDir, readStateFile, removeStateDir } from "./ponytailUltraNudgeTestRun.ts";
 
-function test_typed_command_ultra(): void {
-    assert.equal(isPonytailUltraInTranscript(typedLine("/ponytail:ponytail", "ultra")), true);
+function assertStateMarkingUltraInvokedExitsWithNoOutput() {
+    const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
+    const sessionId = createSessionId("no-such-transcript");
+    const transcriptPath = `${home}/${sessionId}.jsonl`;
+    writeFileSync(`${getStateDir()}/${sessionId}.json`, JSON.stringify({ ponytailUltraInvoked: true }));
+
+    const output = executeHook(home, { transcript_path: transcriptPath });
+    rmSync(`${getStateDir()}/${sessionId}.json`);
+    assert.equal(output.toString(), "");
 }
 
-function test_typed_command_full(): void {
-    assert.equal(isPonytailUltraInTranscript(typedLine("/ponytail:ponytail", "full")), false);
+function assertTypedUltraCommandInTranscriptWritesStateKey() {
+    const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
+    const sessionId = createSessionId("session-a");
+    const transcriptPath = `${home}/${sessionId}.jsonl`;
+    writeFileSync(transcriptPath, `${typedLine("/ponytail:ponytail", "ultra")}\n`);
+
+    executeHook(home, { transcript_path: transcriptPath });
+    const state = readStateFile(sessionId);
+    rmSync(`${getStateDir()}/${sessionId}.json`);
+    assert.equal(state.ponytailUltraInvoked, true);
 }
 
-function test_typed_command_with_args_that_only_contain_the_word_ultra_does_not_count(): void {
-    assert.equal(isPonytailUltraInTranscript(typedLine("/ponytail:ponytail", "not ultra")), false);
-    assert.equal(isPonytailUltraInTranscript(typedLine("/ponytail:ponytail", "ultrasonic")), false);
+function assertTypedUltraPromptSetsFlagWithNoNudge() {
+    const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
+    const sessionId = createSessionId("session-b");
+    const transcriptPath = `${home}/${sessionId}.jsonl`;
+    writeFileSync(transcriptPath, "");
+
+    const output = executeHook(home, { hook_event_name: "UserPromptSubmit", transcript_path: transcriptPath, prompt: "/ponytail ultra" });
+    const state = readStateFile(sessionId);
+    rmSync(`${getStateDir()}/${sessionId}.json`);
+    assert.equal(output.toString(), "");
+    assert.equal(state.ponytailUltraInvoked, true);
 }
 
-function test_short_typed_command_name_counts(): void {
-    assert.equal(isPonytailUltraInTranscript(typedLine("/ponytail", "ultra")), true);
+function assertPostToolUseOfUltraSkillCallSetsFlagWithNoOutput() {
+    const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
+    const sessionId = createSessionId("session-c");
+    const transcriptPath = `${home}/${sessionId}.jsonl`;
+
+    const output = executeHook(home, {
+        hook_event_name: "PostToolUse",
+        transcript_path: transcriptPath,
+        tool_name: "Skill",
+        tool_input: { skill: "ponytail:ponytail", args: "ultra" },
+    });
+    const state = readStateFile(sessionId);
+    rmSync(`${getStateDir()}/${sessionId}.json`);
+    assert.equal(output.toString(), "");
+    assert.equal(state.ponytailUltraInvoked, true);
 }
 
-function test_skill_tool_call_with_ultra_args_counts(): void {
-    assert.equal(isPonytailUltraInTranscript(skillLine("ponytail:ponytail", "ultra")), true);
-    assert.equal(isPonytailUltraInTranscript(skillLine("ponytail", "ultra")), true);
+function assertPostToolUseOfNotUltraSkillCallDoesNotSetFlag() {
+    const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
+    const sessionId = createSessionId("session-d");
+    const transcriptPath = `${home}/${sessionId}.jsonl`;
+
+    const output = executeHook(home, {
+        hook_event_name: "PostToolUse",
+        transcript_path: transcriptPath,
+        tool_name: "Skill",
+        tool_input: { skill: "ponytail:ponytail", args: "not ultra" },
+    });
+    const stateFileExists = existsSync(`${getStateDir()}/${sessionId}.json`);
+    rmSync(`${getStateDir()}/${sessionId}.json`, { force: true });
+    assert.equal(output.toString(), "");
+    assert.equal(stateFileExists, false);
 }
 
-function test_skill_tool_call_with_other_args_or_other_skill_does_not_count(): void {
-    assert.equal(isPonytailUltraInTranscript(skillLine("ponytail:ponytail", "not ultra")), false);
-    assert.equal(isPonytailUltraInTranscript(skillLine("ponytail:ponytail", "full")), false);
-    assert.equal(isPonytailUltraInTranscript(skillLine("other:skill", "ultra")), false);
-}
-
-function test_typed_prompt_forms(): void {
-    assert.equal(isPonytailUltraTypedPrompt("/ponytail ultra"), true);
-    assert.equal(isPonytailUltraTypedPrompt("/ponytail:ponytail ultra"), true);
-    assert.equal(isPonytailUltraTypedPrompt("  /ponytail:ponytail   ULTRA  "), true);
-    assert.equal(isPonytailUltraTypedPrompt("/ponytail not ultra"), false);
-    assert.equal(isPonytailUltraTypedPrompt("/ponytail"), false);
-    assert.equal(isPonytailUltraTypedPrompt("please use ultra"), false);
-}
-
-function test_skill_call_helper(): void {
-    assert.equal(isPonytailUltraSkillCall("Skill", { skill: "ponytail:ponytail", args: "ultra" }), true);
-    assert.equal(isPonytailUltraSkillCall("Skill", { skill: "ponytail:ponytail" }), false);
-    assert.equal(isPonytailUltraSkillCall("Bash", { skill: "ponytail:ponytail", args: "ultra" }), false);
-}
-
-function main(): void {
-    test("typed command ultra", test_typed_command_ultra);
-    test("typed command full", test_typed_command_full);
-    test("typed command with args that only contain the word ultra does not count", test_typed_command_with_args_that_only_contain_the_word_ultra_does_not_count);
-    test("short typed command name counts", test_short_typed_command_name_counts);
-    test("Skill tool call with ultra args counts", test_skill_tool_call_with_ultra_args_counts);
-    test("Skill tool call with other args or other skill does not count", test_skill_tool_call_with_other_args_or_other_skill_does_not_count);
-    test("typed prompt forms", test_typed_prompt_forms);
-    test("skill call helper", test_skill_call_helper);
-}
-
-if (import.meta.main) {
-    main();
-}
+test("state already marks ponytail ultra invoked: exits with no output, transcript is never read", assertStateMarkingUltraInvokedExitsWithNoOutput);
+test("transcript shows the typed ultra command: writes the state key", assertTypedUltraCommandInTranscriptWritesStateKey);
+test("typed ultra prompt sets the flag on that same prompt, with no nudge", assertTypedUltraPromptSetsFlagWithNoNudge);
+test("PostToolUse of an ultra Skill call sets the flag, with no output", assertPostToolUseOfUltraSkillCallSetsFlagWithNoOutput);
+test("PostToolUse of a Skill call with not-ultra args does not set the flag", assertPostToolUseOfNotUltraSkillCallDoesNotSetFlag);
+test("the shared state folder is removed after the last test", removeStateDir);

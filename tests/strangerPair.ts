@@ -1,7 +1,8 @@
 import { rmSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
-import { type HookRow, getPromptFiles, getRemakeNote, getRemakeRows, type Row, type Session, type TurnRunner, getTurnsPattern } from "./strangerConstants.ts";
+import { type HookRow, type Row, type Session, type TurnRunner, getTurnsPattern } from "./strangerConstants.ts";
+import { getPromptFiles, getRemakeNote, getRemakeRows } from "./strangerScenarioConstants.ts";
 import { setEnablement } from "./strangerDispatch.ts";
 import { addRow, findEvidence } from "./strangerEvidence.ts";
 import { getSessionModel } from "./strangerTurn.ts";

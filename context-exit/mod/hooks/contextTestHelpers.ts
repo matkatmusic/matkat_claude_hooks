@@ -1,6 +1,6 @@
 type OnRegistrar = (eventName: string, handler: (...handlerArguments: never[]) => unknown) => void;
-type Toast = { text: string; timeoutMs?: number };
-type ContextState = { percent: number };
+interface Toast { text: string; timeoutMs?: number }
+interface ContextState { percent: number }
 
 export const ANSWER = { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
 

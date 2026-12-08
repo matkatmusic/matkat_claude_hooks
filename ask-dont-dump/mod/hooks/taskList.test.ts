@@ -2,7 +2,8 @@ import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { FsEntry, ModelCompleteResult, On } from 'claude-code';
 import { formatOpenTasks, isEveryTaskNumberOpen } from './taskList';
-import { getDispatchText, getSettingsText, getUsage, executeTurnAndWait } from './checkerTestHelpers';
+import { getUsage } from './checkerStubHandlers';
+import { getDispatchText, getSettingsText, executeTurnAndWait } from './checkerTestHelpers';
 
 function getOpenTasks() {
     return [{ id: '290', subject: 'Commit it' }, { id: '12', subject: 'Fix it' }];

@@ -13,8 +13,7 @@ function runSendToJobWithBun(scriptArguments: string[], environment: Record<stri
 }
 
 function test_sendToJob_fails_when_it_gets_one_argument() {
-    // Scenario: sendToJob.ts needs a job and a text.
-    // Step 1: run the script with a job and no text.
+    // Scenario: sendToJob.ts needs a job and a text.  Step 1: run the script with a job and no text.
     const result = runSendToJobWithBun(["Planner"], {});
     // Step 2: the script fails with the usage error.
     assert.notEqual(result.status, 0);
@@ -23,8 +22,7 @@ function test_sendToJob_fails_when_it_gets_one_argument() {
 test("test_sendToJob_fails_when_it_gets_one_argument", test_sendToJob_fails_when_it_gets_one_argument);
 
 function test_sendToJob_fails_outside_a_team_chat() {
-    // Scenario: sendToJob.ts fails when the team environment variables are missing.
-    // Step 1: run the script with a job and a text and no team environment variables.
+    // Scenario: sendToJob.ts fails when the team environment variables are missing.  Step 1: run the script with a job and a text and no team environment variables.
     const result = runSendToJobWithBun(["Planner", "hello"], {});
     // Step 2: the script fails with the must run inside a team chat error.
     assert.notEqual(result.status, 0);
@@ -33,8 +31,7 @@ function test_sendToJob_fails_outside_a_team_chat() {
 test("test_sendToJob_fails_outside_a_team_chat", test_sendToJob_fails_outside_a_team_chat);
 
 function test_sendToJob_fails_when_the_job_is_unknown() {
-    // Scenario: sendToJob.ts fails for a job that is not in the job list.
-    // Step 1: run the script inside a team chat with the job nosuchjob.
+    // Scenario: sendToJob.ts fails for a job that is not in the job list.  Step 1: run the script inside a team chat with the job nosuchjob.
     const result = runSendToJobWithBun(["nosuchjob", "hello"], { CLAUDE_TMUX_TEAM_NAME: "sendjob-test", CLAUDE_TMUX_TEAM_JOB: "Director", CLAUDE_TMUX_TEAM_CHAT_NAME: "sendjob-test Director 1" });
     // Step 2: the script fails with the unknown job error.
     assert.notEqual(result.status, 0);

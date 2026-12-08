@@ -1,5 +1,4 @@
-// No test, because the function calls code the script could not trace:
-// - setUpCheckerStubs
+// No test, because the function calls code the script could not trace: - setUpCheckerStubs
 // @ts-ignore bun:test has no types in this tsconfig
 import { test, expect } from "bun:test";
 import type { Engine } from "claude-code/testing";

@@ -12,8 +12,7 @@ function runLeadJobDirectlyWithBun(scriptArguments: string[], environment: Recor
 }
 
 function test_leadJobDirectly_fails_outside_a_team_chat() {
-    // Scenario: leadJobDirectly.ts fails when the team environment variables are missing.
-    // Step 1: run the script with a job text and no team environment variables.
+    // Scenario: leadJobDirectly.ts fails when the team environment variables are missing.  Step 1: run the script with a job text and no team environment variables.
     const result = runLeadJobDirectlyWithBun(["write the plan"], {});
     // Step 2: the script fails with the must run inside a team chat error.
     assert.notEqual(result.status, 0);
@@ -22,8 +21,7 @@ function test_leadJobDirectly_fails_outside_a_team_chat() {
 test("test_leadJobDirectly_fails_outside_a_team_chat", test_leadJobDirectly_fails_outside_a_team_chat);
 
 function test_leadJobDirectly_fails_when_the_chat_is_not_the_director() {
-    // Scenario: only the Director can run leadJobDirectly.ts.
-    // Step 1: run the script in a chat of job builder.
+    // Scenario: only the Director can run leadJobDirectly.ts.  Step 1: run the script in a chat of job builder.
     const result = runLeadJobDirectlyWithBun(["write the plan"], { CLAUDE_TMUX_TEAM_NAME: "leadjob-test", CLAUDE_TMUX_TEAM_JOB: "builder" });
     // Step 2: the script fails with the only the Director error.
     assert.notEqual(result.status, 0);
@@ -32,8 +30,7 @@ function test_leadJobDirectly_fails_when_the_chat_is_not_the_director() {
 test("test_leadJobDirectly_fails_when_the_chat_is_not_the_director", test_leadJobDirectly_fails_when_the_chat_is_not_the_director);
 
 function test_leadJobDirectly_fails_when_it_gets_no_job_text() {
-    // Scenario: leadJobDirectly.ts needs exactly one job text argument.
-    // Step 1: run the script as the Director with no argument.
+    // Scenario: leadJobDirectly.ts needs exactly one job text argument.  Step 1: run the script as the Director with no argument.
     const result = runLeadJobDirectlyWithBun([], { CLAUDE_TMUX_TEAM_NAME: "leadjob-test", CLAUDE_TMUX_TEAM_JOB: "Director" });
     // Step 2: the script fails with the usage error.
     assert.notEqual(result.status, 0);

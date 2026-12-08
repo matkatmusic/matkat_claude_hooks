@@ -6,8 +6,8 @@ import {
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
-    setSessionStubs,
 } from './idleStateTestHelpers';
+import { setSessionStubs } from './sessionStubHelpers';
 import type { RecordedCalls } from './idleStateTestHelpers';
 
 async function waitForHooksToFinish() {

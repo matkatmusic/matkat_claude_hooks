@@ -1,6 +1,4 @@
-// No test, because the function starts tmux, claude, a network call or a live model:
-// - startPane
-// - startFakeHandoffChat
+// No test, because the function starts tmux, claude, a network call or a live model: - startPane - startFakeHandoffChat
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readdirSync, statSync } from "node:fs";

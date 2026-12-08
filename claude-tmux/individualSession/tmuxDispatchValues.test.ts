@@ -50,8 +50,7 @@ function listFieldNames(text: string): string[] {
 }
 
 function test_assertTmuxValuesHaveEveryKeyThatTheClaudeTmuxScriptsRead(): void {
-    // Scenario: each of the 12 keys of the single chat exists in values["claude-tmux"].
-    // Step: for each key, check that the value exists.
+    // Scenario: each of the 12 keys of the single chat exists in values["claude-tmux"].  Step: for each key, check that the value exists.
     const tmuxValues = getTmuxValues();
     for (const valueKey of getTmuxValueKeys()) {
         assert.notEqual(tmuxValues[valueKey], undefined, `missing key ${valueKey}`);
@@ -59,14 +58,12 @@ function test_assertTmuxValuesHaveEveryKeyThatTheClaudeTmuxScriptsRead(): void {
 }
 
 function test_assertTmuxHelperModelIsSonnet(): void {
-    // Scenario: a /tmux-new-helper chat with no typed model uses sonnet.
-    // Step: read the helper model value. Check that it is "sonnet".
+    // Scenario: a /tmux-new-helper chat with no typed model uses sonnet.  Step: read the helper model value. Check that it is "sonnet".
     assert.equal(getTmuxValues()["CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_MODEL"], "sonnet");
 }
 
 function test_assertTmuxTextsUseOnlyFieldsThatTheScriptsGive(): void {
-    // Scenario: each text uses only the {field} names that the scripts give.
-    // Step: join each text. List its {field} names. Check the list.
+    // Scenario: each text uses only the {field} names that the scripts give.  Step: join each text. List its {field} names. Check the list.
     assert.deepEqual(listFieldNames(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_COMMAND")), ["handoffPath"]);
     assert.deepEqual(listFieldNames(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_TAKEOVER_PROMPT")), ["handoffPath", "oldChatName"]);
     assert.deepEqual(listFieldNames(joinValue("CLAUDE_HOOKS_CLAUDE_TMUX_SWAP_FAILED_NOTICE")), ["logPath"]);
@@ -77,8 +74,7 @@ function test_assertTmuxTextsUseOnlyFieldsThatTheScriptsGive(): void {
 }
 
 function test_assertTmuxValuesHoldOneLineInEachString(): void {
-    // Scenario: no string of the section holds a line break.
-    // Step: for each value, put it in a list. Check each string of the list.
+    // Scenario: no string of the section holds a line break.  Step: for each value, put it in a list. Check each string of the list.
     const tmuxValues = getTmuxValues();
     assert.notEqual(Object.keys(tmuxValues).length, 0);
     for (const [valueKey, value] of Object.entries(tmuxValues)) {
@@ -89,8 +85,7 @@ function test_assertTmuxValuesHoldOneLineInEachString(): void {
 }
 
 function test_assertTmuxValuesHaveNoAngleBrackets(): void {
-    // Scenario: no string of the section holds < or >.
-    // Step: for each value, check each string of the value.
+    // Scenario: no string of the section holds < or >.  Step: for each value, check each string of the value.
     const tmuxValues = getTmuxValues();
     assert.notEqual(Object.keys(tmuxValues).length, 0);
     for (const [valueKey, value] of Object.entries(tmuxValues)) {
@@ -101,8 +96,7 @@ function test_assertTmuxValuesHaveNoAngleBrackets(): void {
 }
 
 function test_assertTmuxWaitSecondsAreWholeNumbers(): void {
-    // Scenario: the three _WAIT_SECONDS values are whole numbers above 0.
-    // Step: for each wait key, read the value. Check it is a whole number above 0.
+    // Scenario: the three _WAIT_SECONDS values are whole numbers above 0.  Step: for each wait key, read the value. Check it is a whole number above 0.
     const tmuxValues = getTmuxValues();
     const waitKeys: string[] = [];
     for (const valueKey of getTmuxValueKeys()) {
@@ -121,8 +115,7 @@ function test_assertTmuxWaitSecondsAreWholeNumbers(): void {
 }
 
 function test_assertContextExitValuesAreStrings(): void {
-    // Scenario: both new context-exit keys are plain strings, because readValue does not join arrays.
-    // Step: for each key, check that the value is a string.
+    // Scenario: both new context-exit keys are plain strings, because readValue does not join arrays.  Step: for each key, check that the value is a string.
     const contextExitValues = getContextExitValues();
     assert.equal(typeof contextExitValues["CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST"], "string");
     assert.equal(typeof contextExitValues["CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON"], "string");

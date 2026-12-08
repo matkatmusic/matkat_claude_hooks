@@ -120,7 +120,7 @@ function assertMermaidRunDoesNotAbsorbSlashRun(): void {
 }
 test("a %% run does not absorb an adjacent // run", assertMermaidRunDoesNotAbsorbSlashRun);
 
-// weak test (4): same as "a JSDoc-style block is left alone" in comment-length-limiter/reflowBlockComments.test.ts
+// weak test (4): same as "a JSDoc-style block is left alone" in comment-length-limiter/reflowBlockFinder.test.ts
 
 function assertTripleSlashRunIsLeftAsWritten(): void {
     const source = ["/// first line of a long doc comment that wraps", "/// second line"].join("\n");

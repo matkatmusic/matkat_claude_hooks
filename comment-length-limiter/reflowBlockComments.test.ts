@@ -1,77 +1,8 @@
 // One test per block comment from plans/layer2-mockup/index.html. Run: node --test "*.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { applyReflowToSource } from "./reflowSource.ts";
-
-interface Block { startLine: number; endLine: number; source: string }
-interface BlockKind { label: string; blocks: Block[]; open: string; close: string; markers: RegExp }
-
-function loadBlocks(name: string): Block[] {
-    return JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", name), "utf8"));
-}
-
-function getKinds(): BlockKind[] {
-    return [
-        { label: "css", blocks: loadBlocks("css-comment-blocks.json"), open: "/*", close: "*/", markers: /\/\*+|\*\//g },
-        { label: "html", blocks: loadBlocks("html-comment-blocks.json"), open: "<!--", close: "-->", markers: /<!--|-->/g },
-    ];
-}
-
-function isFirstBodyBlank(bodies: string[]): boolean {
-    const hasBodies = bodies.length > 0;
-    const firstIsBlank = bodies[0] === "";
-    return hasBodies && firstIsBlank;
-}
-
-function isLastBodyBlank(bodies: string[]): boolean {
-    const hasBodies = bodies.length > 0;
-    const lastIsBlank = bodies.at(-1) === "";
-    return hasBodies && lastIsBlank;
-}
-
-// Blank separators between paragraphs, ignoring blanks left behind by delimiter-only lines.
-function countParagraphs(text: string, markers: RegExp): number {
-    const bodies: string[] = [];
-    for (const line of text.split("\n")) {
-        const strippedLine = line.replace(markers, "");
-        bodies.push(strippedLine.trim());
-    }
-    while (isFirstBodyBlank(bodies))
-        bodies.shift();
-    while (isLastBodyBlank(bodies))
-        bodies.pop();
-    let blankCount = 0;
-    for (const body of bodies) {
-        const isBlank = body === "";
-        if (isBlank)
-            blankCount++;
-    }
-    return blankCount;
-}
-
-function getWords(text: string, markers: RegExp): string[] {
-    const withoutMarkers = text.replace(markers, " ");
-    const pieces = withoutMarkers.split(/\s+/);
-    const words: string[] = [];
-    for (const piece of pieces) {
-        const isWord = piece !== "";
-        if (isWord)
-            words.push(piece);
-    }
-    return words;
-}
-
-function getNonBlankLines(lines: string[]): string[] {
-    const nonBlankLines: string[] = [];
-    for (const line of lines) {
-        const isNonBlank = line.trim() !== "";
-        if (isNonBlank)
-            nonBlankLines.push(line);
-    }
-    return nonBlankLines;
-}
+import { countParagraphs, getKinds, getNonBlankLines, getWords, type Block, type BlockKind } from "./reflowBlockHelpers.ts";
 
 function registerBlockTests(kind: BlockKind, block: Block): void {
     const { label, open, close, markers } = kind;
@@ -149,30 +80,12 @@ function registerBlockTests(kind: BlockKind, block: Block): void {
     test(`${name}: nothing is reported as joined on a second pass`, assertNothingIsJoinedOnSecondPass);
 }
 
-function assertCommentedOutCssIsLeftAlone(): void {
-    const source = ["  /* .bubble {", "       color: red;", "     } */"].join("\n");
-    assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-}
-
-function assertJsdocBlockIsLeftAlone(): void {
-    const source = ["/**", " * Does a thing that wraps", " * across two lines.", " */"].join("\n");
-    assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-}
-
-function assertCommentedOutMarkupInHtmlCommentIsLeftAlone(): void {
-    const source = ['  <!-- <div class="x">', "         <span>hi</span>", "       </div> -->"].join("\n");
-    assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-}
-
 function main(): void {
     for (const kind of getKinds()) {
         for (const block of kind.blocks) {
             registerBlockTests(kind, block);
         }
     }
-    test("commented-out CSS inside a block is left alone", assertCommentedOutCssIsLeftAlone);
-    test("a JSDoc-style block is left alone", assertJsdocBlockIsLeftAlone);
-    test("commented-out markup inside an HTML comment is left alone", assertCommentedOutMarkupInHtmlCommentIsLeftAlone);
 }
 
 if (import.meta.main) {

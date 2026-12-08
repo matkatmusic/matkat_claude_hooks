@@ -39,8 +39,7 @@ function createRepositoryOnBranchWork(): string {
 }
 
 function test_addJobWorktree_makes_the_worktree_from_the_checked_out_branch(t: TestContext): void {
-    // Scenario: the repository has the branch main and the checked-out branch work. Only work holds only-on-work.txt.
-    // Step 1: make the repository and add the worktree for team "plan check" and job "jobA".
+    // Scenario: the repository has the branch main and the checked-out branch work. Only work holds only-on-work.txt.  Step 1: make the repository and add the worktree for team "plan check" and job "jobA".
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     const result = addJobWorktree(repository, "plan check", "jobA");
@@ -52,8 +51,7 @@ function test_addJobWorktree_makes_the_worktree_from_the_checked_out_branch(t: T
 }
 
 function test_addJobWorktree_copies_user_dispatch_file_into_the_worktree(t: TestContext): void {
-    // Scenario: the repository has an untracked dispatcher/user-dispatch.json.
-    // Step 1: make the repository with a committed dispatcher folder and write the untracked file.
+    // Scenario: the repository has an untracked dispatcher/user-dispatch.json.  Step 1: make the repository with a committed dispatcher folder and write the untracked file.
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     mkdirSync(join(repository, "dispatcher"));
@@ -81,8 +79,7 @@ function test_addJobWorktree_throws_on_a_detached_head(t: TestContext): void {
 }
 
 function test_addJobWorktree_uses_the_existing_work_folder_of_the_job(t: TestContext): void {
-    // Scenario: the work folder of the job already exists, for example after a computer restart.
-    // Step 1: add the worktree and write a new file into it.
+    // Scenario: the work folder of the job already exists, for example after a computer restart.  Step 1: add the worktree and write a new file into it.
     setTemporaryHomeUntilTestEnds(t);
     const repository = createRepositoryOnBranchWork();
     const firstResult = addJobWorktree(repository, "plan check", "jobA");

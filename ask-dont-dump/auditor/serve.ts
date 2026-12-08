@@ -1,4 +1,5 @@
-import { applyExpectedActionRequest, applyMarkRequest, buildBatchState, buildPage } from './serveHandlers';
+import { buildBatchState, buildPage } from './serveBuilders';
+import { applyExpectedActionRequest, applyMarkRequest } from './serveHandlers';
 
 function getServerHostname(): string {
     return '127.0.0.1';

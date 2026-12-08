@@ -18,10 +18,6 @@ function getDispatchOnText(): string {
     return JSON.stringify({ debugLoggingEnabled: false, enablements: { 'tmux-helper': { 'prompt.submit': true } }, values: { 'claude-tmux': { CLAUDE_HOOKS_CLAUDE_TMUX_HELPERS_CREATED_NOTICE: getNoticeTemplate() } } });
 }
 
-function getDispatchOffText(): string {
-    return JSON.stringify({ debugLoggingEnabled: false, enablements: { 'tmux-helper': { 'prompt.submit': false } }, values: { 'claude-tmux': { CLAUDE_HOOKS_CLAUDE_TMUX_HELPERS_CREATED_NOTICE: getNoticeTemplate() } } });
-}
-
 function getScriptPathEnd(): string {
     return '/../../claude-tmux/individualSession/openHelperChats.ts';
 }
@@ -117,14 +113,6 @@ async function assertOtherCommandPassesThroughWithoutRunningScript($: Engine, on
     expect(seen.submitted).toEqual([getOtherSkillPrompt().text]);
 }
 
-async function assertDisabledEventPassesThroughWithoutRunningScript($: Engine, on: On) {
-    // Scenario: with prompt.submit off for tmux-helper, the skill prompt is left alone.
-    const seen = setUpStubs(on, getDispatchOffText(), { exitCode: 0, stdout: '[]', stderr: '' });
-    await $.prompt.submit(getHelperSkillPrompt());
-    expect(seen.argvs).toEqual([]);
-    expect(seen.submitted).toEqual([getHelperSkillPrompt().text]);
-}
-
 async function assertNonZeroExitCodeThrowsWithStderr($: Engine, on: On) {
     // Scenario: the open script fails. The hook throws, and the engine log holds the stderr text.
     const writes: FileWrite[] = [];
@@ -142,5 +130,4 @@ async function assertNonZeroExitCodeThrowsWithStderr($: Engine, on: On) {
 
 test('test_helper_skill_opens_chats_drops_the_prompt_and_sends_the_notice', assertHelperSkillOpensChatsDropsPromptAndSendsNotice);
 test('test_other_command_passes_through_without_running_the_script', assertOtherCommandPassesThroughWithoutRunningScript);
-test('test_disabled_event_passes_through_without_running_the_script', assertDisabledEventPassesThroughWithoutRunningScript);
 test('test_non_zero_exit_code_throws_with_the_stderr_text', assertNonZeroExitCodeThrowsWithStderr);

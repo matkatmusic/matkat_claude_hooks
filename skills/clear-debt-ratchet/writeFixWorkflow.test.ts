@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRepo, executeScript, getLogPath, listPromptFiles, readFixJobs, runScript } from "./writeFixWorkflowTestHelper.ts";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRepo, executeScript, listPromptFiles, readFixJobs } from "./writeFixWorkflowTestHelper.ts";
 
 function getIgnoreLine(): string {
     return ".claude_hooks/clear-debt-ratchet/";
@@ -32,44 +32,6 @@ function assertEveryPathOfRelativeLogPathIsAbsolute(): void {
     assert.equal(prompt.includes("- a.ts"), false);
 }
 test("test_every_path_of_a_relative_log_path_is_absolute", assertEveryPathOfRelativeLogPathIsAbsolute);
-
-function assertPromptOfTsFileWithNoTestHoldsTracedFunctionLists(): void {
-    // A file with one export that fetches and one that does not, and no test file.
-    const repo = createRepo();
-    writeFileSync(`${repo}/a.ts`, `export function addOne(n: number) { return n + 1; }\nexport function loadPage() { return fetch("x"); }\n`);
-    const logPath = getLogPath(repo);
-    const detail = { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 2, missingTest: true };
-    writeFileSync(logPath, JSON.stringify({ files: { "a.ts": 1 }, total: 1, details: { "a.ts": detail } }));
-    const run = runScript(repo, ["1"]);
-    rmSync(logPath);
-    assert.equal(run.status, 0, run.stderr);
-    const prompt = readFileSync(readFixJobs(JSON.parse(run.stdout).scriptPath)[0][1], "utf8");
-    assert.ok(prompt.includes("\n- addOne\n"));
-    assert.ok(prompt.includes("\n// - loadPage\n"));
-    assert.equal(prompt.includes("\n- loadPage\n"), false);
-}
-test("test_the_prompt_of_a_ts_file_with_no_test_holds_the_traced_function_lists", assertPromptOfTsFileWithNoTestHoldsTracedFunctionLists);
-
-function assertTwoFilesWithSameNameGetTwoPromptFiles(): void {
-    const repo = createRepo();
-    const { run } = executeScript(["1"], ["a.ts", "sub/a.ts"], repo);
-    assert.equal(run.status, 0, run.stderr);
-    assert.equal(listPromptFiles(repo).length, 2);
-}
-test("test_two_files_with_the_same_name_get_two_prompt_files", assertTwoFilesWithSameNameGetTwoPromptFiles);
-
-function assertAfterSecondRunOnlyItsPromptFilesExist(): void {
-    const repo = createRepo();
-    executeScript(["1"], ["old.ts", "also.ts"], repo);
-    const { run } = executeScript(["1"], ["new.ts"], repo);
-    assert.equal(run.status, 0, run.stderr);
-    assert.equal(listPromptFiles(repo).length, 1);
-    const sourcePaths: string[] = [];
-    for (const job of readFixJobs(JSON.parse(run.stdout).scriptPath))
-        sourcePaths.push(job[0]);
-    assert.deepEqual(sourcePaths, [`${repo}/new.ts`]);
-}
-test("test_after_a_second_run_only_its_prompt_files_exist", assertAfterSecondRunOnlyItsPromptFilesExist);
 
 function assertEveryRunKeepsOneGitignoreLineAndGitShowsOnlyTheGitignore(): void {
     const repo = createRepo();

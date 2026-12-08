@@ -20,8 +20,7 @@ function createTempFiles(papercutsLines: string[], pruneElements: object[]): Tem
 }
 
 function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
-    // Scenario: two of four lines are marked; only those two leave the file.
-    // Step: make four papercuts lines and a prune file that marks lines 2 and 4.
+    // Scenario: two of four lines are marked; only those two leave the file.  Step: make four papercuts lines and a prune file that marks lines 2 and 4.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- keep one", "- drop two", "- keep three", "- drop four"],
         [
@@ -36,8 +35,7 @@ function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
 }
 
 function test_matchWhenOnlyOneSideHasLeadingDash() {
-    // Scenario: the record has no "- " but the file line has one, and the other way around.
-    // Step: check a record without the dash against a line with the dash.
+    // Scenario: the record has no "- " but the file line has one, and the other way around.  Step: check a record without the dash against a line with the dash.
     const withoutDash = { line: 1, textStart: "alpha", reason: "gone", proof: "x" };
     validateRemovalRecordMatchesLine(withoutDash, ["- alpha beta"]);
     // Step: check a record with the dash against a line without the dash.
@@ -91,8 +89,7 @@ function test_assertThrowsOnDuplicateLineNumber() {
 }
 
 function test_readRemovalRecordsSkipsEndMarker() {
-    // Scenario: the prune file ends with {"end": true}.
-    // Step: make a prune file with one record and the end marker.
+    // Scenario: the prune file ends with {"end": true}.  Step: make a prune file with one record and the end marker.
     const { pruneJsonPath } = createTempFiles(
         ["- one"],
         [{ line: 1, textStart: "- one", reason: "gone", proof: "x" }, { end: true }],

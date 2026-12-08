@@ -8,9 +8,8 @@ import {
     IDLE_MS,
     createRecordedCalls,
     setFsStubs,
-    setTurnStubs,
-    setUpClockAndEnv,
 } from './idleStateTestHelpers';
+import { setTurnStubs, setUpClockAndEnv } from './sessionStubHelpers';
 
 function setUpDisabledEventStubs(on: On, recorded: RecordedCalls, countToolRun: () => { result: object; text: string }) {
     setFsStubs(on, DISPATCH_ALL_OFF);

@@ -1,24 +1,16 @@
 import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
-import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
 import { buildTeamFilePath, findChatWithStatus, lockTeamFile, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
-import { buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, parseSendTarget } from "./teamText.ts";
-import type { Team, TeamChat } from "./teamFile.ts";
+import { buildJobValueKey, buildMessageWithRoleText, parseSendTarget } from "./teamText.ts";
+import type { TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
+import { fillSendInstructions, waitForActiveChatOrStartOne } from "./startJobChat.ts";
+import type { SendContext } from "./startJobChat.ts";
 
 interface Sender {
     teamName: string;
     senderJob: string;
     senderChatName: string;
-}
-
-interface SendContext {
-    values: Record<string, string>;
-    teamName: string;
-    allJobs: string[];
-    teamFilePath: string;
-    job: string;
 }
 
 function getSendArguments(): { job: string; isOldChat: boolean; text: string } {
@@ -53,16 +45,6 @@ function getAllJobs(values: Record<string, string>, job: string): string[] {
     return allJobs;
 }
 
-function fillSendInstructions(context: SendContext, chatName: string): string {
-    return fillTemplate(context.values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_SEND_INSTRUCTIONS"], {
-        chatName,
-        teamName: context.teamName,
-        job: context.job,
-        jobs: context.allJobs.join(","),
-        sendScript: `${import.meta.dirname}/sendToJob.ts`,
-    });
-}
-
 function findOldChat(context: SendContext): TeamChat {
     lockTeamFile(context.teamFilePath);
     const teamWithOldChat = readTeamFile(context.teamFilePath);
@@ -71,89 +53,6 @@ function findOldChat(context: SendContext): TeamChat {
     if (oldChat === undefined)
         throw new Error(`job ${context.job} has no old chat`);
     return oldChat;
-}
-
-function addStartingChatToTeam(context: SendContext, team: Team): TeamChat {
-    const newChat: TeamChat = {
-        job: context.job,
-        chatNumber: 1,
-        chatName: buildChatName(context.teamName, context.job, 1),
-        pane: "",
-        model: context.values[buildJobValueKey(context.job, "MODEL")],
-        status: "starting",
-    };
-    team.chats.push(newChat);
-    writeTeamFile(context.teamFilePath, team);
-    unlockTeamFile(context.teamFilePath);
-    return newChat;
-}
-
-function splitPaneForNewChat(context: SendContext, team: Team, newChat: TeamChat): string {
-    const directorPane = findChatWithStatus(team, context.values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"], "active")!.pane;
-    const environmentFlags = buildPaneEnvironmentFlags(context.teamName, context.job, newChat.chatName);
-    const roleText = `${context.values[buildJobValueKey(context.job, "PROMPT")]}\n${fillSendInstructions(context, newChat.chatName)}`;
-    const splitCommand = ["tmux", "split-window", "-t", directorPane, "-c", team.workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, buildDirectorPaneCommand(newChat.chatName, newChat.model, roleText)];
-    const splitResult = tmux_lib.run(splitCommand, { capture_output: true, text: true, check: true });
-    const newPane = splitResult.stdout.trim();
-    tmux_lib.tmux_selectLayout(newPane, "tiled");
-    return newPane;
-}
-
-function setPaneOfStartingChat(context: SendContext, newPane: string): void {
-    lockTeamFile(context.teamFilePath);
-    const teamWithPane = readTeamFile(context.teamFilePath);
-    findChatWithStatus(teamWithPane, context.job, "starting")!.pane = newPane;
-    writeTeamFile(context.teamFilePath, teamWithPane);
-    unlockTeamFile(context.teamFilePath);
-}
-
-function activateStartingChat(context: SendContext): void {
-    lockTeamFile(context.teamFilePath);
-    const teamToActivate = readTeamFile(context.teamFilePath);
-    findChatWithStatus(teamToActivate, context.job, "starting")!.status = "active";
-    writeTeamFile(context.teamFilePath, teamToActivate);
-    unlockTeamFile(context.teamFilePath);
-}
-
-function startChatForJob(context: SendContext, team: Team): TeamChat {
-    const newChat = addStartingChatToTeam(context, team);
-    const newPane = splitPaneForNewChat(context, team, newChat);
-    setPaneOfStartingChat(context, newPane);
-    const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(newPane);
-    if (readinessCode !== 0)
-        throw new Error(`${newChat.chatName} did not become ready in pane ${newPane}`);
-    activateStartingChat(context);
-    return { ...newChat, pane: newPane, status: "active" };
-}
-
-function findOrStartActiveChat(context: SendContext): TeamChat | undefined {
-    lockTeamFile(context.teamFilePath);
-    const team = readTeamFile(context.teamFilePath);
-    const activeChat = findChatWithStatus(team, context.job, "active");
-    if (activeChat !== undefined) {
-        unlockTeamFile(context.teamFilePath);
-        return activeChat;
-    }
-    const startingChat = findChatWithStatus(team, context.job, "starting");
-    if (startingChat === undefined)
-        return startChatForJob(context, team);
-    unlockTeamFile(context.teamFilePath);
-    tmux_lib.sleep(1);
-    return undefined;
-}
-
-function waitForActiveChatOrStartOne(context: SendContext): TeamChat {
-    const startWaitSeconds = Number(context.values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_START_WAIT_SECONDS"]);
-    const startedAt = Date.now();
-    let targetChat: TeamChat | undefined = undefined;
-    while (targetChat === undefined) {
-        const waitedMilliseconds = Date.now() - startedAt;
-        const hasWaitedTooLong = waitedMilliseconds > startWaitSeconds * 1000;
-        if (hasWaitedTooLong)
-            throw new Error(`the chat for job ${context.job} did not become active`);
-        targetChat = findOrStartActiveChat(context);
-    }
-    return targetChat;
 }
 
 function markRoleTextSent(context: SendContext, targetChat: TeamChat): void {

@@ -10,9 +10,8 @@ import {
     createRecordedCalls,
     getAssistantMessage,
     getUserMessage,
-    setSessionStubs,
-    setUpClockAndEnv,
 } from './idleStateTestHelpers';
+import { setSessionStubs, setUpClockAndEnv } from './sessionStubHelpers';
 import type { RecordedCalls } from './idleStateTestHelpers';
 
 type TestClock = ReturnType<typeof setUpClockAndEnv>;

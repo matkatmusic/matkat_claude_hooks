@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { generateInstructionsFile } from "./skillBodyEmitter.ts";
+import { generateInstructionsFile } from "./instructionsFile.ts";
 
 export const EMITTER = join(import.meta.dirname, "skillBodyEmitter.ts");
 // Only the full body holds the block examples, so this text tells a full body from a stop body.

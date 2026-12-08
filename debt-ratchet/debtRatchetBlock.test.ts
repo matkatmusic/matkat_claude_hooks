@@ -5,8 +5,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { blockReason, type FileDebt } from "./debtCompute.ts";
-import { getArrayDebtDir, getDebtLimits, getTenDebtSource, setUpRepo, writeTranscript, executeHook } from "./debtRatchetTestHelpers.ts";
+import { getArrayDebtDir, getTenDebtSource, setUpRepo, writeTranscript, executeHook } from "./debtRatchetTestHelpers.ts";
 
 function assertFirstSightingWithDebtBlocksAndWritesLedger(): void {
     const sessionId = randomUUID();
@@ -111,44 +110,6 @@ function assertSubagentEditsAreCollectedAfterTurnStart(): void {
     assert.doesNotMatch(output, /ignored\.ts/);
 }
 test("subagent edits are collected: only the edit at/after turn start is evaluated", assertSubagentEditsAreCollectedAfterTurnStart);
-
-function assertBlockReasonListsFilesWithNoTestFile(): void {
-    // Steps: one file has no test file, another file has style debt.
-    const lonelyFile: FileDebt = { file: "/x/lonely.ts", current: 1, lines: [], reformatted: false, lineCount: 10, missingTest: true };
-    const messyFile: FileDebt = { file: "/x/messy.ts", current: 10, lines: [3, 4], reformatted: false, lineCount: 10, missingTest: false };
-    // The block reason must name the file with no test file.
-    const reason = blockReason([lonelyFile, messyFile], 11, undefined, [], getDebtLimits());
-    assert.match(reason ?? "", /lonely\.ts/);
-    // A file with no flagged lines gets no "lines ... show:" line.
-    assert.doesNotMatch(reason ?? "", /lonely\.ts: lines/);
-}
-test("blockReason lists the files that have no test file", assertBlockReasonListsFilesWithNoTestFile);
-
-function assertBlockReasonRequiresDropByFixBatchSize(): void {
-    const limits = { ...getDebtLimits(), debtTarget: 0, fixBatchSize: 5 };
-    const messyFile: FileDebt = { file: "/x/messy.ts", current: 12, lines: [3], reformatted: false, lineCount: 10, missingTest: false };
-    const reasonFromTwelve = blockReason([messyFile], 12, undefined, [], limits);
-    assert.match(reasonFromTwelve ?? "", /Style debt is 12 and must drop to 7 or fewer/);
-    const bigBatchLimits = { ...getDebtLimits(), debtTarget: 0, fixBatchSize: 15 };
-    const reasonFromBigBatch = blockReason([messyFile], 12, undefined, [], bigBatchLimits);
-    assert.match(reasonFromBigBatch ?? "", /Style debt is 12 and must drop to 0 or fewer/);
-}
-test("blockReason requires the total to drop by fixBatchSize, never below debtTarget", assertBlockReasonRequiresDropByFixBatchSize);
-
-function assertBlockReasonDoesNotBlockWithoutTenFlaggedItemsInOneFile(): void {
-    const fileA: FileDebt = { file: "/x/a.ts", current: 9, lines: [1], reformatted: false, lineCount: 10, missingTest: false };
-    const fileB: FileDebt = { file: "/x/b.ts", current: 9, lines: [2], reformatted: false, lineCount: 10, missingTest: false };
-    const limits = { ...getDebtLimits(), debtTarget: 0, fixBatchSize: 10 };
-    assert.equal(blockReason([fileA, fileB], 18, undefined, [], limits), undefined);
-}
-test("blockReason does not block when no single file has 10 flagged items", assertBlockReasonDoesNotBlockWithoutTenFlaggedItemsInOneFile);
-
-function assertBlockReasonBlocksWithTenFlaggedItemsInOneFile(): void {
-    const bigFile: FileDebt = { file: "/x/big.ts", current: 10, lines: [1], reformatted: false, lineCount: 10, missingTest: false };
-    const limits = { ...getDebtLimits(), debtTarget: 0, fixBatchSize: 10 };
-    assert.match(blockReason([bigFile], 10, undefined, [], limits) ?? "", /Style debt is 10/);
-}
-test("blockReason blocks when one file has 10 flagged items", assertBlockReasonBlocksWithTenFlaggedItemsInOneFile);
 
 function assertSubagentStopFakeTranscriptYieldsEditedFilePath(): void {
     const repo = setUpRepo("export function getNums() {\n  return [1, 2, 3];\n}\n");

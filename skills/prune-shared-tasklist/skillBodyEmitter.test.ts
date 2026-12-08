@@ -98,32 +98,6 @@ function assertTaskFolderAndClosedByHoldTaskListFolderAndTodaysDate(): void {
     assert.match((parsed.args as Record<string, unknown>).closedBy as string, /^task-list pruning \d{4}-\d{2}-\d{2}$/);
 }
 
-function assertTextAfterJsonBlockHoldsListScriptPathsAndClosedBy(): void {
-    // Setup: a normal fixture.
-    const fixture = createFixture();
-    // Action: run the emitter and cut off everything up to the end of the JSON block.
-    const output = runEmitter(fixture.homeFolder, fixture.repoFolder, "fakelist");
-    const parsed = parseArgumentsBlock(output);
-    const closingFenceIndex = output.indexOf("\n```\n");
-    const textAfterJsonBlock = output.slice(closingFenceIndex);
-    // Verification: the path of the list script and the closedBy value appear in the text.
-    assert.equal(textAfterJsonBlock.includes(join(import.meta.dirname, "listTasksClosedByRun.ts")), true);
-    assert.equal(textAfterJsonBlock.includes(join(import.meta.dirname, "listTasksClosedByPruning.ts")), true);
-    assert.equal(textAfterJsonBlock.includes((parsed.args as Record<string, unknown>).closedBy as string), true);
-}
-
-function assertTextAfterJsonBlockHoldsRealTaskFolder(): void {
-    // Setup: a normal fixture.
-    const fixture = createFixture();
-    // Action: run the emitter and cut off everything up to the end of the JSON block.
-    const output = runEmitter(fixture.homeFolder, fixture.repoFolder, "fakelist");
-    const parsed = parseArgumentsBlock(output);
-    const closingFenceIndex = output.indexOf("\n```\n");
-    const textAfterJsonBlock = output.slice(closingFenceIndex);
-    // Verification: the real task folder from the JSON appears in the text after the block.
-    assert.equal(textAfterJsonBlock.includes((parsed.args as Record<string, unknown>).taskFolder as string), true);
-}
-
 function assertNoJsonIsPrintedWhenTaskListIdIsUnset(): void {
     // Setup: a normal fixture.
     const fixture = createFixture();
@@ -143,8 +117,6 @@ function main(): void {
     test("transcriptFolder and memoryFile are derived from the repo path", assertTranscriptFolderAndMemoryFileAreDerivedFromRepoPath);
     test("scriptPath points at an existing file", assertScriptPathPointsAtExistingFile);
     test("taskFolder and closedBy hold the task list folder and today's date", assertTaskFolderAndClosedByHoldTaskListFolderAndTodaysDate);
-    test("the text after the JSON block holds the real listTasksClosedByRun path and closedBy value", assertTextAfterJsonBlockHoldsListScriptPathsAndClosedBy);
-    test("the text after the JSON block holds the real taskFolder value", assertTextAfterJsonBlockHoldsRealTaskFolder);
     test("no JSON is printed when CLAUDE_CODE_TASK_LIST_ID is unset", assertNoJsonIsPrintedWhenTaskListIdIsUnset);
 }
 

@@ -1,6 +1,6 @@
 import type { EngineInterface, ModelCompleteInput, ModelCompleteResult, On, PromptSubmitInput } from 'claude-code';
 
-type StubsSeen = { context: readonly string[] | undefined; text: string | undefined; modelCalls: number };
+interface StubsSeen { context: readonly string[] | undefined; text: string | undefined; modelCalls: number }
 type UnansweredReason = 'empty-reply' | 'aborted';
 
 function getUsage() {

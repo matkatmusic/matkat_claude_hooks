@@ -1,27 +1,14 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { EntryKind } from "./journalEntry.ts";
 import type { JournalEntry } from "./journalEntry.ts";
 import {
-    addAll,
     createAddition,
     createBigAddition,
     createEntries,
-    createProject,
     createSmallAddition,
-    createSplitChatProject,
-    createSplitDaysProject,
     getFirstNoticePath,
-    getJournalFolder,
     getTestWeek,
-    listDates,
-    listJournalFileNames,
-    listSessions,
-    readWeekDiagram,
-    readWeekJournal,
-    writeInput,
 } from "./weekFileTestHelpers.ts";
 
 function getSentence(entry: JournalEntry): string {
@@ -112,166 +99,6 @@ function test_createBigAdditionUsesChatAAtNineOClock(): void {
     assert.equal(addition.session.startTime, "09:00");
 }
 
-function test_createProjectMakesAnExistingFolder(): void {
-    // make a project
-    const projectRoot = createProject();
-    // the folder exists
-    assert.equal(existsSync(projectRoot), true);
-}
-
-function test_createProjectMakesADifferentFolderEachCall(): void {
-    // make two projects
-    const first = createProject();
-    const second = createProject();
-    // the folders differ
-    assert.notEqual(first, second);
-}
-
-function test_getJournalFolderJoinsTheProjectRootWithTheJournalPath(): void {
-    // ask for the journal folder of a project
-    const folder = getJournalFolder("/work/p");
-    // the folder is under .claude_hooks/journal
-    assert.equal(folder, "/work/p/.claude_hooks/journal");
-}
-
-function test_writeInputWritesTheAdditionAsJson(): void {
-    // write an addition into a project
-    const projectRoot = createProject();
-    const addition = createSmallAddition("2030-01-01", "a", "09:00", 1);
-    const inputFile = writeInput(projectRoot, addition, "input.json");
-    // the file holds the addition as JSON
-    assert.deepEqual(JSON.parse(readFileSync(inputFile, "utf8")), addition);
-}
-
-function test_writeInputReturnsThePathInsideTheProject(): void {
-    // write an input file with a chosen name
-    const projectRoot = createProject();
-    const inputFile = writeInput(projectRoot, {}, "named.json");
-    // the returned path is the project folder plus the name
-    assert.equal(inputFile, join(projectRoot, "named.json"));
-}
-
-function test_addAllWithNoAdditionsWritesNoJournalFiles(): void {
-    // add an empty list to a project
-    const projectRoot = createProject();
-    addAll(projectRoot, []);
-    // the journal folder has no files
-    assert.equal(existsSync(getJournalFolder(projectRoot)), false);
-}
-
-function test_addAllWritesTheWeekFilesForTheAdditions(): void {
-    // add one addition to a project
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-    // the first week file pair exists
-    assert.deepEqual(listJournalFileNames(projectRoot), ["journal-2029-12-31-1.json", "journal-2029-12-31-1.mmd"]);
-}
-
-function test_readWeekJournalReturnsTheSessionsOfTheWeekFile(): void {
-    // add two additions on two days
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1), createSmallAddition("2030-01-02", "b", "10:00", 2)]);
-    // the journal of week file 1 holds both days
-    assert.deepEqual(listDates(readWeekJournal(projectRoot, 1).days), ["2030-01-01", "2030-01-02"]);
-}
-
-function test_readWeekJournalThrowsForAMissingWeekFile(): void {
-    // add one addition: only week file 1 exists
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-    // reading week file 7 throws
-    assert.throws(readWeekJournal.bind(null, projectRoot, 7));
-}
-
-function test_readWeekDiagramReturnsTheDiagramText(): void {
-    // add one addition
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-    // the diagram text holds the entry sentence
-    assert.equal(readWeekDiagram(projectRoot, 1).includes("Entry 1."), true);
-}
-
-function test_readWeekDiagramThrowsForAMissingWeekFile(): void {
-    // add one addition: only week file 1 exists
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-    // reading the diagram of week file 7 throws
-    assert.throws(readWeekDiagram.bind(null, projectRoot, 7));
-}
-
-function test_listJournalFileNamesIgnoresFilesThatDoNotStartWithJournal(): void {
-    // add one addition, then put a lock file in the journal folder
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1)]);
-    writeFileSync(join(getJournalFolder(projectRoot), "other.lock"), "");
-    // the lock file is not listed
-    assert.deepEqual(listJournalFileNames(projectRoot), ["journal-2029-12-31-1.json", "journal-2029-12-31-1.mmd"]);
-}
-
-function test_listJournalFileNamesReturnsNamesInSortedOrder(): void {
-    // make a project whose days split into two week files
-    const projectRoot = createSplitDaysProject();
-    // the four names are sorted
-    assert.deepEqual(listJournalFileNames(projectRoot), [
-        "journal-2029-12-31-1.json",
-        "journal-2029-12-31-1.mmd",
-        "journal-2029-12-31-2.json",
-        "journal-2029-12-31-2.mmd",
-    ]);
-}
-
-function test_listDatesWithNoDaysReturnsAnEmptyList(): void {
-    // list the dates of no days
-    const dates = listDates([]);
-    // the list is empty
-    assert.deepEqual(dates, []);
-}
-
-function test_listDatesReturnsTheDatesInOrder(): void {
-    // add two additions on two days
-    const projectRoot = createProject();
-    addAll(projectRoot, [createSmallAddition("2030-01-01", "a", "09:00", 1), createSmallAddition("2030-01-02", "b", "10:00", 2)]);
-    // the dates come back in the order of the days
-    assert.deepEqual(listDates(readWeekJournal(projectRoot, 1).days), ["2030-01-01", "2030-01-02"]);
-}
-
-function test_listSessionsWithNoDaysReturnsAnEmptyList(): void {
-    // list the sessions of a journal with no days
-    const lines = listSessions({ days: [] });
-    // the list is empty
-    assert.deepEqual(lines, []);
-}
-
-function test_listSessionsWritesDateNameAndEntryCount(): void {
-    // add one session with 3 entries
-    const projectRoot = createProject();
-    addAll(projectRoot, [createAddition("2030-01-01", "a", "09:00", createEntries(3, 1))]);
-    // the line holds the date, the chat name and the count
-    assert.deepEqual(listSessions(readWeekJournal(projectRoot, 1)), ["2030-01-01 chat a 3"]);
-}
-
-function test_createSplitDaysProjectPutsTheFirstDayInWeekFileOne(): void {
-    // make the split days project
-    const projectRoot = createSplitDaysProject();
-    // week file 1 holds only 2029-12-31
-    assert.deepEqual(listDates(readWeekJournal(projectRoot, 1).days), ["2029-12-31"]);
-}
-
-function test_createSplitDaysProjectPutsTheLaterDaysInWeekFileTwo(): void {
-    // make the split days project
-    const projectRoot = createSplitDaysProject();
-    // week file 2 holds 2030-01-01 and 2030-01-02
-    assert.deepEqual(listDates(readWeekJournal(projectRoot, 2).days), ["2030-01-01", "2030-01-02"]);
-}
-
-function test_createSplitChatProjectSplitsTheChatAcrossTwoWeekFiles(): void {
-    // make the split chat project
-    const projectRoot = createSplitChatProject();
-    // week file 1 holds 1360 entries of chat a and week file 2 holds the rest
-    assert.deepEqual(listSessions(readWeekJournal(projectRoot, 1)), ["2030-01-01 chat a 1360"]);
-    assert.deepEqual(listSessions(readWeekJournal(projectRoot, 2)), ["2030-01-01 chat a 1"]);
-}
-
 test("getTestWeek returns the Monday date", test_getTestWeekReturnsTheMondayDate);
 test("getFirstNoticePath names the diagram of week file 2", test_getFirstNoticePathNamesTheSecondWeekFileDiagram);
 test("createEntries returns the requested count", test_createEntriesReturnsTheRequestedCount);
@@ -283,23 +110,3 @@ test("createAddition keeps the date, start time and items", test_createAdditionK
 test("createSmallAddition holds exactly one entry", test_createSmallAdditionHoldsExactlyOneEntry);
 test("createBigAddition holds 1360 entries", test_createBigAdditionHolds1360Entries);
 test("createBigAddition uses chat a at 09:00", test_createBigAdditionUsesChatAAtNineOClock);
-test("createProject makes an existing folder", test_createProjectMakesAnExistingFolder);
-test("createProject makes a different folder each call", test_createProjectMakesADifferentFolderEachCall);
-test("getJournalFolder joins the project root with the journal path", test_getJournalFolderJoinsTheProjectRootWithTheJournalPath);
-test("writeInput writes the addition as JSON", test_writeInputWritesTheAdditionAsJson);
-test("writeInput returns the path inside the project", test_writeInputReturnsThePathInsideTheProject);
-test("addAll with no additions writes no journal files", test_addAllWithNoAdditionsWritesNoJournalFiles);
-test("addAll writes the week files for the additions", test_addAllWritesTheWeekFilesForTheAdditions);
-test("readWeekJournal returns the sessions of the week file", test_readWeekJournalReturnsTheSessionsOfTheWeekFile);
-test("readWeekJournal throws for a missing week file", test_readWeekJournalThrowsForAMissingWeekFile);
-test("readWeekDiagram returns the diagram text", test_readWeekDiagramReturnsTheDiagramText);
-test("readWeekDiagram throws for a missing week file", test_readWeekDiagramThrowsForAMissingWeekFile);
-test("listJournalFileNames ignores files that do not start with journal", test_listJournalFileNamesIgnoresFilesThatDoNotStartWithJournal);
-test("listJournalFileNames returns names in sorted order", test_listJournalFileNamesReturnsNamesInSortedOrder);
-test("listDates with no days returns an empty list", test_listDatesWithNoDaysReturnsAnEmptyList);
-test("listDates returns the dates in order", test_listDatesReturnsTheDatesInOrder);
-test("listSessions with no days returns an empty list", test_listSessionsWithNoDaysReturnsAnEmptyList);
-test("listSessions writes the date, name and entry count", test_listSessionsWritesDateNameAndEntryCount);
-test("createSplitDaysProject puts the first day in week file 1", test_createSplitDaysProjectPutsTheFirstDayInWeekFileOne);
-test("createSplitDaysProject puts the later days in week file 2", test_createSplitDaysProjectPutsTheLaterDaysInWeekFileTwo);
-test("createSplitChatProject splits the chat across two week files", test_createSplitChatProjectSplitsTheChatAcrossTwoWeekFiles);
