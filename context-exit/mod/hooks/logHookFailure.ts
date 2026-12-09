@@ -1,6 +1,5 @@
 import type { EngineInterface, HookFailure } from 'claude-code';
 
-// const IGNORE_LINE = '.claude_hooks/';
 
 async function readTextOrEmpty($: EngineInterface, path: string): Promise<string> {
     const fileExists = await $.fs.exists(path);
@@ -41,7 +40,6 @@ export async function logAndRethrowHookFailure($: EngineInterface, _e: unknown, 
     throw new Error(next.error.message ?? `${$.plugin.name} ${next.event} hook ${next.error.kind}`);
 }
 
-// const DISPATCHER_DIR_FOR_DEBUG = '../../dispatcher';
 
 interface DebugSettingsFile { debugLoggingEnabled?: boolean }
 type ModelRequest = Parameters<EngineInterface['model']['complete']>[0];

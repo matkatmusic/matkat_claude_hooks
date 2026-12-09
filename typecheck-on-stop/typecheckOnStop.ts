@@ -7,7 +7,6 @@ import { readTypeCheckContext } from "./typecheckContext.ts";
 import type { TypeCheckContext } from "./typecheckContext.ts";
 // Stop/SubagentStop: blocks the stop while tsc reports type errors in TypeScript files edited this turn.
 
-// const maxBlocksInARow = 3;
 
 function getMaxBlocksInARow(): number {
     return 3;

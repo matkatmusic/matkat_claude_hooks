@@ -113,7 +113,6 @@ function getVerbFacts(eslintMessages: EslintMessage[], rules: EslintRules, facts
     const hasFlaggedValue = listFlaggedExportedValues(eslintMessages, facts.exportedValues).length > 0;
     return {
         verbs: hasVerbMessage || hasFlaggedValue ? rules.FUNCTION_VERBS : [],
-        // exportedNames: hasVerbMessage ? listUnflaggedNames(facts.exportedNames, namesToPick) : [],
         exportedNames: hasVerbMessage ? keptNames : [],
     };
 }
@@ -126,7 +125,6 @@ function getTestFacts(detail: DebtLog["details"][string], facts: SourceFacts, ha
     };
 }
 
-// const eslintMessages = listLocalMessages(listEslintMessagesOfDetail(sourcePath, detail), facts.exportedValues);
 export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[]): FixFacts {
     const rules = loadEslintRules();
     const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };

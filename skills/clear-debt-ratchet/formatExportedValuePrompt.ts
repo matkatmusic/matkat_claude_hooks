@@ -6,7 +6,6 @@ function formatHeaderSection(job: ExportedValueJob): string[] {
 }
 
 function formatFileSection(job: ExportedValueJob): string[] {
-    // const lines = ["", "Edit only these files:"];
     const lines = ["", "Edit these files, and each other file that rule (f) or (h) names:"];
     for (const filePath of job.fileSet)
         lines.push(`- ${filePath}`);

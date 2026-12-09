@@ -9,13 +9,11 @@ import {
     buildTeamFilePath,
     findChatWithStatus,
     // fillTemplate,
-    // isDialogOpen, isChatBusy, isInputBoxEmpty,
     readTeamFile,
     writeTeamFile,
     createTeamFileLock,
     removeTeamFileLock,
     // inputBoxHoldsMessage,
-    // listHandoffFiles, findNewHandoffFile,
     // hasBackgroundWorkDialog,
 } from "./teamFile.ts";
 

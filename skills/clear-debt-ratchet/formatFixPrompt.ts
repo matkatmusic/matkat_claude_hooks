@@ -26,7 +26,6 @@ function formatRenameSection(facts: FixFacts): string[] {
     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
     if (hasNamesToPick)
         lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
-    // if (hasNamesToPick)
     //     lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.
     //         Do not change the name in any file. Put one line for each in your report, in this exact form:`,
     //         `rename: ${facts.sourcePath} <old name> -> <new name>`);

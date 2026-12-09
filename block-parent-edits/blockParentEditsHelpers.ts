@@ -34,4 +34,3 @@ export function executeHook(input: object, env: Record<string, string | undefine
     return run.stdout.trim();
 }
 
-// export { executeHook as runHook };

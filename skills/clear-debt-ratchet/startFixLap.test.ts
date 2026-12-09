@@ -57,7 +57,6 @@ function assertFixPhaseGivesOnlyTheFixWorkflow(): void {
     const { settings, log, fixFiles } = createPhaseRepo();
     const report = launchFixPhase(settings, log, fixFiles);
     // the fix script exists and no value script is named
-    // assert.deepEqual(Object.keys(report), ["action", "total", "fixScriptPath", "fixFileCount", "renames"]);
     assert.deepEqual(Object.keys(report), ["action", "total", "fixScriptPath", "fixFileCount"]);
     assert.ok(existsSync(report.fixScriptPath as string));
     assert.equal(report.fixFileCount, 3);

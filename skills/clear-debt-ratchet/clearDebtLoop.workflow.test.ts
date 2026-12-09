@@ -37,22 +37,6 @@ async function assertRenamePicksNamesBeforeTheRenameRun(): Promise<void> {
 }
 test("test_rename_picks_names_before_the_rename_run", assertRenamePicksNamesBeforeTheRenameRun);
 
-// async function assertDeadNamePickSkipsThatRename(): Promise<void> {
-//     const answers = createEndAnswers(createLap("rename", { renames: [{ path: "/a.ts", functionName: "alpha" }] }));
-//     answers["name:alpha"] = [null];
-//     const run = await executeLoopWorkflow(answers);
-//     assert.equal(run.calls.includes("rename-run"), false);
-//     assert.deepEqual(run.report.filesWithoutReport, ["/a.ts"]);
-// }
-// test("test_dead_name_pick_skips_that_rename", assertDeadNamePickSkipsThatRename);
-//
-// async function assertThrowingNamePickIsInTheReport(): Promise<void> {
-//     const answers = createEndAnswers(createLap("rename", { renames: [{ path: "/a.ts", functionName: "alpha" }] }));
-//     answers["name:alpha"] = [new Error("the agent call threw")];
-//     const run = await executeLoopWorkflow(answers);
-//     assert.deepEqual(run.report.filesWithoutReport, ["/a.ts"]);
-// }
-// test("test_throwing_name_pick_is_in_the_report", assertThrowingNamePickIsInTheReport);
 
 async function assertNamelessEntryStillReachesTheRenameRun(pickAnswer: unknown): Promise<void> {
     const answers = createEndAnswers(createLap("rename", { renames: [{ path: "/a.ts", functionName: "alpha" }] }));

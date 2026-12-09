@@ -45,4 +45,3 @@ export function registerContextWatch($: unknown, on: OnRegistrar, startPercent: 
     return { toasts, context };
 }
 
-// export { registerContextWatch as watchContext };

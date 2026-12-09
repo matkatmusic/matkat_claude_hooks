@@ -5,7 +5,6 @@ import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildRepairJobs, listLapLoadFailures, removeFinishedLapFiles } from "./checkLap.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
-// import { LapKind } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 import { buildLapState } from "./lapTestHelper.ts";
 

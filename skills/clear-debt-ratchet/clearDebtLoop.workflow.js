@@ -40,7 +40,6 @@ async function executeRunner(lines, options) {
 }
 function executeProgram(label, phaseTitle, commandEnd, schema) {
     const lines = [`Run this command from ${repoRoot}, with a Bash timeout of 600000. Return its JSON output. Do nothing else.`, `bun "${skillFolder}/${commandEnd}`]
-    // return executeRunner(lines, { label, phase: phaseTitle, schema, model: 'haiku', effort: 'low' })
     return executeRunner(lines, { label, phase: phaseTitle, schema, model: 'sonnet', effort: 'low' })
 }
 async function executePool(jobs, executeJob) {

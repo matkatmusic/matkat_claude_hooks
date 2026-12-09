@@ -21,13 +21,6 @@ function isTraceNeeded(sourcePath: string, detail: DebtLog["details"][string]): 
     const isTsFile = isTsName && !isDeclarationName;
     if (!isTsFile)
         return false;
-    // let hasVerbMessage = false;
-    // for (const entry of detail.eslintMessages ?? []) {
-    //     const isVerbMessage = entry.message.startsWith("Function names need a verb");
-    //     if (isVerbMessage)
-    //         hasVerbMessage = true;
-    // }
-    // const isNeeded = detail.missingTest || hasVerbMessage;
     const hasMessages = (detail.eslintMessages ?? []).length > 0;
     const isNeeded = detail.missingTest || hasMessages;
     return isNeeded;

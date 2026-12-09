@@ -1,6 +1,5 @@
 import type { EngineInterface, HttpResponse } from 'claude-code';
 
-// const TIME_SEPARATOR_PATTERN = /[:.]/g;
 
 export type TypesafeAnswer =
   | { type: 'noul'; noul: number }

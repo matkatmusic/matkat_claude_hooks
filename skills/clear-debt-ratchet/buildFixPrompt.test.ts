@@ -45,20 +45,9 @@ function assertFixFactsHoldExportedValueNames(): void {
     const detail = createDetail({ eslintMessages: [{ line: 1, column: 1, message: "debt" }] });
     const facts = collectFixFacts(`${repo}/a.ts`, repo, detail, createSourceFacts({ exportedValues }), []);
     // The facts keep the ban only for the value with no debt.
-    // assert.deepEqual(facts.exportedValueNames, ["LIMIT", "NAME"]);
     assert.deepEqual(facts.exportedValueNames, ["NAME"]);
 }
 
-// function assertFixFactsHoldNoMessageOfAnExportedValue(): void {
-//     // Line 1 holds an exported value and line 2 does not, and each line has a debt message.
-//     const repo = createRepo({ "a.ts": "x\nx\n" });
-//     const eslintMessages = [{ line: 1, column: 1, message: "debt" }, { line: 2, column: 1, message: "debt" }];
-//     const sourceFacts = createSourceFacts({ exportedValues: [{ name: "LIMIT", firstLine: 1, lastLine: 1 }] });
-//     const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ eslintMessages }), sourceFacts, []);
-//     // Only the message of line 2 is in the facts.
-//     assert.equal(facts.eslintMessages.length, 1);
-//     assert.equal(facts.eslintMessages[0].line, 2);
-// }
 
 function assertVerbMessageGivesRealVerbListAndExportedNames(): void {
     const repo = createRepo({ "a.ts": "x\n" });
@@ -135,7 +124,6 @@ function main(): void {
     registerImportWorkTests();
     test("test_a_log_without_eslint_messages_throws", assertLogWithoutEslintMessagesThrows);
     test("test_fix_facts_hold_exported_value_names", assertFixFactsHoldExportedValueNames);
-    // test("test_fix_facts_hold_no_message_of_an_exported_value", assertFixFactsHoldNoMessageOfAnExportedValue);
 }
 
 if (import.meta.main) {

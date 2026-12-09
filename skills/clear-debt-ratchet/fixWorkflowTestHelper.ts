@@ -15,7 +15,6 @@ interface WorkflowTracker {
 interface WorkflowResult {
     filesWithoutReport: string[];
     fixedFileCount: number;
-    // proposedRenames: { path: string; oldName: string; newName: string }[];
 }
 interface WorkflowRun {
     result: WorkflowResult;

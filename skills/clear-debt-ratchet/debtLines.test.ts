@@ -24,7 +24,6 @@ function buildLogOfLines(lines: number[]): DebtLog {
 function assertEachDebtEntryGivesOneSortedLine(): void {
     // One eslint entry, one long comment line, one missing test; a clean file gives nothing.
     assert.deepEqual(listDebtLines(buildLog(10)), ["/b.ts: missing test", "/b.ts:3: bad name", "/b.ts:7: long comment"]);
-    // assert.deepEqual(listDebtLines(buildLog(10)), ["/b.ts: bad name", "/b.ts: long comment", "/b.ts: missing test"]);
 }
 
 function assertSameDebtOnADifferentLineIsNotTheSameList(): void {

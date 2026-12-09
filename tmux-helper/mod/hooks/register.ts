@@ -2,16 +2,6 @@ import type { Register, Hook, EngineInterface } from 'claude-code';
 import { logAndRethrowHookFailure, logHookFailure } from './logHookFailure';
 import { isEventEnabled, readValue } from './dispatchSettings';
 
-// const PLUGIN_NAME = 'tmux-helper';
-// const SKILL_NAME = 'matkat-hooks:tmux-new-helper';
-// const DISPATCHER_DIR = '../../dispatcher';
-// const OPEN_HELPER_CHATS_SCRIPT = '../../claude-tmux/individualSession/openHelperChats.ts';
-// const NO_SESSION_TITLE = '';
-// const OPEN_HELPER_CHATS_TIMEOUT_MS = 120 * 1000;
-// const NOTICE_SECTION = 'claude-tmux';
-// const NOTICE_KEY = 'CLAUDE_HOOKS_CLAUDE_TMUX_HELPERS_CREATED_NOTICE';
-// const NOTICE_PLACEHOLDER = '{helperHandles}';
-// const DROP_REASON = 'Opening the helper chats.';
 
 function getPluginName(): string {
     return 'tmux-helper';

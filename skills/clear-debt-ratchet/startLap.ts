@@ -4,12 +4,10 @@ import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { listDebtLines } from "./debtLines.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
-// import { LapActionName, LapKind, selectLapAction } from "./lapAction.ts";
 import { LapActionName, selectLapAction, type LapChoice, type LapFacts } from "./lapAction.ts";
 import { computeNextLapState } from "./lapNextState.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 import { readDebtOrder, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
-// import { launchFixLap, type LapSettings } from "./startFixLap.ts";
 import { buildValueBatches, launchFixPhase, launchValuesPhase, listLapLoadableFiles, type LapSettings } from "./startFixLap.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
 
@@ -57,20 +55,6 @@ function listFilesWithDebt(log: DebtLog): { filePath: string; count: number }[] 
     return filesWithDebt;
 }
 
-// function launchSplitLap(settings: LapSettings, total: number, splitFiles: string[]): Record<string, unknown> {
-//     const state = readLapState(settings.repoRoot);
-//     writeLapState(settings.repoRoot, { ...state, laps: [...state.laps, { kind: LapKind.Split, total, splitFiles }] });
-//     return { action: LapActionName.Split, total, splitFiles, maxFileLines: settings.maxFileLines };
-// }
-//
-// export function launchLap(settings: LapSettings, log: DebtLog, splitFiles: string[], fixFiles: string[]): Record<string, unknown> {
-//     const { action, reason } = selectLapAction(log.total, absoluteSplitFiles, readLapState(settings.repoRoot).laps);
-//     if (action === LapActionName.Split)
-//         return launchSplitLap(settings, log.total, absoluteSplitFiles);
-//     if (action === LapActionName.Fix)
-//         return launchFixLap(settings, log, fixFiles);
-//     return { action, reason, total: log.total, filesWithDebt: listFilesWithDebt(log) };
-// }
 
 function collectLapFacts(repoRoot: string, log: DebtLog, splitFiles: string[], batches: ExportedValueJob[][]): LapFacts {
     const absoluteSplitFiles: string[] = [];

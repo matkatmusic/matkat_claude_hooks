@@ -94,18 +94,6 @@ function assertLongCommentLinesAreReadFromTheFileUnchanged(): void {
 }
 
 // Off: a fix helper must resolve a flagged exported name, see exportedFunctionsToName.test.ts.
-// function assertAnExportedFunctionWithABadNameStaysBanned(): void {
-//     // Setup: a verb message in a file with one exported function.
-//     const repo = createRepo({ "a.ts": "x\n" });
-//     const eslintMessages = [{ line: 1, column: 1, message: "Function names need a verb from FUNCTION_VERBS." }];
-//     const facts = collectFixFacts(`${repo}/a.ts`, repo, createDetail({ eslintMessages }),
-//         createSourceFacts({ exportedNames: ["thing"] }));
-//     // Verification: the name is banned, and no fact asks the helper for a new name.
-//     assert.deepEqual(facts.exportedNames, ["thing"]);
-//     assert.equal("exportedFunctionsToName" in facts, false);
-// }
-//
-// test("test_an_exported_function_with_a_bad_name_stays_banned", assertAnExportedFunctionWithABadNameStaysBanned);
 
 test("test_each_eslint_message_reaches_the_prompt_with_line_and_column", assertEachEslintMessageReachesThePromptWithLineAndColumn);
 

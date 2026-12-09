@@ -65,4 +65,3 @@ export async function getEchoOfValue(e: { value: number }) {
     return { echo: e.value };
 }
 
-// export { getEchoOfValue as nextEchoingValue };

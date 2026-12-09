@@ -6,7 +6,6 @@ function formatKeptValueLines(facts: FixFacts): string[] {
     const hasValues = facts.exportedValueNames.length > 0;
     if (!hasValues)
         return [];
-    // return ["", "## Exported values", `Do not change, move or rename these exported values. A later step fixes them: ...`];
     return ["", "## Exported values", `Do not change, move or rename these exported values. They have no debt: ${facts.exportedValueNames.join(", ")}`];
 }
 

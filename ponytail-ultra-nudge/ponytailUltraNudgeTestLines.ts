@@ -17,4 +17,3 @@ export function buildSkillLine(skill: string, args: string): string {
     return JSON.stringify(skillCall);
 }
 
-// export { buildTypedLine as typedLine, buildSkillLine as skillLine };

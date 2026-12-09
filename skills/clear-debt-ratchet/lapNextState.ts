@@ -12,7 +12,6 @@ function getPhaseAfter(action: LapActionName): LapPhase {
 }
 
 export function computeNextLapState(state: LapState, choice: LapChoice, facts: LapFacts): LapState {
-    // const nextState: LapState = { ...state, lastSplitFiles: [] };
     // The stop after a split that changed nothing keeps the list, so the next call stops again.
     const nextState: LapState = { ...state, lastSplitFiles: facts.splitFiles };
     if (choice.isLapStart) {
@@ -20,7 +19,6 @@ export function computeNextLapState(state: LapState, choice: LapChoice, facts: L
         nextState.lastLapDebtLines = facts.debtLines;
     }
     if (choice.action === LapActionName.Split) {
-        // nextState.lastSplitFiles = facts.splitFiles;
         return nextState;
     }
     nextState.nextPhase = getPhaseAfter(choice.action);

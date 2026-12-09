@@ -10,18 +10,12 @@ async function executeRenames(renames) {
     const commands = []
     for (const entry of renames) {
         // // No name: the pick agent died or its call threw.
-        // if (!entry.newName) {
-        //     report.filesWithoutReport.push(entry.path)
-        //     continue
-        // }
-        // commands.push(`bun "${skillFolder}/renameExportedFunction.ts" ${formatShellText(entry.path)} ${formatShellText(entry.functionName)} ${formatShellText(entry.newName)}`)
         // No name: the pick agent died or its call threw. The run agent then picks the name.
         const newName = entry.newName ? formatShellText(entry.newName) : 'NEW_NAME'
         commands.push(`bun "${skillFolder}/renameExportedFunction.ts" ${formatShellText(entry.path)} ${formatShellText(entry.functionName)} ${newName}`)
     }
     if (commands.length === 0)
         return true
-    // const lines = [`Run these commands from ${repoRoot}, one at a time, in this order. Two runs at the same time can overwrite each other.`, ...commands, 'When a command fails, do not repair it and do not run it again. Go on with the next command.', 'Return each failed command in failedRenames, with the error text. Return an empty list when no command fails.', 'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.', commitRule]
     const lines = [
         `Run these commands from ${repoRoot}, one at a time, in this order. Two runs at the same time can overwrite each other.`,
         `A command that ends with NEW_NAME has no name yet. Do not run it as it is. Read the function, pick a name that starts with a verb of FUNCTION_VERBS, and write it in place of NEW_NAME. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`,
@@ -33,7 +27,6 @@ async function executeRenames(renames) {
         'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
         commitRule,
     ]
-    // return (await executeRunner(lines, { label: 'rename-run', phase: 'Rename', model: 'sonnet' })) !== null
     const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
     if (run === null)
         return false

@@ -123,4 +123,3 @@ export function registerSingleChatSwapWatch($: Engine, on: On, environmentValues
     return { runCommands, toasts, statuses, submittedTexts, swapFailedMarker };
 }
 
-// export { registerSingleChatSwapWatch as watchSingleChatSwap };

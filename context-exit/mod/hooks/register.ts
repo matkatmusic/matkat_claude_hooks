@@ -27,9 +27,6 @@ function getSingleChatPromptDropReasonKey(): string {
     return 'CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON';
 }
 
-// function getWarnedPercentRef() {
-//     return { plugin: 'context-exit', key: 'warnedPercent' } as const;
-// }
 
 async function getStopHooksOffMarkerPath($: EngineInterface): Promise<string> {
     const sessionId = await $.session.id();

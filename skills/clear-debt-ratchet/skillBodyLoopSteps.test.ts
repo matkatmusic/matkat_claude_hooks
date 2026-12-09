@@ -1,19 +1,9 @@
 // The steps of the skill body launch the loop workflow.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-// import { existsSync } from "node:fs";
 import { listLoopSteps } from "./skillBodyLoopSteps.ts";
-// import { LapActionName } from "./lapAction.ts";
 
-// function listSteps(): string[] {
-//     return listLoopSteps({ maxHelpers: 4, filesPerAgent: 1, projectTop: "/p", workingFolder: "/p", logPath: "/p/log.json", maxFileLines: 100 });
-// }
 
-// function assertLoopStepsAreFive(): void {
-//     // one round has five steps
-//     assert.equal(listSteps().length, 5);
-// }
-// test("test_loop_steps_are_five", assertLoopStepsAreFive);
 
 function assertLoopStepsAreTwo(): void {
     // launch the loop workflow, then report

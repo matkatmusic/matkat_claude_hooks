@@ -4,9 +4,6 @@ import type { DebtLog } from "./orderDebtFixes.ts";
 function addDebtLinesOfFile(debtLines: string[], filePath: string, detail: DebtLog["details"][string]): void {
     for (const entry of detail.eslintMessages ?? [])
         debtLines.push(`${filePath}:${entry.line}: ${entry.message}`);
-        // debtLines.push(`${filePath}: ${entry.message}`);
-    // for (let index = 0; index < detail.longCommentLines.length; index++)
-    //     debtLines.push(`${filePath}: long comment`);
     for (const line of detail.longCommentLines)
         debtLines.push(`${filePath}:${line}: long comment`);
     if (detail.missingTest)

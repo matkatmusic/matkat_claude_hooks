@@ -10,25 +10,7 @@ function getPagePath(): string {
     return `${import.meta.dir}/page.html`;
 }
 
-// function getPageParts(): string[][] {
-//     return [
-//         ['__PAGE_STYLE__', `${import.meta.dir}/pageStyle.css`],
-//         ['__PAGE_SAVE__', `${import.meta.dir}/pageSave.js`],
-//         ['__PAGE_DRAW__', `${import.meta.dir}/pageDraw.js`],
-//     ];
-// }
 
-// async function fillPageParts(): Promise<string> {
-//     let template = await Bun.file(getPagePath()).text();
-//     for (const [marker, partPath] of getPageParts()) {
-//         const partText = await Bun.file(partPath).text();
-//         function getPartText() {
-//             return partText;
-//         }
-//         template = template.replace(marker, getPartText);
-//     }
-//     return template;
-// }
 
 export async function buildPage(transcriptPath: string) {
     const parsed = await loadParsed(transcriptPath);

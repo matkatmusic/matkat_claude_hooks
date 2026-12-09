@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-// import { LapKind } from "./lapAction.ts";
 import { LapPhase } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 

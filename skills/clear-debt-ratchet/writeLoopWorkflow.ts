@@ -25,7 +25,6 @@ export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValu
 
 // The template is in three parts, so each file stays short. A workflow script cannot import.  The first part holds `meta` and the last part holds the top level `return`.
 export function readLoopTemplate(): string {
-    // return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSteps.workflow.js`, "utf8");
     return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSteps.workflow.js`, "utf8");
 }
 

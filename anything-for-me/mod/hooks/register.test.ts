@@ -5,7 +5,6 @@ import type { EngineInterface, On } from 'claude-code';
 interface FileWrite { path: string; text: string }
 interface SubmittedPrompt { text: string; origin: unknown }
 
-// const PROMPT_TEXT = 'Is there anything for me to look at right now that would resolve or close some items on the task list, or provide the information needed for a pending task?';
 
 function getDispatchOnText(): string {
     return '{ "debugLoggingEnabled": false, "enablements": { "anything-for-me": { "session.start": true } } }';

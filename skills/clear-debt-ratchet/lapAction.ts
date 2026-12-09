@@ -2,16 +2,6 @@
 import type { LapState } from "./lapState.ts";
 import { listDebtMessages } from "./debtLines.ts";
 
-// export enum LapKind {
-//     Split = "split",
-//     Fix = "fix",
-// }
-//
-// export interface LapRecord {
-//     kind: LapKind;
-//     total: number;
-//     splitFiles: string[];
-// }
 
 export enum LapPhase {
     Rename = "rename",
@@ -43,20 +33,6 @@ export interface LapChoice {
     isLapStart: boolean;
 }
 
-// interface LapAction {
-//     action: LapActionName;
-//     reason: string;
-// }
-//
-// function selectSplitLapAction(splitFiles: string[], previousLaps: LapRecord[]): LapAction {
-//     const lastLap = previousLaps.at(-1);
-//     if (lastLap?.kind === LapKind.Split) {
-//         const isSameSplit = isSameFileList(lastLap.splitFiles, splitFiles);
-//         if (isSameSplit)
-//             return { action: LapActionName.Stop, reason: "the split lap changed nothing" };
-//     }
-//     return { action: LapActionName.Split, reason: "" };
-// }
 
 export function getMaxLapCount(): number {
     return 10;
@@ -104,32 +80,7 @@ function selectLapStartAction(facts: LapFacts, state: LapState): LapChoice {
     return selectValuesOrFixAction(facts, true);
 }
 
-// function findLastFixLap(previousLaps: LapRecord[]): LapRecord | undefined {
-//     let lastFixLap: LapRecord | undefined = undefined;
-//     for (const lap of previousLaps) {
-//         const isFixLap = lap.kind === LapKind.Fix;
-//         if (isFixLap)
-//             lastFixLap = lap;
-//     }
-//     return lastFixLap;
-// }
-//
-// function selectFixLapAction(total: number, previousLaps: LapRecord[]): LapAction {
-//     const lastFixLap = findLastFixLap(previousLaps);
-//     if (lastFixLap) {
-//         if (total >= lastFixLap.total)
-//             return { action: LapActionName.Stop, reason: "the fix lap removed no debt" };
-//     }
-//     return { action: LapActionName.Fix, reason: "" };
-// }
 
-// export function selectLapAction(total: number, splitFiles: string[], previousLaps: LapRecord[]): LapAction {
-//     if (total === 0)
-//         return { action: LapActionName.Done, reason: "" };
-//     if (splitFiles.length > 0)
-//         return selectSplitLapAction(splitFiles, previousLaps);
-//     return selectFixLapAction(total, previousLaps);
-// }
 
 export function selectLapAction(facts: LapFacts, state: LapState): LapChoice {
     if (facts.total === 0)

@@ -4,8 +4,6 @@ import { fillStateTemplate } from './fillState';
 import { getShouldLogResponse, loadLoggingSetting } from './loggingSetting';
 import { writeResponseToLogFile, type TypesafeAnswer, type TypesafeAnswers } from './responseLog';
 
-// const TYPESAFE_URL = 'https://api.typesafe.ai/v1/systemone';
-// const TYPESAFE_MODEL = 'jev-latest';
 
 function getTypesafeUrl(): string {
     return 'https://api.typesafe.ai/v1/systemone';

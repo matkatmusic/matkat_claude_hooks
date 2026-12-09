@@ -3,7 +3,6 @@ import { dirname, basename, join, resolve } from "node:path";
 import { findEditedFilePaths } from "../shared/debtTranscript.ts";
 import { findSubagentEditedFilePaths } from "../shared/debtSubagentTranscript.ts";
 
-// const typeScriptExtensions = [".ts", ".tsx", ".mts", ".cts"];
 
 export interface StopInput {
     readonly cwd: string;

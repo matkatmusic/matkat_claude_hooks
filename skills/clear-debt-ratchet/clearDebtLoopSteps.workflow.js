@@ -32,7 +32,6 @@ async function executeLapWork(lap) {
 }
 // 'lap' starts a new lap, 'last' goes to the last step, 'end' means a runner died.
 async function executeTestStep() {
-    // const lines = [`Run the full test suite one time in ${repoRoot}. Use the test command that the project defines, for example the test script of package.json. If a hook runs it in the background, wait with the command that the hook gives.`,'Report whether it passed and the name of each failing test. Repair nothing.']
     const lines = [
         `Run the tests of ${repoRoot} one time.`,
         'Run `npm test` in the repo root only when the package.json there has a `test` script.',
@@ -67,7 +66,6 @@ async function executeTestStep() {
     report.failingTestsOfLastTestRun = record.failingTests
     if (record.isSameAsLastRun)
         return 'last'
-    // await executePool(record.failingTests, executeTestRepairJob)
     // One at a time: two agents can edit the same file.
     for (const testName of record.failingTests)
         await executeTestRepairJob(testName)

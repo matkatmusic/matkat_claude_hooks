@@ -2,12 +2,9 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-// import { basename } from "node:path";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-// import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
-// import { getRenamePath, getReportPath,
 import { getReportPath, getSourceText, addAllFilesInCommit, createRepo, readGitOutput, readRepoFile, executeBun, executeReportThenRename } from "./renameDebtTestHelper.ts";
 
 function assertScriptThrowsForLogThatIsNotFileNameLog(): void {
@@ -24,15 +21,6 @@ function writeRealNameLog(): { repo: string; logPath: string } {
 }
 
 // Obsolete: startLap.ts renames the files, so the skill body has no rename step.
-// function assertFileNameLogGivesRenameStepAndNoFixPrompt(): void {
-//     const { repo, logPath } = writeRealNameLog();
-//     const body = buildSkillBody("", repo, logPath, 150);
-//     assert.ok(body.includes(basename(getRenamePath())));
-//     assert.equal(body.includes(".workflow.js"), false);
-//     assert.equal(existsSync(getPromptsFolder(repo)), false);
-//     rmSync(logPath);
-// }
-// test("test_a_file_name_log_gives_the_rename_step_and_writes_no_fix_prompt", assertFileNameLogGivesRenameStepAndNoFixPrompt);
 
 function assertWorkflowWriterThrowsForFileNameLog(): void {
     const { repo, logPath } = writeRealNameLog();

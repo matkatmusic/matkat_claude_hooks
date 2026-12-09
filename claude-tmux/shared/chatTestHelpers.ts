@@ -75,7 +75,6 @@ export function launchFakeHandoffChat(t: TestContext, handoffFilePath: string): 
     return { pane, receivedFile };
 }
 
-// export { executeInBun as runInBun, createTemporaryFolder as makeTemporaryFolder, launchPane as startPane, launchFakeHandoffChat as startFakeHandoffChat };
 
 function getFakeTwoLineInputChatProgramSetup(): string {
     return `
@@ -107,7 +106,6 @@ function getFakeTwoLineInputChatProgramClearLine(): string {
 `;
 }
 
-// Old handler body, disabled: if (text === "\\x15") { <clear the last line>; redrawScreen(); }
 function getFakeTwoLineInputChatProgramDataHandler(): string {
     return `process.stdin.on("data", (chunk) => {
   const text = chunk.toString();

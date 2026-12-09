@@ -33,7 +33,6 @@ export function createRepo(files: Record<string, string>): string {
 export function executeBun(repo: string, scriptPath: string): SpawnSyncReturns<string> {
     return spawnSync("bun", [scriptPath], { cwd: repo, encoding: "utf8" });
 }
-// export { executeBun as runBun };
 
 // The real report writes the log, then the rename script reads it. The log is removed after.
 export function executeReportThenRename(repo: string): SpawnSyncReturns<string> {
@@ -43,7 +42,6 @@ export function executeReportThenRename(repo: string): SpawnSyncReturns<string> 
     rmSync(readDebtPaths(repo).logPath);
     return run;
 }
-// export { executeReportThenRename as runReportThenRename };
 
 export function readRepoFile(repo: string, path: string): string {
     return readFileSync(`${repo}/${path}`, "utf8");
@@ -68,7 +66,6 @@ export function addAllFilesInCommit(repo: string): void {
     readGitOutput(repo, ["add", "-A"]);
     readGitOutput(repo, ["commit", "-q", "-m", "files"]);
 }
-// export { addAllFilesInCommit as commitAll };
 
 export function renameTexts(files: Record<string, string>): { repo: string; run: SpawnSyncReturns<string> } {
     const sourceText = getSourceText();

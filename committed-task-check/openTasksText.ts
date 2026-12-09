@@ -1,7 +1,5 @@
 import { buildSubjectListForStatus } from "../shared/sessionTasks.ts";
 
-// const NO_PENDING_TASKS_LINE = "No pending tasks.";
-// const NO_IN_PROGRESS_TASKS_LINE = "No in progress tasks.";
 
 /* disabled: the message lists only this chat's commits, with no task filter
 function listNewCommits(folder: string, sinceSeconds: number): string {

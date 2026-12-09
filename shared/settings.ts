@@ -3,7 +3,6 @@ import { homedir } from "node:os";
 import { basename, extname, isAbsolute, resolve } from "node:path";
 // Reads dispatcher/dispatch.json (defaults) and dispatcher/user-dispatch.json (overrides).
 
-// export const DISPATCHER_DIR = `${import.meta.dirname}/../dispatcher`;
 export function getDispatcherDirectory(): string {
     return `${import.meta.dirname}/../dispatcher`;
 }

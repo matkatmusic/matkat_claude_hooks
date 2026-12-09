@@ -4,7 +4,6 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { isClearVerdict } from "./clarifyAmbiguous.ts";
-// process.env.CLAUDE_HOOKS_CLARIFY_AMBIGUOUS_MAX_WORDS = "15";
 
 function test_is_clear_verdict(): void {
     const cases: [boolean, string][] = [

@@ -22,16 +22,6 @@ function getValueRegisterPaths(): string[] {
     ];
 }
 
-// function extractDispatcherDirLine(lines: string[], path: string): string {
-//     let dirLine = "";
-//     for (let i = 0; i < lines.length; i++) {
-//         const isDirLine = lines[i].startsWith("const DISPATCHER_DIR");
-//         if (isDirLine)
-//             dirLine = lines[i];
-//     }
-//     assert.notEqual(dirLine, "", `${path} has no const DISPATCHER_DIR line`);
-//     return dirLine;
-// }
 
 function extractFunctionText(lines: string[], functionName: string, path: string): string {
     let functionStart = -1;

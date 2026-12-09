@@ -85,5 +85,4 @@ export async function executeCollect(fixture: Fixture, fullRun = false, repoFold
     return JSON.parse(readFileSync(fixture.factsFile, "utf8"));
 }
 
-// export { executeCollect as runCollect };
 // The old name stays exported: other files import it.

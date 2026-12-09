@@ -50,7 +50,6 @@ export function launchChatInNewWindow(anchorPane: string, workDirectory: string,
     return newWindowResult.stdout.trim();
 }
 
-// export const startChatInNewWindow = launchChatInNewWindow;
 
 export function wrapShellWord(text: string): string {
     return "'" + text.replaceAll("'", "'\\''") + "'";
