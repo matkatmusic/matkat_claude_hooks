@@ -63,9 +63,12 @@ function markBlockIfMostlyCode(lines: string[], blockStart: number, blockEnd: nu
 }
 
 function isBlockCommentStart(lines: string[], index: number, lineIndexesInsideStrings: Set<number>): boolean {
-    const isBlockStart = lines[index].trim() === "/*";
+    const trimmedLine = lines[index].trim();
+    const opensBlock = trimmedLine.startsWith("/*");
+    const isJsDocStart = trimmedLine.startsWith("/**");
+    const endsOnSameLine = trimmedLine.includes("*/");
     const isInsideString = lineIndexesInsideStrings.has(index);
-    return isBlockStart && !isInsideString;
+    return opensBlock && !isJsDocStart && !endsOnSameLine && !isInsideString;
 }
 
 export function markCommentedOutBlocks(lines: string[], lineIndexesInsideStrings: Set<number>, isRemoved: boolean[]): number {
