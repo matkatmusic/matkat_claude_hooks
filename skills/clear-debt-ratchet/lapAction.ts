@@ -17,6 +17,7 @@ export enum LapActionName {
     Values = "values",
     Fix = "fix",
     Limit = "limit",
+    NameFiles = "nameFiles",
 }
 
 export interface LapFacts {

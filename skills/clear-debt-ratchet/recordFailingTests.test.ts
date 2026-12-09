@@ -36,9 +36,9 @@ function assertProgramPrintsOneJsonObject(): void {
     writeFileSync(`${repo}/a.test.ts`, "\n");
     const run = executeProgram(repo, [{ file: `${repo}/a.test.ts`, name: "a test" }]);
     assert.equal(run.status, 0, run.stderr);
-    // The object holds the names, and the batches of test repair jobs.
+    // The object holds the names, and the groups of chunks of test repair jobs.
     const expectedJob = { sourcePath: `${repo}/a.test.ts`, testNames: ["a test"], fileSet: [`${repo}/a.test.ts`] };
-    assert.deepEqual(JSON.parse(run.stdout), { isSameAsLastRun: false, failingTests: ["a test"], batches: [[expectedJob]] });
+    assert.deepEqual(JSON.parse(run.stdout), { isSameAsLastRun: false, failingTests: ["a test"], groups: [[{ jobs: [expectedJob], fileSet: [`${repo}/a.test.ts`] }]] });
 }
 
 function assertAPathNotOnDiskStopsTheProgramBeforeItStoresAnything(): void {

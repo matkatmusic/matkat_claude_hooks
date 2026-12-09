@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { listDebtLines } from "./debtLines.ts";
+import { listFileNameGroups, validateFileNamesAreRenamed, type FileNameGroupLine } from "./fileNameGroupLines.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
 import { LapActionName, selectLapAction, type LapChoice, type LapFacts } from "./lapAction.ts";
 import { computeNextLapState } from "./lapNextState.ts";
@@ -33,17 +34,24 @@ function listLeftForYouLines(output: string): string[] {
     return leftForYouLines;
 }
 
-function readFreshDebtOrder(): { order: ReturnType<typeof readDebtOrder>; leftForYou: string[] } {
+// function readFreshDebtOrder(): { order: ReturnType<typeof readDebtOrder>; leftForYou: string[] } {
+//     ...
+//     const leftForYou = listLeftForYouLines(executeProgram(`${import.meta.dirname}/renameDebtFiles.ts`));
+//     if (order.log.isFileNameLayer)
+//         throw new Error(`${order.logPath} still holds only file names after renameDebtFiles.ts ran.`);
+// }
+function readFreshDebtOrder(): { order: ReturnType<typeof readDebtOrder>; leftForYou: string[]; fileNameGroups: FileNameGroupLine[] } {
     scanRepo();
     const firstOrder = readDebtOrder();
     if (!firstOrder.log.isFileNameLayer)
-        return { order: firstOrder, leftForYou: [] };
-    const leftForYou = listLeftForYouLines(executeProgram(`${import.meta.dirname}/renameDebtFiles.ts`));
+        return { order: firstOrder, leftForYou: [], fileNameGroups: [] };
+    const renameOutput = executeProgram(`${import.meta.dirname}/renameDebtFiles.ts`);
+    const leftForYou = listLeftForYouLines(renameOutput);
+    const fileNameGroups = listFileNameGroups(renameOutput);
     scanRepo();
     const order = readDebtOrder();
-    if (order.log.isFileNameLayer)
-        throw new Error(`${order.logPath} still holds only file names after renameDebtFiles.ts ran.`);
-    return { order, leftForYou };
+    validateFileNamesAreRenamed(order, fileNameGroups);
+    return { order, leftForYou, fileNameGroups };
 }
 
 function listFilesWithDebt(log: DebtLog): { filePath: string; count: number }[] {
@@ -112,7 +120,12 @@ function main(): void {
     const maxHelpers = parsePositiveNumber(String(process.argv[2]), "the max number of helpers");
     const filesPerAgent = parsePositiveNumber(process.argv[3] ?? "1", "the number of files per agent");
     const { repoRoot } = readDebtPaths(process.cwd());
-    const { order, leftForYou } = readFreshDebtOrder();
+    const { order, leftForYou, fileNameGroups } = readFreshDebtOrder();
+    const hasFileNameGroups = fileNameGroups.length > 0;
+    if (hasFileNameGroups) {
+        console.log(JSON.stringify({ action: LapActionName.NameFiles, total: order.log.total, fileNameGroups, leftForYou }));
+        return;
+    }
     const { logPath, maxFileLines, log, splitFiles, fixFiles } = order;
     const report = launchLap({ maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines }, log, splitFiles, fixFiles);
     // Every action carries the lines: step 1 of the skill shows them before it reads the action.

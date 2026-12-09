@@ -41,9 +41,14 @@ function createTestRepairJob(file: string, testNames: string[]): TestRepairJob {
     return { sourcePath: file, testNames, fileSet: [file, ...directImports] };
 }
 
-export function listTestRepairBatches(failingTests: FailingTest[]): TestRepairJob[][] {
+export function listTestRepairJobs(failingTests: FailingTest[]): TestRepairJob[] {
     const jobs: TestRepairJob[] = [];
     for (const [file, testNames] of collectTestNamesByFile(failingTests))
         jobs.push(createTestRepairJob(file, testNames));
-    return splitJobsIntoBatches(jobs);
+    return jobs;
+}
+
+// Out of use: the test step repairs groups of linked test files now. See listTestRepairGroups.ts.
+export function listTestRepairBatches(failingTests: FailingTest[]): TestRepairJob[][] {
+    return splitJobsIntoBatches(listTestRepairJobs(failingTests));
 }

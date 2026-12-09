@@ -34,7 +34,7 @@ export function getCamelCaseFileName(fileName: string): string {
 }
 
 // A listed file and its test files.
-function listFilesToRename(listedPath: string, repoRoots: Map<string, string>): string[] {
+export function listFilesToRename(listedPath: string, repoRoots: Map<string, string>): string[] {
     const repoRoot = readRepoRoot(dirname(listedPath), repoRoots);
     const paths = [listedPath];
     // The fourth candidate, tests/test-<name>.ts, can never follow the naming rule.
@@ -46,7 +46,7 @@ function listFilesToRename(listedPath: string, repoRoots: Map<string, string>): 
     return paths;
 }
 
-function addRename(renames: Map<string, string>, oldPath: string): void {
+export function addRename(renames: Map<string, string>, oldPath: string): void {
     const newPath = `${dirname(oldPath)}/${getCamelCaseFileName(basename(oldPath))}`;
     const isNewName = newPath !== oldPath;
     if (isNewName)

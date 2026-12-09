@@ -97,7 +97,22 @@ function assertFileNameLayerIsRenamedAndScannedAgain(): void {
     assert.ok(report.leftForYou.length > 0);
 }
 
+function assertSameNewNameGivesTheNameFilesAction(): void {
+    // a_b.ts and a-b.ts both become aB.ts: the lap gives the group to the loop, renames c-d.ts, and starts no lap
+    const repo = createRepo({ "a_b.ts": getSourceText(), "a-b.ts": getSourceText(), "c-d.ts": getSourceText() });
+    const run = spawnSync("bun", [`${import.meta.dirname}/startLap.ts`, "2"], { cwd: repo, encoding: "utf8" });
+    rmSync(readDebtPaths(repo).logPath, { force: true });
+    assert.equal(run.status, 0, run.stderr);
+    const report = JSON.parse(run.stdout);
+    assert.equal(report.action, "nameFiles");
+    assert.deepEqual(report.fileNameGroups, [{ newPaths: [`${repo}/aB.ts`], listedPaths: [`${repo}/a-b.ts`, `${repo}/a_b.ts`] }]);
+    assert.ok(existsSync(`${repo}/cD.ts`));
+    assert.ok(existsSync(`${repo}/a_b.ts`));
+    assert.equal(readLapState(repo).lapCount, 0);
+}
+
 function main(): void {
+    test("test_same_new_name_gives_the_name_files_action", { timeout: 60000 }, assertSameNewNameGivesTheNameFilesAction);
     test("test_done_action_goes_back_to_the_rename_phase", assertDoneActionGoesBackToTheRenamePhase);
     test("test_split_action_stores_the_split_files", assertSplitActionStoresTheSplitFiles);
     test("test_first_call_starts_lap_one_and_stores_the_loadable_files", assertFirstCallStartsLapOneAndStoresTheLoadableFiles);

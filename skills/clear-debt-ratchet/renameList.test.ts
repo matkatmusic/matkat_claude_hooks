@@ -58,8 +58,18 @@ function assertWhenTheNewNameIsTakenTheScriptThrowsAndChangesNothing(): void {
     assertTheScriptThrowsAndChangesNothing({ "a-b.ts": getSourceText(), "aB.ts": "export const kept = 1;\n" });
 }
 
-function assertWhenTwoFilesGetTheSameNewNameTheScriptThrowsAndChangesNothing(): void {
-    assertTheScriptThrowsAndChangesNothing({ "a-b.ts": getSourceText(), "a_b.ts": getSourceText() });
+// Out of use: files that share a new name are a group now. The loop gives it to an agent.
+// function assertWhenTwoFilesGetTheSameNewNameTheScriptThrowsAndChangesNothing(): void {
+//     assertTheScriptThrowsAndChangesNothing({ "a-b.ts": getSourceText(), "a_b.ts": getSourceText() });
+// }
+function assertWhenTwoFilesGetTheSameNewNameTheScriptKeepsBothAndChangesTheImportersNot(): void {
+    const files = { "a-b.ts": getSourceText(), "a_b.ts": getSourceText() };
+    const repo = createRepo({ ...files, "importer.ts": `import "./a-b.ts";\n` });
+    const run = executeReportThenRename(repo);
+    assert.equal(run.status, 0, run.stderr);
+    for (const [path, text] of Object.entries(files))
+        assert.equal(readRepoFile(repo, path), text);
+    assert.equal(readRepoFile(repo, "importer.ts"), `import "./a-b.ts";\n`);
 }
 
 function assertWhenOneFileHasNoGoodNameTheScriptThrowsAndChangesNothing(): void {
@@ -84,5 +94,6 @@ test("test_the_test_files_of_a_listed_file_are_renamed_one_time", assertTheTestF
 test("test_after_the_script_a_new_report_has_no_file_name_items", assertAfterTheScriptANewReportHasNoFileNameItems);
 
 test("test_when_the_new_name_is_taken_the_script_throws_and_changes_nothing", assertWhenTheNewNameIsTakenTheScriptThrowsAndChangesNothing);
-test("test_when_two_files_get_the_same_new_name_the_script_throws_and_changes_nothing", assertWhenTwoFilesGetTheSameNewNameTheScriptThrowsAndChangesNothing);
+// test("test_when_two_files_get_the_same_new_name_the_script_throws_and_changes_nothing", assertWhenTwoFilesGetTheSameNewNameTheScriptThrowsAndChangesNothing);
+test("test_when_two_files_get_the_same_new_name_the_script_keeps_both_and_changes_the_importers_not", assertWhenTwoFilesGetTheSameNewNameTheScriptKeepsBothAndChangesTheImportersNot);
 test("test_when_one_file_has_no_good_name_the_script_throws_and_changes_nothing", assertWhenOneFileHasNoGoodNameTheScriptThrowsAndChangesNothing);

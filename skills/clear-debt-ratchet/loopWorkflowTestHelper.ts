@@ -1,5 +1,4 @@
 // Runs the filled loop workflow with fake agent, workflow and parallel functions.
-import type { FailingTest, TestRepairJob } from "./listTestRepairBatches.ts";
 import { buildLoopWorkflow, readLoopTemplate } from "./writeLoopWorkflow.ts";
 
 export interface LoopReport {
@@ -14,6 +13,7 @@ export interface LoopReport {
     openProblems: unknown[];
     hasNoTestRun: boolean;
     deadAgent: string | null;
+    failedProgram: { name: string; error: string } | null;
 }
 
 export interface LoopRun {
@@ -104,25 +104,11 @@ export function createLap(action: string, extraFields: Record<string, unknown> =
     return { action, total: 3, leftForYou: [], reason: "", filesWithDebt: [], lapCount: 1, ...extraFields };
 }
 
-// One failing test as the test-run agent reports it, in the file name.test.ts of /repo.
-export function createFailingTest(name: string): FailingTest {
-    return { file: `/repo/${name}.test.ts`, name };
-}
+export { createFailingTest, createRecord, createRecordFromGroups, createTestChunk, createTestJob } from "./loopRecordTestHelper.ts";
 
-// One test repair job: a test file with one failing test, and the files that it shares.
-export function createTestJob(name: string, ...sharedFiles: string[]): TestRepairJob {
-    const sourcePath = `/repo/${name}.test.ts`;
-    return { sourcePath, testNames: [name], fileSet: [sourcePath, ...sharedFiles] };
-}
-
-// The answer of the record program: the jobs of each batch share no file.
-export function createRecord(isSameAsLastRun: boolean, ...batches: TestRepairJob[][]): Record<string, unknown> {
-    const failingTests: string[] = [];
-    for (const batch of batches) {
-        for (const job of batch)
-            failingTests.push(...job.testNames);
-    }
-    return { isSameAsLastRun, failingTests, batches };
+// The answer of a runner whose program exited with a code that is not 0. The other fields hold empty values.
+export function createProgramFailure(error: string): Record<string, unknown> {
+    return { hasProgramFailed: true, programError: error, action: "stop", total: 0, leftForYou: [], repairJobs: [], isSameAsLastRun: false, failingTests: [], groups: [] };
 }
 
 export function createCheck(...problemFiles: string[]): Record<string, unknown> {

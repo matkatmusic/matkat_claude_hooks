@@ -5,6 +5,47 @@ async function executeNamePick(entry) {
     if (pick !== null)
         entry.newName = pick.newName
 }
+// Files that share a new name: one agent per group picks the names. A dead agent gives no picks.
+async function executeFileNameGroup(group) {
+    const lines = [`These files of the project ${repoRoot} would all get the same new name: ${group.newPaths.join(', ')}`]
+    for (const listedPath of group.listedPaths)
+        lines.push(`- ${listedPath}`)
+    lines.push(
+        'Read each file. Pick a different new name for each file. The name says what the file holds.',
+        'Give only the part of the name before the first dot. It starts with a lowercase letter and has only letters and digits, like parseDebtLog.',
+        'Two files of this list never get the same name. A name that a file in the same folder already has is taken. Compare without letter case.',
+        'A test file follows its file: do not pick a name for a test file.',
+        'Return each file of the list with its new name part. Do not edit or move any file.',
+    )
+    const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet' })
+    if (pick !== null)
+        group.picks = pick.picks
+}
+// A file with no pick would come back in the next lap for ever.
+function validatePicksCoverGroup(group) {
+    const pickedPaths = []
+    for (const pick of group.picks)
+        pickedPaths.push(pick.path)
+    for (const listedPath of group.listedPaths) {
+        if (!pickedPaths.includes(listedPath))
+            throw new Error(`The agent picked no name for ${listedPath}`)
+    }
+}
+async function executeFileNames(groups) {
+    await executePool(groups, executeFileNameGroup)
+    const picks = []
+    for (const group of groups) {
+        if (!group.picks)
+            return false
+        validatePicksCoverGroup(group)
+        picks.push(...group.picks)
+    }
+    const applied = await executeProgram('program:applyFileNamePicks', 'Rename', `applyFileNamePicks.ts" ${formatShellText(JSON.stringify(picks))}`, applyPicksSchema)
+    if (applied === null)
+        return false
+    report.leftForYou.push(...applied.leftForYou)
+    return true
+}
 async function executeRenames(renames) {
     await executePool(renames, executeNamePick)
     const commands = []

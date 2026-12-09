@@ -6,7 +6,9 @@ import { formatImportText } from "./importText.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
-import { listRenames, validateNewNames } from "./renameList.ts";
+// import { listRenames, validateNewNames } from "./renameList.ts";
+import { validateNewNames } from "./renameList.ts";
+import { listRenameUnits, splitUnitsByNameClash } from "./renameUnits.ts";
 import { listRepoFiles, readGitLines } from "./repoFiles.ts";
 
 function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>): string {
@@ -21,7 +23,7 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
 }
 
 
-interface RepoChanges {
+export interface RepoChanges {
     newTexts: Map<string, string>;
     leftovers: string[];
     commentLineCount: number;
@@ -84,21 +86,38 @@ function readFileNameLog(logPath: string): DebtLog {
     return log;
 }
 
-function main(): void {
-    const { logPath, repoRoot } = readDebtPaths(process.cwd());
-    const renames = listRenames(Object.keys(readFileNameLog(logPath).files));
+export function applyRenames(repoRoot: string, renames: Map<string, string>): RepoChanges {
     validateNewNames(renames);
-    const { newTexts, leftovers, commentLineCount } = collectRepoChanges(repoRoot, renames);
+    const changes = collectRepoChanges(repoRoot, renames);
     // Import text first: if a rename fails, a second run still renames the rest.
-    for (const [filePath, newText] of newTexts)
+    for (const [filePath, newText] of changes.newTexts)
         writeFileSync(filePath, newText);
     for (const [oldPath, newPath] of renames)
         renameFile(oldPath, newPath);
+    return changes;
+}
+
+function printRenameSummary(renames: Map<string, string>, changes: RepoChanges): void {
     console.log(`renamed files: ${renames.size}`);
-    console.log(`files with changed import text: ${newTexts.size}`);
-    console.log(`comment lines with an old name: ${commentLineCount}`);
-    for (const line of leftovers)
+    console.log(`files with changed import text: ${changes.newTexts.size}`);
+    console.log(`comment lines with an old name: ${changes.commentLineCount}`);
+    for (const line of changes.leftovers)
         console.log(line);
+}
+
+// function main(): void {
+//     const { logPath, repoRoot } = readDebtPaths(process.cwd());
+//     const renames = listRenames(Object.keys(readFileNameLog(logPath).files));
+//     validateNewNames(renames);
+//     ...
+// }
+// Files that share a new name are not renamed: the loop gives each group to an agent that picks the names.
+function main(): void {
+    const { logPath, repoRoot } = readDebtPaths(process.cwd());
+    const { cleanRenames, groups } = splitUnitsByNameClash(listRenameUnits(Object.keys(readFileNameLog(logPath).files)));
+    printRenameSummary(cleanRenames, applyRenames(repoRoot, cleanRenames));
+    for (const group of groups)
+        console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);
 }
 
 if (import.meta.main)

@@ -104,6 +104,30 @@ function assertSubmoduleRenameIsStagedInSubmodule(): void {
 }
 test("test_a_letter_case_rename_in_a_submodule_is_staged_in_the_submodule", assertSubmoduleRenameIsStagedInSubmodule);
 
+function listGroupLines(stdout: string): string[] {
+    const groupLines: string[] = [];
+    for (const line of stdout.split("\n")) {
+        const isGroupLine = line.startsWith("name group: ");
+        if (isGroupLine)
+            groupLines.push(line);
+    }
+    return groupLines;
+}
+
+function assertFilesWithTheSameNewNameDoNotStopTheRename(): void {
+    // Scenario: a_b.ts and a-b.ts both become aB.ts. The script renames c-d.ts, keeps the two files, and prints the group.
+    const repo = createRepo({ "a_b.ts": getSourceText(), "a-b.ts": getSourceText(), "c-d.ts": getSourceText() });
+    const run = executeReportThenRename(repo);
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(listTypeScriptFileNames(repo).sort(), ["a-b.ts", "a_b.ts", "cD.ts"]);
+    const groupLines = listGroupLines(run.stdout);
+    assert.equal(groupLines.length, 1);
+    const group = JSON.parse(groupLines[0].slice("name group: ".length));
+    assert.deepEqual(group.listedPaths.sort(), [`${repo}/a-b.ts`, `${repo}/a_b.ts`]);
+    assert.deepEqual(group.newPaths, [`${repo}/aB.ts`]);
+}
+test("test_files_with_the_same_new_name_do_not_stop_the_rename", assertFilesWithTheSameNewNameDoNotStopTheRename);
+
 function assertScriptThrowsWhenGitRenameFails(): void {
     const repo = createRepo({ "Name.ts": getSourceText() });
     addAllFilesInCommit(repo);

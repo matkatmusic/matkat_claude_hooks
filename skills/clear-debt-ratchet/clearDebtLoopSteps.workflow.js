@@ -15,6 +15,9 @@ async function executeCheck(label, commandEnd) {
     }
 }
 async function executeLapWork(lap) {
+    // The names are applied before the first check: the next lap starts from the renamed files.
+    if (lap.action === 'nameFiles')
+        return executeFileNames(lap.fileNameGroups)
     if (lap.action === 'split')
         await executePool(lap.splitFiles, executeSplitJob.bind(null, lap.maxFileLines))
     if (lap.action === 'rename') {
@@ -73,8 +76,10 @@ async function executeTestStep() {
     //     await executeTestRepairJob(testName)
     // await executePool(record.failingTests, executeTestRepairJob)
     // The jobs of one batch share no file. The batches run one after the other.
-    for (const batch of record.batches)
-        await executePool(batch, executeTestRepairJob)
+    // for (const batch of record.batches)
+    //     await executePool(batch, executeTestRepairJob)
+    // The groups run at the same time, at most maxHelpers of them. Each pool job works through the chunks of its group in order.
+    await executePool(record.groups, executeTestRepairGroup)
     return 'lap'
 }
 // True means: go to the last step.
