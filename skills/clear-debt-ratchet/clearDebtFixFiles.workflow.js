@@ -6,17 +6,20 @@ export const meta = {
     ],
 }
 // This file is a template. writeFixWorkflow.ts replaces each placeholder and writes the copy that runs.
+
 // Each job is [source path, prompt path].
 const fixJobs = __FIX_JOBS__
 const maxHelpers = __MAX_HELPERS__
 const filesPerAgent = __FILES_PER_AGENT__
-// Old prompt lines:
-// - Fix each eslint message. Rewrite array calls as a \`for()\` loop with named booleans. Rename functions to start with a verb from FUNCTION_VERBS in ${eslintConfigPath}. Edit only ${path} and its test file. Do not rename an exported function. List each exported function that needs a new name in exportedFunctionsToRename.
-// - Run the test file of ${path}. Fix the failures that your changes caused.
-// - Put what you did in notes.
-// - If missingTest is true, write a test file next to the file, named <name>.test.ts.
-// formatFixPrompt.ts now writes the prompt of each file. The old prompt:
-/*
+/* Old prompt lines:
+- Fix each eslint message. Rewrite array calls as a \`for()\` loop with named booleans.
+  Rename functions to start with a verb from FUNCTION_VERBS in ${eslintConfigPath}.
+  Edit only ${path} and its test file. Do not rename an exported function.
+  List each exported function that needs a new name in exportedFunctionsToRename.
+- Run the test file of ${path}. Fix the failures that your changes caused.
+- Put what you did in notes.
+- If missingTest is true, write a test file next to the file, named <name>.test.ts.
+formatFixPrompt.ts now writes the prompt of each file. The old prompt:
 function buildFixPrompt(path) {
     return `Fix the style debt of one file: ${path}
 - Read details["${path}"] in ${logPath}. It holds eslintLines, longCommentLines, and missingTest.
@@ -56,7 +59,7 @@ function buildFixPrompt(promptPaths) {
     return lines.join('\n')
 }
 const filesWithoutReport = []
-const proposedRenames = []
+// const proposedRenames = []
 let fixedFileCount = 0
 let nextIndex = 0
 async function runWorker() {
@@ -79,8 +82,8 @@ async function runWorker() {
         }
         // fixedFileCount = fixedFileCount + 1
         fixedFileCount = fixedFileCount + group.length
-        for (const [, path, oldName, newName] of report.matchAll(/^rename: (\S+) (\w+) -> (\w+)$/gm))
-            proposedRenames.push({ path, oldName, newName })
+        // for (const [, path, oldName, newName] of report.matchAll(/^rename: (\S+) (\w+) -> (\w+)$/gm))
+        //     proposedRenames.push({ path, oldName, newName })
     }
 }
 const workers = []
@@ -89,5 +92,5 @@ for (let i = 0; i < maxHelpers; i++)
 phase('Fix')
 await parallel(workers)
 log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
-// return { filesWithoutReport, fixedFileCount }
-return { filesWithoutReport, fixedFileCount, proposedRenames }
+// return { filesWithoutReport, fixedFileCount, proposedRenames }
+return { filesWithoutReport, fixedFileCount }

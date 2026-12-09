@@ -5,13 +5,14 @@ import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { buildRepairJobs, listLapLoadFailures, removeFinishedLapFiles } from "./checkLap.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
-import { LapKind } from "./lapAction.ts";
+// import { LapKind } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
+import { buildLapState } from "./lapTestHelper.ts";
 
 // A project folder with one lap in its state file and a prompts folder.
 function createLapProject(): string {
     const projectTop = mkdtempSync(`${tmpdir()}/check-lap-`);
-    writeLapState(projectTop, { laps: [{ kind: LapKind.Fix, total: 3, splitFiles: [] }], loadableFiles: [] });
+    writeLapState(projectTop, buildLapState({ lapCount: 1 }));
     mkdirSync(getPromptsFolder(projectTop));
     return projectTop;
 }
@@ -21,7 +22,7 @@ function assertLastCheckWithoutProblemsRemovesTheStateFileAndThePromptsFolder():
     const projectTop = createLapProject();
     removeFinishedLapFiles(projectTop, true, 0);
     // The state is empty again and the prompts folder is gone.
-    assert.deepEqual(readLapState(projectTop).laps, []);
+    assert.equal(readLapState(projectTop).lapCount, 0);
     assert.equal(existsSync(getPromptsFolder(projectTop)), false);
 }
 
@@ -30,11 +31,11 @@ function assertLastCheckWithProblemsKeepsTheStateFile(): void {
     const projectTop = createLapProject();
     removeFinishedLapFiles(projectTop, true, 1);
     // The state and the prompts folder stay.
-    assert.equal(readLapState(projectTop).laps.length, 1);
+    assert.equal(readLapState(projectTop).lapCount, 1);
     assert.equal(existsSync(getPromptsFolder(projectTop)), true);
     // A check that is not the last one keeps them too.
     removeFinishedLapFiles(projectTop, false, 0);
-    assert.equal(readLapState(projectTop).laps.length, 1);
+    assert.equal(readLapState(projectTop).lapCount, 1);
 }
 
 function buildTypeError(filePath: string, line: number): { tsconfigPath: string; filePath: string; line: number; message: string } {

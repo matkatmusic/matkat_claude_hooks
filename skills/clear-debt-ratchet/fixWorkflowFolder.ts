@@ -13,6 +13,10 @@ export function getExportedValueWorkflowCopyPath(projectTop: string): string {
     return `${getFixWorkflowFolder(projectTop)}/clearDebtExportedValues.workflow.js`;
 }
 
+export function getLoopWorkflowCopyPath(projectTop: string): string {
+    return `${getFixWorkflowFolder(projectTop)}/clearDebtLoop.workflow.js`;
+}
+
 export function getPromptsFolder(projectTop: string): string {
     return `${getFixWorkflowFolder(projectTop)}/prompts`;
 }

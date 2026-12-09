@@ -9,6 +9,7 @@ import { addGitignoreLine } from "./fixWorkflowFolder.ts";
 import { removeLapState } from "./lapState.ts";
 import { parseCommandText } from "./skillBodyCommandText.ts";
 import { listLoopSteps } from "./skillBodyLoopSteps.ts";
+import { writeLoopWorkflowCopy } from "./writeLoopWorkflow.ts";
 // import { listNumberedSteps, listWorkflowSteps, type SkillBodySettings } from "./skillBodySteps.ts";
 import { listNumberedSteps, type SkillBodySettings } from "./skillBodySteps.ts";
 
@@ -79,17 +80,28 @@ function formatSkillSettingsText(settings: SkillBodySettings): string {
 `;
 }
 
-function formatSkillStepsText(workingFolder: string, numberedSteps: string[]): string {
-    return `
-Run each command below in the folder \`${workingFolder}\`.
+// Out of use: the chat runs no command and no helper, the loop workflow does.
+// function formatSkillStepsText(workingFolder: string, numberedSteps: string[]): string {
+//     return `
+// Run each command below in the folder \`${workingFolder}\`.
+//
+// ## Steps
+// ${numberedSteps.join("\n\n")}
+//
+// ## Rules
+// - Give the user one status update after all helpers finish. Do not report each helper as it finishes.
+// - Do not commit. The user commits.
+// - Do not ask the user between laps. Go on until step 5.
+// `;
+// }
 
+function formatSkillStepsText(numberedSteps: string[]): string {
+    return `
 ## Steps
 ${numberedSteps.join("\n\n")}
 
 ## Rules
-- Give the user one status update after all helpers finish. Do not report each helper as it finishes.
 - Do not commit. The user commits.
-- Do not ask the user between laps. Go on until step 5.
 `;
 }
 
@@ -100,9 +112,11 @@ function formatLogBody(settings: SkillBodySettings): string {
     // const { splitFiles, fixFiles } = sortDebtFixes(log, settings.maxFileLines);
     // const absoluteSplitFiles = listAbsoluteSplitFiles(splitFiles, settings.projectTop);
     // const numberedSteps = listNumberedSteps(listWorkflowSteps(settings, absoluteSplitFiles, fixFiles));
-    const numberedSteps = listNumberedSteps(listLoopSteps(settings));
+    // const numberedSteps = listNumberedSteps(listLoopSteps(settings));
     // return formatSkillSettingsText(settings, fixFiles.length, absoluteSplitFiles) + formatSkillStepsText(settings.workingFolder, numberedSteps);
-    return formatSkillSettingsText(settings) + formatSkillStepsText(settings.workingFolder, numberedSteps);
+    const scriptPath = writeLoopWorkflowCopy(settings.maxHelpers, settings.filesPerAgent, settings.projectTop);
+    const numberedSteps = listNumberedSteps(listLoopSteps(scriptPath));
+    return formatSkillSettingsText(settings) + formatSkillStepsText(numberedSteps);
 }
 
 export function buildSkillBody(commandText: string, workingFolder: string, logPath: string, maxFileLines: number): string {

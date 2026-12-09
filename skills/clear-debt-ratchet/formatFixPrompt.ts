@@ -1,7 +1,7 @@
 // Writes the facts of one fix prompt as the prompt text.
 import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatExportedValueSection } from "./formatExportedValueSection.ts";
+import { formatExportedValueSection, formatOutsideFileLines } from "./formatExportedValueSection.ts";
 import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
 
 function formatEslintSection(facts: FixFacts): string[] {
@@ -25,7 +25,11 @@ function formatRenameSection(facts: FixFacts): string[] {
         lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
     if (hasNamesToPick)
-        lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}. Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);
+        lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
+    // if (hasNamesToPick)
+    //     lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.
+    //         Do not change the name in any file. Put one line for each in your report, in this exact form:`,
+    //         `rename: ${facts.sourcePath} <old name> -> <new name>`);
     return lines;
 }
 
@@ -118,6 +122,7 @@ function formatEditedFileLines(facts: FixFacts): string[] {
     const hasTestPath = facts.testPath !== undefined;
     if (hasTestPath)
         lines.push(`- ${facts.testPath}`);
+    lines.push(...formatOutsideFileLines(facts));
     return lines;
 }
 

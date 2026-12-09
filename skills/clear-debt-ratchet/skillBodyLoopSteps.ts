@@ -1,16 +1,29 @@
-// The five steps of the /clear-debt-ratchet skill body. The chat repeats them until the debt is gone.
-import type { SkillBodySettings } from "./skillBodySteps.ts";
-
-function formatProgramCommand(programName: string): string {
-    return `bun "${import.meta.dirname}/${programName}"`;
+// The two steps of the /clear-debt-ratchet skill body. The loop itself is clearDebtLoop.workflow.js.
+export function listLoopSteps(scriptPath: string): string[] {
+    return [
+        `Call the Workflow tool with only \`${JSON.stringify({ scriptPath })}\`. This skill is the opt-in of the user. Launch the workflow at once.`,
+        `Wait until the workflow ends. Then tell the user the report that it returns.`,
+    ];
 }
+
+/* The prose loop steps went out of use.
+import type { SkillBodySettings } from "./skillBodySteps.ts";
+import { formatProgramCommand } from "./formatProgramCommand.ts";
+import { formatPhaseStep } from "./skillBodyPhaseStep.ts";
+import { formatLastStep, formatTestStep } from "./skillBodyEndSteps.ts";
 
 function formatStartLapStep(settings: SkillBodySettings): string {
     return `Start a lap. Run:
 \`\`\`bash
 ${formatProgramCommand("startLap.ts")} ${settings.maxHelpers} ${settings.filesPerAgent}
 \`\`\`
-It scans the repo and prints JSON. Show every \`leftForYou\` line to the user. Read \`action\`. \`done\` or \`stop\`: go to step 5. \`split\`: go to step 2. \`fix\`: go to step 3.`;
+The program scans the repo and prints JSON. Show every \`leftForYou\` line to the user. Then read \`action\`.
+- \`done\` or \`stop\`: go to step 5.
+- \`limit\`: go to step 6.
+- \`split\`: go to step 2.
+- \`rename\`, \`values\` or \`fix\`: go to step 3.
+
+For \`done\`, \`stop\` and \`limit\`, keep \`total\`, \`lapCount\`, \`reason\` and \`filesWithDebt\` for the last report.`;
 }
 
 function formatSplitStep(settings: SkillBodySettings): string {
@@ -62,5 +75,6 @@ Tell the user: the last total, the number of laps, the reason of a stop, and eac
 }
 
 export function listLoopSteps(settings: SkillBodySettings): string[] {
-    return [formatStartLapStep(settings), formatSplitStep(settings), formatFixStep(), formatCheckStep(settings), formatLastStep()];
+    return [formatStartLapStep(settings), formatSplitStep(settings), formatPhaseStep(settings), formatCheckStep(settings), formatTestStep(settings), formatLastStep()];
 }
+*/

@@ -1,77 +1,82 @@
+// The rules that do not depend on the lap phase: done and split.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { LapActionName, LapKind, selectLapAction } from "./lapAction.ts";
+// import { LapActionName, LapKind, selectLapAction } from "./lapAction.ts";
+import { LapActionName, LapPhase, selectLapAction } from "./lapAction.ts";
+import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
 
 function assertTotalZeroGivesDone(): void {
     // No debt is left, so the loop is done.
-    assert.equal(selectLapAction(0, [], []).action, LapActionName.Done);
+    assert.equal(selectLapAction(buildLapFacts({ total: 0 }), buildLapState({})).action, LapActionName.Done);
+}
+
+function assertTotalZeroInTheMiddleOfALapGivesDone(): void {
+    // The debt is gone after the rename phase.
+    const state = buildLapState({ lapCount: 1, nextPhase: LapPhase.Values });
+    assert.equal(selectLapAction(buildLapFacts({ total: 0 }), state).action, LapActionName.Done);
 }
 
 function assertLongFileOnFirstLapGivesSplit(): void {
     // A long file on the first lap needs a split lap.
-    assert.equal(selectLapAction(5, ["a.ts"], []).action, LapActionName.Split);
+    assert.equal(selectLapAction(buildLapFacts({ splitFiles: ["a.ts"] }), buildLapState({})).action, LapActionName.Split);
 }
 
 function assertSameSplitFilesAfterASplitLapGivesStop(): void {
-    // The last lap was a split lap of the same files.
-    const previousLaps = [{ kind: LapKind.Split, total: 5, splitFiles: ["a.ts", "b.ts"] }];
-    // The files come in another order.
+    // The last action was a split of the same files, in another order.
+    const state = buildLapState({ lastSplitFiles: ["a.ts", "b.ts"] });
     const splitFiles = ["b.ts", "a.ts"];
     // The split lap changed nothing, so the loop stops.
-    assert.equal(selectLapAction(5, splitFiles, previousLaps).action, LapActionName.Stop);
+    assert.equal(selectLapAction(buildLapFacts({ splitFiles }), state).action, LapActionName.Stop);
     // The input lists keep their order.
     assert.deepEqual(splitFiles, ["b.ts", "a.ts"]);
-    assert.deepEqual(previousLaps[0].splitFiles, ["a.ts", "b.ts"]);
+    assert.deepEqual(state.lastSplitFiles, ["a.ts", "b.ts"]);
 }
 
 function assertOtherSplitFilesAfterASplitLapGivesSplit(): void {
-    // The last lap was a split lap of another file.
-    const previousLaps = [{ kind: LapKind.Split, total: 5, splitFiles: ["a.ts"] }];
     // A new long file needs another split lap.
-    assert.equal(selectLapAction(5, ["b.ts"], previousLaps).action, LapActionName.Split);
+    const state = buildLapState({ lastSplitFiles: ["a.ts"] });
+    assert.equal(selectLapAction(buildLapFacts({ splitFiles: ["b.ts"] }), state).action, LapActionName.Split);
 }
 
 function assertDebtOnFirstLapGivesFix(): void {
-    // Debt with no long file on the first lap needs a fix lap.
-    assert.equal(selectLapAction(5, [], []).action, LapActionName.Fix);
+    // No state yet, so the debt list is never the same and lap 1 starts.
+    const choice = selectLapAction(buildLapFacts({ debtLines: [] }), buildLapState({}));
+    assert.equal(choice.action, LapActionName.Fix);
+    assert.equal(choice.isLapStart, true);
 }
 
-function assertTotalLowerThanLastFixLapGivesFix(): void {
-    // The last fix lap started with more debt.
-    const previousLaps = [{ kind: LapKind.Fix, total: 10, splitFiles: [] }];
-    // The fix lap removed debt, so another fix lap runs.
-    assert.equal(selectLapAction(9, [], previousLaps).action, LapActionName.Fix);
-}
-
-function assertTotalEqualToLastFixLapGivesStop(): void {
-    // A split lap comes after the last fix lap.
-    const previousLaps = [
-        { kind: LapKind.Fix, total: 10, splitFiles: [] },
-        { kind: LapKind.Split, total: 12, splitFiles: ["a.ts"] },
-    ];
-    // The total did not go down since the last fix lap, so the loop stops.
-    assert.equal(selectLapAction(10, [], previousLaps).action, LapActionName.Stop);
-}
-
-function assertTotalHigherAfterASplitLapDoesNotStop(): void {
-    // A split lap raised the total from 192 to 194.
-    const previousLaps = [
-        { kind: LapKind.Fix, total: 200, splitFiles: [] },
-        { kind: LapKind.Split, total: 192, splitFiles: ["a.ts"] },
-    ];
-    // The total is lower than at the last fix lap, so the loop continues.
-    assert.equal(selectLapAction(194, [], previousLaps).action, LapActionName.Fix);
-}
+// Obsolete: the loop now compares the debt lines of two lap starts, not the totals of two fix laps.
+// function assertTotalLowerThanLastFixLapGivesFix(): void {
+//     const previousLaps = [{ kind: LapKind.Fix, total: 10, splitFiles: [] }];
+//     assert.equal(selectLapAction(9, [], previousLaps).action, LapActionName.Fix);
+// }
+//
+// function assertTotalEqualToLastFixLapGivesStop(): void {
+//     const previousLaps = [
+//         { kind: LapKind.Fix, total: 10, splitFiles: [] },
+//         { kind: LapKind.Split, total: 12, splitFiles: ["a.ts"] },
+//     ];
+//     assert.equal(selectLapAction(10, [], previousLaps).action, LapActionName.Stop);
+// }
+//
+// function assertTotalHigherAfterASplitLapDoesNotStop(): void {
+//     const previousLaps = [
+//         { kind: LapKind.Fix, total: 200, splitFiles: [] },
+//         { kind: LapKind.Split, total: 192, splitFiles: ["a.ts"] },
+//     ];
+//     assert.equal(selectLapAction(194, [], previousLaps).action, LapActionName.Fix);
+// }
 
 function main(): void {
     test("test_total_zero_gives_done", assertTotalZeroGivesDone);
+    test("test_total_zero_in_the_middle_of_a_lap_gives_done", assertTotalZeroInTheMiddleOfALapGivesDone);
     test("test_long_file_on_first_lap_gives_split", assertLongFileOnFirstLapGivesSplit);
     test("test_same_split_files_after_a_split_lap_gives_stop", assertSameSplitFilesAfterASplitLapGivesStop);
     test("test_other_split_files_after_a_split_lap_gives_split", assertOtherSplitFilesAfterASplitLapGivesSplit);
     test("test_debt_on_first_lap_gives_fix", assertDebtOnFirstLapGivesFix);
-    test("test_total_lower_than_last_fix_lap_gives_fix", assertTotalLowerThanLastFixLapGivesFix);
-    test("test_total_equal_to_last_fix_lap_gives_stop", assertTotalEqualToLastFixLapGivesStop);
-    test("test_total_higher_after_a_split_lap_does_not_stop", assertTotalHigherAfterASplitLapDoesNotStop);
+    // test("test_total_lower_than_last_fix_lap_gives_fix", assertTotalLowerThanLastFixLapGivesFix);
+    // test("test_total_equal_to_last_fix_lap_gives_stop", assertTotalEqualToLastFixLapGivesStop);
+    // test("test_total_higher_after_a_split_lap_does_not_stop", assertTotalHigherAfterASplitLapDoesNotStop);
 }
 
 if (import.meta.main) {

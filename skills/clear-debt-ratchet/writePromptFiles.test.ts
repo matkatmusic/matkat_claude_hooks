@@ -56,15 +56,25 @@ function readJobsOfDebtLines(repo: string, sourceText: string, debtLines: number
     return readFixJobs(JSON.parse(run.stdout).scriptPath);
 }
 
-function assertFileWithOnlyExportedValueDebtGetsNoFixJob(): void {
+// function assertFileWithOnlyExportedValueDebtGetsNoFixJob(): void {
+//     // A file whose one debt message is on an exported value, and no missing test.
+//     const repo = createRepo();
+//     const fixJobs = readJobsOfDebtLines(repo, "export const LIMIT = 5;\n", [1]);
+//     // No fix job and no prompt file exist.
+//     assert.deepEqual(fixJobs, []);
+//     assert.deepEqual(listPromptFiles(repo), []);
+// }
+// test("test_file_with_only_exported_value_debt_gets_no_fix_job", assertFileWithOnlyExportedValueDebtGetsNoFixJob);
+
+function assertFileWithOnlyExportedValueDebtGetsOneFixJob(): void {
     // A file whose one debt message is on an exported value, and no missing test.
     const repo = createRepo();
     const fixJobs = readJobsOfDebtLines(repo, "export const LIMIT = 5;\n", [1]);
-    // No fix job and no prompt file exist.
-    assert.deepEqual(fixJobs, []);
-    assert.deepEqual(listPromptFiles(repo), []);
+    // The flagged value is real work for a fix helper.
+    assert.equal(fixJobs.length, 1);
+    assert.equal(listPromptFiles(repo).length, 1);
 }
-test("test_file_with_only_exported_value_debt_gets_no_fix_job", assertFileWithOnlyExportedValueDebtGetsNoFixJob);
+test("test_file_with_only_exported_value_debt_gets_one_fix_job", assertFileWithOnlyExportedValueDebtGetsOneFixJob);
 
 function assertFileWithLocalAndExportedValueDebtGetsOneFixJob(): void {
     // Line 1 is an exported value with debt, line 2 is a local value with debt.
@@ -74,10 +84,11 @@ function assertFileWithLocalAndExportedValueDebtGetsOneFixJob(): void {
     assert.equal(fixJobs.length, 1);
     assert.equal(fixJobs[0][0], `${repo}/a.ts`);
     assert.equal(listPromptFiles(repo).length, 1);
-    // The prompt names the exported value, and holds no message line of it.
+    // The prompt names the exported value, and holds its message line.
     const prompt = readFileSync(fixJobs[0][1], "utf8");
     assert.ok(prompt.includes("LIMIT"));
-    assert.equal(prompt.includes("export const LIMIT"), false);
+    // assert.equal(prompt.includes("export const LIMIT"), false);
+    assert.ok(prompt.includes("export const LIMIT"));
 }
 test("test_file_with_local_and_exported_value_debt_gets_one_fix_job", assertFileWithLocalAndExportedValueDebtGetsOneFixJob);
 

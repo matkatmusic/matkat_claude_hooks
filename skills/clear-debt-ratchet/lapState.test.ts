@@ -3,20 +3,22 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { LapKind } from "./lapAction.ts";
+// import { LapKind } from "./lapAction.ts";
+import { LapPhase } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 
 function assertMissingStateFileGivesEmptyLaps(): void {
     // Make a project folder that has no state file.
     const projectTop = mkdtempSync(`${tmpdir()}/lap-state-`);
-    // Reading the state gives empty lists.
-    assert.deepEqual(readLapState(projectTop), { laps: [], loadableFiles: [] });
+    // Reading the state gives the state before lap 1.
+    const emptyState = { lapCount: 0, nextPhase: LapPhase.Rename, lastLapDebtLines: undefined, lastSplitFiles: [], lastFailingTests: undefined, loadableFiles: [] };
+    assert.deepEqual(readLapState(projectTop), emptyState);
 }
 
 function assertStateWrittenThenReadIsTheSame(): void {
-    // Make a project folder and a state with one lap.
+    // Make a project folder and a state in the middle of lap 1.
     const projectTop = mkdtempSync(`${tmpdir()}/lap-state-`);
-    const state = { laps: [{ kind: LapKind.Fix, total: 3, splitFiles: [] }], loadableFiles: ["/x/a.ts"] };
+    const state = { lapCount: 1, nextPhase: LapPhase.Fix, lastLapDebtLines: ["a"], lastSplitFiles: [], lastFailingTests: ["t"], loadableFiles: ["/x/a.ts"] };
     // Write the state, with no workflow folder in place yet.
     writeLapState(projectTop, state);
     // Reading gives the same state.

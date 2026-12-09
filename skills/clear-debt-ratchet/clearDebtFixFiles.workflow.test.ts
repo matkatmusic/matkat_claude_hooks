@@ -41,18 +41,18 @@ test("with fewer files than maxHelpers, only one agent per file runs", assertOne
 async function assertResultHoldsCountAndMissingReports(): Promise<void> {
     // Setup: 3 files whose agents all end.  Action: run the workflow.
     const run = await executeWorkflow(createValues(["/c1.ts", "/c2.ts", "/c3.ts"], 2));
-    // Verification: the result holds a count and two empty lists, and nothing else.
-    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3 });
-    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3, proposedRenames: [] });
+    // Verification: the result holds a count and one empty list, and nothing else.
+    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3 });
+    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3, proposedRenames: [] });
 }
-// test("the result holds only the number of fixed files and the files without a report", assertResultHoldsCountAndMissingReports);
-test("the result holds only the fixed file count, the files without a report and the proposed renames", assertResultHoldsCountAndMissingReports);
+test("the result holds only the number of fixed files and the files without a report", assertResultHoldsCountAndMissingReports);
+// test("the result holds only the fixed file count, the files without a report and the proposed renames", assertResultHoldsCountAndMissingReports);
 async function assertFileWithoutReportIsListed(): Promise<void> {
     // Setup: 2 files; the agent of the second file gives no report.  Action: run the workflow.
     const run = await executeWorkflow(createValues(["/e1.ts", "/e2.ts"], 2), ["/e2.ts"]);
     // Verification: only the second file is listed, and it does not count as fixed.
-    // assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1 });
-    assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1, proposedRenames: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1 });
+    // assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1, proposedRenames: [] });
 }
 test("a file whose agent gave no report is listed in filesWithoutReport", assertFileWithoutReportIsListed);
 // The prompt files that each agent message names, in the order of the message.
@@ -108,8 +108,8 @@ test("with more helpers than groups, no agent starts with zero files", assertNoA
 async function assertEveryFileOfSilentGroupIsListed(): Promise<void> {
     // Setup: the agent of the second group gives no report.
     const run = await executeWorkflow(createValues(getSevenFiles(), 1, 3), ["/a4.ts"]);
-    // assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4 });
-    assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4, proposedRenames: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4 });
+    // assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4, proposedRenames: [] });
 }
 test("every file of a group whose agent gave no report is listed in filesWithoutReport", assertEveryFileOfSilentGroupIsListed);
 async function assertEmptyFixFilesStartsNoAgent(): Promise<void> {
@@ -117,8 +117,8 @@ async function assertEmptyFixFilesStartsNoAgent(): Promise<void> {
     const run = await executeWorkflow(createValues([], 4));
     // Verification: no agent ran and the result lists nothing.
     assert.equal(run.startedPaths.length, 0);
-    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0 });
-    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0, proposedRenames: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0 });
+    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0, proposedRenames: [] });
 }
 test("an empty fixFiles list starts no agent", assertEmptyFixFilesStartsNoAgent);
 async function assertSpecialCharacterPathsArriveUnchanged(): Promise<void> {

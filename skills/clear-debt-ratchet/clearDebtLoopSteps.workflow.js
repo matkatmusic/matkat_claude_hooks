@@ -1,0 +1,115 @@
+// Last part of the loop template: the check step, the test step and the loop. The rename phase is in clearDebtLoopRename.workflow.js.
+// 2 repair rounds at most. False means: the workflow ends.
+async function executeCheck(label, commandEnd) {
+    for (let round = 0; ; round++) {
+        const check = await executeProgram(label, 'Check', commandEnd, checkSchema)
+        if (check === null)
+            return false
+        if (check.repairJobs.length === 0)
+            return true
+        if (round === 2) {
+            report.openProblems = check.repairJobs
+            return false
+        }
+        await executePool(check.repairJobs, executeRepairJob)
+    }
+}
+async function executeLapWork(lap) {
+    if (lap.action === 'split')
+        await executePool(lap.splitFiles, executeSplitJob.bind(null, lap.maxFileLines))
+    if (lap.action === 'rename') {
+        const hasRun = await executeRenames(lap.renames)
+        if (!hasRun)
+            return false
+    }
+    if (lap.action === 'values')
+        report.filesWithoutReport.push(...(await workflow({ scriptPath: lap.valueScriptPath })).sourcesWithoutReport)
+    if (lap.action === 'fix') {
+        if (lap.fixScriptPath)
+            report.filesWithoutReport.push(...(await workflow({ scriptPath: lap.fixScriptPath })).filesWithoutReport)
+    }
+    return executeCheck('program:checkLap', 'checkLap.ts"')
+}
+// 'lap' starts a new lap, 'last' goes to the last step, 'end' means a runner died.
+async function executeTestStep() {
+    // const lines = [`Run the full test suite one time in ${repoRoot}. Use the test command that the project defines, for example the test script of package.json. If a hook runs it in the background, wait with the command that the hook gives.`,'Report whether it passed and the name of each failing test. Repair nothing.']
+    const lines = [
+        `Run the tests of ${repoRoot} one time.`,
+        'Run `npm test` in the repo root only when the package.json there has a `test` script.',
+        'Also run `npm test` in each folder below the root that meets both conditions: it has its own package.json with a `test` script, and it holds files that changed in the working tree.',
+        'Find the changed files with `git status`. Run `git status` inside each submodule too.',
+        'Never run a bare `bun test` with no path.',
+        'When a hook blocks the test command and gives a monitor command, run the monitor command and read the log.',
+        'hasPassed is true only when each run passes.',
+        'When no `test` script exists in the root and in no changed folder: set hasPassed to true, return an empty failingTests, and write in note that the project has no test script.',
+        'Report the name of each failing test exactly as the test runner prints it. Repair nothing.',
+    ]
+    const run = await executeRunner(lines, { label: 'test-run', phase: 'Test', schema: testSchema, model: 'sonnet' })
+    if (run === null)
+        return 'end'
+    report.hasNoTestRun = false
+    report.testNote = run.note
+    if (run.hasPassed) {
+        report.failingTestsOfLastTestRun = []
+        return 'last'
+    }
+    if (run.failingTests.length === 0) {
+        report.failingTestsOfLastTestRun = []
+        report.reason = 'the test suite failed with no test name'
+        return 'last'
+    }
+    const quotedNames = []
+    for (const testName of run.failingTests)
+        quotedNames.push(formatShellText(testName))
+    const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${quotedNames.join(' ')}`, recordSchema)
+    if (record === null)
+        return 'end'
+    report.failingTestsOfLastTestRun = record.failingTests
+    if (record.isSameAsLastRun)
+        return 'last'
+    // await executePool(record.failingTests, executeTestRepairJob)
+    // One at a time: two agents can edit the same file.
+    for (const testName of record.failingTests)
+        await executeTestRepairJob(testName)
+    return 'lap'
+}
+// True means: go to the last step.
+async function executeLoop() {
+    // A jump from the test step back to the loop counts as a lap start, when no lap starts after it.
+    let jumpCount = 0
+    let isAfterJump = false
+    while (true) {
+        const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}`, lapSchema)
+        if (lap === null)
+            return false
+        report.leftForYou.push(...lap.leftForYou)
+        report.total = lap.total
+        if (!['done', 'stop', 'limit'].includes(lap.action)) {
+            isAfterJump = false
+            if (await executeLapWork(lap))
+                continue
+            return false
+        }
+        Object.assign(report, { action: lap.action, reason: lap.reason, lapCount: lap.lapCount, filesWithDebt: lap.filesWithDebt })
+        if (lap.action === 'limit') {
+            // report.hasNoTestRun = true
+            return true
+        }
+        if (isAfterJump)
+            jumpCount = jumpCount + 1
+        const nextStep = await executeTestStep()
+        if (nextStep === 'last')
+            return true
+        if (nextStep === 'end')
+            return false
+        if (lap.lapCount + jumpCount >= maxLapCount) {
+            Object.assign(report, { action: 'limit', reason: `the loop already started ${maxLapCount} laps` })
+            return true
+        }
+        // jumpCount = jumpCount + 1
+        isAfterJump = true
+    }
+}
+if (await executeLoop())
+    await executeCheck('program:checkLapLast', 'checkLap.ts" --last')
+return report

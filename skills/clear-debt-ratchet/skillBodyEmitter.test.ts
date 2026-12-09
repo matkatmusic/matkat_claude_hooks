@@ -6,8 +6,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename } from "node:path";
 import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { LapKind } from "./lapAction.ts";
+import { getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+// import { LapKind } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
+import { buildLapState } from "./lapTestHelper.ts";
 // import { buildBodyFromLog, createFolder, getCopyPath, getMaxFileLines, getOrderPath, getReportPath, getWritePath, writeDebtLog } from "./skillBodyTestHelper.ts";
 import { createFolder, getMaxFileLines, writeDebtLog } from "./skillBodyTestHelper.ts";
 
@@ -72,31 +74,41 @@ test("test_every_run_adds_the_gitignore_line_one_time", assertEveryRunAddsGitign
 // }
 // test("test_a second run writes over the old copy", assertSecondRunWritesOverOldCopy);
 
-function assertSkillBodyNamesTheProgramPath(commandEnd: string): void {
+// Obsolete: the loop workflow runs the programs, the body names only the workflow copy.
+// function assertSkillBodyNamesTheProgramPath(commandEnd: string): void {
+//     const repo = createFolder();
+//     const body = buildSkillBody("6 3", repo, `${repo}/log.json`, getMaxFileLines());
+//     assert.ok(body.includes(`bun "${import.meta.dirname}/${commandEnd}`));
+// }
+// test("test_skill_body_names_the_start_lap_program_path", assertSkillBodyNamesTheProgramPath.bind(null, `startLap.ts" 6 3`));
+// test("test_skill_body_names_the_check_lap_program_path", assertSkillBodyNamesTheProgramPath.bind(null, `checkLap.ts"`));
+
+function assertSkillBodyWritesTheLoopCopyAndNamesIt(): void {
     // build the body for 6 helpers and 3 files for each helper
     const repo = createFolder();
     const body = buildSkillBody("6 3", repo, `${repo}/log.json`, getMaxFileLines());
-    // the body holds the command with the full program path
-    assert.ok(body.includes(`bun "${import.meta.dirname}/${commandEnd}`));
+    // the copy holds the numbers, and the body holds the ready Workflow input
+    const copyPath = getLoopWorkflowCopyPath(readDebtPaths(repo).repoRoot);
+    assert.ok(readFileSync(copyPath, "utf8").includes("const maxHelpers = 6\nconst filesPerAgent = 3\n"));
+    assert.ok(body.includes(JSON.stringify({ scriptPath: copyPath })));
 }
-test("test_skill_body_names_the_start_lap_program_path", assertSkillBodyNamesTheProgramPath.bind(null, `startLap.ts" 6 3`));
-test("test_skill_body_names_the_check_lap_program_path", assertSkillBodyNamesTheProgramPath.bind(null, `checkLap.ts"`));
+test("test_skill_body_writes_the_loop_copy_and_names_it", assertSkillBodyWritesTheLoopCopyAndNamesIt);
 
 function assertSkillBodyWithoutADebtLogStillHasTheLoopSteps(): void {
     // a repo with no debt log
     const repo = createFolder();
     const body = buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
-    // five numbered steps
-    assert.equal(body.match(/^### Step \d+$/gm)?.length, 5);
+    // two numbered steps
+    assert.equal(body.match(/^### Step \d+$/gm)?.length, 2);
 }
 test("test_skill_body_without_a_debt_log_still_has_the_loop_steps", assertSkillBodyWithoutADebtLogStillHasTheLoopSteps);
 
 function assertBuildSkillBodyRemovesAnOldLapStateFile(): void {
     // a lap state that an earlier call left
     const repo = createFolder();
-    writeLapState(repo, { laps: [{ kind: LapKind.Fix, total: 3, splitFiles: [] }], loadableFiles: [] });
+    writeLapState(repo, buildLapState({ lapCount: 1 }));
     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
-    assert.deepEqual(readLapState(repo).laps, []);
+    assert.equal(readLapState(repo).lapCount, 0);
 }
 test("test_build_skill_body_removes_an_old_lap_state_file", assertBuildSkillBodyRemovesAnOldLapStateFile);
 
@@ -115,7 +127,8 @@ function assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody(): void {
     // the log and the project files use the git root, not the subfolder
     assert.equal(basename(logPath), `repo-${basename(repo)}.json`);
     // assert.ok(readFileSync(getCopyPath(repo), "utf8").includes("const maxHelpers = 6\n"));
-    assert.ok(run.stdout.includes(`startLap.ts" 6 1`));
+    // assert.ok(run.stdout.includes(`startLap.ts" 6 1`));
+    assert.ok(run.stdout.includes("clearDebtLoop.workflow.js"));
     assert.equal(existsSync(`${subfolder}/.claude_hooks`), false);
 }
 test("test_the script reads the command text from stdin and prints only the body", assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody);

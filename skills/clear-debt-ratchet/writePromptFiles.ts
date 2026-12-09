@@ -74,7 +74,7 @@ function validateSourceFilesExist(projectTop: string, fixFiles: string[]): void 
     }
 }
 
-// A file with only exported value debt has no local work.
+// A flagged exported value is local work too, because the facts hold its message.
 function containsLocalWork(facts: FixFacts): boolean {
     const hasMessages = facts.eslintMessages.length > 0;
     if (hasMessages)

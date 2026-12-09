@@ -4,8 +4,8 @@ import { getEslintLineEnd, type EslintMessage } from "../../debt-ratchet/debtEsl
 import type { SourceFacts, UntestableFunction } from "./sourceFacts.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
-import { listExportedValueNames, listLocalMessages } from "./exportedValueMessages.ts";
-import { listExportedFunctionsToName, type RenameEntry } from "./exportedFunctionsToName.ts";
+import { getExportFacts, listFlaggedExportedValues, listLocalMessages } from "./exportedValueMessages.ts";
+import { listExportedFunctionsToName, splitExportedNames, type RenameEntry } from "./exportedFunctionsToName.ts";
 
 export interface LongLine {
     line: number;
@@ -26,6 +26,7 @@ export interface FixFacts {
     untestable: UntestableFunction[];
     exportedValueNames: string[];
     exportedFunctionsToName: string[];
+    flaggedExportedValueNames: string[];
 }
 
 interface EslintRules {
@@ -106,11 +107,14 @@ function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["d
     };
 }
 
-function getVerbFacts(eslintMessages: EslintMessage[], rules: EslintRules, facts: SourceFacts): Pick<FixFacts, "verbs" | "exportedNames"> {
+function getVerbFacts(eslintMessages: EslintMessage[], rules: EslintRules, facts: SourceFacts, keptNames: string[]): Pick<FixFacts, "verbs" | "exportedNames"> {
     const hasVerbMessage = containsMessage(eslintMessages, "Function names need a verb");
+    // The getter of a flagged value needs a verb name too.
+    const hasFlaggedValue = listFlaggedExportedValues(eslintMessages, facts.exportedValues).length > 0;
     return {
-        verbs: hasVerbMessage ? rules.FUNCTION_VERBS : [],
-        exportedNames: hasVerbMessage ? facts.exportedNames : [],
+        verbs: hasVerbMessage || hasFlaggedValue ? rules.FUNCTION_VERBS : [],
+        // exportedNames: hasVerbMessage ? listUnflaggedNames(facts.exportedNames, namesToPick) : [],
+        exportedNames: hasVerbMessage ? keptNames : [],
     };
 }
 
@@ -122,18 +126,21 @@ function getTestFacts(detail: DebtLog["details"][string], facts: SourceFacts, ha
     };
 }
 
+// const eslintMessages = listLocalMessages(listEslintMessagesOfDetail(sourcePath, detail), facts.exportedValues);
 export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[]): FixFacts {
     const rules = loadEslintRules();
     const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
-    const eslintMessages = listLocalMessages(listEslintMessagesOfDetail(sourcePath, detail), facts.exportedValues);
-    const hasTopLevelMessage = containsMessage(eslintMessages, rules.TOP_LEVEL_CODE_MESSAGE);
+    const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
+    // A top-level message on an exported value does not count as import work.
+    const hasTopLevelMessage = containsMessage(listLocalMessages(eslintMessages, facts.exportedValues), rules.TOP_LEVEL_CODE_MESSAGE);
     const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
+    // This also checks that each message line is in the file.
+    const fileFacts = getFileFacts(sourcePath, projectTop, detail, eslintMessages);
+    const { keptNames, namesToPick } = splitExportedNames(sourcePath, facts.exportedNames, eslintMessages, listExportedFunctionsToName(sourcePath, projectTop, renameEntries));
     return {
-        ...getFileFacts(sourcePath, projectTop, detail, eslintMessages),
-        ...getVerbFacts(eslintMessages, rules, facts),
-        hasImportWork,
+        ...fileFacts, hasImportWork,
+        ...getVerbFacts(eslintMessages, rules, facts, keptNames),
         ...getTestFacts(detail, facts, hasImportWork),
-        exportedValueNames: listExportedValueNames(facts.exportedValues),
-        exportedFunctionsToName: listExportedFunctionsToName(sourcePath, projectTop, renameEntries),
+        ...getExportFacts(eslintMessages, facts.exportedValues, namesToPick),
     };
 }

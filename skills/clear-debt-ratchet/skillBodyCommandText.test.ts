@@ -1,14 +1,15 @@
 // The command text gives the number of helpers and the number of files per agent.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-// import { readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 // import { buildBodyFromLog, getCopyPath, getWritePath } from "./skillBodyTestHelper.ts";
 import { buildBodyFromLog } from "./skillBodyTestHelper.ts";
 
 function assertCommandTextGivesTheFilesPerAgent(commandText: string, filesPerAgent: number): void {
-    const { body } = buildBodyFromLog(commandText, ["a.ts"], []);
-    // assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const filesPerAgent = ${filesPerAgent}\n`));
-    assert.match(body, new RegExp(`startLap\\.ts" \\d+ ${filesPerAgent}\n`));
+    const { repo } = buildBodyFromLog(commandText, ["a.ts"], []);
+    // assert.match(body, new RegExp(`startLap\\.ts" \\d+ ${filesPerAgent}\n`));
+    assert.ok(readFileSync(getLoopWorkflowCopyPath(repo), "utf8").includes(`const filesPerAgent = ${filesPerAgent}\n`));
 }
 
 function assertCommandTextThrowsForTheFilesPerAgent(commandText: string): void {
@@ -22,9 +23,9 @@ function assertCommandTextThrowsForTheFilesPerAgent(commandText: string): void {
 // }
 
 function assertCommandTextGivesTheMaxHelpers(commandText: string, maxHelpers: number): void {
-    const { body } = buildBodyFromLog(commandText, ["a.ts"], []);
-    // assert.ok(readFileSync(getCopyPath(repo), "utf8").includes(`const maxHelpers = ${maxHelpers}\n`));
-    assert.match(body, new RegExp(`startLap\\.ts" ${maxHelpers} \\d+\n`));
+    const { repo } = buildBodyFromLog(commandText, ["a.ts"], []);
+    // assert.match(body, new RegExp(`startLap\\.ts" ${maxHelpers} \\d+\n`));
+    assert.ok(readFileSync(getLoopWorkflowCopyPath(repo), "utf8").includes(`const maxHelpers = ${maxHelpers}\n`));
 }
 
 function assertCommandTextThrowsForTheNumberOfHelpers(commandText: string): void {

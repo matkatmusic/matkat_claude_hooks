@@ -12,13 +12,19 @@ function collectFactsOfA(repo: string, entries: { path: string; functionName: st
     writeFileSync(`${repo}/a.ts`, "x\n");
     const eslintMessages = [{ line: 1, column: 1, message: "Function names need a verb from FUNCTION_VERBS." }];
     const detail = { eslintLines: [1], eslintMessages, longCommentLines: [], lineCount: 1, missingTest: false };
-    return collectFixFacts(`${repo}/a.ts`, repo, detail, undefined, entries);
+    const sourceFacts = { exportedNames: ["thing", "getKept"], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
+    return collectFixFacts(`${repo}/a.ts`, repo, detail, sourceFacts, entries);
 }
 
 function createRepo(): string {
     const repo = realpathSync(mkdtempSync(`${tmpdir()}/rename facts-`));
     spawnSync("git", ["init", "-q"], { cwd: repo });
     return repo;
+}
+
+// The lines of the file list of a prompt: all that comes before the first section.
+function listAllowedFileLines(facts: FixFacts): string[] {
+    return formatFixPrompt(facts).split("\n## ")[0].split("\n- ").slice(1);
 }
 
 function assertFixFactsHoldTheExportedFunctionsThatNeedAName(): void {
@@ -42,6 +48,27 @@ function assertFixFactsOfAFileWithoutRenameEntriesHoldNone(): void {
     assert.deepEqual(facts.exportedFunctionsToName, []);
 }
 
+function assertAFlaggedExportedFunctionIsNotInTheBanList(): void {
+    // Setup: the file exports two functions, and the debt flags the name of one.
+    const repo = createRepo();
+    const facts = collectFactsOfA(repo, [{ path: `${repo}/a.ts`, functionName: "thing" }]);
+    // Verification: only the function with no debt stays in the ban list.
+    assert.deepEqual(facts.exportedNames, ["getKept"]);
+}
+
+function assertAFlaggedExportedFunctionOpensTheFileList(): void {
+    const repo = createRepo();
+    // Setup: the same file with no flagged name, then with one.
+    const closedList = listAllowedFileLines(collectFactsOfA(repo, []));
+    const openList = listAllowedFileLines(collectFactsOfA(repo, [{ path: `${repo}/a.ts`, functionName: "thing" }]));
+    // Verification: the flagged name adds one entry to the list of files.
+    assert.equal(openList.length - closedList.length, 1);
+}
+
 test("test_fix_facts_hold_the_exported_functions_that_need_a_name", assertFixFactsHoldTheExportedFunctionsThatNeedAName);
 
 test("test_fix_facts_of_a_file_without_rename_entries_hold_none", assertFixFactsOfAFileWithoutRenameEntriesHoldNone);
+
+test("test_a_flagged_exported_function_is_not_in_the_ban_list", assertAFlaggedExportedFunctionIsNotInTheBanList);
+
+test("test_a_flagged_exported_function_opens_the_file_list", assertAFlaggedExportedFunctionOpensTheFileList);
