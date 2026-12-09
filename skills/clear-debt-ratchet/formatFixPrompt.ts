@@ -133,7 +133,7 @@ export function formatFixPrompt(facts: FixFacts): string {
         ...formatExportedValueSection(facts),
         ...formatLoopSection(facts),
         ...formatLongLineSection(facts),
-        ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand),
+        ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
         "",
         "Do not run tests.",
         "Do not commit and do not stage.",

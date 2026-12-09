@@ -62,6 +62,6 @@ export function formatRuleSection(verbs: string[]): string[] {
 }
 
 export function formatExportedValuePrompt(job: ExportedValueJob, verbs: string[]): string {
-    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet))];
+    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
     return `${lines.join("\n")}\n`;
 }

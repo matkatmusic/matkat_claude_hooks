@@ -74,7 +74,67 @@ function assertTheFixPromptHoldsTheCheckCommandOfItsFacts(): void {
     assert.ok(formatFixPrompt(facts).includes(facts.checkCommand));
 }
 
+function listSentencesOfDebtCheck(prompt: string, checkCommand: string): string {
+    return prompt.split("## Debt check")[1].replace(checkCommand, "");
+}
+
+function assertTheValuePromptNamesItsSourceFileOutsideTheCommand(): void {
+    // A job with a source file and one importer.
+    const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts", "/p/b.ts"] };
+    // The sentences of the check name the source file.
+    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet)).includes("/p/a.ts"));
+}
+
+function assertTheValuePromptWithoutImportersNamesItsSourceFile(): void {
+    // A job with a source file and no importer.
+    const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts"] };
+    // The sentences of the check name the source file.
+    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet)).includes("/p/a.ts"));
+}
+
+function assertTheFixPromptNamesItsSourceFileOutsideTheCommand(): void {
+    // A source file with a test file.
+    const folder = createFolder({ "a.ts": "x\n", "a.test.ts": "x\n" });
+    const facts = collectFactsOfA(folder);
+    // The sentences of the check name the source file.
+    assert.ok(listSentencesOfDebtCheck(formatFixPrompt(facts), facts.checkCommand).includes(facts.sourcePath));
+}
+
+function assertTheFixPromptOfAFileWithNoTestFileNamesItsSourceFile(): void {
+    // A source file with no test file.
+    const facts = collectFactsOfA(createFolder({ "a.ts": "x\n" }));
+    // The sentences of the check name the source file.
+    assert.ok(listSentencesOfDebtCheck(formatFixPrompt(facts), facts.checkCommand).includes(facts.sourcePath));
+}
+
+function assertEachFixPromptOfSeveralFilesNamesOnlyItsOwnSourceFile(): void {
+    // Two source files of one helper.
+    const folder = createFolder({ "a.ts": "x\n", "b.ts": "x\n" });
+    const detail = { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 1, missingTest: false };
+    const factsOfA = collectFixFacts(`${folder}/a.ts`, folder, detail, undefined, []);
+    const factsOfB = collectFixFacts(`${folder}/b.ts`, folder, detail, undefined, []);
+    // The sentences of the check of the prompt for b.ts name b.ts and not a.ts.
+    const sentences = listSentencesOfDebtCheck(formatFixPrompt(factsOfB), factsOfB.checkCommand);
+    assert.ok(sentences.includes(factsOfB.sourcePath));
+    assert.ok(!sentences.includes(factsOfA.sourcePath));
+}
+
+function assertTheFixPromptOfATestFileNamesTheTestFile(): void {
+    // A test file is the file of the prompt.
+    const folder = createFolder({ "a.test.ts": "x\n" });
+    const detail = { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 1, missingTest: false };
+    const facts = collectFixFacts(`${folder}/a.test.ts`, folder, detail, undefined, []);
+    // The sentences of the check name the test file.
+    assert.ok(listSentencesOfDebtCheck(formatFixPrompt(facts), facts.checkCommand).includes(facts.sourcePath));
+}
+
 function main(): void {
+    test("test_the_value_prompt_names_its_source_file_outside_the_command", assertTheValuePromptNamesItsSourceFileOutsideTheCommand);
+    test("test_the_value_prompt_without_importers_names_its_source_file", assertTheValuePromptWithoutImportersNamesItsSourceFile);
+    test("test_the_fix_prompt_names_its_source_file_outside_the_command", assertTheFixPromptNamesItsSourceFileOutsideTheCommand);
+    test("test_the_fix_prompt_of_a_file_with_no_test_file_names_its_source_file", assertTheFixPromptOfAFileWithNoTestFileNamesItsSourceFile);
+    test("test_each_fix_prompt_of_several_files_names_only_its_own_source_file", assertEachFixPromptOfSeveralFilesNamesOnlyItsOwnSourceFile);
+    test("test_the_fix_prompt_of_a_test_file_names_the_test_file", assertTheFixPromptOfATestFileNamesTheTestFile);
     test("test_the_fix_prompt_holds_the_check_command_of_its_facts", assertTheFixPromptHoldsTheCheckCommandOfItsFacts);
     test("test_the_check_command_reports_the_debt_of_the_source_file", assertTheCommandReportsTheDebtOfTheSourceFile);
     test("test_the_check_command_of_a_clean_file_exits_zero", assertTheCommandOfACleanFileExitsZero);
