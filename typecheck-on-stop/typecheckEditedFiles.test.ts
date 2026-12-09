@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
-import { executeHook, getStateDir, removeStateDir, setUpProject, writeTranscript } from "./typecheckOnStopTestHelpers.ts";
+import { addNodeModulesLink, executeHook, getStateDir,removeStateDir, setUpProject, writeTranscript } from "./typecheckOnStopTestHelpers.ts";
 
 function assertTsxTypeErrorBlocksStop(): void {
     const { cwd, transcript_path } = setUpProject("bad.tsx", 'const x: number = "a";\n');
@@ -15,11 +15,14 @@ function assertTsxTypeErrorBlocksStop(): void {
 
 function assertMtsTypeErrorBlocksStop(): void {
     const cwd = mkdtempSync(`${tmpdir()}/typecheck-on-stop-`);
+    addNodeModulesLink(cwd);
     writeFileSync(`${cwd}/tsconfig.json`, JSON.stringify({ compilerOptions: { strict: true, noEmit: true }, include: ["*.mts"] }));
     writeFileSync(`${cwd}/bad.mts`, 'const x: number = "a";\n');
     const transcript_path = writeTranscript(cwd, `${cwd}/bad.mts`);
     const parsed = JSON.parse(executeHook({ cwd, transcript_path, stop_hook_active: false }));
     assert.equal(parsed.decision, "block");
+    // TS2322 comes only from a type check that ran.
+    assert.match(parsed.reason, /bad\.mts\(.*TS2322/);
 }
 
 function assertMissingHelperLogMakesNoFile(): void {

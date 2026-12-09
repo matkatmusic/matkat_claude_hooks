@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -59,8 +59,14 @@ export function executeHook(input: { transcript_path: string; [key: string]: unk
     return run.stdout.trim();
 }
 
+// npx finds this tsc first, so the shell needs no global TypeScript.
+export function addNodeModulesLink(cwd: string): void {
+    symlinkSync(`${import.meta.dirname}/../node_modules`, `${cwd}/node_modules`);
+}
+
 export function setUpProjectFiles(editedFileName: string, sources: Record<string, string>): { cwd: string; transcript_path: string } {
     const cwd = mkdtempSync(`${tmpdir()}/typecheck-on-stop-`);
+    addNodeModulesLink(cwd);
     const compilerOptions = { strict: true, noEmit: true, jsx: "preserve" };
     writeFileSync(`${cwd}/tsconfig.json`, JSON.stringify({ compilerOptions, include: ["*.ts", "*.tsx"] }));
     const fileNames = Object.keys(sources);
