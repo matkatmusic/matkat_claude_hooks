@@ -25,7 +25,7 @@
     "pendingTaskList": { "UserPromptSubmit": false },
     "inProgressTaskList": { "UserPromptSubmit": false },
     "typecheckOnStop": { "Stop": false, "SubagentStop": false },
-    "debtRatchet": { "Stop": false, "SubagentStop": false },
+    "debtRatchet": { "Stop": false, "SubagentStop": false, "WorkflowAgentsOnly": false },
     "idleStateReader": { "UserPromptSubmit": false },
     "idleStateCheck": { "Stop": false },
     "anything-for-me": { "session.start": true },

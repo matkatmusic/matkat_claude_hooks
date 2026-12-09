@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { getSetting } from "../shared/settings.ts";
+import { getSetting, readSettings, isEnabled, getDispatcherDirectory } from "../shared/settings.ts";
 import { buildLedger, type DebtLimits, type FileDebt } from "./debtCompute.ts";
 import { blockReason } from "./debtComputeBlockReason.ts";
 import { readSavedLedger, measureLedgerFiles, saveLedgerIfNeeded } from "./debtRatchetLedger.ts";
@@ -51,29 +51,58 @@ function blockTurn(blocksPath: string, chainBlocks: number, reason: string): voi
     console.log(JSON.stringify({ decision: "block", reason }));
 }
 
+// Subagents share the session_id of the parent chat, so each one needs files of its own.
+function getLedgerName(input: StopHookInput): string {
+    const isSubagentStop = input.hook_event_name === "SubagentStop";
+    if (!isSubagentStop)
+        return input.session_id;
+    const agentId = input.agent_id;
+    if (agentId === undefined)
+        throw new Error("The SubagentStop input has no agent_id");
+    return agentId;
+}
+
 function reportTurnDebt(input: StopHookInput, ledgerDir: string, ledgerMaxAgeMs: number, limits: DebtLimits, chainBlocks: number): void {
     const debts = collectTurnDebts(input);
     removeOldLedgers(ledgerDir, Date.now(), ledgerMaxAgeMs);
-    const ledgerPath = `${ledgerDir}/${input.session_id}.json`;
+    const ledgerPath = `${ledgerDir}/${getLedgerName(input)}.json`;
     const savedLedger = readSavedLedger(ledgerPath);
     const ledger = buildLedger(measureLedgerFiles(debts, savedLedger.files));
     const reformattedFiles = collectReformattedFiles(debts);
     const reason = blockReason(debts, ledger.total, savedLedger.total, reformattedFiles, limits);
     saveLedgerIfNeeded(ledgerPath, ledger);
     if (reason)
-        blockTurn(`${ledgerDir}/${input.session_id}.blocks`, chainBlocks, reason);
+        blockTurn(`${ledgerDir}/${getLedgerName(input)}.blocks`, chainBlocks, reason);
     else
         printReformatNotice(input, reformattedFiles);
+}
+
+// With WorkflowAgentsOnly on, a missing path reads as "undefined": the subagent is skipped.
+export function isSkippedSubagent(input: StopHookInput, dispatcherDir = getDispatcherDirectory()): boolean {
+    const isSubagentStop = input.hook_event_name === "SubagentStop";
+    if (!isSubagentStop)
+        return false;
+    const isWorkflowAgentsOnly = isEnabled(readSettings(dispatcherDir), "debtRatchet", "WorkflowAgentsOnly");
+    if (!isWorkflowAgentsOnly)
+        return false;
+    return !String(input.agent_transcript_path).includes("/subagents/workflows/");
+}
+
+function stopHookForOtherSubagents(input: StopHookInput): void {
+    const isSkipped = isSkippedSubagent(input);
+    if (isSkipped)
+        process.exit(0);
 }
 
 function main(): void {
     const MAX_CHAIN_BLOCKS = 3;
     const input: StopHookInput = JSON.parse(readFileSync(0, "utf8"));
+    stopHookForOtherSubagents(input);
     const ledgerDir = getSetting(input, "CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR");
     const ledgerMaxAgeMs = Number(getSetting(input, "CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_MAX_AGE_MS"));
     const limits = readLimits(input);
     mkdirSync(ledgerDir, { recursive: true });
-    const chainBlocks = readChainBlocks(input, `${ledgerDir}/${input.session_id}.blocks`);
+    const chainBlocks = readChainBlocks(input, `${ledgerDir}/${getLedgerName(input)}.blocks`);
     const isChainExhausted = chainBlocks >= MAX_CHAIN_BLOCKS;
     if (isChainExhausted)
         process.exit(0);

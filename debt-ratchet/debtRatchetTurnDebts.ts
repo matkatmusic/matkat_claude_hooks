@@ -10,6 +10,7 @@ export interface StopHookInput {
     session_id: string;
     stop_hook_active?: boolean;
     agent_transcript_path?: string;
+    agent_id?: string;
     transcript_path: string;
     hook_event_name: string;
 }
