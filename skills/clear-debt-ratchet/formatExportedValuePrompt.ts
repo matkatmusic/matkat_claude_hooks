@@ -1,5 +1,6 @@
 // Writes one exported value job as the prompt text of its helper.
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
+import { formatDebtCheckSection, getDebtCheckCommand } from "./formatDebtCheck.ts";
 
 function formatHeaderSection(job: ExportedValueJob): string[] {
     return [`Fix the exported values of one file: ${job.sourcePath}`, `Exported values to fix: ${job.valueNames.join(", ")}`];
@@ -61,6 +62,6 @@ export function formatRuleSection(verbs: string[]): string[] {
 }
 
 export function formatExportedValuePrompt(job: ExportedValueJob, verbs: string[]): string {
-    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs)];
+    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet))];
     return `${lines.join("\n")}\n`;
 }

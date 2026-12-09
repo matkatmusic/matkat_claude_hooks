@@ -3,12 +3,14 @@ import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatExportedValueSection, formatOutsideFileLines } from "./formatExportedValueSection.ts";
 import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
+import { formatDebtCheckSection } from "./formatDebtCheck.ts";
 
 function formatEslintSection(facts: FixFacts): string[] {
     const hasMessages = facts.eslintMessages.length > 0;
     if (!hasMessages)
         return [];
-    const lines = ["", "## eslint messages", "Fix each one. This is the full list. Run no eslint."];
+    // const lines = ["", "## eslint messages", "Fix each one. This is the full list. Run no eslint."];
+    const lines = ["", "## eslint messages", "Fix each one."];
     lines.push("The line and column numbers are from before your first edit. Find each place by its line text.");
     for (const entry of facts.eslintMessages)
         lines.push(`- line ${entry.line}, column ${entry.column}: ${entry.message}`, `    line text: ${entry.text}`);
@@ -26,9 +28,7 @@ function formatRenameSection(facts: FixFacts): string[] {
     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
     if (hasNamesToPick)
         lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
-    //     lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.
-    //         Do not change the name in any file. Put one line for each in your report, in this exact form:`,
-    //         `rename: ${facts.sourcePath} <old name> -> <new name>`);
+    // lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.  Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);
     return lines;
 }
 
@@ -133,7 +133,7 @@ export function formatFixPrompt(facts: FixFacts): string {
         ...formatExportedValueSection(facts),
         ...formatLoopSection(facts),
         ...formatLongLineSection(facts),
-        ...formatNewTestSection(facts),
+        ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand),
         "",
         "Do not run tests.",
         "Do not commit and do not stage.",

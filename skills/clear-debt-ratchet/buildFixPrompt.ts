@@ -6,6 +6,7 @@ import type { DebtLog } from "./orderDebtFixes.ts";
 import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
 import { getExportFacts, listFlaggedExportedValues, listLocalMessages } from "./exportedValueMessages.ts";
 import { listExportedFunctionsToName, splitExportedNames, type RenameEntry } from "./exportedFunctionsToName.ts";
+import { getDebtCheckCommand } from "./formatDebtCheck.ts";
 
 export interface LongLine {
     line: number;
@@ -15,6 +16,7 @@ export interface LongLine {
 export interface FixFacts {
     sourcePath: string;
     testPath: string | undefined;
+    checkCommand: string;
     isNewTestFile: boolean;
     eslintMessages: (EslintMessage & LongLine)[];
     verbs: string[];
@@ -96,10 +98,12 @@ function listEslintMessagesOfDetail(sourcePath: string, detail: DebtLog["details
     return eslintMessages;
 }
 
-function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[]): Pick<FixFacts, "sourcePath" | "testPath" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[]): Pick<FixFacts, "sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+    const testPath = detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath);
     return {
         sourcePath,
-        testPath: detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath),
+        testPath,
+        checkCommand: getDebtCheckCommand(testPath === undefined ? [sourcePath] : [sourcePath, testPath]),
         isNewTestFile: detail.missingTest,
         eslintMessages: readEslintLines(sourcePath, eslintMessages),
         hasArrayCallMessage: containsMessage(eslintMessages, "Use a for loop"),
