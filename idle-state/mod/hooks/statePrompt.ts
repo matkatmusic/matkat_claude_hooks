@@ -55,7 +55,9 @@ export async function scheduleStatePrompt($: EngineInterface, idleMinutes: numbe
     getIdleState().lastAnswerAt = await $.clock.now();
     async function sendStatePromptUnlessLate() {
         const lateMs = (await $.clock.now()) - getIdleState().lastAnswerAt - idleMinutes * getMsPerMinute();
-        if (lateMs > getLateLimitMinutes() * getMsPerMinute())
+        const lateLimitMinutes = getLateLimitMinutes();
+        const msPerMinute = getMsPerMinute();
+        if (lateMs > lateLimitMinutes * msPerMinute)
         // computer went to sleep
             return;
         await sendStatePrompt($);

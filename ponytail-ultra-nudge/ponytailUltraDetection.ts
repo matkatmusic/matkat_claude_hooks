@@ -53,13 +53,13 @@ function isUltraTypedCommandLine(line: string): boolean {
 }
 
 function isUltraSkillCallLine(line: string): boolean {
-    if (!line.includes('"name":"Skill"'))
+    const hasSkillToolName = line.includes('"name":"Skill"');
+    if (!hasSkillToolName)
         return false;
     const entry = JSON.parse(line);
     const blocks = Array.isArray(entry.message?.content) ? entry.message.content : [];
     for (const block of blocks) {
-        const isToolUse = block.type === "tool_use";
-        if (!isToolUse)
+        if (block.type !== "tool_use")
             continue;
         const isUltraSkillCall = isPonytailUltraSkillCall(block.name, block.input);
         if (isUltraSkillCall)

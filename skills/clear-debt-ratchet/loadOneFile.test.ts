@@ -1,1 +1,1 @@
-// loadOneFile.ts has no exported function to test.  Its only function, main, imports the file named by the first command line argument.
+// loadOneFile.ts exports nothing to test; its only function, main, imports the file named by argument one.

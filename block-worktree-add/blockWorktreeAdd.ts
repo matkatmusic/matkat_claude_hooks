@@ -52,6 +52,12 @@ function splitShellWords(command: string): string[] {
     return state.words;
 }
 
+function pushPositionalIfNotOption(positionals: string[], word: string): void {
+    const isOption = word.startsWith("-");
+    if (!isOption)
+        positionals.push(word);
+}
+
 function parseWorktreeAddArguments(words: string[], startIndex: number): WorktreeAddArguments {
     let branch = "";
     const positionals: string[] = [];
@@ -62,8 +68,8 @@ function parseWorktreeAddArguments(words: string[], startIndex: number): Worktre
             index++;
             branch = words[index];
         }
-        else if (!word.startsWith("-"))
-            positionals.push(word);
+        else
+            pushPositionalIfNotOption(positionals, word);
     }
     return { branch, positionals };
 }

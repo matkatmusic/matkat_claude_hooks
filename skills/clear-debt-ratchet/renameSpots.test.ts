@@ -26,7 +26,7 @@ function createSpotAtOccurrence(filePath: string, word: string, occurrence: numb
     return { fileName: filePath, textSpan: { start, length: word.length } };
 }
 
-test("test_writeRenamedFiles_replaces_the_name_at_one_spot_and_returns_one", () => {
+function assertReplacesTheNameAtOneSpotAndReturnsOne(): void {
     // A file uses the old name once.
     const filePaths = createFolderWithFiles({ "a.ts": "export const first = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -36,9 +36,10 @@ test("test_writeRenamedFiles_replaces_the_name_at_one_spot_and_returns_one", () 
     // The file holds the new name and the count is 1.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "export const first = readValue;\n");
     assert.equal(changedFileCount, 1);
-});
+}
+test("test_writeRenamedFiles_replaces_the_name_at_one_spot_and_returns_one", assertReplacesTheNameAtOneSpotAndReturnsOne);
 
-test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_longer_name", () => {
+function assertReplacesTwoSpotsOfOneFileWithALongerName(): void {
     // A file uses the old name twice.
     const filePaths = createFolderWithFiles({ "a.ts": "const first = getValue;\nconst second = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -48,9 +49,10 @@ test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_longer_name",
     // Both uses hold the new name and the count is 1.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "const first = readTheValue;\nconst second = readTheValue;\n");
     assert.equal(changedFileCount, 1);
-});
+}
+test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_longer_name", assertReplacesTwoSpotsOfOneFileWithALongerName);
 
-test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_shorter_name", () => {
+function assertReplacesTwoSpotsOfOneFileWithAShorterName(): void {
     // A file uses the old name twice.
     const filePaths = createFolderWithFiles({ "a.ts": "const first = getValue;\nconst second = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -60,9 +62,10 @@ test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_shorter_name"
     // Both uses hold the new name and the count is 1.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "const first = read;\nconst second = read;\n");
     assert.equal(changedFileCount, 1);
-});
+}
+test("test_writeRenamedFiles_replaces_two_spots_of_one_file_with_a_shorter_name", assertReplacesTwoSpotsOfOneFileWithAShorterName);
 
-test("test_writeRenamedFiles_counts_each_changed_file_once", () => {
+function assertCountsEachChangedFileOnce(): void {
     // Two files use the old name.
     const filePaths = createFolderWithFiles({ "a.ts": "export const first = getValue;\n", "b.ts": "export const second = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -73,9 +76,10 @@ test("test_writeRenamedFiles_counts_each_changed_file_once", () => {
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "export const first = readValue;\n");
     assert.equal(readFileSync(filePaths["b.ts"], "utf8"), "export const second = readValue;\n");
     assert.equal(changedFileCount, 2);
-});
+}
+test("test_writeRenamedFiles_counts_each_changed_file_once", assertCountsEachChangedFileOnce);
 
-test("test_writeRenamedFiles_leaves_a_file_without_spots_unchanged", () => {
+function assertLeavesAFileWithoutSpotsUnchanged(): void {
     // Two files use the old name, and only one file has a spot.
     const filePaths = createFolderWithFiles({ "a.ts": "export const first = getValue;\n", "b.ts": "export const second = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -85,9 +89,10 @@ test("test_writeRenamedFiles_leaves_a_file_without_spots_unchanged", () => {
     // The second file keeps the old name and the count is 1.
     assert.equal(readFileSync(filePaths["b.ts"], "utf8"), "export const second = getValue;\n");
     assert.equal(changedFileCount, 1);
-});
+}
+test("test_writeRenamedFiles_leaves_a_file_without_spots_unchanged", assertLeavesAFileWithoutSpotsUnchanged);
 
-test("test_writeRenamedFiles_returns_zero_and_changes_nothing_when_there_are_no_spots", () => {
+function assertReturnsZeroAndChangesNothingWhenThereAreNoSpots(): void {
     // A file uses the old name.
     const filePaths = createFolderWithFiles({ "a.ts": "export const first = getValue;\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -96,9 +101,10 @@ test("test_writeRenamedFiles_returns_zero_and_changes_nothing_when_there_are_no_
     // The file keeps the old name and the count is 0.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "export const first = getValue;\n");
     assert.equal(changedFileCount, 0);
-});
+}
+test("test_writeRenamedFiles_returns_zero_and_changes_nothing_when_there_are_no_spots", assertReturnsZeroAndChangesNothingWhenThereAreNoSpots);
 
-test("test_writeRenamedFiles_keeps_the_key_of_a_shorthand_property", () => {
+function assertKeepsTheKeyOfAShorthandProperty(): void {
     // A file has a shorthand property that uses the old name as key and value.
     const filePaths = createFolderWithFiles({ "a.ts": "const getValue = 1;\nexport const tools = { getValue };\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -107,9 +113,10 @@ test("test_writeRenamedFiles_keeps_the_key_of_a_shorthand_property", () => {
     writeRenamedFiles(typescript, program, spots, "getValue", "readValue");
     // The key keeps the old name and the value gets the new name.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "const getValue = 1;\nexport const tools = { getValue: readValue };\n");
-});
+}
+test("test_writeRenamedFiles_keeps_the_key_of_a_shorthand_property", assertKeepsTheKeyOfAShorthandProperty);
 
-test("test_writeRenamedFiles_replaces_a_name_at_the_start_of_a_file", () => {
+function assertReplacesANameAtTheStartOfAFile(): void {
     // A file starts with the old name.
     const filePaths = createFolderWithFiles({ "a.ts": "getValue();\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
@@ -118,16 +125,23 @@ test("test_writeRenamedFiles_replaces_a_name_at_the_start_of_a_file", () => {
     writeRenamedFiles(typescript, program, spots, "getValue", "readValue");
     // The file starts with the new name.
     assert.equal(readFileSync(filePaths["a.ts"], "utf8"), "readValue();\n");
-});
+}
+test("test_writeRenamedFiles_replaces_a_name_at_the_start_of_a_file", assertReplacesANameAtTheStartOfAFile);
 
-test("test_writeRenamedFiles_does_not_change_the_spot_list_order", () => {
+function assertDoesNotChangeTheSpotListOrder(): void {
     // A file uses the old name twice, and the spots are in the earlier first order.
     const filePaths = createFolderWithFiles({ "a.ts": "getValue();\ngetValue();\n" });
     const { typescript, program } = loadSourceProgram(Object.values(filePaths));
     const spots = [createSpotAtOccurrence(filePaths["a.ts"], "getValue", 0), createSpotAtOccurrence(filePaths["a.ts"], "getValue", 1)];
-    const startsBefore = spots.map((spot) => spot.textSpan.start);
+    const startsBefore: number[] = [];
+    for (const spot of spots)
+        startsBefore.push(spot.textSpan.start);
     // The function runs.
     writeRenamedFiles(typescript, program, spots, "getValue", "readValue");
     // The spot list keeps its order.
-    assert.deepEqual(spots.map((spot) => spot.textSpan.start), startsBefore);
-});
+    const startsAfter: number[] = [];
+    for (const spot of spots)
+        startsAfter.push(spot.textSpan.start);
+    assert.deepEqual(startsAfter, startsBefore);
+}
+test("test_writeRenamedFiles_does_not_change_the_spot_list_order", assertDoesNotChangeTheSpotListOrder);

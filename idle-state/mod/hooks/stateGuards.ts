@@ -12,7 +12,8 @@ export async function clearStateOnSessionStart($: SessionStartArguments[0], e: S
     const enabled = await isEventEnabled($, getPluginName(), 'session.start');
     if (!enabled)
         return next(e);
-    if (getIdleState().isWritingState)
+    const isWritingState = getIdleState().isWritingState;
+    if (isWritingState)
         await removeStopHooksOffMarker($);
     return clearState($, e, next);
 }
@@ -21,7 +22,8 @@ export async function clearStateOnSessionEnd($: SessionEndArguments[0], e: Sessi
     const enabled = await isEventEnabled($, getPluginName(), 'session.end');
     if (!enabled)
         return next(e);
-    if (getIdleState().isWritingState)
+    const isWritingState = getIdleState().isWritingState;
+    if (isWritingState)
         await removeStopHooksOffMarker($);
     return clearState($, e, next);
 }
@@ -31,17 +33,22 @@ function clearIdleTimerAndHandoffStateFilePath() {
     getIdleState().handoffStateFilePath = undefined;
 }
 
+async function disableStateWritingIfUserPromptDuringStateWrite($: PromptSubmitArguments[0], promptText: string): Promise<void> {
+    const isUserPromptDuringStateWrite = getIdleState().isWritingState && !promptText.includes(getIdleState().statePrompt);
+    if (isUserPromptDuringStateWrite) {
+        getIdleState().isWritingState = false;
+        await removeStopHooksOffMarker($);
+    }
+}
+
 export async function blockPromptAfterStateSaved($: PromptSubmitArguments[0], e: PromptSubmitArguments[1], next: PromptSubmitArguments[2]) {
     const enabled = await isEventEnabled($, getPluginName(), 'prompt.submit');
     if (!enabled)
         return next(e);
     clearIdleTimerAndHandoffStateFilePath();
-    if (getIdleState().stateFilePath === undefined) {
-        const isUserPromptDuringStateWrite = getIdleState().isWritingState && !e.text.includes(getIdleState().statePrompt);
-        if (isUserPromptDuringStateWrite) {
-            getIdleState().isWritingState = false;
-            await removeStopHooksOffMarker($);
-        }
+    const stateFilePath = getIdleState().stateFilePath;
+    if (stateFilePath === undefined) {
+        await disableStateWritingIfUserPromptDuringStateWrite($, e.text);
         return next(e);
     }
     return { drop: `The chat cache has expired. You should exit this chat. Start a new chat and run /catch-up.` };
@@ -96,7 +103,8 @@ export async function denyToolsWhileStatePromptPending($: ToolCallArguments[0], 
     if (handoffWriteDenial !== undefined)
         return handoffWriteDenial;
     saveHandoffStateFilePathOnWrite(e);
-    if (!getIdleState().isWritingState)
+    const isWritingState = getIdleState().isWritingState;
+    if (!isWritingState)
         return next(e);
     return { deny: 'The idle-state prompt is pending. Do not use any tools.' };
 }

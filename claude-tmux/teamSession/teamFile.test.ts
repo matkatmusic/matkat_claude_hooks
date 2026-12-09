@@ -13,8 +13,7 @@ import {
     writeTeamFile,
     createTeamFileLock,
     removeTeamFileLock,
-    // inputBoxHoldsMessage,
-    // hasBackgroundWorkDialog,
+    // inputBoxHoldsMessage, hasBackgroundWorkDialog,
 } from "./teamFile.ts";
 
 function assertBuildTeamFilePathEncodesTeamName() {
