@@ -25,8 +25,12 @@ const checkSchema = buildSchema({ repairJobs: { type: 'array', items: buildSchem
 const failedRenameList = { type: 'array', items: buildSchema({ path: text, functionName: text, error: text }, ['path', 'functionName', 'error']) }
 const renameRunSchema = buildSchema({ failedRenames: failedRenameList }, ['failedRenames'])
 const nameSchema = buildSchema({ newName: text }, ['newName'])
-const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
-const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
+// const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
+// const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
+const failingTestList = { type: 'array', items: buildSchema({ file: text, name: text }, ['file', 'name']) }
+const testRepairBatches = { type: 'array', items: { type: 'array', items: buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet']) } }
+const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: failingTestList, note: text }, ['hasPassed', 'failingTests'])
+const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList, batches: testRepairBatches }, ['isSameAsLastRun', 'failingTests', 'batches'])
 
 function formatShellText(value) {
     return `'${value.replaceAll("'", "'\\''")}'`
@@ -70,7 +74,18 @@ function executeRepairJob(job) {
     const lines = [`Repair these problems of ${job.filePath}:`, ...job.problems, 'Edit only that file.', 'Do not run tests.']
     return executeEditor(lines, `repair:${job.filePath}`, 'Check', job.filePath)
 }
-function executeTestRepairJob(testName) {
-    const lines = [`This test of the project ${repoRoot} fails: ${testName}`, 'Check that the test is correctly written. If it is not, repair the test. Else repair the code that the test uses.', 'Do not run the full test suite.']
-    return executeEditor(lines, `test-repair:${testName}`, 'Test', testName)
+// function executeTestRepairJob(testName) {
+//     const lines = [`This test of the project ${repoRoot} fails: ${testName}`, 'Check that the test is correctly written. If it is not, repair the test. Else repair the code that the test uses.', 'Do not run the full test suite.']
+//     return executeEditor(lines, `test-repair:${testName}`, 'Test', testName)
+// }
+// A job is one test file with its failing tests and its file list: the test file and the files that it imports.
+function executeTestRepairJob(job) {
+    const lines = [`These tests of the project ${repoRoot} fail. They are all in the test file ${job.sourcePath}:`]
+    for (const testName of job.testNames)
+        lines.push(`- ${testName}`)
+    lines.push('Check that each test is correctly written. If it is not, repair the test. Else repair the code that the test uses.', 'Edit only these files:')
+    for (const filePath of job.fileSet)
+        lines.push(`- ${filePath}`)
+    lines.push('If the repair needs another file, do not edit it. Name that file in your report.', 'Do not run the full test suite.')
+    return executeEditor(lines, `test-repair:${job.sourcePath}`, 'Test', job.sourcePath)
 }

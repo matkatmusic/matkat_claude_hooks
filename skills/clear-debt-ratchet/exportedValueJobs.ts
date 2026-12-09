@@ -48,7 +48,13 @@ export function listExportedValueJobs(projectTop: string, log: DebtLog, factsByP
     return jobs;
 }
 
-function compareJobs(first: ExportedValueJob, second: ExportedValueJob): number {
+// A value job and a test repair job both fit this shape.
+export interface BatchableJob {
+    sourcePath: string;
+    fileSet: string[];
+}
+
+function compareJobs(first: BatchableJob, second: BatchableJob): number {
     const sizeDifference = second.fileSet.length - first.fileSet.length;
     const isSameSize = sizeDifference === 0;
     if (isSameSize)
@@ -56,7 +62,7 @@ function compareJobs(first: ExportedValueJob, second: ExportedValueJob): number 
     return sizeDifference;
 }
 
-function containsSharedFile(batch: ExportedValueJob[], job: ExportedValueJob): boolean {
+function containsSharedFile(batch: BatchableJob[], job: BatchableJob): boolean {
     for (const batchJob of batch) {
         for (const filePath of batchJob.fileSet) {
             const isShared = job.fileSet.includes(filePath);
@@ -67,7 +73,7 @@ function containsSharedFile(batch: ExportedValueJob[], job: ExportedValueJob): b
     return false;
 }
 
-function addJobToFreeBatch(batches: ExportedValueJob[][], job: ExportedValueJob): void {
+function addJobToFreeBatch<Job extends BatchableJob>(batches: Job[][], job: Job): void {
     for (const batch of batches) {
         const isTaken = containsSharedFile(batch, job);
         if (!isTaken) {
@@ -78,8 +84,8 @@ function addJobToFreeBatch(batches: ExportedValueJob[][], job: ExportedValueJob)
     batches.push([job]);
 }
 
-export function splitJobsIntoBatches(jobs: ExportedValueJob[]): ExportedValueJob[][] {
-    const batches: ExportedValueJob[][] = [];
+export function splitJobsIntoBatches<Job extends BatchableJob>(jobs: Job[]): Job[][] {
+    const batches: Job[][] = [];
     for (const job of [...jobs].sort(compareJobs))
         addJobToFreeBatch(batches, job);
     return batches;

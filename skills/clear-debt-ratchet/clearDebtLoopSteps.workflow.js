@@ -41,7 +41,8 @@ async function executeTestStep() {
         'When a hook blocks the test command and gives a monitor command, run the monitor command and read the log.',
         'hasPassed is true only when each run passes.',
         'When no `test` script exists in the root and in no changed folder: set hasPassed to true, return an empty failingTests, and write in note that the project has no test script.',
-        'Report the name of each failing test exactly as the test runner prints it. Repair nothing.',
+        // 'Report the name of each failing test exactly as the test runner prints it. Repair nothing.',
+        'Report each failing test as two fields. file: the absolute path of its test file. If the runner prints a path relative to the folder where you ran it, join it with that folder. name: the name exactly as the test runner prints it, without the time after the name. Repair nothing.',
     ]
     const run = await executeRunner(lines, { label: 'test-run', phase: 'Test', schema: testSchema, model: 'sonnet' })
     if (run === null)
@@ -57,18 +58,23 @@ async function executeTestStep() {
         report.reason = 'the test suite failed with no test name'
         return 'last'
     }
-    const quotedNames = []
-    for (const testName of run.failingTests)
-        quotedNames.push(formatShellText(testName))
-    const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${quotedNames.join(' ')}`, recordSchema)
+    // const quotedNames = []
+    // for (const testName of run.failingTests)
+    //     quotedNames.push(formatShellText(testName))
+    // const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${quotedNames.join(' ')}`, recordSchema)
+    const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${formatShellText(JSON.stringify(run.failingTests))}`, recordSchema)
     if (record === null)
         return 'end'
     report.failingTestsOfLastTestRun = record.failingTests
     if (record.isSameAsLastRun)
         return 'last'
-    // One at a time: two agents can edit the same file.
-    for (const testName of record.failingTests)
-        await executeTestRepairJob(testName)
+    // // One at a time: two agents can edit the same file.
+    // for (const testName of record.failingTests)
+    //     await executeTestRepairJob(testName)
+    // await executePool(record.failingTests, executeTestRepairJob)
+    // The jobs of one batch share no file. The batches run one after the other.
+    for (const batch of record.batches)
+        await executePool(batch, executeTestRepairJob)
     return 'lap'
 }
 // True means: go to the last step.

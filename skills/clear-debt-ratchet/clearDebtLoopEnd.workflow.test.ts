@@ -1,7 +1,7 @@
 // How the loop workflow ends: limit, test step, repair rounds and dead runner agents.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { createCheck, createLap, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
+import { createCheck, createFailingTest, createLap, createRecord, createTestJob, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 
 async function assertLimitSkipsTheTestStep(): Promise<void> {
     const run = await executeLoopWorkflow({ "program:startLap": [createLap("limit", { reason: "ten", lapCount: 10 })], "program:checkLapLast": [createCheck()] });
@@ -26,38 +26,39 @@ async function assertLastStepRepairsThenChecksAgain(): Promise<void> {
 test("test_last_step_repairs_then_checks_again", assertLastStepRepairsThenChecksAgain);
 
 async function assertNewFailingTestsAreRepairedThenALapStarts(): Promise<void> {
-    const failed = { hasPassed: false, failingTests: ["it's red"] };
-    const answers = { "program:startLap": [createLap("done", { lapCount: 3 }), createLap("done", { lapCount: 3 })], "test-run": [failed, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [{ isSameAsLastRun: false, failingTests: ["it's red"] }], "program:checkLapLast": [createCheck()] };
+    const failed = { hasPassed: false, failingTests: [createFailingTest("it's red")] };
+    const answers = { "program:startLap": [createLap("done", { lapCount: 3 }), createLap("done", { lapCount: 3 })], "test-run": [failed, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [createRecord(false, [createTestJob("it's red")])], "program:checkLapLast": [createCheck()] };
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:it's red", "program:startLap", "test-run", "program:checkLapLast"]);
+    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/it's red.test.ts", "program:startLap", "test-run", "program:checkLapLast"]);
     assert.deepEqual(run.report.failingTestsOfLastTestRun, []);
     // a quote in a test name does not break the shell command
-    assert.ok(run.promptsByLabel["program:recordFailingTests"].includes(`'it'\\''s red'`));
+    assert.ok(run.promptsByLabel["program:recordFailingTests"].includes(`it'\\''s red`));
 }
 test("test_new_failing_tests_are_repaired_then_a_lap_starts", assertNewFailingTestsAreRepairedThenALapStarts);
 
 async function assertSameFailingTestsEndTheLoop(): Promise<void> {
-    const answers = { "program:startLap": [createLap("stop")], "test-run": [{ hasPassed: false, failingTests: ["red"] }], "program:recordFailingTests": [{ isSameAsLastRun: true, failingTests: ["red"] }], "program:checkLapLast": [createCheck()] };
+    const answers = { "program:startLap": [createLap("stop")], "test-run": [{ hasPassed: false, failingTests: [createFailingTest("red")] }], "program:recordFailingTests": [createRecord(true, [createTestJob("red")])], "program:checkLapLast": [createCheck()] };
     const run = await executeLoopWorkflow(answers);
     assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "program:checkLapLast"]);
     assert.deepEqual(run.report.failingTestsOfLastTestRun, ["red"]);
 }
 test("test_same_failing_tests_end_the_loop", assertSameFailingTestsEndTheLoop);
 
-async function assertThreeFailingTestsAreRepairedOneAtATime(): Promise<void> {
-    const failingTests = ["a", "b", "c"];
-    const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests }, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [{ isSameAsLastRun: false, failingTests }], "program:checkLapLast": [createCheck()] };
-    const run = await executeLoopWorkflow(answers, {}, 2);
-    assert.deepEqual(run.calls.slice(3, 6), ["test-repair:a", "test-repair:b", "test-repair:c"]);
-    assert.equal(run.maxInFlight, 1);
-}
-test("test_three_failing_tests_are_repaired_one_at_a_time", assertThreeFailingTestsAreRepairedOneAtATime);
+// Out of use: the test step repairs in parallel now. See clearDebtLoopTestRepair.workflow.test.ts.
+// async function assertThreeFailingTestsAreRepairedOneAtATime(): Promise<void> {
+//     const failingTests = ["a", "b", "c"];
+//     const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests }, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [{ isSameAsLastRun: false, failingTests }], "program:checkLapLast": [createCheck()] };
+//     const run = await executeLoopWorkflow(answers, {}, 2);
+//     assert.deepEqual(run.calls.slice(3, 6), ["test-repair:a", "test-repair:b", "test-repair:c"]);
+//     assert.equal(run.maxInFlight, 1);
+// }
+// test("test_three_failing_tests_are_repaired_one_at_a_time", assertThreeFailingTestsAreRepairedOneAtATime);
 
 async function assertFailedSuiteWithNoTestNameGoesToTheLastStep(): Promise<void> {
-    const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests: ["a"] }, { hasPassed: false, failingTests: [] }], "program:recordFailingTests": [{ isSameAsLastRun: false, failingTests: ["a"] }], "program:checkLapLast": [createCheck()] };
+    const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests: [createFailingTest("a")] }, { hasPassed: false, failingTests: [] }], "program:recordFailingTests": [createRecord(false, [createTestJob("a")])], "program:checkLapLast": [createCheck()] };
     const run = await executeLoopWorkflow(answers);
     // the second run has no name: no record, no repair
-    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:a", "program:startLap", "test-run", "program:checkLapLast"]);
+    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/a.test.ts", "program:startLap", "test-run", "program:checkLapLast"]);
     assert.notEqual(run.report.reason, "");
     assert.deepEqual(run.report.failingTestsOfLastTestRun, []);
 }
@@ -74,12 +75,12 @@ test("test_passed_suite_with_failing_names_is_a_pass", assertPassedSuiteWithFail
 async function assertNineLapsAndOneJumpEndTheLoopWithLimit(): Promise<void> {
     const answers = {
         "program:startLap": [createLap("done", { lapCount: 9 }), createLap("done", { lapCount: 9 })],
-        "test-run": [{ hasPassed: false, failingTests: ["a"] }, { hasPassed: false, failingTests: ["b"] }],
-        "program:recordFailingTests": [{ isSameAsLastRun: false, failingTests: ["a"] }, { isSameAsLastRun: false, failingTests: ["b"] }],
+        "test-run": [{ hasPassed: false, failingTests: [createFailingTest("a")] }, { hasPassed: false, failingTests: [createFailingTest("b")] }],
+        "program:recordFailingTests": [createRecord(false, [createTestJob("a")]), createRecord(false, [createTestJob("b")])],
         "program:checkLapLast": [createCheck()],
     };
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:a", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:b", "program:checkLapLast"]);
+    assert.deepEqual(run.calls, ["program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/a.test.ts", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/b.test.ts", "program:checkLapLast"]);
     assert.equal(run.report.action, "limit");
     assert.deepEqual(run.report.failingTestsOfLastTestRun, ["b"]);
 }
@@ -89,8 +90,8 @@ test("test_nine_laps_and_one_jump_end_the_loop_with_limit", assertNineLapsAndOne
 function createRedRuns(...testNames: string[]): Record<string, unknown[]> {
     const answers: Record<string, unknown[]> = { "test-run": [], "program:recordFailingTests": [], "program:checkLapLast": [createCheck()] };
     for (const testName of testNames) {
-        answers["test-run"].push({ hasPassed: false, failingTests: [testName] });
-        answers["program:recordFailingTests"].push({ isSameAsLastRun: false, failingTests: [testName] });
+        answers["test-run"].push({ hasPassed: false, failingTests: [createFailingTest(testName)] });
+        answers["program:recordFailingTests"].push(createRecord(false, [createTestJob(testName)]));
     }
     return answers;
 }
@@ -101,7 +102,7 @@ async function assertAJumpThatStartsALapIsNotCounted(): Promise<void> {
     answers["program:checkLap"] = [createCheck()];
     const run = await executeLoopWorkflow(answers);
     // the second red run is at lap 9 with count 0, so one more jump follows
-    assert.equal(run.calls.at(-2), "test-repair:c");
+    assert.equal(run.calls.at(-2), "test-repair:/repo/c.test.ts");
     assert.equal(run.report.action, "limit");
 }
 test("test_a_jump_that_starts_a_lap_is_not_counted", assertAJumpThatStartsALapIsNotCounted);
@@ -110,7 +111,7 @@ async function assertTwoJumpsThatStartNoLapAreBothCounted(): Promise<void> {
     const answers = createRedRuns("a", "b", "c");
     answers["program:startLap"] = [createLap("stop", { lapCount: 8 }), createLap("stop", { lapCount: 8 }), createLap("stop", { lapCount: 8 })];
     const run = await executeLoopWorkflow(answers);
-    assert.equal(run.calls.at(-2), "test-repair:c");
+    assert.equal(run.calls.at(-2), "test-repair:/repo/c.test.ts");
     assert.equal(run.report.action, "limit");
 }
 test("test_two_jumps_that_start_no_lap_are_both_counted", assertTwoJumpsThatStartNoLapAreBothCounted);
@@ -138,5 +139,5 @@ async function assertDeadRunnerEndsTheWorkflow(label: string, answers: Record<st
 test("test_dead_start_lap_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "program:startLap", { "program:startLap": [null] }));
 test("test_dead_check_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "program:checkLap", { "program:startLap": [createLap("fix")], "program:checkLap": [null] }));
 test("test_dead_test_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "test-run", { "program:startLap": [createLap("done")], "test-run": [null] }));
-test("test_dead_record_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "program:recordFailingTests", { "program:startLap": [createLap("done")], "test-run": [{ hasPassed: false, failingTests: ["red"] }], "program:recordFailingTests": [null] }));
+test("test_dead_record_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "program:recordFailingTests", { "program:startLap": [createLap("done")], "test-run": [{ hasPassed: false, failingTests: [createFailingTest("red")] }], "program:recordFailingTests": [null] }));
 test("test_dead_rename_runner_ends_the_workflow", assertDeadRunnerEndsTheWorkflow.bind(null, "rename-run", { "program:startLap": [createLap("rename", { renames: [{ path: "/a.ts", functionName: "alpha" }] })], "name:alpha": [{ newName: "getAlpha" }], "rename-run": [null] }));

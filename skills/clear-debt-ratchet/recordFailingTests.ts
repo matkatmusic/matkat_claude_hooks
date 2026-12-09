@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
-// Tells whether the failing tests are those of the last full suite run, and stores them.
+// Stores the failing tests, tells if they are the same as the last run, and batches them.
 import { readLapState, writeLapState } from "./lapState.ts";
+import { listTestRepairBatches, type FailingTest } from "./listTestRepairBatches.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 
 export function storeFailingTests(repoRoot: string, testNames: string[]): { isSameAsLastRun: boolean; failingTests: string[] } {
@@ -12,9 +13,15 @@ export function storeFailingTests(repoRoot: string, testNames: string[]): { isSa
     return { isSameAsLastRun, failingTests };
 }
 
+// The batches come first: a bad path throws before the state file changes.
 function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
-    console.log(JSON.stringify(storeFailingTests(repoRoot, process.argv.slice(2))));
+    const failingTests: FailingTest[] = JSON.parse(process.argv[2]);
+    const batches = listTestRepairBatches(failingTests);
+    const names: string[] = [];
+    for (const failingTest of failingTests)
+        names.push(failingTest.name);
+    console.log(JSON.stringify({ ...storeFailingTests(repoRoot, names), batches }));
 }
 
 if (import.meta.main) {
