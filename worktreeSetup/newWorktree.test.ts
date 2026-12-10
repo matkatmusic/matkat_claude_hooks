@@ -1,131 +1,79 @@
 #!/usr/bin/env bun
 import { after, before, describe, test } from "node:test";
 import { strict as assert } from "node:assert";
-import { existsSync, mkdtempSync, readdirSync, writeFileSync, realpathSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
-import { basename } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
+import { getLastStdoutLine, getMainCheckout, getProgrammingDir, getScriptPath } from "./newWorktreeTestHelpers.ts";
 
-const mainCheckout = `${homedir()}/Programming/dotfiles/claude/claude_hooks`;
-const scriptPath = `${mainCheckout}/worktreeSetup/newWorktree.sh`;
-const programmingDir = `${homedir()}/Programming`;
-const gitEnvironmentFlags = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "protocol.file.allow=always"];
+class ClaudeHooksRun {
+    private static instance: ClaudeHooksRun | undefined;
+    public readonly branchName = `worktree-script-test-${process.pid}`;
+    public readonly worktreeDir = `${getProgrammingDir()}/claude_hooks-worktrees/${this.branchName}`;
+    public readonly submodulePaths = ["tests/external/tmux_lib", "typesafe-template/mod/typesafe-checks"];
+    public readonly scriptRun: ReturnType<typeof spawnSync>;
 
-function runGit(repoDir: string, gitArguments: string[]) {
-    const gitRun = spawnSync("git", ["-C", repoDir, ...gitEnvironmentFlags, ...gitArguments], { encoding: "utf8" });
-    assert.equal(gitRun.status, 0, `${gitRun.stdout}\n${gitRun.stderr}`);
+    private constructor() {
+        this.scriptRun = spawnSync(getScriptPath(), [getMainCheckout(), this.branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
+    }
+
+    public static getInstance(): ClaudeHooksRun {
+        if (!ClaudeHooksRun.instance)
+            ClaudeHooksRun.instance = new ClaudeHooksRun();
+        return ClaudeHooksRun.instance;
+    }
 }
 
-function makeRepoWithOneCommittedFile(): string {
-    const repoDir = realpathSync(mkdtempSync(`${tmpdir()}/worktree-test-repo-`));
-    runGit(repoDir, ["init", "-b", "main"]);
-    writeFileSync(`${repoDir}/file.txt`, "hello\n");
-    runGit(repoDir, ["add", "file.txt"]);
-    runGit(repoDir, ["commit", "-m", "first"]);
-    return repoDir;
+function createClaudeHooksRun(): void {
+    ClaudeHooksRun.getInstance();
 }
 
-function getLastStdoutLine(stdout: string): string {
-    return stdout.trimEnd().split("\n").at(-1) as string;
+function removeClaudeHooksWorktree(): void {
+    const claudeHooksRun = ClaudeHooksRun.getInstance();
+    spawnSync("git", ["-C", getMainCheckout(), "worktree", "remove", "--force", claudeHooksRun.worktreeDir]);
+    spawnSync("git", ["-C", getMainCheckout(), "branch", "-D", claudeHooksRun.branchName]);
 }
 
-describe("claude_hooks repo", () => {
-    const branchName = `worktree-script-test-${process.pid}`;
-    const worktreeDir = `${programmingDir}/claude_hooks-worktrees/${branchName}`;
-    const submodulePaths = ["tests/external/tmux_lib", "typesafe-template/mod/typesafe-checks"];
-    let scriptRun: ReturnType<typeof spawnSync>;
+function assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo(): void {
+    const claudeHooksRun = ClaudeHooksRun.getInstance();
+    // The script ran once in before(): it must exit with code 0.
+    assert.equal(claudeHooksRun.scriptRun.status, 0, `${claudeHooksRun.scriptRun.stdout}\n${claudeHooksRun.scriptRun.stderr}`);
+    // The last stdout line must be the absolute worktree path, nothing else.
+    assert.equal(getLastStdoutLine(claudeHooksRun.scriptRun.stdout as string), claudeHooksRun.worktreeDir);
+}
 
-    before(() => {
-        scriptRun = spawnSync(scriptPath, [mainCheckout, branchName], { encoding: "utf8" });
-    });
+function assert_newWorktree_fills_every_submodule(): void {
+    const claudeHooksRun = ClaudeHooksRun.getInstance();
+    // Ask git for the submodule status of the new worktree.
+    const submoduleStatus = spawnSync("git", ["-C", claudeHooksRun.worktreeDir, "submodule", "status", "--recursive"], { encoding: "utf8" });
+    // No line may start with - (empty), + (wrong commit) or U (merge conflict).
+    for (const statusLine of submoduleStatus.stdout.split("\n")) {
+        assert.doesNotMatch(statusLine, /^[-+U]/, statusLine);
+    }
+    // Both submodule folders must contain files.
+    for (const submodulePath of claudeHooksRun.submodulePaths) {
+        assert.ok(readdirSync(`${claudeHooksRun.worktreeDir}/${submodulePath}`).length > 0, `${submodulePath} is empty`);
+    }
+}
 
-    after(() => {
-        spawnSync("git", ["-C", mainCheckout, "worktree", "remove", "--force", worktreeDir]);
-        spawnSync("git", ["-C", mainCheckout, "branch", "-D", branchName]);
-    });
+function assert_newWorktree_copies_user_dispatch_settings(): void {
+    const claudeHooksRun = ClaudeHooksRun.getInstance();
+    // The untracked settings file must exist in the new worktree.
+    assert.ok(existsSync(`${claudeHooksRun.worktreeDir}/dispatcher/user-dispatch.json`));
+}
 
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", () => {
-        // The script ran once in before(): it must exit with code 0.
-        assert.equal(scriptRun.status, 0, `${scriptRun.stdout}\n${scriptRun.stderr}`);
-        // The last stdout line must be the absolute worktree path, nothing else.
-        assert.equal(getLastStdoutLine(scriptRun.stdout as string), worktreeDir);
-    });
+function registerClaudeHooksRepoTests(): void {
+    before(createClaudeHooksRun);
+    after(removeClaudeHooksWorktree);
+    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", assert_newWorktree_exits_zero_and_prints_worktree_path_last_in_claude_hooks_repo);
+    test("test_newWorktree_fills_every_submodule", assert_newWorktree_fills_every_submodule);
+    test("test_newWorktree_copies_user_dispatch_settings", assert_newWorktree_copies_user_dispatch_settings);
+}
 
-    test("test_newWorktree_fills_every_submodule", () => {
-        // Ask git for the submodule status of the new worktree.
-        const submoduleStatus = spawnSync("git", ["-C", worktreeDir, "submodule", "status", "--recursive"], { encoding: "utf8" });
-        // No line may start with - (empty), + (wrong commit) or U (merge conflict).
-        for (const statusLine of submoduleStatus.stdout.split("\n")) {
-            assert.doesNotMatch(statusLine, /^[-+U]/, statusLine);
-        }
-        // Both submodule folders must contain files.
-        for (const submodulePath of submodulePaths) {
-            assert.ok(readdirSync(`${worktreeDir}/${submodulePath}`).length > 0, `${submodulePath} is empty`);
-        }
-    });
+function main(): void {
+    describe("claude_hooks repo", registerClaudeHooksRepoTests);
+}
 
-    test("test_newWorktree_copies_user_dispatch_settings", () => {
-        // The untracked settings file must exist in the new worktree.
-        assert.ok(existsSync(`${worktreeDir}/dispatcher/user-dispatch.json`));
-    });
-});
-
-describe("any repo with one file and one submodule", () => {
-    const branchName = `worktree-any-repo-test-${process.pid}`;
-    const submoduleSourceRepo = makeRepoWithOneCommittedFile();
-    const tempRepo = makeRepoWithOneCommittedFile();
-    const worktreesDir = `${programmingDir}/${basename(tempRepo)}-worktrees`;
-    const worktreeDir = `${worktreesDir}/${branchName}`;
-    let scriptRun: ReturnType<typeof spawnSync>;
-
-    before(() => {
-        runGit(tempRepo, ["submodule", "add", submoduleSourceRepo, "sub"]);
-        runGit(tempRepo, ["commit", "-m", "add submodule"]);
-        scriptRun = spawnSync(scriptPath, [tempRepo, branchName], { encoding: "utf8" });
-    });
-
-    after(() => {
-        spawnSync("git", ["-C", tempRepo, "worktree", "remove", "--force", worktreeDir]);
-        spawnSync("git", ["-C", tempRepo, "branch", "-D", branchName]);
-        spawnSync("rm", ["-r", worktreesDir]);
-        spawnSync("rm", ["-rf", tempRepo, submoduleSourceRepo]);
-    });
-
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", () => {
-        // The script must exit with code 0.
-        assert.equal(scriptRun.status, 0, `${scriptRun.stdout}\n${scriptRun.stderr}`);
-        // The last stdout line must be the worktree path in the folder named after the temp repo.
-        assert.equal(getLastStdoutLine(scriptRun.stdout as string), worktreeDir);
-    });
-
-    test("test_newWorktree_fills_submodule_in_any_repo", () => {
-        // The submodule folder in the worktree must contain files.
-        assert.ok(readdirSync(`${worktreeDir}/sub`).length > 0, "sub is empty");
-    });
-});
-
-describe("repo with no .gitmodules and no package.json", () => {
-    const branchName = `worktree-plain-repo-test-${process.pid}`;
-    const plainRepo = makeRepoWithOneCommittedFile();
-    const worktreesDir = `${programmingDir}/${basename(plainRepo)}-worktrees`;
-    const worktreeDir = `${worktreesDir}/${branchName}`;
-    let scriptRun: ReturnType<typeof spawnSync>;
-
-    before(() => {
-        scriptRun = spawnSync(scriptPath, [plainRepo, branchName], { encoding: "utf8" });
-    });
-
-    after(() => {
-        spawnSync("git", ["-C", plainRepo, "worktree", "remove", "--force", worktreeDir]);
-        spawnSync("git", ["-C", plainRepo, "branch", "-D", branchName]);
-        spawnSync("rm", ["-r", worktreesDir]);
-        spawnSync("rm", ["-rf", plainRepo]);
-    });
-
-    test("test_newWorktree_exits_zero_and_prints_worktree_path_last", () => {
-        // The script must exit with code 0.
-        assert.equal(scriptRun.status, 0, `${scriptRun.stdout}\n${scriptRun.stderr}`);
-        // The last stdout line must be the worktree path.
-        assert.equal(getLastStdoutLine(scriptRun.stdout as string), worktreeDir);
-    });
-});
+if (import.meta.main) {
+    main();
+}

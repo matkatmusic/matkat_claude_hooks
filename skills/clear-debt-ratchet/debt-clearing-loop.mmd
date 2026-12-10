@@ -1,0 +1,145 @@
+flowchart TD
+  B_LIST_OF_DEBT_FILES["#96;#96;#96;<br/>while( fileQueue.empty() == false ) {<br/>    file = fileQueue.front(); <br/>    fileQueue.pop();<br/><br/>#96;#96;#96;"]
+  Q_FILEQUEUE_EXIT_CHECK{{"is the #96;fileQueue#96; empty? "}}
+  Q_CHOICE_FILEQUEUE_EXIT_CHECK_Y["Yes"]
+  Q_CHOICE_FILEQUEUE_EXIT_CHECK_N["No"]
+  Q_FILEQUEUE_EXIT_CHECK --> Q_CHOICE_FILEQUEUE_EXIT_CHECK_Y
+  Q_FILEQUEUE_EXIT_CHECK --> Q_CHOICE_FILEQUEUE_EXIT_CHECK_N
+  Q_LONGER_THAN_150_LINES_CHECK{{"Is file longer than 150 lines?"}}
+  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y["Yes"]
+  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N["No"]
+  Q_LONGER_THAN_150_LINES_CHECK --> Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y
+  Q_LONGER_THAN_150_LINES_CHECK --> Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N
+  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y --> B_SPLIT_LONG_FILES
+  B_SPLIT_LONG_FILES --> B_REQUEUE_SPLIT_FILES
+  B_GET_ALL_FILES["get all files in <path>"]
+  B_GET_ALL_FILES --> B_LIST_OF_DEBT_FILES
+  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N --> Q_FILEQUEUE_EXIT_CHECK
+  Q_CHOICE_FILEQUEUE_EXIT_CHECK_N --> B_LIST_OF_DEBT_FILES
+  Q_CHOICE_FILEQUEUE_EXIT_CHECK_Y --> B_REGENERATE_DEBT_RATCHET_LOG
+  B_LIST_OF_DEBT_FILES --> Q_LONGER_THAN_150_LINES_CHECK
+  Q_FUNCTION_RENAMING_CHECK{{"Are there any functions needing renaming?"}}
+  Q_CHOICE_FUNCTION_RENAMING_CHECK_Y["Yes"]
+  Q_CHOICE_FUNCTION_RENAMING_CHECK_N["No"]
+  Q_FUNCTION_RENAMING_CHECK --> Q_CHOICE_FUNCTION_RENAMING_CHECK_Y
+  Q_FUNCTION_RENAMING_CHECK --> Q_CHOICE_FUNCTION_RENAMING_CHECK_N
+  Q_CHOICE_FUNCTION_RENAMING_CHECK_Y --> B_TYPESCRIPT_AUTORENAME_TOOL_USE
+  Q_GLOBAL_VARIABLE_USAGE_CHECK{{"are there any global variables that need to be turned into getter functions?"}}
+  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y["Yes"]
+  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N["No"]
+  Q_GLOBAL_VARIABLE_USAGE_CHECK --> Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y
+  Q_GLOBAL_VARIABLE_USAGE_CHECK --> Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N
+  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y --> B_GLOBAL_VARIABLE_PURGE_LOOP
+  B_GLOBAL_VARIABLE_PURGE_LOOP --> B_USERLIST_GENERATION_OF_GLOBAL_VARIABLES
+  B_USERLIST_GENERATION_OF_GLOBAL_VARIABLES --> B_CONVERT_GLOBAL_VARIABLE_TO_GETTER_FUNCTION
+  B_CONVERT_GLOBAL_VARIABLE_TO_GETTER_FUNCTION --> B_USERS_OF_GV_PURGE_LOOP
+  Q_USERS_OF_GV_CHECK{{"is #96;usersOfGV#96; empty?"}}
+  Q_CHOICE_USERS_OF_GV_CHECK_Y["Yes"]
+  Q_CHOICE_USERS_OF_GV_CHECK_N["No"]
+  Q_USERS_OF_GV_CHECK --> Q_CHOICE_USERS_OF_GV_CHECK_Y
+  Q_USERS_OF_GV_CHECK --> Q_CHOICE_USERS_OF_GV_CHECK_N
+  B_USERS_OF_GV_PURGE_LOOP --> B_USER_OF_GV_SWITCHES_TO_GF
+  Q_CHOICE_USERS_OF_GV_CHECK_N --> B_USERS_OF_GV_PURGE_LOOP
+  Q_GV_LIST_EMPTY_CHECK{{"is #96;globalVariables#96; empty?"}}
+  Q_CHOICE_GV_LIST_EMPTY_CHECK_Y["Yes"]
+  Q_CHOICE_GV_LIST_EMPTY_CHECK_N["No"]
+  Q_CHOICE_USERS_OF_GV_CHECK_Y --> Q_GV_LIST_EMPTY_CHECK
+  Q_GV_LIST_EMPTY_CHECK --> Q_CHOICE_GV_LIST_EMPTY_CHECK_Y
+  Q_GV_LIST_EMPTY_CHECK --> Q_CHOICE_GV_LIST_EMPTY_CHECK_N
+  Q_CHOICE_GV_LIST_EMPTY_CHECK_N --> B_GLOBAL_VARIABLE_PURGE_LOOP
+  %% ==props==: {"blockId":"B_FIRST_DEBT_LIST_PASS","width":218,"height":56}
+  B_FIRST_DEBT_LIST_PASS["read debt list, checking first for functions needing renaming"]
+  B_FIRST_DEBT_LIST_PASS --> Q_FUNCTION_RENAMING_CHECK
+  B_NEXT_DEBT_LIST_CHECK["Read debt list, checking for global variables<br/>#96;#96;#96;<br/>globalVariables = getAllGlobalVariableUsage(path); //recursively hunts for files and folders<br/>#96;#96;#96;"]
+  B_TYPESCRIPT_AUTORENAME_TOOL_USE --> B_NEXT_DEBT_LIST_CHECK
+  B_NEXT_DEBT_LIST_CHECK --> Q_GLOBAL_VARIABLE_USAGE_CHECK
+  Q_CHOICE_FUNCTION_RENAMING_CHECK_N --> B_NEXT_DEBT_LIST_CHECK
+  %% ==props==: {"blockId":"B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES","width":934,"height":368}
+  B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES["run 1 agent per file group, based on the launch args of #96;/clear-debt-ratchet <max agents> <max files per agent>#96;<br/>#96;#96;#96;<br/>while( filesWithDebt.empty() == false ) {<br/>    fileGroup = []<br/>    for( i in maxFiles ) { <br/>        fileGroup.add( filesWithDebt.front() );<br/>        filesWithDebt.popFront();<br/>        if( filesWithDebt.empty() ) <br/>            break;<br/>    }<br/><br/>    for( i in MaxAgentsToRunInParallel ) {<br/>        async runAgent( fileGroup )<br/>    }<br/>}<br/>#96;#96;#96;"]
+  Q_CHOICE_GV_LIST_EMPTY_CHECK_Y --> B_DEBT_LOG_REMAINING_ITEMS_INFO
+  B_DEBT_LOG_REMAINING_ITEMS_INFO --> B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES
+  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N --> B_DEBT_LOG_REMAINING_ITEMS_INFO
+  Q_ANY_DEBT_CHECK{{"Is there any style debt in <path>?"}}
+  Q_CHOICE_ANY_DEBT_CHECK_Y["Yes"]
+  %% ==props==: {"blockId":"Q_CHOICE_ANY_DEBT_CHECK_N","width":218,"height":56}
+  Q_CHOICE_ANY_DEBT_CHECK_N["No: all done clearing debt"]
+  B_REGENERATE_DEBT_RATCHET_LOG --> Q_ANY_DEBT_CHECK
+  Q_ANY_DEBT_CHECK --> Q_CHOICE_ANY_DEBT_CHECK_Y
+  Q_ANY_DEBT_CHECK --> Q_CHOICE_ANY_DEBT_CHECK_N
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK{{"Is the debt list the same as the debt list of the last lap?<br/>(first lap: No)"}}
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N["No"]
+  B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR["show the debt lines that the agents cannot clear"]
+  Q_CHOICE_ANY_DEBT_CHECK_Y --> Q_SAME_DEBT_AS_LAST_LAP_CHECK
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N --> B_FIRST_DEBT_LIST_PASS
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y --> B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR
+  B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR --> B_NEW_1
+  B_START["#96;/clear-debt-ratchet <max agents> <max files>#96; invoked by user"]
+  B_START --> B_GET_ALL_FILES
+  B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES --> B_STYLE_DEBT_CHECK
+  Q_CHOICE_ANY_DEBT_CHECK_N --> B_NEW_1
+  Q_NEW_1{{"did full suite pass?"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  B_NEW_1 --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK{{"Are the failing tests the same as the failing tests of the last full suite run?<br/>(first full suite run: No)"}}
+  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N["No"]
+  B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR["show the failing tests that the agents cannot repair"]
+  Q_CHOICE_NEW_1_N --> Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK
+  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y
+  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N
+  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N --> B_FIX_ALL_FAILING_TESTS_LOOP
+  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y --> B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR
+  B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR --> B_NEW_3
+  Q_CHOICE_NEW_1_Y --> B_NEW_3
+  B_FIX_ALL_FAILING_TESTS_LOOP --> B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS
+  classDef information fill:#ffffff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Checkpoint fill:#ff8000,stroke:#000000
+  classDef Action fill:#fc00ff,stroke:#000000
+  classDef Question fill:#79d4fb,stroke:#000000
+  classDef Answer fill:#5df9b5,stroke:#000000
+class B_LIST_OF_DEBT_FILES,B_SPLIT_LONG_FILES,B_REQUEUE_SPLIT_FILES,B_REGENERATE_DEBT_RATCHET_LOG,B_GET_ALL_FILES,B_USERS_OF_GV_PURGE_LOOP,B_GLOBAL_VARIABLE_PURGE_LOOP,B_USERLIST_GENERATION_OF_GLOBAL_VARIABLES,B_CONVERT_GLOBAL_VARIABLE_TO_GETTER_FUNCTION,B_USER_OF_GV_SWITCHES_TO_GF,B_NEXT_DEBT_LIST_CHECK,B_TYPESCRIPT_AUTORENAME_TOOL_USE,B_FIRST_DEBT_LIST_PASS,B_START,B_STYLE_DEBT_CHECK,B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES,B_NEW_1,B_FIX_ALL_FAILING_TESTS_LOOP,B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS,B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR,B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR,B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS Action
+class Q_LONGER_THAN_150_LINES_CHECK,Q_FILEQUEUE_EXIT_CHECK,Q_FUNCTION_RENAMING_CHECK,Q_GLOBAL_VARIABLE_USAGE_CHECK,Q_USERS_OF_GV_CHECK,Q_GV_LIST_EMPTY_CHECK,Q_ANY_DEBT_CHECK,Q_NEW_1,Q_SAME_DEBT_AS_LAST_LAP_CHECK,Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK,Q_MAX_LAPS_CHECK Decision
+class Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y,Q_CHOICE_FILEQUEUE_EXIT_CHECK_Y,Q_CHOICE_GV_LIST_EMPTY_CHECK_N,Q_CHOICE_USERS_OF_GV_CHECK_N,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N,Q_CHOICE_USERS_OF_GV_CHECK_Y,Q_CHOICE_GV_LIST_EMPTY_CHECK_Y,Q_CHOICE_FUNCTION_RENAMING_CHECK_Y,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y,Q_CHOICE_ANY_DEBT_CHECK_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y,Q_CHOICE_MAX_LAPS_CHECK_Y Yes-path
+class Q_CHOICE_FILEQUEUE_EXIT_CHECK_N,Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N,Q_CHOICE_FUNCTION_RENAMING_CHECK_N,Q_CHOICE_ANY_DEBT_CHECK_N,Q_CHOICE_NEW_1_N,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N,Q_CHOICE_MAX_LAPS_CHECK_N No-path
+class B_DEBT_LOG_REMAINING_ITEMS_INFO,B_NEW_3 information
+  B_SPLIT_LONG_FILES["Split file into separate files so it's shorter than 150 lines"]
+  B_REQUEUE_SPLIT_FILES["add the split files to the #96;fileQueue#96;<br/>#96;#96;#96;<br/>files = split(file)<br/>for( f in files ) {<br/>    fileQueue.push_back(f);<br/>}<br/>#96;#96;#96;"]
+  B_REQUEUE_SPLIT_FILES --> Q_FILEQUEUE_EXIT_CHECK
+  B_REGENERATE_DEBT_RATCHET_LOG["run /debt-ratchet on <path>"]
+  B_TYPESCRIPT_AUTORENAME_TOOL_USE["use typescript tool that automatically renames all importers of a function"]
+  B_GLOBAL_VARIABLE_PURGE_LOOP["#96;#96;#96;<br/>while( globalVariables.empty() == false ) {<br/>    gv = globalVariables.front();<br/>    globalVariables.popFront();<br/>#96;#96;#96;"]
+  B_USERLIST_GENERATION_OF_GLOBAL_VARIABLES["get list of users of #96;gv#96;: #96;usersOfGV#96;"]
+  B_CONVERT_GLOBAL_VARIABLE_TO_GETTER_FUNCTION["change #96;gv#96; into a getter function #96;gf#96;"]
+  B_USERS_OF_GV_PURGE_LOOP["#96;#96;#96;<br/>while( usersOfGV.empty() == false ) {<br/>    user = usersOfGV.front();<br/>    usersOfGV.popFront();<br/>#96;#96;#96;"]
+  B_USER_OF_GV_SWITCHES_TO_GF["#96;user#96;: update usage of #96;gv#96; to instead use the getter function #96;gf#96;"]
+  B_USER_OF_GV_SWITCHES_TO_GF --> Q_USERS_OF_GV_CHECK
+  B_DEBT_LOG_REMAINING_ITEMS_INFO["Every remaining change does not affect other files<br/>spawn agents in parallel to make remaining style debt fixes"]
+  B_STYLE_DEBT_CHECK["re-run the loop to ensure there is no style debt"]
+  Q_MAX_LAPS_CHECK{{"Has the loop already started 10 laps?"}}
+  Q_CHOICE_MAX_LAPS_CHECK_Y["Yes"]
+  Q_CHOICE_MAX_LAPS_CHECK_N["No"]
+  B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS["show the debt lines and the failing tests that remain after 10 laps"]
+  B_STYLE_DEBT_CHECK --> Q_MAX_LAPS_CHECK
+  B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS --> Q_MAX_LAPS_CHECK
+  Q_MAX_LAPS_CHECK --> Q_CHOICE_MAX_LAPS_CHECK_Y
+  Q_MAX_LAPS_CHECK --> Q_CHOICE_MAX_LAPS_CHECK_N
+  Q_CHOICE_MAX_LAPS_CHECK_N --> B_GET_ALL_FILES
+  Q_CHOICE_MAX_LAPS_CHECK_Y --> B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS
+  B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS --> B_NEW_3
+  B_NEW_1["run full suite"]
+  B_FIX_ALL_FAILING_TESTS_LOOP["#96;#96;#96;<br/>group the failing tests by test file<br/>file list of a test file = the test file + the files it imports directly<br/>groups = test files linked by a shared file, also through a third test file<br/>N = number of test files of a group<br/>chunks of a group = ceil( N / 4 ) chunks of equal size, at most 4 test files, larger chunks first<br/>in parallel, at most #lt;max helpers#gt; groups at a time:<br/>    for( chunk in chunks of the group, one after the other ) {<br/>        one agent for all test files of the chunk:<br/>            check and ensure the failing tests of each file are correctly written.<br/>            if they are not correctly written: fix the tests<br/>            else: fix the code used by the tests<br/>            the agent edits only the files of the file lists of the chunk<br/>    }<br/>#96;#96;#96;"]
+  B_NEW_3["All done! show report to user"]
+  B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS["Failing Test fixes may have introduced style debt.<br/>re-run the #96;clear-debt-ratchet#96; loop"]
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":2,"lastSelectedNodeId":null,"outputScrollLeft":202,"outputScrollTop":2897,"mainZoomPercent":80,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false}
+%%%%====

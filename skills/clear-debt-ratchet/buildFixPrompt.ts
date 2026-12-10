@@ -1,11 +1,12 @@
-// Computes the facts of one fix prompt and writes them as the prompt text.
-import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
-import { ESLINT_LINE_END, listTestFileCandidates, type EslintMessage } from "../../debt-ratchet/debtCompute.ts";
-import { BlockReason, type SourceFacts, type UntestableFunction } from "./sourceFacts.ts";
+// Computes the facts of one fix prompt.
+import { readFileSync } from "node:fs";
+import { getEslintLineEnd, type EslintMessage } from "../../debt-ratchet/debtEslint.ts";
+import type { SourceFacts, UntestableFunction } from "./sourceFacts.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
-import { readWordLimit } from "../../comment-length-limiter/reflowComments.ts";
+import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
+import { getExportFacts, listFlaggedExportedValues, listLocalMessages } from "./exportedValueMessages.ts";
+import { listExportedFunctionsToName, splitExportedNames, type RenameEntry } from "./exportedFunctionsToName.ts";
+import { getDebtCheckCommand } from "./formatDebtCheck.ts";
 
 export interface LongLine {
     line: number;
@@ -15,6 +16,7 @@ export interface LongLine {
 export interface FixFacts {
     sourcePath: string;
     testPath: string | undefined;
+    checkCommand: string;
     isNewTestFile: boolean;
     eslintMessages: (EslintMessage & LongLine)[];
     verbs: string[];
@@ -24,6 +26,9 @@ export interface FixFacts {
     hasImportWork: boolean;
     functionsToTest: string[];
     untestable: UntestableFunction[];
+    exportedValueNames: string[];
+    exportedFunctionsToName: string[];
+    flaggedExportedValueNames: string[];
 }
 
 interface EslintRules {
@@ -31,7 +36,7 @@ interface EslintRules {
     TOP_LEVEL_CODE_MESSAGE: string;
 }
 
-function loadEslintRules(): EslintRules {
+export function loadEslintRules(): EslintRules {
     return require("../../debt-ratchet/eslint.config.js");
 }
 
@@ -63,64 +68,13 @@ function readLongLines(sourcePath: string, lineNumbers: number[]): LongLine[] {
 
 function readEslintLines(sourcePath: string, eslintMessages: EslintMessage[]): (EslintMessage & LongLine)[] {
     const maxTextLength = 120;
-    const lines = readFileSync(sourcePath, "utf8").split(ESLINT_LINE_END);
+    const lines = readFileSync(sourcePath, "utf8").split(getEslintLineEnd());
     const eslintLines: (EslintMessage & LongLine)[] = [];
     for (const entry of eslintMessages) {
         const text = readLine(sourcePath, lines, entry.line).slice(0, maxTextLength);
         eslintLines.push({ ...entry, text });
     }
     return eslintLines;
-}
-
-function isRunByPluginTest(packageFolder: string, sourcePath: string): boolean {
-    const packagePath = `${packageFolder}/package.json`;
-    const hasPackage = existsSync(packagePath);
-    if (!hasPackage)
-        return false;
-    const scripts: Record<string, string> = JSON.parse(readFileSync(packagePath, "utf8")).scripts ?? {};
-    const commands = Object.values(scripts).join("\n");
-    let isCovered = false;
-    for (const match of commands.matchAll(/claude plugin test ([^\s&|;]+)/g)) {
-        const isInside = sourcePath.startsWith(`${resolve(packageFolder, match[1])}/`);
-        if (isInside)
-            isCovered = true;
-    }
-    return isCovered;
-}
-
-function getNewTestPath(sourcePath: string, projectTop: string): string {
-    const stem = `${dirname(sourcePath)}/${basename(sourcePath, ".ts")}`;
-    let folder = dirname(sourcePath);
-    while (true) {
-        const isPluginTested = isRunByPluginTest(folder, sourcePath);
-        if (isPluginTested)
-            return `${stem}.spec.ts`;
-        const isLastFolder = folder === projectTop || folder === dirname(folder);
-        if (isLastFolder)
-            return `${stem}.test.ts`;
-        folder = dirname(folder);
-    }
-}
-
-// The same root that debtCompute uses: a file in a submodule has the submodule root.
-function readFileRepoRoot(sourcePath: string): string {
-    const gitRoot = spawnSync("git", ["-C", dirname(sourcePath), "rev-parse", "--show-toplevel"], { encoding: "utf8" });
-    const isInsideRepo = gitRoot.status === 0;
-    if (!isInsideRepo)
-        throw new Error(`${sourcePath} is not inside a git repo: ${gitRoot.stderr}`);
-    return gitRoot.stdout.trim();
-}
-
-function findExistingTestPath(sourcePath: string): string | undefined {
-    const isTsFile = sourcePath.endsWith(".ts");
-    if (!isTsFile)
-        return undefined;
-    for (const candidate of listTestFileCandidates(sourcePath, readFileRepoRoot(sourcePath))) {
-        const candidateExists = existsSync(candidate);
-        if (candidateExists)
-            return candidate;
-    }
-    return undefined;
 }
 
 function listFunctionsToTest(sourceFacts: SourceFacts): string[] {
@@ -144,139 +98,51 @@ function listEslintMessagesOfDetail(sourcePath: string, detail: DebtLog["details
     return eslintMessages;
 }
 
-export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined): FixFacts {
-    const rules = loadEslintRules();
-    const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
-    const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false };
-    const hasVerbMessage = containsMessage(eslintMessages, "Function names need a verb");
-    const hasTopLevelMessage = containsMessage(eslintMessages, rules.TOP_LEVEL_CODE_MESSAGE);
-    const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
-    const writesTests = detail.missingTest && !hasImportWork;
+function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[]): Pick<FixFacts, "sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+    const testPath = detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath);
     return {
         sourcePath,
-        testPath: detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath),
+        testPath,
+        checkCommand: getDebtCheckCommand(testPath === undefined ? [sourcePath] : [sourcePath, testPath]),
         isNewTestFile: detail.missingTest,
         eslintMessages: readEslintLines(sourcePath, eslintMessages),
-        verbs: hasVerbMessage ? rules.FUNCTION_VERBS : [],
-        exportedNames: hasVerbMessage ? facts.exportedNames : [],
         hasArrayCallMessage: containsMessage(eslintMessages, "Use a for loop"),
         longLines: readLongLines(sourcePath, detail.longCommentLines),
-        hasImportWork,
+    };
+}
+
+function getVerbFacts(eslintMessages: EslintMessage[], rules: EslintRules, facts: SourceFacts, keptNames: string[]): Pick<FixFacts, "verbs" | "exportedNames"> {
+    const hasVerbMessage = containsMessage(eslintMessages, "Function names need a verb");
+    // The getter of a flagged value needs a verb name too.
+    const hasFlaggedValue = listFlaggedExportedValues(eslintMessages, facts.exportedValues).length > 0;
+    return {
+        verbs: hasVerbMessage || hasFlaggedValue ? rules.FUNCTION_VERBS : [],
+        exportedNames: hasVerbMessage ? keptNames : [],
+    };
+}
+
+function getTestFacts(detail: DebtLog["details"][string], facts: SourceFacts, hasImportWork: boolean): Pick<FixFacts, "functionsToTest" | "untestable"> {
+    const writesTests = detail.missingTest && !hasImportWork;
+    return {
         functionsToTest: writesTests ? listFunctionsToTest(facts) : [],
         untestable: writesTests ? facts.untestable : [],
     };
 }
 
-function formatEslintSection(facts: FixFacts): string[] {
-    const hasMessages = facts.eslintMessages.length > 0;
-    if (!hasMessages)
-        return [];
-    const lines = ["", "## eslint messages", "Fix each one. This is the full list. Run no eslint."];
-    lines.push("The line and column numbers are from before your first edit. Find each place by its line text.");
-    for (const entry of facts.eslintMessages)
-        lines.push(`- line ${entry.line}, column ${entry.column}: ${entry.message}`, `    line text: ${entry.text}`);
-    return lines;
-}
-
-function formatRenameSection(facts: FixFacts): string[] {
-    const hasVerbs = facts.verbs.length > 0;
-    if (!hasVerbs)
-        return [];
-    const lines = ["", "## Function names", `A function name starts with one of these verbs: ${facts.verbs.join(", ")}`];
-    const hasExportedNames = facts.exportedNames.length > 0;
-    if (hasExportedNames)
-        lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
-    return lines;
-}
-
-function formatLoopSection(facts: FixFacts): string[] {
-    if (!facts.hasArrayCallMessage)
-        return [];
-    return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
-}
-
-function formatLongLineSection(facts: FixFacts): string[] {
-    const hasLongLines = facts.longLines.length > 0;
-    if (!hasLongLines)
-        return [];
-    // const lines = ["", "## Long comment lines", "Rewrite the following lines. Make each line shorter than 20 words."];
-    const lines = ["", "## Long comment lines", `Rewrite the comments below to under ${readWordLimit()} words, keeping each on one line.`];
-    for (const entry of facts.longLines)
-        lines.push(`- line ${entry.line}: ${entry.text}`);
-    return lines;
-}
-
-function formatUntestableBlock(untestable: UntestableFunction[]): string[] {
-    const hasUntestable = untestable.length > 0;
-    if (!hasUntestable)
-        return [];
-    const lines = ["Put this comment block at the top of the test file:", "```"];
-    for (const reason of Object.values(BlockReason)) {
-        const names: string[] = [];
-        for (const entry of untestable) {
-            const hasReason = entry.reason === reason;
-            if (hasReason)
-                names.push(`// - ${entry.functionName}`);
-        }
-        const hasNames = names.length > 0;
-        if (hasNames)
-            lines.push(`// No test, because the function ${reason}:`, ...names);
-    }
-    lines.push("```");
-    return lines;
-}
-
-function formatTestRules(functionsToTest: string[]): string[] {
-    const lines = ["Functions to test:"];
-    for (const name of functionsToTest)
-        lines.push(`- ${name}`);
-    lines.push(
-        "For each function that needs to have a test written for it:",
-        "- Read the function body before you think of what to test, so you can test for an expected value.",
-        "- Test one behavior only per test function.",
-        "- Write many small tests, do not write one large test.",
-        "- Write one plain-language comment for each step in the test body.",
-        "- Call the real function being tested in the test body.",
-        "- Assert on a real value that the function returns or writes.",
-        "- Assert on boundary value inputs and edge-case inputs to ensure expected behavior.",
-        "- Do not assert on prompt wording or message wording.",
-        "Do not change the source file to make it testable.",
-    );
-    return lines;
-}
-
-function formatNewTestSection(facts: FixFacts): string[] {
-    if (!facts.isNewTestFile)
-        return [];
-    const lines = ["", "## New test file", `Write the test file ${facts.testPath}`];
-    if (facts.hasImportWork) {
-        lines.push("No test imports the source file, because it does work on import. Write only one comment line in the test file that says so.");
-        return lines;
-    }
-    lines.push(...formatUntestableBlock(facts.untestable));
-    const hasFunctionsToTest = facts.functionsToTest.length > 0;
-    if (hasFunctionsToTest) {
-        lines.push(...formatTestRules(facts.functionsToTest));
-        return lines;
-    }
-    lines.push("There is no function to test. Write only comment lines. Do not add a placeholder test.");
-    return lines;
-}
-
-export function formatFixPrompt(facts: FixFacts): string {
-    const lines = [`Fix the style debt of one file: ${facts.sourcePath}`, "", "Edit only these files:", `- ${facts.sourcePath}`];
-    const hasTestPath = facts.testPath !== undefined;
-    if (hasTestPath)
-        lines.push(`- ${facts.testPath}`);
-    lines.push(
-        ...formatEslintSection(facts),
-        ...formatRenameSection(facts),
-        ...formatLoopSection(facts),
-        ...formatLongLineSection(facts),
-        ...formatNewTestSection(facts),
-        "",
-        "Do not run tests.",
-        "Do not commit and do not stage.",
-    );
-    return `${lines.join("\n")}\n`;
+export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[]): FixFacts {
+    const rules = loadEslintRules();
+    const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
+    const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
+    // A top-level message on an exported value does not count as import work.
+    const hasTopLevelMessage = containsMessage(listLocalMessages(eslintMessages, facts.exportedValues), rules.TOP_LEVEL_CODE_MESSAGE);
+    const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
+    // This also checks that each message line is in the file.
+    const fileFacts = getFileFacts(sourcePath, projectTop, detail, eslintMessages);
+    const { keptNames, namesToPick } = splitExportedNames(sourcePath, facts.exportedNames, eslintMessages, listExportedFunctionsToName(sourcePath, projectTop, renameEntries));
+    return {
+        ...fileFacts, hasImportWork,
+        ...getVerbFacts(eslintMessages, rules, facts, keptNames),
+        ...getTestFacts(detail, facts, hasImportWork),
+        ...getExportFacts(eslintMessages, facts.exportedValues, namesToPick),
+    };
 }

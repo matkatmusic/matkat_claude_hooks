@@ -6,6 +6,12 @@ enum RunMode {
     Slow = "slow",
 }
 
-const payload = JSON.parse(readFileSync(0, "utf8"));
-const runMode = payload.mode === "fast" ? RunMode.Fast : RunMode.Slow;
-console.log(runMode);
+function main(): void {
+    const payload = JSON.parse(readFileSync(0, "utf8"));
+    const runMode = payload.mode === "fast" ? RunMode.Fast : RunMode.Slow;
+    console.log(runMode);
+}
+
+if (import.meta.main) {
+    main();
+}

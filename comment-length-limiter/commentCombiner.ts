@@ -1,23 +1,32 @@
 // PostToolUse: join wrapped comments in the edited file onto one line and report them.
 import { existsSync, readFileSync } from "node:fs";
-import { applyReflowToFile, formatReflows } from "./reflowComments.ts";
+import { applyReflowToFile } from "./reflowComments.ts";
+import { formatReflows } from "./reflowReport.ts";
 
-const input = JSON.parse(readFileSync(0, "utf8"));
-const path = input.tool_input?.file_path;
-const pathIsString = typeof path === "string";
-const pathExists = pathIsString && existsSync(path);
-if (!pathExists)
-  process.exit(0);
-
-
-const runs = applyReflowToFile(path);
-let anyJoined = false;
-for (const run of runs) {
-  if (run.joined)
-    anyJoined = true;
+function containsJoinedRun(runs: ReturnType<typeof applyReflowToFile>): boolean {
+    for (const run of runs) {
+        if (run.joined)
+            return true;
+    }
+    return false;
 }
-if (!anyJoined)
-  process.exit(0);
-process.stdout.write(`${JSON.stringify({
-  hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: formatReflows([{ path, runs }], []) },
-})}\n`);
+
+function main(): void {
+    const input = JSON.parse(readFileSync(0, "utf8"));
+    const path = input.tool_input?.file_path;
+    const pathIsString = typeof path === "string";
+    const pathExists = pathIsString && existsSync(path);
+    if (!pathExists)
+        process.exit(0);
+    const runs = applyReflowToFile(path);
+    const anyJoined = containsJoinedRun(runs);
+    if (!anyJoined)
+        process.exit(0);
+    process.stdout.write(`${JSON.stringify({
+        hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: formatReflows([{ path, runs }], []) },
+    })}\n`);
+}
+
+if (import.meta.main) {
+    main();
+}

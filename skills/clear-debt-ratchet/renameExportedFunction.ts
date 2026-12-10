@@ -1,0 +1,127 @@
+// Renames an exported function and its uses with the TypeScript language service. Usage: bun renameExportedFunction.ts <file> <old> <new>
+import { readFileSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
+import type ts from "typescript";
+import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
+import type { Compiler } from "./callOrigins.ts";
+import { listExportedFunctions } from "./exportedFunctions.ts";
+import { listOldNameLines } from "./renameLeftovers.ts";
+import { writeRenamedFiles } from "./renameSpots.ts";
+import { readGitLines } from "./repoFiles.ts";
+import { loadSourceProgram } from "./sourceFacts.ts";
+
+export interface RenameReport {
+    changedFiles: number;
+    leftoverLines: string[];
+}
+
+function validateNewName(newName: string): void {
+    const verbListPath = resolve(import.meta.dirname, "../../debt-ratchet/eslint.config.js");
+    const verbs: string[] = require(verbListPath).FUNCTION_VERBS;
+    const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9_][\\w$]*)?$`);
+    const hasVerb = verbName.test(newName);
+    if (!hasVerb)
+        throw new Error(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
+}
+
+function readSnapshot(typescript: typeof ts, filePath: string): ts.IScriptSnapshot | undefined {
+    const isFile = typescript.sys.fileExists(filePath);
+    if (!isFile)
+        return undefined;
+    return typescript.ScriptSnapshot.fromString(readFileSync(filePath, "utf8"));
+}
+
+function listTypescriptFiles(repoRoot: string): string[] {
+    const filePaths: string[] = [];
+    for (const filePath of listFilesToScan(repoRoot)) {
+        const isTypescript = filePath.endsWith(".ts");
+        if (isTypescript)
+            filePaths.push(filePath);
+    }
+    return filePaths;
+}
+
+function createRepoLanguageService(typescript: typeof ts, options: ts.CompilerOptions, repoRoot: string): ts.LanguageService {
+    const filePaths = listTypescriptFiles(repoRoot);
+    return typescript.createLanguageService({
+        getScriptFileNames: () => filePaths,
+        getScriptVersion: () => "0",
+        getScriptSnapshot: readSnapshot.bind(null, typescript),
+        getCurrentDirectory: () => repoRoot,
+        getCompilationSettings: () => options,
+        getDefaultLibFileName: typescript.getDefaultLibFilePath,
+        fileExists: typescript.sys.fileExists,
+        readFile: typescript.sys.readFile,
+    });
+}
+
+function validateExportedFunction(compiler: Compiler, sourceFile: ts.SourceFile, oldName: string): void {
+    let isExported = false;
+    for (const exported of listExportedFunctions(compiler, sourceFile)) {
+        const isOldName = exported.functionName === oldName;
+        if (isOldName)
+            isExported = true;
+    }
+    if (!isExported)
+        throw new Error(`${sourceFile.fileName} exports no function ${oldName}`);
+}
+
+function findNameNode(compiler: Compiler, sourceFile: ts.SourceFile, oldName: string): ts.Node {
+    const moduleSymbol = compiler.checker.getSymbolAtLocation(sourceFile)!;
+    for (const exported of compiler.checker.getExportsOfModule(moduleSymbol)) {
+        const nameNode = compiler.typescript.getNameOfDeclaration(exported.declarations![0]);
+        const isOldName = nameNode?.getText() === oldName;
+        if (isOldName)
+            return nameNode!;
+    }
+    throw new Error(`${sourceFile.fileName} has no declaration with the name ${oldName}`);
+}
+
+// A second declaration of the new name would break the module.
+function validateNewNameIsFree(compiler: Compiler, sourceFile: ts.SourceFile, newName: string): void {
+    const meaning = compiler.typescript.SymbolFlags.Value | compiler.typescript.SymbolFlags.Alias;
+    for (const symbol of compiler.checker.getSymbolsInScope(sourceFile, meaning)) {
+        const isNewName = symbol.name === newName;
+        if (!isNewName)
+            continue;
+        const isDeclaredHere = symbol.declarations?.[0].getSourceFile() === sourceFile;
+        if (isDeclaredHere)
+            throw new Error(`${sourceFile.fileName} already has the name ${newName}`);
+    }
+}
+
+function findRenameSpots(repoRoot: string, filePath: string, oldName: string, newName: string): { typescript: typeof ts; program: ts.Program; spots: readonly ts.RenameLocation[] } {
+    const { typescript, program: optionsProgram } = loadSourceProgram([]);
+    const service = createRepoLanguageService(typescript, optionsProgram.getCompilerOptions(), repoRoot);
+    const program = service.getProgram()!;
+    const sourceFile = program.getSourceFile(filePath);
+    if (sourceFile === undefined)
+        throw new Error(`The repo ${repoRoot} does not list ${filePath}`);
+    const compiler: Compiler = { typescript, checker: program.getTypeChecker() };
+    validateExportedFunction(compiler, sourceFile, oldName);
+    validateNewNameIsFree(compiler, sourceFile, newName);
+    const position = findNameNode(compiler, sourceFile, oldName).getStart();
+    // false: with true, TypeScript keeps the old name in `export { name }` and does not follow the importers.
+    return { typescript, program, spots: service.findRenameLocations(sourceFile.fileName, position, false, false, { providePrefixAndSuffixTextForRename: false })! };
+}
+
+export function renameExportedFunction(repoRoot: string, filePath: string, oldName: string, newName: string): RenameReport {
+    validateNewName(newName);
+    const { typescript, program, spots } = findRenameSpots(repoRoot, filePath, oldName, newName);
+    const changedFiles = writeRenamedFiles(typescript, program, spots, oldName, newName);
+    return { changedFiles, leftoverLines: listOldNameLines(repoRoot, oldName) };
+}
+
+function main(): void {
+    const [fileArgument, oldName, newName] = process.argv.slice(2);
+    const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
+    const filePath = realpathSync.native(resolve(fileArgument));
+    const { changedFiles, leftoverLines } = renameExportedFunction(repoRoot, filePath, oldName, newName);
+    for (const line of leftoverLines)
+        console.log(line);
+    console.log(JSON.stringify({ changedFiles, leftoverLines: leftoverLines.length }));
+}
+
+if (import.meta.main) {
+    main();
+}

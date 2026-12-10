@@ -30,7 +30,6 @@ function findHeredocEnd(lines: string[], openingIndex: number, closingTag: strin
 }
 
 // Stands in for a space inside quotes, so the later whitespace split keeps the quoted text in one word.
-// const SPACE_IN_QUOTE = "\u0000";
 enum Placeholder {
     SpaceInQuote = "\u0000",
 }

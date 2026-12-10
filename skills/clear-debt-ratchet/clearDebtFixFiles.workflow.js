@@ -5,39 +5,21 @@ export const meta = {
         { title: 'Fix', detail: 'one agent per group of files, worker pool of maxHelpers', model: 'sonnet' },
     ],
 }
-// Old meta lines:
-//     description: 'Fix the style debt of each file in fixFiles with one agent per file, a pool of maxHelpers agents at a time',
-//         { title: 'Fix', detail: 'one agent per file, worker pool of maxHelpers', model: 'sonnet' },
 // This file is a template. writeFixWorkflow.ts replaces each placeholder and writes the copy that runs.
-// args: { logPath, fixFiles: string[], maxHelpers: number, eslintProgramPath, eslintConfigPath }
-// const logPath = args.logPath
-// const fixFiles = args.fixFiles
-// const maxHelpers = args.maxHelpers
-// const eslintProgramPath = args.eslintProgramPath
-// const eslintConfigPath = args.eslintConfigPath
-// const logPath = LOG_PATH
-// const fixFiles = FIX_FILES
-// const eslintProgramPath = ESLINT_PROGRAM_PATH
-// const eslintConfigPath = ESLINT_CONFIG_PATH
+
 // Each job is [source path, prompt path].
 const fixJobs = __FIX_JOBS__
 const maxHelpers = __MAX_HELPERS__
 const filesPerAgent = __FILES_PER_AGENT__
-// const FIX_REPORT_SCHEMA = {
-//     type: 'object',
-//     properties: {
-//         exportedFunctionsToRename: { type: 'array', items: { type: 'string' } },
-//         notes: { type: 'string' },
-//     },
-//     required: ['exportedFunctionsToRename', 'notes'],
-// }
-// Old prompt lines:
-// - Fix each eslint message. Rewrite array calls as a \`for()\` loop with named booleans. Rename functions to start with a verb from FUNCTION_VERBS in ${eslintConfigPath}. Edit only ${path} and its test file. Do not rename an exported function. List each exported function that needs a new name in exportedFunctionsToRename.
-// - Run the test file of ${path}. Fix the failures that your changes caused.
-// - Put what you did in notes.
-// - If missingTest is true, write a test file next to the file, named <name>.test.ts.
-// buildFixPrompt.ts now writes the prompt of each file. The old prompt:
-/*
+/* Old prompt lines:
+- Fix each eslint message. Rewrite array calls as a \`for()\` loop with named booleans.
+  Rename functions to start with a verb from FUNCTION_VERBS in ${eslintConfigPath}.
+  Edit only ${path} and its test file. Do not rename an exported function.
+  List each exported function that needs a new name in exportedFunctionsToRename.
+- Run the test file of ${path}. Fix the failures that your changes caused.
+- Put what you did in notes.
+- If missingTest is true, write a test file next to the file, named <name>.test.ts.
+formatFixPrompt.ts now writes the prompt of each file. The old prompt:
 function buildFixPrompt(path) {
     return `Fix the style debt of one file: ${path}
 - Read details["${path}"] in ${logPath}. It holds eslintLines, longCommentLines, and missingTest.
@@ -68,9 +50,6 @@ function buildFixPrompt(path) {
 - Do not commit and do not stage.`
 }
 */
-// function buildFixPrompt(promptPath) {
-//     return `Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`
-// }
 function buildFixPrompt(promptPaths) {
     const lines = []
     if (promptPaths.length > 1)
@@ -79,19 +58,15 @@ function buildFixPrompt(promptPaths) {
         lines.push(`Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`)
     return lines.join('\n')
 }
-// const reports = []
 const filesWithoutReport = []
 let fixedFileCount = 0
 let nextIndex = 0
 async function runWorker() {
-    // while (nextIndex < fixFiles.length) {
     while (nextIndex < fixJobs.length) {
-        // const index = nextIndex
         // nextIndex = nextIndex + 1
         // No await between these two lines, so two workers never take the same job.
         const group = fixJobs.slice(nextIndex, nextIndex + filesPerAgent)
         nextIndex = nextIndex + filesPerAgent
-        // const path = fixFiles[index]
         // const [path, promptPath] = fixJobs[index]
         const paths = []
         const promptPaths = []
@@ -99,13 +74,8 @@ async function runWorker() {
             paths.push(path)
             promptPaths.push(promptPath)
         }
-        // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet', schema: FIX_REPORT_SCHEMA })
-        // reports.push({ path, report })
-        // const report = await agent(buildFixPrompt(path), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
-        // const report = await agent(buildFixPrompt(promptPath), { label: `fix:${path}`, phase: 'Fix', model: 'sonnet' })
         const report = await agent(buildFixPrompt(promptPaths), { label: `fix:${paths[0]}`, phase: 'Fix', model: 'sonnet' })
         if (report === null) {
-            // filesWithoutReport.push(path)
             filesWithoutReport.push(...paths)
             continue
         }
@@ -118,17 +88,5 @@ for (let i = 0; i < maxHelpers; i++)
     workers.push(runWorker)
 phase('Fix')
 await parallel(workers)
-// const exportedFunctionsToRename = []
-// const filesWithoutReport = []
-// for (const entry of reports) {
-//     if (entry.report === null) {
-//         filesWithoutReport.push(entry.path)
-//         continue
-//     }
-//     exportedFunctionsToRename.push(...entry.report.exportedFunctionsToRename)
-// }
-// log(`done: ${reports.length} of ${fixFiles.length} files, ${filesWithoutReport.length} without a report`)
-// return { reports, exportedFunctionsToRename, filesWithoutReport }
-// log(`done: ${fixedFileCount} of ${fixFiles.length} files, ${filesWithoutReport.length} without a report`)
 log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
 return { filesWithoutReport, fixedFileCount }

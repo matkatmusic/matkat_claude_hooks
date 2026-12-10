@@ -1,0 +1,127 @@
+:root{color-scheme:light;box-sizing:border-box;padding-block-start:env(safe-area-inset-top,0px);padding-block-end:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-block-start:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0;font:0.875rem -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}
+img{max-inline-size:100%}
+[hidden]:not([hidden=until-found i]){display:none}
+:root {
+  color-scheme: light;
+  --bg: #f6f6f3;
+  --card: #ffffff;
+  --fg: #1d1d1b;
+  --muted: #5c5c57;
+  --border: #cfcfc8;
+  --pre-bg: #f0f0ea;
+  --green: #1a7f37;
+  --blue: #0b57d0;
+  --yellow: #8a5a00;
+  --pill-bad-bg: #fde4e4;
+  --pill-bad-fg: #9b1111;
+  --pill-bad-border: #d33;
+  --pill-ok-bg: #e8f3ec;
+  --pill-ok-fg: #14602a;
+  --btn-bg: #ffffff;
+  --btn-on-bg: #0b57d0;
+  --btn-on-fg: #ffffff;
+  --focus: #0b57d0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #151514;
+    --card: #1e1e1c;
+    --fg: #ececE6;
+    --muted: #a3a39b;
+    --border: #3b3b37;
+    --pre-bg: #121211;
+    --green: #5fd07f;
+    --blue: #7db4ff;
+    --yellow: #f2c14e;
+    --pill-bad-bg: #5a1b1b;
+    --pill-bad-fg: #ffb8b8;
+    --pill-bad-border: #e56;
+    --pill-ok-bg: #1d3a28;
+    --pill-ok-fg: #a9e8bb;
+    --btn-bg: #262624;
+    --btn-on-bg: #7db4ff;
+    --btn-on-fg: #0d0d0c;
+    --focus: #7db4ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #151514;
+  --card: #1e1e1c;
+  --fg: #ececE6;
+  --muted: #a3a39b;
+  --border: #3b3b37;
+  --pre-bg: #121211;
+  --green: #5fd07f;
+  --blue: #7db4ff;
+  --yellow: #f2c14e;
+  --pill-bad-bg: #5a1b1b;
+  --pill-bad-fg: #ffb8b8;
+  --pill-bad-border: #e56;
+  --pill-ok-bg: #1d3a28;
+  --pill-ok-fg: #a9e8bb;
+  --btn-bg: #262624;
+  --btn-on-bg: #7db4ff;
+  --btn-on-fg: #0d0d0c;
+  --focus: #7db4ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 0.9375rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-block: 20px 40px;
+  padding-inline-start: max(16px, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  overflow-x: hidden;
+}
+main { max-inline-size: 860px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; }
+.intro { margin: 0 0 18px; color: var(--muted); }
+.h, .picker-title { color: var(--yellow); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 6px; }
+.lbl { color: var(--green); font-weight: 600; }
+.val { color: var(--blue); font-weight: 600; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 10px; }
+button {
+  font: inherit;
+  min-block-size: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--btn-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+button[aria-pressed="true"] { background: var(--btn-on-bg); color: var(--btn-on-fg); border-color: var(--btn-on-bg); font-weight: 700; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.score { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 18px; }
+.panel, .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-block-end: 14px; }
+pre {
+  margin: 6px 0;
+  padding: 8px;
+  background: var(--pre-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 0.78125rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  max-block-size: 16em;
+}
+.filter { display: flex; align-items: center; gap: 10px; min-block-size: 44px; margin-block-end: 10px; cursor: pointer; }
+.filter input { inline-size: 22px; block-size: 22px; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin-block-end: 4px; }
+.reason { margin: 4px 0; }
+.pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-weight: 700; font-size: 0.85rem; border: 1px solid transparent; }
+.pill.bad { background: var(--pill-bad-bg); color: var(--pill-bad-fg); border-color: var(--pill-bad-border); }
+.pill.ok { background: var(--pill-ok-bg); color: var(--pill-ok-fg); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-block-start: 6px; }
+.note { color: var(--muted); font-weight: 600; }
+.count { color: var(--muted); margin: 0 0 10px; }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none; transition: none; scroll-behavior: auto; }
+}

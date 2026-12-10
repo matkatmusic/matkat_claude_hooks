@@ -1,13 +1,9 @@
 // Direct rows 16 to 20: block-bash-edits and block-npm-test, run on the bed clone with crafted input.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { tmux_lib } from "./external/tmux_lib/tmux_lib.ts";
+import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { type DirectContext, type DirectResult, buildResult, countOccurrences, formatFlag, isHookDenied, readDenyReason, executeHook, writeFiles } from "./strangerDirectSupport.ts";
 
-// const BASH_EDITS_SCRIPT = "block-bash-edits/blockBashEdits.ts";
-// const NPM_TEST_SCRIPT = "block-npm-test/blockNpmTest.ts";
-// const FAKE_JEST_REPORT = "FAIL math.test.ts\n  ● add › adds numbers\nFAIL math.test.ts\nTests: 1 failed, 1 total\n";
-// const DONE_WAIT_SECONDS = 90;
 enum HookScript {
     BashEdits = "block-bash-edits/blockBashEdits.ts",
     NpmTest = "block-npm-test/blockNpmTest.ts",
@@ -64,10 +60,6 @@ export function validateNpmTestOtherReporter(context: DirectContext): DirectResu
     const run = executeBashCommand(context, HookScript.NpmTest, "npm test", project);
     const logPath = findLogPath(readDenyReason(run));
     const done = waitForDoneFile(`${logPath}.done`);
-    // const failCount = countOccurrences(done, "FAIL math.test.ts");
-    // const hasStoppedNote = done.includes("test runner stopped before producing a summary");
-    // const ok = isHookDenied(run) && failCount === 1 && !hasStoppedNote && done.includes("exit code: 1");
-    // return buildResult(17, "blockNpmTest (reporter)", ok, `jest-style output: failed test name printed ${failCount} time(s); stopped-before-summary note: ${formatFlag(hasStoppedNote)}`);
     const failCount = countOccurrences(readFileSync(logPath, "utf8"), "FAIL math.test.ts");
     const hasExitCode = done.includes("exit code: 1");
     const ok = isHookDenied(run) && failCount === 2 && hasExitCode;
@@ -89,7 +81,6 @@ export function validateNpmTestShellAndLaterRuns(context: DirectContext): Direct
     const shellRun = executeBashCommand(context, HookScript.NpmTest, 'bash -c "npm test"', project);
     const twoRuns = executeBashCommand(context, HookScript.NpmTest, "npm test && node --test a.test.ts", project);
     const runCount = countOccurrences(readDenyReason(twoRuns), "runs in the background in");
-    // const ok = isHookDenied(shellRun) && runCount === 2;
     const ok = isHookDenied(shellRun) && isHookDenied(twoRuns) && runCount === 0;
     return buildResult(19, "blockNpmTest (many runs)", ok, `bash -c "npm test" denied: ${formatFlag(isHookDenied(shellRun))}; "npm test && node --test a.test.ts" denied: ${formatFlag(isHookDenied(twoRuns))}; runs started: ${runCount}`);
 }
@@ -97,8 +88,6 @@ export function validateNpmTestShellAndLaterRuns(context: DirectContext): Direct
 export function validateNpmTestMissingFolder(context: DirectContext): DirectResult {
     const project = createJestProject(context);
     const run = executeBashCommand(context, HookScript.NpmTest, "cd newdir-not-made-yet && npm test", project);
-    // const ok = run.status === 0 && run.stdout.trim() === "";
-    // return buildResult(20, "blockNpmTest (cd)", ok, `exit ${run.status}; output: ${run.stdout.trim() === "" ? "none, command runs as typed" : run.stdout.trim()}`);
     const ok = isHookDenied(run) && readDenyReason(run).startsWith("Run the test command alone");
     return buildResult(20, "blockNpmTest (cd)", ok, `"cd newdir-not-made-yet && npm test" denied as more than one command: ${formatFlag(ok)}`);
 }

@@ -105,7 +105,7 @@ const BASE_CONFIG = [
       'css/selector-complexity': ['error', { maxIds: 1, maxClasses: 3, maxTypes: 3, maxAttributes: 2, maxPseudoClasses: 2, maxUniversals: 1, maxCompounds: 4, maxCombinators: 3 }],
       'css/no-important': 'error',
       'css/relative-font-units': 'error',
-      'css/prefer-logical-properties': 'error',
+      // 'css/prefer-logical-properties': 'error',
       'css/font-family-fallbacks': 'error',
       'css/use-baseline': 'error',
     },

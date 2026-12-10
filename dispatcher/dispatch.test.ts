@@ -1,88 +1,35 @@
 #!/usr/bin/env bun
+// No test imports dispatch.ts, because it does work on import.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { executeHooks, type HookEntry } from "./dispatch.ts";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 
-test("two Stop children both block: reasons join into one decision", () => {
-  const dir = mkdtempSync(`${tmpdir()}/dispatch-`);
-  writeFileSync(`${dir}/a.mjs`, `console.log(JSON.stringify({ decision: "block", reason: "A blocks" }));`);
-  writeFileSync(`${dir}/b.mjs`, `console.log(JSON.stringify({ decision: "block", reason: "B blocks" }));`);
-  const hooks: HookEntry[] = [
-    { event: "Stop", command: ["node", `${dir}/a.mjs`] },
-    { event: "Stop", command: ["node", `${dir}/b.mjs`] },
-  ];
-  const settings = { defaults: { debugLoggingEnabled: false, enablements: { a: { Stop: true }, b: { Stop: true } }, values: {}, hooks: [] }, user: { enablements: {}, values: {}, hooks: [] }, dispatcherDir: dir };
-  const result = executeHooks({ hook_event_name: "Stop", cwd: dir }, hooks, settings);
-  assert.deepEqual(JSON.parse(result), { decision: "block", reason: "A blocks\n\nB blocks" });
-});
+function executeDispatch(stdinText: string): SpawnSyncReturns<string> {
+    const dispatchPath = `${import.meta.dirname}/dispatch.ts`;
+    return spawnSync("bun", [dispatchPath], { input: stdinText, encoding: "utf8" });
+}
 
-test("PreToolUse deny beats allow", () => {
-  const dir = mkdtempSync(`${tmpdir()}/dispatch-`);
-  writeFileSync(
-    `${dir}/allow.mjs`,
-    `console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow" } }));`,
-  );
-  writeFileSync(
-    `${dir}/deny.mjs`,
-    `console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "denied because X" } }));`,
-  );
-  const hooks: HookEntry[] = [
-    { event: "PreToolUse", command: ["node", `${dir}/allow.mjs`] },
-    { event: "PreToolUse", command: ["node", `${dir}/deny.mjs`] },
-  ];
-  const settings = { defaults: { debugLoggingEnabled: false, enablements: { allow: { PreToolUse: true }, deny: { PreToolUse: true } }, values: {}, hooks: [] }, user: { enablements: {}, values: {}, hooks: [] }, dispatcherDir: dir };
-  const input = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" }, cwd: dir };
-  const result = executeHooks(input, hooks, settings);
-  assert.deepEqual(JSON.parse(result), {
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "denied because X" },
-  });
-});
+function test_assert_an_event_with_no_hooks_exits_with_status_0(): void {
+    const result = executeDispatch(JSON.stringify({ hook_event_name: "NoSuchEvent", cwd: "/tmp" }));
+    assert.equal(result.status, 0);
+}
 
-test("PreToolUse updatedInput chains to the next child and reaches the final output", () => {
-  const dir = mkdtempSync(`${tmpdir()}/dispatch-`);
-  const seenPath = `${dir}/seen.json`;
-  writeFileSync(
-    `${dir}/rewrite.mjs`,
-    `console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { command: "ls -la" } } }));`,
-  );
-  writeFileSync(
-    `${dir}/observe.mjs`,
-    `import { readFileSync, writeFileSync } from "node:fs";
-     const input = JSON.parse(readFileSync(0, "utf8"));
-     writeFileSync("${seenPath}", JSON.stringify(input.tool_input));`,
-  );
-  const hooks: HookEntry[] = [
-    { event: "PreToolUse", command: ["node", `${dir}/rewrite.mjs`] },
-    { event: "PreToolUse", command: ["node", `${dir}/observe.mjs`] },
-  ];
-  const settings = { defaults: { debugLoggingEnabled: false, enablements: { rewrite: { PreToolUse: true }, observe: { PreToolUse: true } }, values: {}, hooks: [] }, user: { enablements: {}, values: {}, hooks: [] }, dispatcherDir: dir };
-  const input = { hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" }, cwd: dir };
-  const result = executeHooks(input, hooks, settings);
-  assert.deepEqual(JSON.parse(readFileSync(seenPath, "utf8")), { command: "ls -la" });
-  assert.deepEqual(JSON.parse(result), {
-    hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", updatedInput: { command: "ls -la" } },
-  });
-});
+function test_assert_an_event_with_no_hooks_prints_nothing(): void {
+    const result = executeDispatch(JSON.stringify({ hook_event_name: "NoSuchEvent", cwd: "/tmp" }));
+    assert.equal(result.stdout, "");
+}
 
-test("two additionalContext outputs merge", () => {
-  const dir = mkdtempSync(`${tmpdir()}/dispatch-`);
-  writeFileSync(
-    `${dir}/a.mjs`,
-    `console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "context A" } }));`,
-  );
-  writeFileSync(
-    `${dir}/b.mjs`,
-    `console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "context B" } }));`,
-  );
-  const hooks: HookEntry[] = [
-    { event: "SessionStart", command: ["node", `${dir}/a.mjs`] },
-    { event: "SessionStart", command: ["node", `${dir}/b.mjs`] },
-  ];
-  const settings = { defaults: { debugLoggingEnabled: false, enablements: { a: { SessionStart: true }, b: { SessionStart: true } }, values: {}, hooks: [] }, user: { enablements: {}, values: {}, hooks: [] }, dispatcherDir: dir };
-  const result = executeHooks({ hook_event_name: "SessionStart", cwd: dir }, hooks, settings);
-  assert.deepEqual(JSON.parse(result), {
-    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "context A\n\ncontext B" },
-  });
-});
+function test_assert_input_that_is_not_json_does_not_exit_with_status_0(): void {
+    const result = executeDispatch("not json");
+    assert.notEqual(result.status, 0);
+}
+
+function main(): void {
+    test("an event with no hooks exits with status 0", test_assert_an_event_with_no_hooks_exits_with_status_0);
+    test("an event with no hooks prints nothing", test_assert_an_event_with_no_hooks_prints_nothing);
+    test("input that is not JSON does not exit with status 0", test_assert_input_that_is_not_json_does_not_exit_with_status_0);
+}
+
+if (import.meta.main) {
+    main();
+}

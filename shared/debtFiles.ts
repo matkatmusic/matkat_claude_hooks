@@ -1,53 +1,59 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-// const HOME = process.env.HOME;
 
-const BASH_WRITE_PATTERN = /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
-const DEBT_CHECKED_PATH_PATTERN = /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
+function getBashWritePattern(): RegExp {
+    return /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
+}
+
+function getDebtCheckedPathPattern(): RegExp {
+    return /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
+}
+
+function findExistingResolvedPaths(rawPaths: string[], cwd: string): string[] {
+    const paths: string[] = [];
+    for (let i = 0; i < rawPaths.length; i++) {
+        const withHome = rawPaths[i].replace(/^(~|\$HOME)/, process.env.HOME as string);
+        const candidate = resolve(cwd, withHome);
+        const exists = existsSync(candidate);
+        if (!exists)
+            continue;
+        paths.push(candidate);
+    }
+    return paths;
+}
 
 // Existing .ts, .html and .css paths named in a Bash command that looks like it writes files.
 export function findBashWrittenDebtCheckedPaths(command: string, cwd: string): string[] {
-  const paths: string[] = [];
-  const looksLikeWrite = BASH_WRITE_PATTERN.test(command);
-  if (!looksLikeWrite)
-    return paths;
-  const matches = command.match(DEBT_CHECKED_PATH_PATTERN);
-  const hasMatches = matches !== null;
-  if (!hasMatches)
-    return paths;
-  for (let i = 0; i < matches.length; i++) {
-    const withHome = matches[i].replace(/^(~|\$HOME)/, process.env.HOME as string);
-    const candidate = resolve(cwd, withHome);
-    const exists = existsSync(candidate);
-    if (!exists)
-      continue;
-    paths.push(candidate);
-  }
-  return paths;
+    const looksLikeWrite = getBashWritePattern().test(command);
+    if (!looksLikeWrite)
+        return [];
+    const matches = command.match(getDebtCheckedPathPattern());
+    const hasMatches = matches !== null;
+    if (!hasMatches)
+        return [];
+    return findExistingResolvedPaths(matches, cwd);
+}
+
+function isDebtCheckedFile(path: string): boolean {
+    const isTsFile = path.endsWith(".ts");
+    const isHtmlFile = path.endsWith(".html");
+    const isCssFile = path.endsWith(".css");
+    return isTsFile || isHtmlFile || isCssFile;
 }
 
 export function filterUniqueDebtCheckedFiles(paths: string[]): string[] {
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (let i = 0; i < paths.length; i++) {
-    const path = paths[i];
-    const isTsFile = path.endsWith(".ts");
-    // const isDotTestFile = path.endsWith(".test.ts");
-    // const isSpecFile = path.endsWith(".spec.ts");
-    // const isTestFile = isDotTestFile || isSpecFile;
-    const isHtmlFile = path.endsWith(".html");
-    const isCssFile = path.endsWith(".css");
-    // const isNonTestTsFile = isTsFile && !isTestFile;
-    // const isEligible = isNonTestTsFile || isHtmlFile || isCssFile;
-    const isEligible = isTsFile || isHtmlFile || isCssFile;
-    if (!isEligible)
-      continue;
-    const alreadySeen = seen.has(path);
-    if (alreadySeen)
-      continue;
-    seen.add(path);
-    result.push(path);
-  }
-  return result;
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const path of paths) {
+        const isEligible = isDebtCheckedFile(path);
+        if (!isEligible)
+            continue;
+        const alreadySeen = seen.has(path);
+        if (alreadySeen)
+            continue;
+        seen.add(path);
+        result.push(path);
+    }
+    return result;
 }

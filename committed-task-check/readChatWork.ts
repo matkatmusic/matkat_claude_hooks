@@ -1,39 +1,22 @@
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { listChatTranscripts, readTranscriptToolBlocks } from "./chatTranscripts.ts";
+import type { ToolBlock } from "./chatTranscripts.ts";
 
 export interface ChatWork {
     editedFiles: Set<string>;
     commitHashWords: string[];
 }
 
-interface ToolBlock {
-    type?: string;
-    id?: string;
-    name?: string;
-    input?: { command?: string; code?: string; language?: string; file_path?: string; notebook_path?: string };
-    tool_use_id?: string;
-    is_error?: boolean;
-    content?: string | { text?: string }[];
+function getEditToolNames(): Set<string> {
+    return new Set(["Edit", "Write", "NotebookEdit"]);
 }
 
-const EDIT_TOOL_NAMES = new Set(["Edit", "Write", "NotebookEdit"]);
-const GIT_COMMIT_COMMAND = /\bgit(\s+-[Cc]\s+("[^"]*"|'[^']*'|\S+))*\s+commit(?![\w-])/;
-const HASH_WORD = /\b[0-9a-f]{7,40}\b/g;
+function getGitCommitCommandPattern(): RegExp {
+    return /\bgit(\s+-[Cc]\s+("[^"]*"|'[^']*'|\S+))*\s+commit(?![\w-])/;
+}
 
-function listChatTranscripts(transcriptPath: string): string[] {
-    const paths = [transcriptPath];
-    const subagentFolder = `${transcriptPath.replace(/\.jsonl$/, "")}/subagents`;
-    if (!existsSync(subagentFolder))
-        return paths;
-    for (const name of readdirSync(subagentFolder, { recursive: true, encoding: "utf8" })) {
-        const fileName = basename(name);
-        if (!fileName.startsWith("agent-"))
-            continue;
-        if (!fileName.endsWith(".jsonl"))
-            continue;
-        paths.push(`${subagentFolder}/${name}`);
-    }
-    return paths;
+function getHashWordPattern(): RegExp {
+    return /\b[0-9a-f]{7,40}\b/g;
 }
 
 function readResultText(result: ToolBlock): string {
@@ -46,54 +29,57 @@ function readResultText(result: ToolBlock): string {
 }
 
 // a commit names the real file, so a path through a link must become the real path
-function resolveEditedPath(filePath: string): string {
-    if (!existsSync(filePath))
+function getRealEditedPath(filePath: string): string {
+    const fileExists = existsSync(filePath);
+    if (!fileExists)
         return filePath;
     return realpathSync(filePath);
 }
 
+function addEditedFile(toolUse: ToolBlock, result: ToolBlock | undefined, work: ChatWork): void {
+    const wasRefused = result?.is_error === true;
+    if (wasRefused)
+        return;
+    const filePath = toolUse.input?.file_path ?? toolUse.input?.notebook_path;
+    if (filePath === undefined)
+        return;
+    work.editedFiles.add(getRealEditedPath(filePath));
+}
+
+function getToolUseCommand(toolUse: ToolBlock): string {
+    // ctx_execute code is a command only in the shell language
+    const shellCode = toolUse.input?.language === "shell" ? toolUse.input.code : undefined;
+    return toolUse.input?.command ?? shellCode ?? "";
+}
+
+function addCommitHashWords(toolUse: ToolBlock, result: ToolBlock | undefined, work: ChatWork): void {
+    const command = getToolUseCommand(toolUse);
+    const gitCommitCommand = getGitCommitCommandPattern();
+    const isGitCommitCommand = gitCommitCommand.test(command);
+    if (!isGitCommitCommand)
+        return;
+    if (result === undefined)
+        return;
+    // rtk and "git commit -q" print no "[branch hash]" line, so every hash word of the result counts
+    const hashWord = getHashWordPattern();
+    const resultHashWords = readResultText(result).match(hashWord);
+    const hasResultHashWords = resultHashWords !== null;
+    if (!hasResultHashWords)
+        return;
+    work.commitHashWords.push(...resultHashWords);
+}
+
 function addTranscriptWork(transcriptPath: string, work: ChatWork): void {
-    const toolUses = new Map<string, ToolBlock>();
-    const toolResults = new Map<string, ToolBlock>();
-    for (const line of readFileSync(transcriptPath, "utf8").split("\n")) {
-        if (line === "")
-            continue;
-        const entry = JSON.parse(line);
-        // at Stop time the current turn can exist only as api-request-blob lines
-        const isAssistantLine = entry.type === "assistant" || entry.type === "api-request-blob";
-        const isUserLine = entry.type === "user";
-        const blocks: ToolBlock[] = Array.isArray(entry.message?.content) ? entry.message.content : [];
-        for (const block of blocks) {
-            if (isAssistantLine) {
-                if (block.type === "tool_use")
-                    toolUses.set(block.id as string, block);
-            }
-            if (isUserLine) {
-                if (block.type === "tool_result")
-                    toolResults.set(block.tool_use_id as string, block);
-            }
-        }
-    }
+    const editToolNames = getEditToolNames();
+    const { toolUses, toolResults } = readTranscriptToolBlocks(transcriptPath);
     for (const [id, toolUse] of toolUses) {
         const result = toolResults.get(id);
-        if (EDIT_TOOL_NAMES.has(toolUse.name as string)) {
-            const wasRefused = result?.is_error === true;
-            const filePath = toolUse.input?.file_path ?? toolUse.input?.notebook_path;
-            if (!wasRefused) {
-                if (filePath !== undefined)
-                    work.editedFiles.add(resolveEditedPath(filePath));
-            }
+        const isEditTool = editToolNames.has(toolUse.name as string);
+        if (isEditTool) {
+            addEditedFile(toolUse, result, work);
             continue;
         }
-        // ctx_execute code is a command only in the shell language
-        const shellCode = toolUse.input?.language === "shell" ? toolUse.input.code : undefined;
-        const command = toolUse.input?.command ?? shellCode ?? "";
-        if (!GIT_COMMIT_COMMAND.test(command))
-            continue;
-        if (result === undefined)
-            continue;
-        // rtk and "git commit -q" print no "[branch hash]" line, so every hash word of the result counts
-        work.commitHashWords.push(...(readResultText(result).match(HASH_WORD) ?? []));
+        addCommitHashWords(toolUse, result, work);
     }
 }
 

@@ -6,117 +6,131 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyQuota } from "./reflowQuota.ts";
 
-const SESSION = "test-session";
-const longComment = (label: string) =>
-  `// ${label} ${Array.from({ length: 22 }, (_, n) => `word${n}`).join(" ")}`;
-
-function makeQuotaFixture() {
-  const dir = mkdtempSync(join(tmpdir(), "reflow-quota-"));
-  const filePath = join(dir, "target.ts");
-  return { quotaDir: join(dir, "state"), filePath };
+function getSession(): string {
+    return "test-session";
 }
 
-const readState = (quotaDir: string) =>
-  JSON.parse(readFileSync(join(quotaDir, `${SESSION}.json`), "utf8"));
+function buildLongComment(label: string): string {
+    const words: string[] = [];
+    for (let wordNumber = 0; wordNumber < 22; wordNumber++) {
+        words.push(`word${wordNumber}`);
+    }
+    return `// ${label} ${words.join(" ")}`;
+}
 
-test("first sighting blocks, lists all over-cap lines, and stores the baseline", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  // The file has two over-cap comments on lines 1 and 3.
-  writeFileSync(filePath, [longComment("alpha"), "const x = 1;", longComment("beta")].join("\n"));
-  // First sighting: both lines block and both texts become the baseline.
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [1, 3] }], quotaDir);
-  assert.deepEqual(blocking, [{ path: filePath, lines: [1, 3] }]);
-  assert.deepEqual(readState(quotaDir)[filePath], {
-    baseline: [longComment("alpha"), longComment("beta")],
-    satisfied: false,
-  });
-});
+function createQuotaFixture() {
+    const dir = mkdtempSync(join(tmpdir(), "reflow-quota-"));
+    const filePath = join(dir, "target.ts");
+    return { quotaDir: join(dir, "state"), filePath };
+}
 
-test("a repeat sighting with nothing fixed blocks again", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  // Nothing changed on disk, so the same lines block again.
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  assert.deepEqual(blocking, [{ path: filePath, lines: [1, 2] }]);
-  assert.equal(readState(quotaDir)[filePath].satisfied, false);
-});
+function readQuotaState(quotaDir: string) {
+    return JSON.parse(readFileSync(join(quotaDir, `${getSession()}.json`), "utf8"));
+}
 
-test("fixing one baseline comment satisfies the quota and silences the file", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  // The alpha comment was rewritten under the cap, so only beta is still over-cap.
-  writeFileSync(filePath, ["// alpha, now short", longComment("beta")].join("\n"));
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-  assert.deepEqual(blocking, []);
-  assert.equal(readState(quotaDir)[filePath].satisfied, true);
-});
+function assertFirstSightingBlocksAndStoresBaseline(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    // The file has two over-cap comments on lines 1 and 3.
+    writeFileSync(filePath, [buildLongComment("alpha"), "const x = 1;", buildLongComment("beta")].join("\n"));
+    // First sighting: both lines block and both texts become the baseline.
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [1, 3] }], quotaDir);
+    assert.deepEqual(blocking, [{ path: filePath, lines: [1, 3] }]);
+    assert.deepEqual(readQuotaState(quotaDir)[filePath], {
+        baseline: [buildLongComment("alpha"), buildLongComment("beta")],
+        satisfied: false,
+    });
+}
 
-test("a satisfied file with remaining baseline comments stays silent", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  writeFileSync(filePath, ["// alpha, now short", longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-  // beta is still over-cap on a later sighting, but the quota was already met.
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-  assert.deepEqual(blocking, []);
-});
+function assertRepeatSightingWithNothingFixedBlocksAgain(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    // Nothing changed on disk, so the same lines block again.
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    assert.deepEqual(blocking, [{ path: filePath, lines: [1, 2] }]);
+    assert.equal(readQuotaState(quotaDir)[filePath].satisfied, false);
+}
 
-test("a new over-cap comment after satisfaction blocks alone", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  writeFileSync(filePath, ["// alpha, now short", longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-  // A brand-new verbose comment appears on line 3; only it blocks, not the baseline beta.
-  writeFileSync(filePath, ["// alpha, now short", longComment("beta"), longComment("gamma")].join("\n"));
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [2, 3] }], quotaDir);
-  assert.deepEqual(blocking, [{ path: filePath, lines: [3] }]);
-});
+function assertFixingOneBaselineCommentSatisfiesQuota(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    // The alpha comment was rewritten under the cap, so only beta is still over-cap.
+    writeFileSync(filePath, ["// alpha, now short", buildLongComment("beta")].join("\n"));
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [2] }], quotaDir);
+    assert.deepEqual(blocking, []);
+    assert.equal(readQuotaState(quotaDir)[filePath].satisfied, true);
+}
+
+function assertSatisfiedFileWithRemainingBaselineStaysSilent(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    writeFileSync(filePath, ["// alpha, now short", buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [2] }], quotaDir);
+    // beta is still over-cap on a later sighting, but the quota was already met.
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [2] }], quotaDir);
+    assert.deepEqual(blocking, []);
+}
+
+function assertNewOverCapCommentAfterSatisfactionBlocksAlone(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    writeFileSync(filePath, ["// alpha, now short", buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [2] }], quotaDir);
+    // A brand-new verbose comment appears on line 3; only it blocks, not the baseline beta.
+    writeFileSync(filePath, ["// alpha, now short", buildLongComment("beta"), buildLongComment("gamma")].join("\n"));
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [2, 3] }], quotaDir);
+    assert.deepEqual(blocking, [{ path: filePath, lines: [3] }]);
+}
+
+function assertLineShiftsAloneAreNotCountedAsFixes(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    // Code inserted above shifts both comments down; their texts are unchanged.
+    writeFileSync(filePath, ["const a = 1;", buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [2, 3] }], quotaDir);
+    assert.deepEqual(blocking, [{ path: filePath, lines: [2, 3] }]);
+    assert.equal(readQuotaState(quotaDir)[filePath].satisfied, false);
+}
+
+function assertRewordedOverCapCommentSatisfiesQuotaButKeepsBlocking(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    // alpha reworded yet still over-cap: old text gone (quota met), new text is a fresh offender.
+    writeFileSync(filePath, [buildLongComment("alpha-reworded"), buildLongComment("beta")].join("\n"));
+    const blocking = applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    assert.deepEqual(blocking, [{ path: filePath, lines: [1] }]);
+    assert.equal(readQuotaState(quotaDir)[filePath].satisfied, true);
+}
+
+function assertBaselineIsNeverMutatedAfterCreation(): void {
+    const { quotaDir, filePath } = createQuotaFixture();
+    writeFileSync(filePath, [buildLongComment("alpha"), buildLongComment("beta")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [1, 2] }], quotaDir);
+    writeFileSync(filePath, ["// alpha, now short", buildLongComment("beta"), buildLongComment("gamma")].join("\n"));
+    applyQuota(getSession(), [{ path: filePath, lines: [2, 3] }], quotaDir);
+    // gamma must not have been absorbed into the baseline as existing debt.
+    assert.deepEqual(readQuotaState(quotaDir)[filePath].baseline, [buildLongComment("alpha"), buildLongComment("beta")]);
+}
+
+test("first sighting blocks, lists all over-cap lines, and stores the baseline", assertFirstSightingBlocksAndStoresBaseline);
+
+test("a repeat sighting with nothing fixed blocks again", assertRepeatSightingWithNothingFixedBlocksAgain);
+
+test("fixing one baseline comment satisfies the quota and silences the file", assertFixingOneBaselineCommentSatisfiesQuota);
+
+test("a satisfied file with remaining baseline comments stays silent", assertSatisfiedFileWithRemainingBaselineStaysSilent);
+
+test("a new over-cap comment after satisfaction blocks alone", assertNewOverCapCommentAfterSatisfactionBlocksAlone);
 
 // weak test (2): empty file list always returns [], so it still passes if the quota logic is removed
-// test("fixing the new comment restores silence", () => {
-//   const { quotaDir, filePath } = makeQuotaFixture();
-//   writeFileSync(filePath, [longComment("alpha")].join("\n"));
-//   applyQuota(SESSION, [{ path: filePath, lines: [1] }], quotaDir);
-//   writeFileSync(filePath, ["// alpha, now short", longComment("gamma")].join("\n"));
-//   applyQuota(SESSION, [{ path: filePath, lines: [2] }], quotaDir);
-//   // gamma gets rewritten under the cap, so the file has no over-cap runs at all.
-//   writeFileSync(filePath, ["// alpha, now short", "// gamma, now short"].join("\n"));
-//   const blocking = applyQuota(SESSION, [], quotaDir);
-//   assert.deepEqual(blocking, []);
-// });
 
-test("line shifts alone are not counted as fixes", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  // Code inserted above shifts both comments down; their texts are unchanged.
-  writeFileSync(filePath, ["const a = 1;", longComment("alpha"), longComment("beta")].join("\n"));
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [2, 3] }], quotaDir);
-  assert.deepEqual(blocking, [{ path: filePath, lines: [2, 3] }]);
-  assert.equal(readState(quotaDir)[filePath].satisfied, false);
-});
+test("line shifts alone are not counted as fixes", assertLineShiftsAloneAreNotCountedAsFixes);
 
-test("replacing a baseline comment with a reworded over-cap one satisfies the quota but keeps blocking the new text", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  // alpha reworded yet still over-cap: old text gone (quota met), new text is a fresh offender.
-  writeFileSync(filePath, [longComment("alpha-reworded"), longComment("beta")].join("\n"));
-  const blocking = applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  assert.deepEqual(blocking, [{ path: filePath, lines: [1] }]);
-  assert.equal(readState(quotaDir)[filePath].satisfied, true);
-});
+test("replacing a baseline comment with a reworded over-cap one satisfies the quota but keeps blocking the new text", assertRewordedOverCapCommentSatisfiesQuotaButKeepsBlocking);
 
-test("the baseline is never mutated after creation", () => {
-  const { quotaDir, filePath } = makeQuotaFixture();
-  writeFileSync(filePath, [longComment("alpha"), longComment("beta")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [1, 2] }], quotaDir);
-  writeFileSync(filePath, ["// alpha, now short", longComment("beta"), longComment("gamma")].join("\n"));
-  applyQuota(SESSION, [{ path: filePath, lines: [2, 3] }], quotaDir);
-  // gamma must not have been absorbed into the baseline as existing debt.
-  assert.deepEqual(readState(quotaDir)[filePath].baseline, [longComment("alpha"), longComment("beta")]);
-});
+test("the baseline is never mutated after creation", assertBaselineIsNeverMutatedAfterCreation);

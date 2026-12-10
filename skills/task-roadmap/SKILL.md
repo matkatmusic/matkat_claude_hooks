@@ -7,5 +7,5 @@ allowed-tools: Bash(bun *)
 Command text: $ARGUMENTS
 
 ```!
-bun "${CLAUDE_PLUGIN_ROOT}/skills/task-roadmap/SkillBodyEmitter.ts"
+bun "${CLAUDE_PLUGIN_ROOT}/skills/task-roadmap/skillBodyEmitter.ts"
 ```

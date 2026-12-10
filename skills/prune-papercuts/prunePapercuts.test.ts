@@ -20,8 +20,7 @@ function createTempFiles(papercutsLines: string[], pruneElements: object[]): Tem
 }
 
 function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
-    // Scenario: two of four lines are marked; only those two leave the file.
-    // Step: make a papercuts file with four lines and a prune file that marks lines 2 and 4.
+    // Scenario: four lines, a prune file marks lines 2 and 4; only those leave.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- keep one", "- drop two", "- keep three", "- drop four"],
         [
@@ -36,8 +35,7 @@ function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
 }
 
 function test_matchWhenOnlyOneSideHasLeadingDash() {
-    // Scenario: the record has no "- " but the file line has one, and the other way around.
-    // Step: check a record without the dash against a line with the dash.
+    // Scenario: only one side has the leading dash.  Step: record without dash, line with dash.
     const withoutDash = { line: 1, textStart: "alpha", reason: "gone", proof: "x" };
     validateRemovalRecordMatchesLine(withoutDash, ["- alpha beta"]);
     // Step: check a record with the dash against a line without the dash.
@@ -48,8 +46,7 @@ function test_matchWhenOnlyOneSideHasLeadingDash() {
 }
 
 function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
-    // Scenario: one record matches and one record does not match.
-    // Step: make the files.
+    // Scenario: one record matches and one record does not match.  Step: make the files.
     const originalLines = ["- keep one", "- drop two", "- keep three"];
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         originalLines,
@@ -65,8 +62,7 @@ function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
 }
 
 function test_assertThrowsOnLineNumberPastTheEnd() {
-    // Scenario: a record points at line 5 of a two-line file.
-    // Step: make the files.
+    // Scenario: a record points at line 5 of a two-line file.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two"],
         [{ line: 5, textStart: "- one", reason: "gone", proof: "x" }],
@@ -78,8 +74,7 @@ function test_assertThrowsOnLineNumberPastTheEnd() {
 }
 
 function test_assertThrowsOnDuplicateLineNumber() {
-    // Scenario: two records share line 2.
-    // Step: make the files.
+    // Scenario: two records share line 2.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two", "- three"],
         [
@@ -94,8 +89,7 @@ function test_assertThrowsOnDuplicateLineNumber() {
 }
 
 function test_readRemovalRecordsSkipsEndMarker() {
-    // Scenario: the prune file ends with {"end": true}.
-    // Step: make a prune file with one record and the end marker.
+    // Scenario: the prune file ends with an end marker.  Step: make a file with one record and the marker.
     const { pruneJsonPath } = createTempFiles(
         ["- one"],
         [{ line: 1, textStart: "- one", reason: "gone", proof: "x" }, { end: true }],

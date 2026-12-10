@@ -8,7 +8,7 @@ Edit these files in `mod/hooks/`:
 - `questions.json`: holds the TypeSafe question objects. The mod sends them exactly as written.
 - `state.json`: holds the state, with slots like `{{hook.answer}}` and `{{other.projectFolder}}`.
 
-`register.test.ts` holds the tests. Run them with `claude plugin test mod`. The tests use a fake network and cost nothing.
+The `*.test.ts` files hold the tests. Run them with `claude plugin test mod`. The tests use a fake network and cost nothing.
 
 The engine also needs `hooks/hooks.json` and `.claude-plugin/plugin.json`. `tsconfig.json` gives your editor the types.
 
@@ -27,7 +27,7 @@ The template does not load by itself. It costs nothing until you do step 6.
 
 - Each paid run writes `hooks/results/<time>.json`. The file has `asked` and `answer` for each question.
 - Git ignores the `results/` folder.
-- Logging is on by default. `ENABLE_RESPONSE_LOGGING` in `register.ts` sets the default.
+- Logging is on by default. `ENABLE_RESPONSE_LOGGING` in `loggingSetting.ts` sets the default.
 - To turn logging off, set `"values": { "<mod name>": { "loggingEnabled": false } }` in `dotfiles-hooks-list.json` or `dispatch.json`.
 - The mod reads `dotfiles-hooks-list.json` first. If that file has the setting, it wins.
 - The section name is the `name` in `plugin.json`.

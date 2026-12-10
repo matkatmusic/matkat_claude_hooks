@@ -7,65 +7,100 @@ import { homedir, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CREATE_HOOK_PATH = fileURLToPath(new URL("./worktreeCreate.ts", import.meta.url));
-const REMOVE_HOOK_PATH = fileURLToPath(new URL("./worktreeRemove.ts", import.meta.url));
-const madeRepoFolders: string[] = [];
+class MadeRepoFolders {
+    private static instance: MadeRepoFolders | undefined;
+    public readonly folders: string[] = [];
 
-function runGit(folder: string, args: string[]): string {
-  return execFileSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+    private constructor() {}
+
+    public static getInstance(): MadeRepoFolders {
+        if (!MadeRepoFolders.instance)
+            MadeRepoFolders.instance = new MadeRepoFolders();
+        return MadeRepoFolders.instance;
+    }
 }
 
-function makeRepoWithSubmodule(): string {
-  const submoduleSourceFolder = mkdtempSync(join(tmpdir(), "wtRemoveSource"));
-  const repoFolder = mkdtempSync(join(tmpdir(), "wtRemoveRepo"));
-  madeRepoFolders.push(submoduleSourceFolder, repoFolder);
-  execFileSync("git", ["init", "-q", submoduleSourceFolder]);
-  execFileSync("git", ["init", "-q", repoFolder]);
-  runGit(submoduleSourceFolder, ["config", "user.email", "t@t.t"]);
-  runGit(submoduleSourceFolder, ["config", "user.name", "t"]);
-  writeFileSync(join(submoduleSourceFolder, "inside.txt"), "inside");
-  runGit(submoduleSourceFolder, ["add", "inside.txt"]);
-  runGit(submoduleSourceFolder, ["commit", "-q", "-m", "first"]);
-  runGit(repoFolder, ["config", "user.email", "t@t.t"]);
-  runGit(repoFolder, ["config", "user.name", "t"]);
-  runGit(repoFolder, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", submoduleSourceFolder, "sub"]);
-  runGit(repoFolder, ["commit", "-q", "-m", "add submodule"]);
-  return repoFolder;
+function getCreateHookPath(): string {
+    return fileURLToPath(new URL("./worktreeCreate.ts", import.meta.url));
 }
 
-function makeWorktreeWithCreateHook(repoFolder: string, branchName: string): string {
-  const input = JSON.stringify({ hook_event_name: "WorktreeCreate", cwd: repoFolder, name: branchName });
-  const result = spawnSync("bun", [CREATE_HOOK_PATH], { input, encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  return result.stdout.trim().split("\n").pop() as string;
+function getRemoveHookPath(): string {
+    return fileURLToPath(new URL("./worktreeRemove.ts", import.meta.url));
 }
 
-function runRemoveHook(worktreePath: string) {
-  const input = JSON.stringify({ hook_event_name: "WorktreeRemove", cwd: worktreePath, worktree_path: worktreePath });
-  return spawnSync("bun", [REMOVE_HOOK_PATH], { input, encoding: "utf8" });
+function executeGit(folder: string, args: string[]): string {
+    return execFileSync("git", ["-C", folder, ...args], { encoding: "utf8" });
 }
 
-after(() => {
-  for (const madeFolder of madeRepoFolders) {
-    rmSync(join(homedir(), "Programming", `${basename(madeFolder)}-worktrees`), { recursive: true, force: true });
-    rmSync(madeFolder, { recursive: true, force: true });
-  }
-});
+function createSubmoduleSourceFolder(): string {
+    const sourceFolder = mkdtempSync(join(tmpdir(), "wtRemoveSource"));
+    MadeRepoFolders.getInstance().folders.push(sourceFolder);
+    execFileSync("git", ["init", "-q", sourceFolder]);
+    executeGit(sourceFolder, ["config", "user.email", "t@t.t"]);
+    executeGit(sourceFolder, ["config", "user.name", "t"]);
+    writeFileSync(join(sourceFolder, "inside.txt"), "inside");
+    executeGit(sourceFolder, ["add", "inside.txt"]);
+    executeGit(sourceFolder, ["commit", "-q", "-m", "first"]);
+    return sourceFolder;
+}
 
-test("remove hook removes a clean worktree and git forgets it", () => {
-  const repoFolder = makeRepoWithSubmodule();
-  const worktreePath = makeWorktreeWithCreateHook(repoFolder, "removeHookBranchA");
-  const result = runRemoveHook(worktreePath);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(existsSync(worktreePath), false);
-  assert.equal(runGit(repoFolder, ["worktree", "list"]).includes("removeHookBranchA"), false);
-});
+function createRepoWithSubmodule(): string {
+    const submoduleSourceFolder = createSubmoduleSourceFolder();
+    const repoFolder = mkdtempSync(join(tmpdir(), "wtRemoveRepo"));
+    MadeRepoFolders.getInstance().folders.push(repoFolder);
+    execFileSync("git", ["init", "-q", repoFolder]);
+    executeGit(repoFolder, ["config", "user.email", "t@t.t"]);
+    executeGit(repoFolder, ["config", "user.name", "t"]);
+    executeGit(repoFolder, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", submoduleSourceFolder, "sub"]);
+    executeGit(repoFolder, ["commit", "-q", "-m", "add submodule"]);
+    return repoFolder;
+}
 
-test("remove hook keeps a worktree with an uncommitted change and exits non-zero", () => {
-  const repoFolder = makeRepoWithSubmodule();
-  const worktreePath = makeWorktreeWithCreateHook(repoFolder, "removeHookBranchB");
-  writeFileSync(join(worktreePath, "uncommitted.txt"), "change");
-  const result = runRemoveHook(worktreePath);
-  assert.notEqual(result.status, 0);
-  assert.equal(existsSync(worktreePath), true);
-});
+function createWorktreeWithCreateHook(repoFolder: string, branchName: string): string {
+    const input = JSON.stringify({ hook_event_name: "WorktreeCreate", cwd: repoFolder, name: branchName });
+    const result = spawnSync("bun", [getCreateHookPath()], { input, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    const trimmedOutput = result.stdout.trim();
+    const outputLines = trimmedOutput.split("\n");
+    return outputLines.pop() as string;
+}
+
+function executeRemoveHook(worktreePath: string) {
+    const input = JSON.stringify({ hook_event_name: "WorktreeRemove", cwd: worktreePath, worktree_path: worktreePath });
+    return spawnSync("bun", [getRemoveHookPath()], { input, encoding: "utf8" });
+}
+
+function removeMadeRepoFolders(): void {
+    for (const madeFolder of MadeRepoFolders.getInstance().folders) {
+        rmSync(join(homedir(), "Programming", `${basename(madeFolder)}-worktrees`), { recursive: true, force: true });
+        rmSync(madeFolder, { recursive: true, force: true });
+    }
+}
+
+function test_remove_hook_removes_a_clean_worktree_and_git_forgets_it(): void {
+    const repoFolder = createRepoWithSubmodule();
+    const worktreePath = createWorktreeWithCreateHook(repoFolder, "removeHookBranchA");
+    const result = executeRemoveHook(worktreePath);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(worktreePath), false);
+    assert.equal(executeGit(repoFolder, ["worktree", "list"]).includes("removeHookBranchA"), false);
+}
+
+function test_remove_hook_keeps_a_worktree_with_an_uncommitted_change_and_exits_non_zero(): void {
+    const repoFolder = createRepoWithSubmodule();
+    const worktreePath = createWorktreeWithCreateHook(repoFolder, "removeHookBranchB");
+    writeFileSync(join(worktreePath, "uncommitted.txt"), "change");
+    const result = executeRemoveHook(worktreePath);
+    assert.notEqual(result.status, 0);
+    assert.equal(existsSync(worktreePath), true);
+}
+
+function main(): void {
+    after(removeMadeRepoFolders);
+    test("remove hook removes a clean worktree and git forgets it", test_remove_hook_removes_a_clean_worktree_and_git_forgets_it);
+    test("remove hook keeps a worktree with an uncommitted change and exits non-zero", test_remove_hook_keeps_a_worktree_with_an_uncommitted_change_and_exits_non_zero);
+}
+
+if (import.meta.main) {
+    main();
+}

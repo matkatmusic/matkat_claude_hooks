@@ -1,126 +1,93 @@
-// import { DISPATCHER_DIR, getValues, readSettings } from "../shared/settings.ts";
-// import { tmux_lib } from "../tests/external/tmux_lib/tmux_lib.ts";
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
-import { tmux_lib } from "../../tests/external/tmux_lib/tmux_lib.ts";
-import { buildChatName, buildDirectorPaneCommand } from "./teamCommand.ts";
-// import { buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, fillTemplate, findChatWithStatus, lockTeamFile, parseSendTarget, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
-import { buildJobValueKey, buildMessageWithRoleText, buildPaneEnvironmentFlags, buildTeamFilePath, findChatWithStatus, lockTeamFile, parseSendTarget, readTeamFile, unlockTeamFile, writeTeamFile } from "./teamFile.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
+import { buildTeamFilePath, findChatWithStatus, createTeamFileLock, readTeamFile, removeTeamFileLock, writeTeamFile } from "./teamFile.ts";
+import { buildJobValueKey, buildMessageWithRoleText, parseSendTarget } from "./teamText.ts";
 import type { TeamChat } from "./teamFile.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
-// import { sendTextToChat } from "./teamSend.ts";
 import { sendTextToChat } from "../shared/chatSend.ts";
+import { fillSendInstructions, waitForActiveChatOrStartOne } from "./startJobChat.ts";
+import type { SendContext } from "./startJobChat.ts";
 
-const scriptArguments = process.argv.slice(2);
-if (scriptArguments.length !== 2)
-  throw new Error('usage: sendToJob.ts <job> "<text>"');
-const [target, text] = scriptArguments;
-const { job, isOldChat } = parseSendTarget(target);
-
-const teamName = process.env.CLAUDE_TMUX_TEAM_NAME;
-const senderJob = process.env.CLAUDE_TMUX_TEAM_JOB;
-const senderChatName = process.env.CLAUDE_TMUX_TEAM_CHAT_NAME;
-if (teamName === undefined || senderJob === undefined || senderChatName === undefined)
-  throw new Error("sendToJob.ts must run inside a claude-tmux team chat");
-
-const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux-team");
-const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
-const jobList = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"];
-const allJobs = [directorJob, ...jobList.split(",")];
-if (!allJobs.includes(job))
-  throw new Error(`unknown job ${job}. Jobs: ${allJobs.join(",")}`);
-
-const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], teamName);
-const startWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_START_WAIT_SECONDS"]);
-const dialogWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]);
-
-function fillSendInstructions(chatName: string, chatJob: string): string {
-  return fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_SEND_INSTRUCTIONS"], {
-    chatName,
-    teamName: teamName!,
-    job: chatJob,
-    jobs: allJobs.join(","),
-    sendScript: `${import.meta.dirname}/sendToJob.ts`,
-  });
+interface Sender {
+    teamName: string;
+    senderJob: string;
+    senderChatName: string;
 }
 
-let targetChat: TeamChat | undefined;
-if (isOldChat) {
-  lockTeamFile(teamFilePath);
-  const teamWithOldChat = readTeamFile(teamFilePath);
-  unlockTeamFile(teamFilePath);
-  targetChat = findChatWithStatus(teamWithOldChat, job, "leaving");
-  if (targetChat === undefined)
-    throw new Error(`job ${job} has no old chat`);
-}
-const startedAt = Date.now();
-while (targetChat === undefined) {
-  if (Date.now() - startedAt > startWaitSeconds * 1000)
-    throw new Error(`the chat for job ${job} did not become active`);
-
-  lockTeamFile(teamFilePath);
-  const team = readTeamFile(teamFilePath);
-  const activeChat = findChatWithStatus(team, job, "active");
-  if (activeChat !== undefined) {
-    unlockTeamFile(teamFilePath);
-    targetChat = activeChat;
-    continue;
-  }
-  const startingChat = findChatWithStatus(team, job, "starting");
-  if (startingChat !== undefined) {
-    unlockTeamFile(teamFilePath);
-    tmux_lib.sleep(1);
-    continue;
-  }
-
-  const newChat: TeamChat = {
-    job,
-    chatNumber: 1,
-    chatName: buildChatName(teamName, job, 1),
-    pane: "",
-    model: values[buildJobValueKey(job, "MODEL")],
-    status: "starting",
-  };
-  team.chats.push(newChat);
-  writeTeamFile(teamFilePath, team);
-  unlockTeamFile(teamFilePath);
-
-  const directorPane = findChatWithStatus(team, directorJob, "active")!.pane;
-  const environmentFlags = buildPaneEnvironmentFlags(teamName, job, newChat.chatName);
-  const roleText = `${values[buildJobValueKey(job, "PROMPT")]}\n${fillSendInstructions(newChat.chatName, job)}`;
-  const splitCommand = ["tmux", "split-window", "-t", directorPane, "-c", team.workDirectory, "-P", "-F", "#{pane_id}", ...environmentFlags, buildDirectorPaneCommand(newChat.chatName, newChat.model, roleText)];
-  const splitResult = tmux_lib.run(splitCommand, { capture_output: true, text: true, check: true });
-  const newPane = splitResult.stdout.trim();
-  tmux_lib.tmux_selectLayout(newPane, "tiled");
-
-  lockTeamFile(teamFilePath);
-  const teamWithPane = readTeamFile(teamFilePath);
-  findChatWithStatus(teamWithPane, job, "starting")!.pane = newPane;
-  writeTeamFile(teamFilePath, teamWithPane);
-  unlockTeamFile(teamFilePath);
-
-  const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(newPane);
-  if (readinessCode !== 0)
-    throw new Error(`${newChat.chatName} did not become ready in pane ${newPane}`);
-
-  lockTeamFile(teamFilePath);
-  const teamToActivate = readTeamFile(teamFilePath);
-  findChatWithStatus(teamToActivate, job, "starting")!.status = "active";
-  writeTeamFile(teamFilePath, teamToActivate);
-  unlockTeamFile(teamFilePath);
-  targetChat = { ...newChat, pane: newPane, status: "active" };
+function getSendArguments(): { job: string; isOldChat: boolean; text: string } {
+    const scriptArguments = process.argv.slice(2);
+    if (scriptArguments.length !== 2)
+        throw new Error('usage: sendToJob.ts <job> "<text>"');
+    const [target, text] = scriptArguments;
+    const { job, isOldChat } = parseSendTarget(target);
+    return { job, isOldChat, text };
 }
 
-const messageHeader = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MESSAGE_HEADER"], { senderChatName, senderJob });
-const roleTextForTarget = `${values[buildJobValueKey(job, "PROMPT")]}\n${fillSendInstructions(targetChat.chatName, job)}`;
-sendTextToChat(targetChat.pane, targetChat.chatName, buildMessageWithRoleText(targetChat, roleTextForTarget, `${messageHeader}\n${text}`), dialogWaitSeconds);
-if (targetChat.needsRoleText === true) {
-  lockTeamFile(teamFilePath);
-  const teamWithRoleTextSent = readTeamFile(teamFilePath);
-  for (const chat of teamWithRoleTextSent.chats) {
-    if (chat.chatName === targetChat.chatName)
-      chat.needsRoleText = false;
-  }
-  writeTeamFile(teamFilePath, teamWithRoleTextSent);
-  unlockTeamFile(teamFilePath);
+function getSenderFromEnvironment(): Sender {
+    const teamName = process.env.CLAUDE_TMUX_TEAM_NAME;
+    const senderJob = process.env.CLAUDE_TMUX_TEAM_JOB;
+    const senderChatName = process.env.CLAUDE_TMUX_TEAM_CHAT_NAME;
+    const hasNoTeamName = teamName === undefined;
+    const hasNoSenderJob = senderJob === undefined;
+    const hasNoSenderChatName = senderChatName === undefined;
+    const isOutsideTeamChat = hasNoTeamName || hasNoSenderJob || hasNoSenderChatName;
+    if (isOutsideTeamChat)
+        throw new Error("sendToJob.ts must run inside a claude-tmux team chat");
+    return { teamName, senderJob, senderChatName };
 }
-console.log(`sent to "${targetChat.chatName}"`);
+
+function getAllJobs(values: Record<string, string>, job: string): string[] {
+    const directorJob = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"];
+    const jobList = values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS"];
+    const allJobs = [directorJob, ...jobList.split(",")];
+    const isKnownJob = allJobs.includes(job);
+    if (!isKnownJob)
+        throw new Error(`unknown job ${job}. Jobs: ${allJobs.join(",")}`);
+    return allJobs;
+}
+
+function findOldChat(context: SendContext): TeamChat {
+    createTeamFileLock(context.teamFilePath);
+    const teamWithOldChat = readTeamFile(context.teamFilePath);
+    removeTeamFileLock(context.teamFilePath);
+    const oldChat = findChatWithStatus(teamWithOldChat, context.job, "leaving");
+    if (oldChat === undefined)
+        throw new Error(`job ${context.job} has no old chat`);
+    return oldChat;
+}
+
+function markRoleTextSent(context: SendContext, targetChat: TeamChat): void {
+    createTeamFileLock(context.teamFilePath);
+    const teamWithRoleTextSent = readTeamFile(context.teamFilePath);
+    for (const chat of teamWithRoleTextSent.chats) {
+        if (chat.chatName === targetChat.chatName)
+            chat.needsRoleText = false;
+    }
+    writeTeamFile(context.teamFilePath, teamWithRoleTextSent);
+    removeTeamFileLock(context.teamFilePath);
+}
+
+function sendMessageToChat(context: SendContext, targetChat: TeamChat, sender: Sender, text: string): void {
+    const { senderChatName, senderJob } = sender;
+    const messageHeader = fillTemplate(context.values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_MESSAGE_HEADER"], { senderChatName, senderJob });
+    const roleTextForTarget = `${context.values[buildJobValueKey(context.job, "PROMPT")]}\n${fillSendInstructions(context, targetChat.chatName)}`;
+    const dialogWaitSeconds = Number(context.values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]);
+    sendTextToChat(targetChat.pane, targetChat.chatName, buildMessageWithRoleText(targetChat, roleTextForTarget, `${messageHeader}\n${text}`), dialogWaitSeconds);
+    if (targetChat.needsRoleText === true)
+        markRoleTextSent(context, targetChat);
+}
+
+function main(): void {
+    const { job, isOldChat, text } = getSendArguments();
+    const sender = getSenderFromEnvironment();
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team");
+    const allJobs = getAllJobs(values, job);
+    const teamFilePath = buildTeamFilePath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], sender.teamName);
+    const context: SendContext = { values, teamName: sender.teamName, allJobs, teamFilePath, job };
+    const targetChat = isOldChat ? findOldChat(context) : waitForActiveChatOrStartOne(context);
+    sendMessageToChat(context, targetChat, sender, text);
+    console.log(`sent to "${targetChat.chatName}"`);
+}
+
+if (import.meta.main) {
+    main();
+}

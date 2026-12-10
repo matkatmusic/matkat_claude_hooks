@@ -7,7 +7,6 @@ export const meta = {
     ],
 }
 
-// args: { taskFolder, memoryFile, transcriptFolder, repoFolders: string[], closedBy, taskIds: string[] }
 const taskFolder = args.taskFolder
 const memoryFile = args.memoryFile
 const transcriptFolder = args.transcriptFolder

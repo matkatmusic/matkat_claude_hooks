@@ -1,66 +1,61 @@
-// const CHAT_BUSY_PATTERN = /…\s*\(\d+[ms]/;
-// only a status line starts with a spinner mark at the first column: chat text is indented
-const CHAT_BUSY_PATTERN = /^[✻✽✶✳✢·] .*…\s*\(\d+[ms]/m;
-
-export function hasOpenDialog(screen: string): boolean {
-  const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
-  return screenWithoutWhiteSpace.includes("Esctocancel");
+export function isDialogOpen(screen: string): boolean {
+    const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
+    return screenWithoutWhiteSpace.includes("Esctocancel");
 }
 
-export function inputBoxHoldsMessage(screen: string, text: string): boolean {
-  const lines = screen.split("\n");
-  for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
-    const line = lines[lineIndex];
-    if (line.trimStart().startsWith("❯")) {
-      const textStart = text.split("\n")[0].slice(0, 20);
-      const lineHoldsTextStart = line.includes(textStart);
-      const lineShowsPastedTextMarker = line.includes("[Pasted text");
-      const boxWithoutWhiteSpace = lines.slice(lineIndex).join("").replace(/\s/g, "");
-      const boxHoldsTextEnd = boxWithoutWhiteSpace.includes(text.replace(/\s/g, "").slice(-20));
-      const inputBoxHoldsText = lineHoldsTextStart || lineShowsPastedTextMarker || boxHoldsTextEnd;
-      return inputBoxHoldsText;
+function findLastPromptLineIndex(lines: string[]): number {
+    for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
+        const lineStartsWithPrompt = lines[lineIndex].trimStart().startsWith("❯");
+        if (lineStartsWithPrompt)
+            return lineIndex;
     }
-  }
-  return false;
+    return -1;
+}
+
+export function isMessageInInputBox(screen: string, text: string): boolean {
+    const lines = screen.split("\n");
+    const promptLineIndex = findLastPromptLineIndex(lines);
+    if (promptLineIndex === -1)
+        return false;
+    const promptLine = lines[promptLineIndex];
+    const textStart = text.split("\n")[0].slice(0, 20);
+    const lineHoldsTextStart = promptLine.includes(textStart);
+    const lineShowsPastedTextMarker = promptLine.includes("[Pasted text");
+    const boxLines = lines.slice(promptLineIndex);
+    const boxWithoutWhiteSpace = boxLines.join("").replace(/\s/g, "");
+    const boxHoldsTextEnd = boxWithoutWhiteSpace.includes(text.replace(/\s/g, "").slice(-20));
+    return lineHoldsTextStart || lineShowsPastedTextMarker || boxHoldsTextEnd;
 }
 
 export function isChatBusy(screen: string): boolean {
-  const screenShowsBusyLine = CHAT_BUSY_PATTERN.test(screen);
-  const lines = screen.split("\n");
-  let footerShowsInterruptHint = false;
-  for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
-    const line = lines[lineIndex];
-    if (line.trimStart().startsWith("❯")) {
-      const chatIsBusy = screenShowsBusyLine || footerShowsInterruptHint;
-      return chatIsBusy;
-    }
-    if (line.includes("esc to interrupt"))
-      footerShowsInterruptHint = true;
-  }
-  return screenShowsBusyLine;
+    // only a status line starts with a spinner mark at the first column: chat text is indented
+    const screenShowsBusyLine = /^[✻✽✶✳✢·] .*…\s*\(\d+[ms]/m.test(screen);
+    const lines = screen.split("\n");
+    const promptLineIndex = findLastPromptLineIndex(lines);
+    if (promptLineIndex === -1)
+        return screenShowsBusyLine;
+    const footerLines = lines.slice(promptLineIndex + 1);
+    const footerShowsInterruptHint = footerLines.join("\n").includes("esc to interrupt");
+    return screenShowsBusyLine || footerShowsInterruptHint;
 }
 
 export function isInputBoxEmpty(screen: string): boolean {
-  const lines = screen.split("\n");
-  for (let lineIndex = lines.length - 1; lineIndex >= 0; lineIndex--) {
-    const line = lines[lineIndex];
-    if (line.trimStart().startsWith("❯")) {
-      const textAfterPrompt = line.trimStart().slice(1);
-      const inputBoxHoldsNothing = textAfterPrompt.trim() === "";
-      return inputBoxHoldsNothing;
-    }
-  }
-  return false;
+    const lines = screen.split("\n");
+    const promptLineIndex = findLastPromptLineIndex(lines);
+    if (promptLineIndex === -1)
+        return false;
+    const textAfterPrompt = lines[promptLineIndex].trimStart().slice(1);
+    return textAfterPrompt.trim() === "";
 }
 
 export function removeDimText(screenWithEscapeCodes: string): string {
-  const screenWithoutDimRuns = screenWithEscapeCodes.replace(/\x1b\[2m[^\x1b]*/g, "");
-  const plainScreen = screenWithoutDimRuns.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
-  return plainScreen;
+    const screenWithoutDimRuns = screenWithEscapeCodes.replace(/\x1b\[2m[^\x1b]*/g, "");
+    const plainScreen = screenWithoutDimRuns.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
+    return plainScreen;
 }
 
-export function hasBackgroundWorkDialog(screen: string): boolean {
-  const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
-  const screenShowsBackgroundWorkDialog = screenWithoutWhiteSpace.includes("Backgroundworkisrunning");
-  return screenShowsBackgroundWorkDialog;
+export function isBackgroundWorkDialogOpen(screen: string): boolean {
+    const screenWithoutWhiteSpace = screen.replace(/\s/g, "");
+    const screenShowsBackgroundWorkDialog = screenWithoutWhiteSpace.includes("Backgroundworkisrunning");
+    return screenShowsBackgroundWorkDialog;
 }

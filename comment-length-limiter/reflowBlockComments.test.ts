@@ -1,100 +1,105 @@
 // One test per block comment from plans/layer2-mockup/index.html. Run: node --test "*.test.ts"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { applyReflowToSource } from "./reflowComments.ts";
+import { applyReflowToSource } from "./reflowSource.ts";
+import { countParagraphs, getKinds, getNonBlankLines, getWords, type Block, type BlockKind } from "./reflowBlockHelpers.ts";
 
-type Block = { startLine: number; endLine: number; source: string };
-const load = (name: string): Block[] =>
-  JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", name), "utf8"));
-
-const KINDS = [
-  { label: "css", blocks: load("css-comment-blocks.json"), open: "/*", close: "*/", markers: /\/\*+|\*\//g },
-  { label: "html", blocks: load("html-comment-blocks.json"), open: "<!--", close: "-->", markers: /<!--|-->/g },
-];
-
-// Blank separators between paragraphs, ignoring blanks left behind by delimiter-only lines.
-const paragraphs = (text: string, markers: RegExp) => {
-  const bodies = text.split("\n").map((line) => line.replace(markers, "").trim());
-  while (bodies.length > 0 && bodies[0] === "") bodies.shift();
-  while (bodies.length > 0 && bodies.at(-1) === "") bodies.pop();
-  return bodies.filter((line) => line === "").length;
-};
-
-for (const { label, blocks, open, close, markers } of KINDS) {
-  const words = (text: string) => text.replace(markers, " ").split(/\s+/).filter(Boolean);
-
-  for (const { startLine, endLine, source } of blocks) {
-    const span = endLine > startLine ? `${startLine}-${endLine}` : `${startLine}`;
-    const name = `${label} block @${span}`;
-
-    // A block whose first body character opens a tag is commented-out markup, not prose.
-    if (/^</.test(source.trimStart().slice(open.length).trimStart())) {
-      test(`${name}: commented-out markup keeps its exact bytes`, () => {
-        assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-      });
-      continue;
-    }
-
-    test(`${name}: every word survives, in order`, () => {
-      assert.deepEqual(words(applyReflowToSource(source).text), words(source));
-    });
-
-    test(`${name}: markers stay intact and balanced`, () => {
-      const { text } = applyReflowToSource(source);
-      assert.equal(text.split(open).length - 1, 1);
-      assert.equal(text.split(close).length - 1, 1);
-    });
-
-    test(`${name}: paragraph breaks are preserved`, () => {
-      assert.equal(paragraphs(applyReflowToSource(source).text, markers), paragraphs(source, markers));
-    });
-
-    test(`${name}: delimiters get their own lines, body indented two`, () => {
-      const lines = applyReflowToSource(source).text.split("\n");
-      const indent = source.match(/^\s*/)![0];
-      assert.equal(lines.at(0), `${indent}${open}`);
-      assert.equal(lines.at(-1), `${indent}${close}`);
-      for (const line of lines.slice(1, -1).filter((l) => l.trim() !== "")) {
-        assert.equal(line.match(/^\s*/)![0], `${indent}  `);
-      }
-    });
-
-    test(`${name}: each paragraph collapses to one line`, () => {
-      const bodyLines = applyReflowToSource(source).text.split("\n").filter((line) => line.trim() !== "");
-      assert.equal(bodyLines.length, paragraphs(source, markers) + 3);
-    });
-
-    test(`${name}: reflowing twice changes nothing`, () => {
-      const once = applyReflowToSource(source).text;
-      assert.equal(applyReflowToSource(once).text, once);
-    });
-
-    test(`${name}: nothing is reported as joined on a second pass`, () => {
-      const once = applyReflowToSource(source).text;
-      assert.deepEqual(applyReflowToSource(once).runs.filter((run) => run.joined), []);
-    });
-  }
+function assertMarkupKeepsExactBytes(source: string): void {
+    assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
 }
 
-test("commented-out CSS inside a block is left alone", () => {
-  const source = ["  /* .bubble {", "       color: red;", "     } */"].join("\n");
-  assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-});
+function assertEveryWordSurvivesInOrder(source: string, markers: RegExp): void {
+    assert.deepEqual(getWords(applyReflowToSource(source).text, markers), getWords(source, markers));
+}
 
-test("a JSDoc-style block is left alone", () => {
-  const source = ["/**", " * Does a thing that wraps", " * across two lines.", " */"].join("\n");
-  assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-});
+function assertMarkersStayIntactAndBalanced(source: string, kind: BlockKind): void {
+    const { text } = applyReflowToSource(source);
+    assert.equal(text.split(kind.open).length - 1, 1);
+    assert.equal(text.split(kind.close).length - 1, 1);
+}
 
-test("commented-out markup inside an HTML comment is left alone", () => {
-  const source = ['  <!-- <div class="x">', "         <span>hi</span>", "       </div> -->"].join("\n");
-  assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-});
+function assertParagraphBreaksArePreserved(source: string, markers: RegExp): void {
+    assert.equal(countParagraphs(applyReflowToSource(source).text, markers), countParagraphs(source, markers));
+}
+
+function assertDelimitersGetOwnLinesBodyIndentedTwo(source: string, kind: BlockKind): void {
+    const lines = applyReflowToSource(source).text.split("\n");
+    const indent = source.match(/^\s*/)![0];
+    assert.equal(lines.at(0), `${indent}${kind.open}`);
+    assert.equal(lines.at(-1), `${indent}${kind.close}`);
+    const innerLines = getNonBlankLines(lines.slice(1, -1));
+    for (const line of innerLines) {
+        assert.equal(line.match(/^\s*/)![0], `${indent}  `);
+    }
+}
+
+function assertEachParagraphCollapsesToOneLine(source: string, markers: RegExp): void {
+    const reflowedLines = applyReflowToSource(source).text.split("\n");
+    const bodyLines = getNonBlankLines(reflowedLines);
+    assert.equal(bodyLines.length, countParagraphs(source, markers) + 3);
+}
+
+function assertReflowingTwiceChangesNothing(source: string): void {
+    const once = applyReflowToSource(source).text;
+    assert.equal(applyReflowToSource(once).text, once);
+}
+
+function assertNothingIsJoinedOnSecondPass(source: string): void {
+    const once = applyReflowToSource(source).text;
+    const joinedRuns = [];
+    for (const run of applyReflowToSource(once).runs) {
+        if (run.joined)
+            joinedRuns.push(run);
+    }
+    assert.deepEqual(joinedRuns, []);
+}
+
+// A block whose first body character opens a tag is commented-out markup, not prose.
+function isCommentedOutMarkup(source: string, open: string): boolean {
+    const afterOpen = source.trimStart().slice(open.length);
+    const bodyStart = afterOpen.trimStart();
+    const tagStart = /^</;
+    return tagStart.test(bodyStart);
+}
+
+function getBlockTestName(kind: BlockKind, block: Block): string {
+    const { startLine, endLine } = block;
+    const span = endLine > startLine ? `${startLine}-${endLine}` : `${startLine}`;
+    return `${kind.label} block @${span}`;
+}
+
+function registerProseTests(name: string, kind: BlockKind, source: string): void {
+    const { markers } = kind;
+    test(`${name}: every word survives, in order`, assertEveryWordSurvivesInOrder.bind(null, source, markers));
+    test(`${name}: markers stay intact and balanced`, assertMarkersStayIntactAndBalanced.bind(null, source, kind));
+    test(`${name}: paragraph breaks are preserved`, assertParagraphBreaksArePreserved.bind(null, source, markers));
+    test(`${name}: delimiters get their own lines, body indented two`, assertDelimitersGetOwnLinesBodyIndentedTwo.bind(null, source, kind));
+    test(`${name}: each paragraph collapses to one line`, assertEachParagraphCollapsesToOneLine.bind(null, source, markers));
+    test(`${name}: reflowing twice changes nothing`, assertReflowingTwiceChangesNothing.bind(null, source));
+    test(`${name}: nothing is reported as joined on a second pass`, assertNothingIsJoinedOnSecondPass.bind(null, source));
+}
+
+function registerBlockTests(kind: BlockKind, block: Block): void {
+    const { source } = block;
+    const name = getBlockTestName(kind, block);
+    const isMarkup = isCommentedOutMarkup(source, kind.open);
+    if (isMarkup) {
+        test(`${name}: commented-out markup keeps its exact bytes`, assertMarkupKeepsExactBytes.bind(null, source));
+        return;
+    }
+    registerProseTests(name, kind, source);
+}
+
+function main(): void {
+    for (const kind of getKinds()) {
+        for (const block of kind.blocks) {
+            registerBlockTests(kind, block);
+        }
+    }
+}
+
+if (import.meta.main) {
+    main();
+}
 
 // weak test (4): same as "html block @602: commented-out markup keeps its exact bytes"
-// test("a one-line commented-out element keeps its exact bytes", () => {
-//   const source = '  <!-- <button id="load">Load</button> -->';
-//   assert.deepEqual(applyReflowToSource(source), { text: source, runs: [] });
-// });

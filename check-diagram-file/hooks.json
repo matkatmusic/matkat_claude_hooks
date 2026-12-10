@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "bun \"/path/to/claude_hooks/check-diagram-file/checkDiagramFile.ts\"", "timeout": 120 }
+        ]
+      }
+    ]
+  }
+}

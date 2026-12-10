@@ -12,20 +12,33 @@ function comparePrunedTasks(first: PrunedTask, second: PrunedTask): number {
     return first.taskNumber - second.taskNumber;
 }
 
-export function buildPruningTaskReport(taskFolder: string): string {
+function findPrunedTask(taskFolder: string, fileName: string): PrunedTask | undefined {
+    const task = JSON.parse(readFileSync(join(taskFolder, fileName), "utf8"));
+    const closedBy = task.metadata?.closedBy;
+    if (closedBy === undefined)
+        return undefined;
+    const closedByMentionsPruning = String(closedBy).includes("pruning");
+    if (!closedByMentionsPruning)
+        return undefined;
+    const taskNumber = Number(fileName.slice(0, -".json".length));
+    return { taskNumber, line: `#${taskNumber} ${task.status} | ${closedBy} | ${task.metadata.closedReason}` };
+}
+
+function listPrunedTasks(taskFolder: string): PrunedTask[] {
     const prunedTasks: PrunedTask[] = [];
     for (const fileName of readdirSync(taskFolder)) {
-        if (!fileName.endsWith(".json"))
+        const isJsonFile = fileName.endsWith(".json");
+        if (!isJsonFile)
             continue;
-        const task = JSON.parse(readFileSync(join(taskFolder, fileName), "utf8"));
-        const closedBy = task.metadata?.closedBy;
-        if (closedBy === undefined)
-            continue;
-        if (!String(closedBy).includes("pruning"))
-            continue;
-        const taskNumber = Number(fileName.slice(0, -".json".length));
-        prunedTasks.push({ taskNumber, line: `#${taskNumber} ${task.status} | ${closedBy} | ${task.metadata.closedReason}` });
+        const prunedTask = findPrunedTask(taskFolder, fileName);
+        if (prunedTask !== undefined)
+            prunedTasks.push(prunedTask);
     }
+    return prunedTasks;
+}
+
+export function buildPruningTaskReport(taskFolder: string): string {
+    const prunedTasks = listPrunedTasks(taskFolder);
     if (prunedTasks.length === 0)
         return "No tasks closed by pruning.";
     prunedTasks.sort(comparePrunedTasks);
@@ -35,5 +48,10 @@ export function buildPruningTaskReport(taskFolder: string): string {
     return taskLines.join("\n");
 }
 
-if (import.meta.main)
+function main(): void {
     console.log(buildPruningTaskReport(process.argv[2]));
+}
+
+if (import.meta.main) {
+    main();
+}

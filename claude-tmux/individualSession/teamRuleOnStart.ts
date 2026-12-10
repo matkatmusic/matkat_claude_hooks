@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { DISPATCHER_DIR, getValues, readSettings } from "../../shared/settings.ts";
+import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
 import { getHelperBaseName } from "./tmuxHelper.ts";
 // SessionStart hook: tells a claude-tmux chat its team rule: supervisor of the team, or helper of the team.
@@ -12,7 +12,8 @@ export enum TeamRole {
 export function getTeamRole(claudeTmuxName: string | undefined): { role: TeamRole; baseName: string } | undefined {
     if (claudeTmuxName === undefined)
         return undefined;
-    if (claudeTmuxName.endsWith(" helper"))
+    const isHelperName = claudeTmuxName.endsWith(" helper");
+    if (isHelperName)
         return { role: TeamRole.Helper, baseName: getHelperBaseName(claudeTmuxName, undefined) };
     return { role: TeamRole.Main, baseName: claudeTmuxName };
 }
@@ -26,9 +27,13 @@ export function buildTeamRuleContext(claudeTmuxName: string | undefined, mainRul
     return fillTemplate(mainRule, { baseName: teamRole.baseName });
 }
 
-if (import.meta.main) {
-    const values = getValues(readSettings(DISPATCHER_DIR), "claude-tmux");
+function main(): void {
+    const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const teamRuleContext = buildTeamRuleContext(process.env.CLAUDE_TMUX_NAME, values["CLAUDE_HOOKS_CLAUDE_TMUX_MAIN_TEAM_RULE"], values["CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE"]);
     if (teamRuleContext !== undefined)
         console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: teamRuleContext } }));
+}
+
+if (import.meta.main) {
+    main();
 }
