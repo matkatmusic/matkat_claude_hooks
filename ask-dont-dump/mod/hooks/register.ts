@@ -1,5 +1,5 @@
 import type { Register, Hook, EngineInterface } from 'claude-code';
-import { logAndRethrowHookFailure, wrapNextForDebugLog } from './logHookFailure';
+import { getModelReplyWithDebugLog, logAndRethrowHookFailure, wrapNextForDebugLog } from './logHookFailure';
 import { collectTypesafeFlaggedChecks } from './typesafeChecks';
 import { removeNudgeFile, writeNudgeFile, type FlaggedCheck } from './nudgeFile';
 import { isEventEnabled, readValue } from './dispatchSettings';
@@ -100,8 +100,27 @@ const removeNudgeFileOnSessionEndWithDebugLog: Hook<'session.end'> = async ($, e
     return returned;
 };
 
+const validateQuestionUsesAskTool: Hook<'turn.complete'> = async ($, e, next) => {
+    const isCheckable = await isReplyCheckable($, e);
+    if (!isCheckable)
+        return next(e);
+    const prompt = `Read the agent's message. If the agent asked the user a question or choice, answer yes. If not, answer no.\n\nThe message:\n${e.answer}`;
+    const reply = await getModelReplyWithDebugLog($, { model: 'claude-haiku-5-5', prompt, timeoutMs: 30 * 1000 });
+    if (!reply.isAnswered)
+        throw new Error(`ask-dont-dump: the checker gave no answer: ${reply.reason}`);
+    const isQuestionAsked = reply.text.toLowerCase().startsWith('yes');
+    if (isQuestionAsked)
+        void $.prompt.submit({ text: 'You asked a question in your reply. Ask it again with the AskUserQuestion tool.' });
+    return next(e);
+};
+
 export const register: Register = on => {
     on('prompt.submit', setCheckerReasonFlagOnPromptWithDebugLog).catch(logAndRethrowHookFailure);
-    on('turn.complete', validateReplyBeforeStopWithDebugLog).catch(logAndRethrowHookFailure);
-    on('session.end', removeNudgeFileOnSessionEndWithDebugLog).catch(logAndRethrowHookFailure);
+    // on('turn.complete', validateReplyBeforeStopWithDebugLog).catch(logAndRethrowHookFailure);
+    
+    /// trying to get agents to stop asking questions directly instead of using the AskUserQuestion tool
+    on('turn.complete', validateQuestionUsesAskTool).catch(logAndRethrowHookFailure);
+
+    /// not needed when using validateQuestionUsesAskTool
+    // on('session.end', removeNudgeFileOnSessionEndWithDebugLog).catch(logAndRethrowHookFailure);
 };
