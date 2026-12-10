@@ -17,7 +17,7 @@ function createPicks(group: FileNameGroup): Record<string, unknown> {
 }
 
 function createNameAnswers(groups: FileNameGroup[]): Record<string, unknown[]> {
-    const answers: Record<string, unknown[]> = { "program:startLap": [createLap("nameFiles", { fileNameGroups: groups }), createLap("done")], "program:applyFileNamePicks": [{ leftForYou: ["left for you: a.txt"] }], "test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
+    const answers: Record<string, unknown[]> = { "program:startLap": [createLap("nameFiles", { fileNameGroups: groups }), createLap("done")], "program:applyFileNamePicks": [{ leftForYouCount: 1 }], "test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
     for (const group of groups)
         answers[`file-names:${group.listedPaths[0]}`] = [createPicks(group)];
     return answers;
@@ -44,10 +44,11 @@ test("test_agent_that_skips_a_file_throws", assertAgentThatSkipsAFileThrows);
 async function assertGroupGetsOneAgentThenOneApplyThenTheLapGoesOn(): Promise<void> {
     const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
     const run = await executeLoopWorkflow(createNameAnswers([group]));
-    assert.deepEqual(run.calls, ["program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:startLap", "test-run", "program:checkLapLast"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:startLap", "test-run", "program:checkLapLast"]);
     // the apply program gets the picks of the agent
     assert.ok(run.promptsByLabel["program:applyFileNamePicks"].includes("firstName"));
-    assert.deepEqual(run.report.leftForYou, ["left for you: a.txt"]);
+    // assert.deepEqual(run.report.leftForYou, ["left for you: a.txt"]);
+    assert.equal(run.report.leftForYouCount, 1);
 }
 test("test_group_gets_one_agent_then_one_apply_then_the_lap_goes_on", assertGroupGetsOneAgentThenOneApplyThenTheLapGoesOn);
 
@@ -65,7 +66,7 @@ async function assertDeadAgentEndsTheLoop(): Promise<void> {
     const answers = createNameAnswers([group]);
     answers["file-names:/repo/a_b.ts"] = [null];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "file-names:/repo/a_b.ts"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts"]);
     assert.equal(run.report.deadAgent, "file-names:/repo/a_b.ts");
 }
 test("test_dead_agent_ends_the_loop", assertDeadAgentEndsTheLoop);
@@ -76,7 +77,7 @@ async function assertFailedApplyProgramEndsTheLoopWithItsError(): Promise<void> 
     const answers = createNameAnswers([group]);
     answers["program:applyFileNamePicks"] = [createProgramFailure("The new name is already taken: /repo/firstName.ts")];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks"]);
     assert.deepEqual(run.report.failedProgram, { name: "program:applyFileNamePicks", error: "The new name is already taken: /repo/firstName.ts" });
 }
 test("test_failed_apply_program_ends_the_loop_with_its_error", assertFailedApplyProgramEndsTheLoopWithItsError);

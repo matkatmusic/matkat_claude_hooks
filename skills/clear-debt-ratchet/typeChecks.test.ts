@@ -60,7 +60,7 @@ function validateErrorLineGivesFileLineAndMessage(): void {
     // parse one error line of tsc
     const errors = parseTypeErrors("/repo/tsconfig.json", "a (1).ts(12,5): error TS2322: bad type\n");
     // the entry holds the tsconfig, the file, the line and the text
-    assert.deepEqual(errors, [{ tsconfigPath: "/repo/tsconfig.json", filePath: "/repo/a (1).ts", line: 12, message: "bad type" }]);
+    assert.deepEqual(errors, [{ tsconfigPath: "/repo/tsconfig.json", filePath: "/repo/a (1).ts", line: 12, code: "TS2322", message: "bad type" }]);
 }
 
 function validateLineWithoutErrorCodeIsSkipped(): void {
@@ -75,7 +75,7 @@ function validateErrorWithoutFileIsKeptUnderTsconfigPath(): void {
     // parse an error that names no file
     const errors = parseTypeErrors("/repo/tsconfig.json", "error TS2688: y\n");
     // the entry is under the tsconfig
-    assert.deepEqual(errors, [{ tsconfigPath: "/repo/tsconfig.json", filePath: "/repo/tsconfig.json", line: 0, message: "y" }]);
+    assert.deepEqual(errors, [{ tsconfigPath: "/repo/tsconfig.json", filePath: "/repo/tsconfig.json", line: 0, code: "TS2688", message: "y" }]);
 }
 
 function validateFilePathIsResolvedAgainstTsconfigFolder(): void {

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 
 export function executeGit(args: string[], cwd: string): string {
-    const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+    const result = spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
     if (result.error)
         throw result.error;
     return result.stdout;

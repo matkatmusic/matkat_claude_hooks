@@ -2,13 +2,14 @@
 // 2 repair rounds at most. False means: the workflow ends.
 async function executeCheck(label, commandEnd) {
     for (let round = 0; ; round++) {
-        const check = await executeProgram(label, 'Check', commandEnd, checkSchema)
+        const check = await executeProgram(label, 'Check', commandEnd)
         if (check === null)
             return false
         if (check.repairJobs.length === 0)
             return true
         if (round === 2) {
-            report.openProblems = check.repairJobs
+            // The list is long: the report holds its count and the answer file of this check.
+            Object.assign(report, { action: 'stop', reason: 'problems are left after 2 repair rounds', openProblemsCount: check.repairJobs.length, openProblemsPath: `${answersFolder}/${programCallCount}.workflow.js` })
             return false
         }
         await executePool(check.repairJobs, executeRepairJob)
@@ -66,7 +67,7 @@ async function executeTestStep() {
     // for (const testName of run.failingTests)
     //     quotedNames.push(formatShellText(testName))
     // const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${quotedNames.join(' ')}`, recordSchema)
-    const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${formatShellText(JSON.stringify(run.failingTests))}`, recordSchema)
+    const record = await executeProgram('program:recordFailingTests', 'Test', `recordFailingTests.ts" ${formatShellText(JSON.stringify(run.failingTests))}`)
     if (record === null)
         return 'end'
     report.failingTestsOfLastTestRun = record.failingTests
@@ -89,10 +90,10 @@ async function executeLoop() {
     let jumpCount = 0
     let isAfterJump = false
     while (true) {
-        const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}`, lapSchema)
+        const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}`)
         if (lap === null)
             return false
-        report.leftForYou.push(...lap.leftForYou)
+        report.leftForYouCount += lap.leftForYouCount
         report.total = lap.total
         if (!['done', 'stop', 'limit'].includes(lap.action)) {
             isAfterJump = false
@@ -100,7 +101,7 @@ async function executeLoop() {
                 continue
             return false
         }
-        Object.assign(report, { action: lap.action, reason: lap.reason, lapCount: lap.lapCount, filesWithDebt: lap.filesWithDebt })
+        Object.assign(report, { action: lap.action, reason: lap.reason, lapCount: lap.lapCount, filesWithDebtCount: lap.filesWithDebtCount, debtLogPath: lap.debtLogPath })
         if (lap.action === 'limit') {
             // report.hasNoTestRun = true
             return true
@@ -120,6 +121,10 @@ async function executeLoop() {
         isAfterJump = true
     }
 }
-if (await executeLoop())
-    await executeCheck('program:checkLapLast', 'checkLap.ts" --last')
+if (await executeClearAnswers()) {
+    if (await executeTypeBaseline()) {
+        if (await executeLoop())
+            await executeCheck('program:checkLapLast', 'checkLap.ts" --last')
+    }
+}
 return report

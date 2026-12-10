@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
@@ -59,6 +59,21 @@ function assertBuildSkillBodyRemovesAnOldLapStateFile(): void {
     assert.equal(readLapState(repo).lapCount, 0);
 }
 test("test_build_skill_body_removes_an_old_lap_state_file", assertBuildSkillBodyRemovesAnOldLapStateFile);
+
+function assertSkillStartClearsOldAnswers(): void {
+    // an answer file and a left for you file that an earlier call left
+    const repo = createFolder();
+    const folder = `${repo}/.claude_hooks/clear-debt-ratchet`;
+    mkdirSync(`${folder}/answers`, { recursive: true });
+    writeFileSync(`${folder}/answers/1.workflow.js`, "old\n");
+    writeFileSync(`${folder}/leftForYou.txt`, "old\n");
+    // the skill starts again
+    buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
+    // both are gone
+    assert.equal(existsSync(`${folder}/answers/1.workflow.js`), false);
+    assert.equal(existsSync(`${folder}/leftForYou.txt`), false);
+}
+test("test_skill_start_clears_old_answers", assertSkillStartClearsOldAnswers);
 
 function assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody(): void {
     // a git repo with a debt log, and a session working folder below the git root

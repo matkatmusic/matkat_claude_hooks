@@ -2,7 +2,7 @@
 // Prints the whole /clear-debt-ratchet skill body. startLap.ts reads the debt log in each lap.
 import { readFileSync } from "node:fs";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { addGitignoreLine } from "./fixWorkflowFolder.ts";
+import { addGitignoreLine, removeProgramAnswers } from "./fixWorkflowFolder.ts";
 import { removeLapState } from "./lapState.ts";
 import { parseCommandText } from "./skillBodyCommandText.ts";
 import { listLoopSteps } from "./skillBodyLoopSteps.ts";
@@ -45,6 +45,7 @@ export function buildSkillBody(commandText: string, workingFolder: string, logPa
     addGitignoreLine(projectTop);
     // Each call of the skill starts with no old laps.
     removeLapState(projectTop);
+    removeProgramAnswers(projectTop);
     return formatLogBody({ maxHelpers, filesPerAgent, projectTop, workingFolder, logPath, maxFileLines });
 }
 

@@ -1,7 +1,7 @@
 // Writes the filled loop workflow into the project.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+import { getAnswersFolder, getLeftForYouPath, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 import { getMaxLapCount } from "./lapAction.ts";
 
 export interface LoopWorkflowValues {
@@ -12,7 +12,7 @@ export interface LoopWorkflowValues {
 }
 
 export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValues): string {
-    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __MAX_LAP_COUNT__: getMaxLapCount() };
+    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __MAX_LAP_COUNT__: getMaxLapCount(), __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot) };
     function formatPlaceholderValue(placeholder: string): string {
         const hasValue = placeholder in valuesByPlaceholder;
         if (!hasValue)

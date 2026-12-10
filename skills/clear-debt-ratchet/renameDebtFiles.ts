@@ -9,9 +9,9 @@ import { formatPathText } from "./pathText.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits, splitUnitsByNameClash } from "./renameUnits.ts";
-import { listRepoFiles, readGitLines } from "./repoFiles.ts";
+import { listRepoFiles, readGitLines, readRepoRoot } from "./repoFiles.ts";
 
-function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>): string {
+function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {
     const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
     const isScript = scriptPattern.test(filePath);
     const importedText = isScript ? formatImportText(filePath, text, renames) : text;
@@ -19,7 +19,10 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
     const isPathText = pathTextPattern.test(filePath);
     if (!isPathText)
         return importedText;
-    return formatPathText(filePath, repoRoot, importedText, renames, newBaseNames);
+    // A file in a submodule can write a path from the submodule top.
+    const holderRoot = readRepoRoot(dirname(filePath), repoRoots);
+    const holderRootText = formatPathText(filePath, holderRoot, importedText, renames, newBaseNames);
+    return formatPathText(filePath, repoRoot, holderRootText, renames, newBaseNames);
 }
 
 
@@ -55,9 +58,10 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>): Rep
     const oldStems = listOldStems(renames);
     const newBaseNames = listNewBaseNames(renames);
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
+    const repoRoots = new Map<string, string>();
     for (const filePath of listRepoFiles(repoRoot)) {
         const text = readFileSync(filePath, "utf8");
-        const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames);
+        const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
         const isChanged = newText !== text;
         if (isChanged)
             changes.newTexts.set(filePath, newText);

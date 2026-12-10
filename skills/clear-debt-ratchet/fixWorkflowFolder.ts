@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 function getFixWorkflowFolder(projectTop: string): string {
@@ -19,6 +19,20 @@ export function getLoopWorkflowCopyPath(projectTop: string): string {
 
 export function getPromptsFolder(projectTop: string): string {
     return `${getFixWorkflowFolder(projectTop)}/prompts`;
+}
+
+export function getAnswersFolder(projectTop: string): string {
+    return `${getFixWorkflowFolder(projectTop)}/answers`;
+}
+
+export function getLeftForYouPath(projectTop: string): string {
+    return `${getFixWorkflowFolder(projectTop)}/leftForYou.txt`;
+}
+
+// An answer file of an earlier skill call is a wrong answer.
+export function removeProgramAnswers(projectTop: string): void {
+    rmSync(getAnswersFolder(projectTop), { recursive: true, force: true });
+    rmSync(getLeftForYouPath(projectTop), { force: true });
 }
 
 // --no-index: a tracked file in the folder must not hide the rule.

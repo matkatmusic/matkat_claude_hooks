@@ -1,7 +1,7 @@
 // Reads git: the repo top of a folder, and the files of a repo.
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 export function readGitLines(folder: string, gitArguments: string[]): string[] {
     const run = spawnSync("git", gitArguments, { cwd: folder, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
@@ -17,12 +17,22 @@ export function readGitLines(folder: string, gitArguments: string[]): string[] {
     return lines;
 }
 
-// One git call for each folder, because a log can list 1000 files.
+// The git top is the closest folder that holds ".git". No git call: a rename run asks for thousands of folders.
 export function readRepoRoot(folder: string, repoRoots: Map<string, string>): string {
     const knownRoot = repoRoots.get(folder);
     if (knownRoot !== undefined)
         return knownRoot;
-    const repoRoot = readGitLines(folder, ["rev-parse", "--show-toplevel"])[0];
+    // const repoRoot = readGitLines(folder, ["rev-parse", "--show-toplevel"])[0];
+    let repoRoot = realpathSync.native(folder);
+    let isGitTop = existsSync(resolve(repoRoot, ".git"));
+    while (!isGitTop) {
+        const parentFolder = dirname(repoRoot);
+        const isDiskTop = parentFolder === repoRoot;
+        if (isDiskTop)
+            throw new Error(`No git repo holds ${folder}`);
+        repoRoot = parentFolder;
+        isGitTop = existsSync(resolve(repoRoot, ".git"));
+    }
     repoRoots.set(folder, repoRoot);
     return repoRoot;
 }

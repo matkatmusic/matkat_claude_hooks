@@ -7,6 +7,7 @@ export interface TypeCheckError {
     tsconfigPath: string;
     filePath: string;
     line: number;
+    code: string;
     message: string;
 }
 
@@ -37,12 +38,12 @@ export function listTsconfigPaths(repoRoot: string): string[] {
 export function parseTypeErrors(tsconfigPath: string, output: string): TypeCheckError[] {
     const typeErrors: TypeCheckError[] = [];
     for (const outputLine of output.split("\n")) {
-        const match = outputLine.match(/^(?:(.+?)\((\d+),\d+\): )?error TS(?!18003:)\d+: (.*)$/);
+        const match = outputLine.match(/^(?:(.+?)\((\d+),\d+\): )?error (TS(?!18003:)\d+): (.*)$/);
         const isErrorLine = match !== null;
         if (!isErrorLine)
             continue;
-        const [, namedFile = tsconfigPath, lineText = "0", message] = match;
-        typeErrors.push({ tsconfigPath, filePath: resolve(dirname(tsconfigPath), namedFile), line: Number(lineText), message });
+        const [, namedFile = tsconfigPath, lineText = "0", code, message] = match;
+        typeErrors.push({ tsconfigPath, filePath: resolve(dirname(tsconfigPath), namedFile), line: Number(lineText), code, message });
     }
     return typeErrors;
 }

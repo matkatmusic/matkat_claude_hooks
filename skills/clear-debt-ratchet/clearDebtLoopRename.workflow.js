@@ -14,7 +14,8 @@ async function executeFileNameGroup(group) {
         'Read each file. Pick a different new name for each file. The name says what the file holds.',
         'Give only the part of the name before the first dot. It starts with a lowercase letter and has only letters and digits, like parseDebtLog.',
         'Two files of this list never get the same name. A name that a file in the same folder already has is taken. Compare without letter case.',
-        'A test file follows its file: do not pick a name for a test file.',
+        // 'A test file follows its file: do not pick a name for a test file.',
+        'Every file of the list gets a name, a test file too. Give a test file only the part before the first dot, like parseDebtLog for parseDebtLog.test.ts. Test files that are not in the list follow by themselves.',
         'Return each file of the list with its new name part. Do not edit or move any file.',
     )
     const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet' })
@@ -40,10 +41,10 @@ async function executeFileNames(groups) {
         validatePicksCoverGroup(group)
         picks.push(...group.picks)
     }
-    const applied = await executeProgram('program:applyFileNamePicks', 'Rename', `applyFileNamePicks.ts" ${formatShellText(JSON.stringify(picks))}`, applyPicksSchema)
+    const applied = await executeProgram('program:applyFileNamePicks', 'Rename', `applyFileNamePicks.ts" ${formatShellText(JSON.stringify(picks))}`)
     if (applied === null)
         return false
-    report.leftForYou.push(...applied.leftForYou)
+    report.leftForYouCount += applied.leftForYouCount
     return true
 }
 async function executeRenames(renames) {

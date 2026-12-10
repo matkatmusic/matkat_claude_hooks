@@ -85,11 +85,12 @@ async function assertThePromptListsEachTestFileWithItsOwnTestNames(): Promise<vo
 }
 test("test_the_prompt_lists_each_test_file_with_its_own_test_names", assertThePromptListsEachTestFileWithItsOwnTestNames);
 
-async function assertTheRecordSchemaRequiresGroupsOfChunks(): Promise<void> {
-    const run = await executeRedThenGreen([createLinkedGroup("a", 1)], {}, 2);
-    const schema = run.optionsByLabel["program:recordFailingTests"].schema!;
-    assert.ok(schema.required.includes("groups"));
-    assert.deepEqual(schema.properties.groups.items.items.required, ["jobs", "fileSet"]);
-    assert.deepEqual(schema.properties.groups.items.items.properties.jobs.items.required, ["sourcePath", "testNames", "fileSet"]);
-}
-test("test_the_record_schema_requires_groups_of_chunks", assertTheRecordSchemaRequiresGroupsOfChunks);
+// Obsolete: the record answer comes from the answer file, so the runner has no schema for it.
+// async function assertTheRecordSchemaRequiresGroupsOfChunks(): Promise<void> {
+//     const run = await executeRedThenGreen([createLinkedGroup("a", 1)], {}, 2);
+//     const schema = run.optionsByLabel["program:recordFailingTests"].schema!;
+//     assert.ok(schema.required.includes("groups"));
+//     assert.deepEqual(schema.properties.groups.items.items.required, ["jobs", "fileSet"]);
+//     assert.deepEqual(schema.properties.groups.items.items.properties.jobs.items.required, ["sourcePath", "testNames", "fileSet"]);
+// }
+// test("test_the_record_schema_requires_groups_of_chunks", assertTheRecordSchemaRequiresGroupsOfChunks);

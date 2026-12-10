@@ -13,9 +13,22 @@ function listEndCalls(): string[] {
 
 async function assertSplitRunsOneAgentPerFileThenChecks(): Promise<void> {
     const run = await executeLoopWorkflow(createEndAnswers(createLap("split", { splitFiles: ["/a.ts", "/b.ts"], maxFileLines: 150 })));
-    assert.deepEqual(run.calls, ["program:startLap", "split:/a.ts", "split:/b.ts", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "split:/a.ts", "split:/b.ts", ...listEndCalls()]);
 }
 test("test_split_runs_one_agent_per_file_then_checks", assertSplitRunsOneAgentPerFileThenChecks);
+
+async function assertBaselineIsRecordedBeforeTheFirstLapStart(): Promise<void> {
+    const answers = createEndAnswers(createLap("fix"));
+    answers["program:recordTypeBaseline"] = [{ typeErrorsBeforeRunCount: 4 }];
+    const run = await executeLoopWorkflow(answers);
+    // the baseline comes after the clear step and before the first lap start, which runs eslint --fix
+    assert.deepEqual(run.calls.slice(0, 3), ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap"]);
+    // it runs one time only
+    assert.equal(run.calls.filter((call) => call === "program:recordTypeBaseline").length, 1);
+    // the report holds its count
+    assert.equal(run.report.typeErrorsBeforeRunCount, 4);
+}
+test("test_baseline_is_recorded_before_the_first_lap_start", assertBaselineIsRecordedBeforeTheFirstLapStart);
 
 async function assertPoolNeverPassesMaxHelpers(): Promise<void> {
     const run = await executeLoopWorkflow(createEndAnswers(createLap("split", { splitFiles: ["/a", "/b", "/c", "/d", "/e"], maxFileLines: 150 })), {}, 2);
@@ -29,7 +42,7 @@ async function assertRenamePicksNamesBeforeTheRenameRun(): Promise<void> {
     answers["name:beta"] = [{ newName: "getBeta" }];
     answers["rename-run"] = [{ failedRenames: [] }];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "name:alpha", "name:beta", "rename-run", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "name:alpha", "name:beta", "rename-run", ...listEndCalls()]);
     // the run agent gets the picked names in the order of the entries
     const prompt = run.promptsByLabel["rename-run"];
     assert.ok(prompt.includes("'alpha' 'getAlpha'"));
@@ -43,7 +56,7 @@ async function assertNamelessEntryStillReachesTheRenameRun(pickAnswer: unknown):
     answers["name:alpha"] = [pickAnswer];
     answers["rename-run"] = [{ failedRenames: [] }];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:startLap", "name:alpha", "rename-run", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "name:alpha", "rename-run", ...listEndCalls()]);
     assert.ok(run.promptsByLabel["rename-run"].includes("'/a.ts' 'alpha'"));
     assert.deepEqual(run.report.filesWithoutReport, []);
 }
@@ -74,28 +87,29 @@ test("test_program_runners_use_sonnet_with_low_effort", assertProgramRunnersUseS
 
 async function assertValuesRunsTheValueWorkflowThenChecks(): Promise<void> {
     const run = await executeLoopWorkflow(createEndAnswers(createLap("values", { valueScriptPath: "/v.js" })), { "/v.js": { sourcesWithoutReport: ["/a.ts"] } });
-    assert.deepEqual(run.calls, ["program:startLap", "workflow:/v.js", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "workflow:/v.js", ...listEndCalls()]);
     assert.deepEqual(run.report.filesWithoutReport, ["/a.ts"]);
 }
 test("test_values_runs_the_value_workflow_then_checks", assertValuesRunsTheValueWorkflowThenChecks);
 
 async function assertFixRunsTheFixWorkflowThenChecks(): Promise<void> {
     const run = await executeLoopWorkflow(createEndAnswers(createLap("fix", { fixScriptPath: "/f.js" })), { "/f.js": { filesWithoutReport: ["/b.ts"] } });
-    assert.deepEqual(run.calls, ["program:startLap", "workflow:/f.js", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "workflow:/f.js", ...listEndCalls()]);
     assert.deepEqual(run.report.filesWithoutReport, ["/b.ts"]);
 }
 test("test_fix_runs_the_fix_workflow_then_checks", assertFixRunsTheFixWorkflowThenChecks);
 
 async function assertFixWithoutScriptStillChecks(): Promise<void> {
     const run = await executeLoopWorkflow(createEndAnswers(createLap("fix")));
-    assert.deepEqual(run.calls, ["program:startLap", ...listEndCalls()]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", ...listEndCalls()]);
 }
 test("test_fix_without_script_still_checks", assertFixWithoutScriptStillChecks);
 
-async function assertLeftForYouLinesOfEveryLapAreKept(): Promise<void> {
-    const answers = createEndAnswers(createLap("fix", { leftForYou: ["left for you: one"] }));
-    answers["program:startLap"] = [createLap("fix", { leftForYou: ["left for you: one"] }), createLap("done", { leftForYou: ["left for you: two"] })];
-    const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.report.leftForYou, ["left for you: one", "left for you: two"]);
-}
-test("test_left_for_you_lines_of_every_lap_are_kept", assertLeftForYouLinesOfEveryLapAreKept);
+// Obsolete: the report holds the count of the lines, not the lines. clearDebtLoopAnswers.workflow.test.ts checks the count.
+// async function assertLeftForYouLinesOfEveryLapAreKept(): Promise<void> {
+//     const answers = createEndAnswers(createLap("fix", { leftForYou: ["left for you: one"] }));
+//     answers["program:startLap"] = [createLap("fix", { leftForYou: ["left for you: one"] }), createLap("done", { leftForYou: ["left for you: two"] })];
+//     const run = await executeLoopWorkflow(answers);
+//     assert.deepEqual(run.report.leftForYou, ["left for you: one", "left for you: two"]);
+// }
+// test("test_left_for_you_lines_of_every_lap_are_kept", assertLeftForYouLinesOfEveryLapAreKept);

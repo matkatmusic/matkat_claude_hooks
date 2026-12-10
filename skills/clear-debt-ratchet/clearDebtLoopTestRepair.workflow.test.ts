@@ -1,10 +1,10 @@
 // The test step repairs one test file per agent, in batches, with at most maxHelpers agents.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+// import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+// import { tmpdir } from "node:os";
 import type { TestRepairJob } from "./listTestRepairBatches.ts";
-import { listTestRepairGroups } from "./listTestRepairGroups.ts";
+// import { listTestRepairGroups } from "./listTestRepairGroups.ts";
 import { createCheck, createFailingTest, createLap, createRecord, createTestJob, executeLoopWorkflow, type LoopRun } from "./loopWorkflowTestHelper.ts";
 
 // One red test run with a record of the given batches, then a green one.
@@ -77,23 +77,24 @@ async function assertTheTestRunSchemaRequiresTheFileAndTheNameOfEachFailingTest(
     assert.deepEqual(run.optionsByLabel["test-run"].schema!.properties.failingTests.items.required, ["file", "name"]);
 }
 
-async function assertTheRecordSchemaRequiresTheGroupsWithTheFieldsOfARealJob(): Promise<void> {
-    // The chunk of the real program for one test file.
-    const folder = realpathSync(mkdtempSync(`${tmpdir()}/test schema-`));
-    writeFileSync(`${folder}/a.test.ts`, "\n");
-    const realChunk = listTestRepairGroups([{ file: `${folder}/a.test.ts`, name: "one" }])[0][0];
-    // The record agent gets a schema.
-    const run = await executeRedThenGreen([[createTestJob("a")]], {}, 2);
-    const schema = run.optionsByLabel["program:recordFailingTests"].schema!;
-    // The schema requires the groups, and the fields of a job and of a chunk are the fields of the real ones.
-    assert.ok(schema.required.includes("groups"));
-    assert.deepEqual(Object.keys(schema.properties.groups.items.items.properties), Object.keys(realChunk));
-    assert.deepEqual(Object.keys(schema.properties.groups.items.items.properties.jobs.items.properties), Object.keys(realChunk.jobs[0]));
-}
+// Obsolete: the record answer comes from the answer file, so the runner has no schema for it.
+// async function assertTheRecordSchemaRequiresTheGroupsWithTheFieldsOfARealJob(): Promise<void> {
+//     // The chunk of the real program for one test file.
+//     const folder = realpathSync(mkdtempSync(`${tmpdir()}/test schema-`));
+//     writeFileSync(`${folder}/a.test.ts`, "\n");
+//     const realChunk = listTestRepairGroups([{ file: `${folder}/a.test.ts`, name: "one" }])[0][0];
+//     // The record agent gets a schema.
+//     const run = await executeRedThenGreen([[createTestJob("a")]], {}, 2);
+//     const schema = run.optionsByLabel["program:recordFailingTests"].schema!;
+//     // The schema requires the groups, and the fields of a job and of a chunk are the fields of the real ones.
+//     assert.ok(schema.required.includes("groups"));
+//     assert.deepEqual(Object.keys(schema.properties.groups.items.items.properties), Object.keys(realChunk));
+//     assert.deepEqual(Object.keys(schema.properties.groups.items.items.properties.jobs.items.properties), Object.keys(realChunk.jobs[0]));
+// }
 
 function main(): void {
     test("test_the_test_run_schema_requires_the_file_and_the_name_of_each_failing_test", assertTheTestRunSchemaRequiresTheFileAndTheNameOfEachFailingTest);
-    test("test_the_record_schema_requires_the_groups_with_the_fields_of_a_real_job", assertTheRecordSchemaRequiresTheGroupsWithTheFieldsOfARealJob);
+    // test("test_the_record_schema_requires_the_groups_with_the_fields_of_a_real_job", assertTheRecordSchemaRequiresTheGroupsWithTheFieldsOfARealJob);
     // test("test_three_jobs_of_one_batch_run_two_at_a_time", assertThreeJobsOfOneBatchRunTwoAtATime);
     // test("test_two_batches_of_one_job_run_one_after_the_other", assertTwoBatchesOfOneJobRunOneAfterTheOther);
     // test("test_more_jobs_than_helpers_all_get_an_agent", assertMoreJobsThanHelpersAllGetAnAgent);

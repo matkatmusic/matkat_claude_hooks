@@ -41,7 +41,57 @@ function assertSplitActionStoresTheSplitFiles(): void {
     const report = launchLap(createSettings(repo), log, ["a.ts"], []);
     // the report and the state hold the absolute path, and no lap started
     assert.deepEqual(report.splitFiles, [`${repo}/a.ts`]);
-    assert.deepEqual([readLapState(repo).lastSplitFiles, readLapState(repo).lapCount], [[`${repo}/a.ts`], 0]);
+    assert.deepEqual([readLapState(repo).triedSplitFiles, readLapState(repo).lapCount], [[`${repo}/a.ts`], 0]);
+}
+
+function assertNewLongPieceFromASplitGetsItsOwnSplitLap(): void {
+    // a.ts had its split lap, and b.ts is a new long piece of it
+    const { repo, log } = createDebtRepo();
+    writeFileSync(`${repo}/b.ts`, "export {};\n");
+    writeLapState(repo, buildLapState({ triedSplitFiles: [`${repo}/a.ts`] }));
+    const report = launchLap(createSettings(repo), log, ["a.ts", "b.ts"], []);
+    // only the new piece is split, and both are tried now
+    assert.deepEqual([report.action, report.splitFiles], ["split", [`${repo}/b.ts`]]);
+    assert.deepEqual(readLapState(repo).triedSplitFiles, [`${repo}/a.ts`, `${repo}/b.ts`]);
+}
+
+// More lines than the line limit of each settings file, so the real startLap.ts splits it.
+function getLongSourceText(): string {
+    return `export function getTotal(): number {\n    var total = 0;\n${"    total += 1;\n".repeat(1100)}    return total;\n}\n`;
+}
+
+function executeStartLap(repo: string): { action: string; leftForYou: string[] } {
+    const run = spawnSync("bun", [`${import.meta.dirname}/startLap.ts`, "2"], { cwd: repo, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+}
+
+function assertFileStillLongAfterItsSplitLapGivesOneLeftForYouLine(): void {
+    // a long file that no helper splits, and three lap calls
+    const repo = createRepo({ "long.ts": getLongSourceText() });
+    const first = executeStartLap(repo);
+    const second = executeStartLap(repo);
+    const third = executeStartLap(repo);
+    rmSync(readDebtPaths(repo).logPath, { force: true });
+    // split one time, then the fix lap with one line, then no new line
+    assert.deepEqual([first.action, first.leftForYou], ["split", []]);
+    assert.equal(second.action, "fix");
+    assert.equal(second.leftForYou.length, 1);
+    assert.ok(second.leftForYou[0].startsWith(`left for you: ${repo}/long.ts is still longer than `), second.leftForYou[0]);
+    assert.deepEqual(third.leftForYou, []);
+}
+
+function assertLongHtmlFileGivesOneLeftForYouLine(): void {
+    // a long .html file that no helper can split, and two lap calls
+    const { repo, log } = createDebtRepo();
+    const first = launchLap(createSettings(repo), log, ["page.html"], ["a.ts"]);
+    const second = launchLap(createSettings(repo), log, ["page.html"], ["a.ts"]);
+    // the first call names the file in one line
+    const lines = first.leftForYou as string[];
+    assert.equal(lines.length, 1);
+    assert.ok(lines[0].includes(`${repo}/page.html`), lines[0]);
+    // the second call gives no new line
+    assert.equal(second.leftForYou, undefined);
 }
 
 function assertFirstCallStartsLapOneAndStoresTheLoadableFiles(): void {
@@ -115,7 +165,10 @@ function main(): void {
     test("test_same_new_name_gives_the_name_files_action", { timeout: 60000 }, assertSameNewNameGivesTheNameFilesAction);
     test("test_done_action_goes_back_to_the_rename_phase", assertDoneActionGoesBackToTheRenamePhase);
     test("test_split_action_stores_the_split_files", assertSplitActionStoresTheSplitFiles);
-    test("test_first_call_starts_lap_one_and_stores_the_loadable_files", assertFirstCallStartsLapOneAndStoresTheLoadableFiles);
+    test("test_new_long_piece_from_a_split_gets_its_own_split_lap", assertNewLongPieceFromASplitGetsItsOwnSplitLap);
+    test("test_file_still_long_after_its_split_lap_gives_one_left_for_you_line", { timeout: 60000 }, assertFileStillLongAfterItsSplitLapGivesOneLeftForYouLine);
+    test("test_long_html_file_gives_one_left_for_you_line", assertLongHtmlFileGivesOneLeftForYouLine);
+    test("test_first_call_starts_lap_one_and_stores_the_loadable_files",assertFirstCallStartsLapOneAndStoresTheLoadableFiles);
     test("test_rename_action_gives_the_renames", assertRenameActionGivesTheRenames);
     test("test_values_action_stores_the_loadable_files", assertValuesActionStoresTheLoadableFiles);
     test("test_stop_for_the_same_debt_stays_stop", assertStopForTheSameDebtStaysStop);

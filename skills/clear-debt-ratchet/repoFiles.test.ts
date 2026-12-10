@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { readRepoRoot } from "./repoFiles.ts";
 import { createRepo, getSourceText, readRepoFile, renameTexts, executeReportThenRename } from "./renameDebtTestHelper.ts";
 
 function assertAFileInASubmoduleIsRenamedAndImportsAcrossItChange(): void {
@@ -27,6 +28,19 @@ function assertFilesThatGitIgnoresAndNodeModulesAreNotRead(): void {
     assert.equal(run.stdout.includes("skip/"), false);
     assert.equal(run.stdout.includes("node_modules"), false);
 }
+
+// No program named git can start from a PATH folder that does not exist.
+function assertReadRepoRootStartsNoGit(): void {
+    const repo = createRepo({ "lib/deep/b.ts": getSourceText() });
+    const programPath = process.env.PATH;
+    process.env.PATH = "/no-such-folder";
+    try {
+        assert.equal(readRepoRoot(`${repo}/lib/deep`, new Map()), repo);
+    } finally {
+        process.env.PATH = programPath;
+    }
+}
+test("test_read_repo_root_starts_no_git", assertReadRepoRootStartsNoGit);
 
 test("test_a_file_in_a_submodule_is_renamed_and_imports_across_it_change", assertAFileInASubmoduleIsRenamedAndImportsAcrossItChange);
 

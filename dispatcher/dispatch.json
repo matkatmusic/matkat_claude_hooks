@@ -7,6 +7,7 @@
     "blockParentEdits": { "PreToolUse": false },
     "blockBashEdits": { "PreToolUse": false },
     "planFileReminder": { "PostToolUse": false },
+    "checkDiagramFile": { "PostToolUse": false },
     "commentCombiner": { "PostToolUse": false },
     "commentCombinerLogger": { "PostToolUse": false },
     "commentLengthLimiter": { "Stop": false },
@@ -97,6 +98,7 @@
     "planFileReminder": {
       "CLAUDE_HOOKS_PLANNING_GUIDE_PATH": "../plan-file-reminder/planning.md"
     },
+    "checkDiagramFile": {},
     "turnCounter": {
       "CLAUDE_HOOKS_STATUS_LINE_SCRATCH_ROOT": "/tmp",
       "CLAUDE_HOOKS_STATUS_LINE_KEEP_DAYS": "14"
@@ -323,6 +325,7 @@
     { "event": "PreToolUse", "matcher": "Edit|Write|NotebookEdit|Bash", "command": ["bun","../block-parent-edits/blockParentEdits.ts"] },
     { "event": "PreToolUse", "matcher": "Bash", "command": ["bun","../block-bash-edits/blockBashEdits.ts"] },
     { "event": "PostToolUse", "matcher": "Write|Edit|MultiEdit|NotebookEdit", "command": ["bun","../plan-file-reminder/planFileReminder.ts"] },
+    { "event": "PostToolUse", "matcher": "^(Write|Edit|MultiEdit)$", "command": ["bun","../check-diagram-file/checkDiagramFile.ts"], "timeout": 120 },
     { "event": "PostToolUse", "matcher": "Edit|Write|NotebookEdit", "command": ["bun","../comment-length-limiter/commentCombiner.ts"] },
     { "event": "PostToolUse", "matcher": "Edit|Write|NotebookEdit", "command": ["bun","../comment-length-limiter/commentCombinerLogger.ts"] },
     { "event": "Stop", "command": ["bun","../comment-length-limiter/commentLengthLimiter.ts"] },

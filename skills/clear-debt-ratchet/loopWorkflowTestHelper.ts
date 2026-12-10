@@ -4,13 +4,20 @@ import { buildLoopWorkflow, readLoopTemplate } from "./writeLoopWorkflow.ts";
 export interface LoopReport {
     lapCount: number | null;
     action: string | null;
+    total: number | null;
     failedRenames: unknown[];
     reason: string | null;
     failingTestsOfLastTestRun: string[];
     testNote: string | null;
-    leftForYou: string[];
+    leftForYouCount: number;
+    leftForYouPath: string;
+    filesWithDebtCount: number;
+    debtLogPath: string | null;
     filesWithoutReport: string[];
-    openProblems: unknown[];
+    // openProblems: unknown[];
+    openProblemsCount: number;
+    openProblemsPath: string | null;
+    typeErrorsBeforeRunCount: number | null;
     hasNoTestRun: boolean;
     deadAgent: string | null;
     failedProgram: { name: string; error: string } | null;
@@ -46,8 +53,33 @@ function getAsyncFunctionConstructor(): FunctionConstructor {
     return Object.getPrototypeOf(executeNothing).constructor;
 }
 
+const answersFolder = "/repo/.claude_hooks/clear-debt-ratchet/answers";
+
+// A program answer comes back through workflow(), from the file of its call number. The runner gives only the failure fields.
+function holdProgramAnswer(resultsByPath: Record<string, unknown>, prompt: string, answer: unknown): unknown {
+    const hasNoFileAnswer = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+    if (hasNoFileAnswer)
+        return answer;
+    const callNumber = prompt.match(/runProgramOnce\.ts" (\d+) /)?.[1];
+    // Like runProgramOnce.ts: a file that exists stays.
+    resultsByPath[`${answersFolder}/${callNumber}.workflow.js`] ??= answer;
+    return { hasProgramFailed: false, programError: "" };
+}
+
+function executeFakeClear(resultsByPath: Record<string, unknown>, answer: unknown): unknown {
+    const hasNotRun = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+    if (hasNotRun)
+        return answer;
+    for (const scriptPath of Object.keys(resultsByPath)) {
+        const isAnswerFile = scriptPath.startsWith(answersFolder);
+        if (isAnswerFile)
+            delete resultsByPath[scriptPath];
+    }
+    return answer;
+}
+
 // Each label has a queue of answers. A program with no answer left is a fault of the test.
-async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, prompt: string, options: AgentOptions): Promise<unknown> {
+async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, prompt: string, options: AgentOptions): Promise<unknown> {
     tracker.calls.push(options.label);
     tracker.promptsByLabel[options.label] = prompt;
     tracker.optionsByLabel[options.label] = options;
@@ -55,7 +87,14 @@ async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Record<str
     tracker.maxInFlight = Math.max(tracker.maxInFlight, tracker.inFlight);
     await new Promise((resolve) => setTimeout(resolve, 1));
     tracker.inFlight = tracker.inFlight - 1;
-    return popAnswer(answersByLabel, options.label);
+    const answer = popAnswer(answersByLabel, options.label);
+    const isClear = options.label === "program:clearAnswers";
+    if (isClear)
+        return executeFakeClear(resultsByPath, answer);
+    const isProgram = options.label.startsWith("program:");
+    if (isProgram)
+        return holdProgramAnswer(resultsByPath, prompt, answer);
+    return answer;
 }
 
 function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): unknown {
@@ -66,6 +105,12 @@ function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): un
             throw answer;
         return answer;
     }
+    const isClear = label === "program:clearAnswers";
+    if (isClear)
+        return { hasProgramFailed: false };
+    const isBaseline = label === "program:recordTypeBaseline";
+    if (isBaseline)
+        return { typeErrorsBeforeRunCount: 0 };
     const isProgram = label.startsWith("program:");
     if (isProgram)
         throw new Error(`The test gave no answer for ${label}`);
@@ -73,7 +118,10 @@ function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): un
 }
 
 async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: Record<string, unknown>, reference: { scriptPath: string }): Promise<unknown> {
-    tracker.calls.push(`workflow:${reference.scriptPath}`);
+    // Reading an answer file is part of its program call, so it is not a call of its own.
+    const isAnswerFile = reference.scriptPath.startsWith(answersFolder);
+    if (!isAnswerFile)
+        tracker.calls.push(`workflow:${reference.scriptPath}`);
     return resultsByPath[reference.scriptPath];
 }
 
@@ -96,12 +144,12 @@ export async function executeLoopWorkflow(answersByLabel: Record<string, unknown
     const tracker: LoopTracker = { calls: [], promptsByLabel: {}, optionsByLabel: {}, inFlight: 0, maxInFlight: 0 };
     const AsyncFunction = getAsyncFunctionConstructor();
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", "workflow", body);
-    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel), executeInParallel, logNothing, logNothing, executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
+    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, logNothing, executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
     return { report, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel, optionsByLabel: tracker.optionsByLabel, maxInFlight: tracker.maxInFlight };
 }
 
 export function createLap(action: string, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
-    return { action, total: 3, leftForYou: [], reason: "", filesWithDebt: [], lapCount: 1, ...extraFields };
+    return { action, total: 3, leftForYouCount: 0, reason: "", filesWithDebtCount: 0, debtLogPath: "/logs/repo.json", lapCount: 1, ...extraFields };
 }
 
 export { createFailingTest, createRecord, createRecordFromGroups, createTestChunk, createTestJob } from "./loopRecordTestHelper.ts";

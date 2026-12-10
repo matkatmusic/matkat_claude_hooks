@@ -60,3 +60,34 @@ function assertEveryHookPointsAtAScriptThatExists(): void {
     assert.deepEqual(missingScripts, []);
 }
 test("every hook points at a script that exists", assertEveryHookPointsAtAScriptThatExists);
+
+function findDiagramCheckMatcher(): string | undefined {
+    let diagramCheckMatcher: string | undefined = undefined;
+    for (const entry of getHooks(readSettings(getDispatcherDirectory()))) {
+        const isDiagramCheck = entry.command[entry.command.length - 1].endsWith("checkDiagramFile.ts");
+        if (isDiagramCheck)
+            diagramCheckMatcher = entry.matcher;
+    }
+    return diagramCheckMatcher;
+}
+
+function assertNotebookEditDoesNotStartTheDiagramCheck(): void {
+    // Find the checkDiagramFile entry that dispatch.json registers.
+    const diagramCheckMatcher = findDiagramCheckMatcher();
+    assert.notEqual(diagramCheckMatcher, undefined);
+    // Each tool name holds "Write" or "Edit", but is none of the three file tools.
+    const matcherRegex = new RegExp(diagramCheckMatcher as string);
+    assert.equal(matcherRegex.test("NotebookEdit"), false);
+    assert.equal(matcherRegex.test("TodoWrite"), false);
+    assert.equal(matcherRegex.test("mcp__x__Edit"), false);
+}
+test("test_notebook_edit_does_not_start_the_diagram_check", assertNotebookEditDoesNotStartTheDiagramCheck);
+
+function assertFileToolsStartTheDiagramCheck(): void {
+    // The three file tools still run the check.
+    const matcherRegex = new RegExp(findDiagramCheckMatcher() as string);
+    assert.equal(matcherRegex.test("Write"), true);
+    assert.equal(matcherRegex.test("Edit"), true);
+    assert.equal(matcherRegex.test("MultiEdit"), true);
+}
+test("test_write_edit_and_multi_edit_start_the_diagram_check", assertFileToolsStartTheDiagramCheck);

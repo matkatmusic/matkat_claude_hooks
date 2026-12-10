@@ -104,6 +104,17 @@ function assertSubmoduleRenameIsStagedInSubmodule(): void {
 }
 test("test_a_letter_case_rename_in_a_submodule_is_staged_in_the_submodule", assertSubmoduleRenameIsStagedInSubmodule);
 
+function assertPathFromSubmoduleTopGetsNewName(): void {
+    const inner = createRepo({ "src/old_name.ts": getSourceText(), "other/holder.ts": `export const path = "src/old_name.ts";\n` });
+    addAllFilesInCommit(inner);
+    const repo = createRepo({});
+    readGitOutput(repo, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", inner, "sub"]);
+    const run = executeReportThenRename(repo);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readRepoFile(repo, "sub/other/holder.ts"), `export const path = "src/oldName.ts";\n`);
+}
+test("test_path_written_from_the_submodule_top_gets_the_new_name", assertPathFromSubmoduleTopGetsNewName);
+
 function listGroupLines(stdout: string): string[] {
     const groupLines: string[] = [];
     for (const line of stdout.split("\n")) {

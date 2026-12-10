@@ -1,25 +1,89 @@
 import { basename } from "node:path";
 import { matchRunnerWords } from "./blockNpmTestRunnerWords.ts";
 
-function countSkippedWords(word: string): number {
-    const leadingWords = new Set(["!", "{", "if", "elif", "while", "until", "then", "do", "else", "time", "env", "exec", "nohup", "command", "rtk"]);
+export function countFlagWords(words: string[], start: number): number {
+    let end = start;
+    while (end < words.length) {
+        const isFlag = words[end].startsWith("-");
+        if (!isFlag)
+            break;
+        end += 1;
+    }
+    return end - start;
+}
+
+// rtk, its flags, and a subcommand that runs the words after it, with the flags of that subcommand.
+// "proxy" is the old name of "bypass". No flag of rtk itself takes a value.
+function countRtkWords(words: string[], start: number): number {
+    const runningSubcommands = new Set(["proxy", "bypass", "run", "test", "err", "summary"]);
+    const subcommandAt = start + 1 + countFlagWords(words, start + 1);
+    const runsNextWords = runningSubcommands.has(words[subcommandAt]);
+    if (!runsNextWords)
+        return subcommandAt - start;
+    return subcommandAt + 1 + countFlagWords(words, subcommandAt + 1) - start;
+}
+
+// A wrapper command, its flags, and the values of the flags that take one.
+// The value of "env -S" is a command, so -S is not in the list.
+function countWrapperWords(words: string[], start: number, programName: string): number {
+    const flagsWithValueByWrapper: Record<string, string[]> = {
+        env: ["-u", "-C", "-P", "--unset", "--chdir"],
+        exec: ["-a"],
+        nice: ["-n", "--adjustment"],
+        nohup: [],
+        command: [],
+        time: ["-o"],
+        timeout: ["-k", "-s", "--kill-after", "--signal"],
+    };
+    const flagsWithValue = flagsWithValueByWrapper[programName];
+    let end = start + 1;
+    while (end < words.length) {
+        const flag = words[end];
+        const isFlag = flag.startsWith("-");
+        if (!isFlag)
+            break;
+        if (programName === "command") {
+            // -v and -V only print where the program is
+            const printsOnly = /[vV]/.test(flag);
+            if (printsOnly)
+                return 0;
+        }
+        const takesValue = flagsWithValue.includes(flag);
+        end += takesValue ? 2 : 1;
+    }
+    return end - start;
+}
+
+export function countSkippedWords(words: string[], start: number): number {
+    const word = words[start];
+    // the value of an assignment can be a path, so this test comes before basename
     const isAssignment = /^\w+=/.test(word);
-    const isLeadingWord = leadingWords.has(word);
-    const isSkippedWord = isAssignment || isLeadingWord;
-    if (isSkippedWord)
+    if (isAssignment)
         return 1;
-    const isTimeout = word === "timeout";
+    // a program can be called by its full path
+    const programName = basename(word);
+    if (programName === "rtk")
+        return countRtkWords(words, start);
+    const leadingWords = new Set(["!", "{", "if", "elif", "while", "until", "then", "do", "else"]);
+    const isLeadingWord = leadingWords.has(programName);
+    if (isLeadingWord)
+        return 1;
+    const wrappers = new Set(["env", "exec", "nice", "nohup", "command", "time"]);
+    const isWrapper = wrappers.has(programName);
+    if (isWrapper)
+        return countWrapperWords(words, start, programName);
+    const isTimeout = programName === "timeout";
     if (isTimeout)
-        // the word after timeout is the time limit
-        return 2;
+        // the word after the flags of timeout is the time limit
+        return countWrapperWords(words, start, programName) + 1;
     return 0;
 }
 
 // Skips VAR=value words, shell keywords and wrapper commands that stand before the real command.
-function removeLeadingWords(words: string[]): string[] {
+export function removeLeadingWords(words: string[]): string[] {
     let start = 0;
     while (start < words.length) {
-        const skippedCount = countSkippedWords(words[start]);
+        const skippedCount = countSkippedWords(words, start);
         const isCommandWord = skippedCount === 0;
         if (isCommandWord)
             break;

@@ -11,34 +11,40 @@ const skillFolder = __SKILL_FOLDER__
 const repoRoot = __REPO_ROOT__
 const maxLapCount = __MAX_LAP_COUNT__
 const commitRule = 'Do not commit and do not stage.'
-const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
+const answersFolder = __ANSWERS_FOLDER__
+const leftForYouPath = __LEFT_FOR_YOU_PATH__
+let programCallCount = 0
+// const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
+const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null }
 
 function buildSchema(properties, required) {
     return { type: 'object', properties, required }
 }
 const text = { type: 'string' }
-const number = { type: 'number' }
-const textList = { type: 'array', items: text }
-const renameList = { type: 'array', items: buildSchema({ path: text, functionName: text }, ['path', 'functionName']) }
-const fileNameGroupList = { type: 'array', items: buildSchema({ newPaths: textList, listedPaths: textList }, ['newPaths', 'listedPaths']) }
+// const number = { type: 'number' }
+// const textList = { type: 'array', items: text }
+// A program answer comes from its answer file, so the schemas of the program answers are out of use.
+// const renameList = { type: 'array', items: buildSchema({ path: text, functionName: text }, ['path', 'functionName']) }
+// const fileNameGroupList = { type: 'array', items: buildSchema({ newPaths: textList, listedPaths: textList }, ['newPaths', 'listedPaths']) }
 const fileNamePickSchema = buildSchema({ picks: { type: 'array', items: buildSchema({ path: text, newStem: text }, ['path', 'newStem']) } }, ['picks'])
-const applyPicksSchema = buildSchema({ leftForYou: textList }, ['leftForYou'])
+// const applyPicksSchema = buildSchema({ leftForYou: textList }, ['leftForYou'])
 // const lapSchema = buildSchema({ action: { enum: ['done', 'stop', 'limit', 'split', 'rename', 'values', 'fix'] }, total: number,
-const lapSchema = buildSchema({ action: { enum: ['done', 'stop', 'limit', 'split', 'rename', 'values', 'fix', 'nameFiles'] }, fileNameGroups: fileNameGroupList, total: number, leftForYou: textList, reason: text, filesWithDebt: { type: 'array' }, lapCount: number, splitFiles: textList, maxFileLines: number, renames: renameList, valueScriptPath: text, fixScriptPath: text }, ['action', 'total', 'leftForYou'])
-const checkSchema = buildSchema({ repairJobs: { type: 'array', items: buildSchema({ filePath: text, problems: textList }, ['filePath', 'problems']) } }, ['repairJobs'])
+// const lapSchema = buildSchema({ action: { enum: ['done', 'stop', 'limit', 'split', 'rename', 'values', 'fix', 'nameFiles'] }, fileNameGroups: fileNameGroupList, total: number, leftForYou: textList, reason: text, filesWithDebt: { type: 'array' }, lapCount: number, splitFiles: textList, maxFileLines: number, renames: renameList, valueScriptPath: text, fixScriptPath: text }, ['action', 'total', 'leftForYou'])
+// const checkSchema = buildSchema({ repairJobs: { type: 'array', items: buildSchema({ filePath: text, problems: textList }, ['filePath', 'problems']) } }, ['repairJobs'])
 const failedRenameList = { type: 'array', items: buildSchema({ path: text, functionName: text, error: text }, ['path', 'functionName', 'error']) }
 const renameRunSchema = buildSchema({ failedRenames: failedRenameList }, ['failedRenames'])
 const nameSchema = buildSchema({ newName: text }, ['newName'])
 // const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
 const failingTestList = { type: 'array', items: buildSchema({ file: text, name: text }, ['file', 'name']) }
-const testRepairBatches = { type: 'array', items: { type: 'array', items: buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet']) } }
+// const testRepairBatches = { type: 'array', items: { type: 'array', items: buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet']) } }
 const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: failingTestList, note: text }, ['hasPassed', 'failingTests'])
 // A chunk is the test files of one agent: their jobs and the union of their file lists. The chunks of a group run in order.
-const testRepairJob = buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet'])
-const testRepairGroups = { type: 'array', items: { type: 'array', items: buildSchema({ jobs: { type: 'array', items: testRepairJob }, fileSet: textList }, ['jobs', 'fileSet']) } }
+// const testRepairJob = buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet'])
+// const testRepairGroups = { type: 'array', items: { type: 'array', items: buildSchema({ jobs: { type: 'array', items: testRepairJob }, fileSet: textList }, ['jobs', 'fileSet']) } }
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList, batches: testRepairBatches }, ['isSameAsLastRun', 'failingTests', 'batches'])
-const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList, groups: testRepairGroups }, ['isSameAsLastRun', 'failingTests', 'groups'])
+// const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList, groups: testRepairGroups }, ['isSameAsLastRun', 'failingTests', 'groups'])
+const programSchema = buildSchema({ hasProgramFailed: { type: 'boolean' }, programError: text }, ['hasProgramFailed'])
 
 function formatShellText(value) {
     return `'${value.replaceAll("'", "'\\''")}'`
@@ -50,26 +56,52 @@ async function executeRunner(lines, options) {
         report.deadAgent = options.label
     return output
 }
-// The runner reports a failed program in two extra fields, so it never invents a result.
-function buildProgramSchema(schema) {
-    return buildSchema({ ...schema.properties, hasProgramFailed: { type: 'boolean' }, programError: text }, [...schema.required, 'hasProgramFailed'])
-}
+// The runner only starts the program. The answer comes from the answer file: a long answer does not pass through a runner.
 // A failed program gives null, like a dead runner: the caller then ends the workflow.
-async function executeProgram(label, phaseTitle, commandEnd, schema) {
+async function executeProgram(label, phaseTitle, commandEnd) {
+    // Taken before the first await, so two calls never share a number.
+    programCallCount = programCallCount + 1
+    const callNumber = programCallCount
     const lines = [
-        `Run this command from ${repoRoot}, with a Bash timeout of 600000. Return its JSON output. Do nothing else.`,
-        `bun "${skillFolder}/${commandEnd}`,
-        'When the command exits with code 0 and prints JSON, set hasProgramFailed to false. Warnings on stderr are not a failure.',
-        'When the command exits with a code that is not 0, or prints no JSON, set hasProgramFailed to true. Set programError to the text that the command printed. Fill each other field with an empty value. Never write your own result.',
+        `Run this command from ${repoRoot}, with a Bash timeout of 600000. Run it one time only. Do not open the answer file. Do nothing else.`,
+        `bun "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`,
+        'When the command exits with code 0, set hasProgramFailed to false. Warnings on stderr are not a failure.',
+        'When the command exits with a code that is not 0, set hasProgramFailed to true. Set programError to the text that the command printed.',
     ]
-    const output = await executeRunner(lines, { label, phase: phaseTitle, schema: buildProgramSchema(schema), model: 'sonnet', effort: 'low' })
+    const output = await executeRunner(lines, { label, phase: phaseTitle, schema: programSchema, model: 'sonnet', effort: 'low' })
     if (output === null)
         return null
     if (output.hasProgramFailed) {
         report.failedProgram = { name: label, error: output.programError }
         return null
     }
-    return output
+    return workflow({ scriptPath: `${answersFolder}/${callNumber}.workflow.js` })
+}
+// A false end means: old answer files can stay, so no program of the loop runs.
+async function executeClearAnswers() {
+    const label = 'program:clearAnswers'
+    const lines = [
+        `Run this command from ${repoRoot}. Do nothing else.`,
+        `bun "${skillFolder}/removeProgramAnswers.ts"`,
+        'When the command exits with code 0, set hasProgramFailed to false. Warnings on stderr are not a failure.',
+        'When the command exits with a code that is not 0, set hasProgramFailed to true. Set programError to the text that the command printed.',
+    ]
+    const output = await executeRunner(lines, { label, phase: 'Lap', schema: programSchema, model: 'sonnet', effort: 'low' })
+    if (output === null)
+        return false
+    if (output.hasProgramFailed) {
+        report.failedProgram = { name: label, error: output.programError }
+        return false
+    }
+    return true
+}
+// The first startLap runs eslint --fix, which can add type errors: the baseline is older than that.
+async function executeTypeBaseline() {
+    const baseline = await executeProgram('program:recordTypeBaseline', 'Lap', 'recordTypeBaseline.ts"')
+    if (baseline === null)
+        return false
+    report.typeErrorsBeforeRunCount = baseline.typeErrorsBeforeRunCount
+    return true
 }
 async function executePool(jobs, executeJob) {
     let nextIndex = 0
@@ -97,7 +129,40 @@ async function executeEditor(lines, label, phaseTitle, subject) {
     }
 }
 function executeSplitJob(maxFileLines, path) {
-    const lines = [`Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`, 'Update every import of the moved code. Find the imports with `rg`.', 'Move or split the tests so that each new file has a test file.', 'Do not run tests.']
+    // const lines = [`Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`, 'Update every import of the moved code. Find the imports with `rg`.', 'Move or split the tests so that each new file has a test file.', 'Do not run tests.']
+    const lines = [
+        `Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`,
+        'Obey each rule below.',
+        'Rules for all files:',
+        '- Move code only. Do not change what the code does.',
+        '- You can add an export or an import that the move needs.',
+        '- Do not write a new test.',
+        '- Do not change a check of a test. Do not remove a check of a test.',
+        '- Before the split, write a list of each function name and each test name in the old file.',
+        '- After the split, make sure that each name on the list is in exactly one file.',
+        `- Count the lines of each new file with \`wc -l\`. Each new file must have fewer than ${maxFileLines} lines.`,
+        '- Update every import of the moved code. Find the imports with `rg`.',
+        'Rules when the file is not a test file:',
+        '- Keep each test in the old test file, or move the test to the test file of the part that holds the code it checks.',
+        '- Do not make a test file for a part that has no test.',
+        'Rules when the file is a test file:',
+        '- Each new test file must pass when it runs alone.',
+        '- Each new test file must pass when all new test files run at the same time.',
+        '- Give each new test file the setup that its tests need: the imports, the page setup and the loaded state.',
+        '- A test can need setup that an earlier test did. Add that setup to the new file of the test. Setup code has no check.',
+        '- The old file can use one folder name, one lock file or one container name for all tests. Give each new file its own name.',
+        '- A test can find folders or containers by the first part of a name. Give each new file its own first part.',
+        'Test run:',
+        '- Run only the test files that you made or changed. Run each of these files alone.',
+        '- Use the command that the project uses to run one test file.',
+        '- When a hook blocks the test command and gives a monitor command, run the monitor command. Then read the log.',
+        '- When a test file fails, repair its setup. Then run the file again. Do this until the file passes.',
+        '- Then run all new test files at the same time, in one command. Do this one time.',
+        // '- Do not run the full test suite.',
+        '- Do not run other test files.',
+        '- When the project has no way to run one test file, run no test. Say this in your report.',
+        'When you cannot split the file and obey these rules, leave the file unchanged. Say why in your report.',
+    ]
     return executeEditor(lines, `split:${path}`, 'Split', path)
 }
 function executeRepairJob(job) {

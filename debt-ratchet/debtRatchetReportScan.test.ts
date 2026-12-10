@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { realpathSync, rmSync, writeFileSync } from "node:fs";
 import { readDebtLog, executeReport, setUpRepo } from "./debtRatchetTestHelpers.ts";
 import { readWordLimit } from "../comment-length-limiter/commentText.ts";
+import { executeGit } from "./debtRatchetReportScan.ts";
 
 function addSubmoduleToRepo(repo: string): void {
     const subRepo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
@@ -123,7 +124,16 @@ function test_report_logs_line_of_comment_at_the_word_limit(): void {
     rmSync(logPath);
 }
 
+function test_executeGit_returns_output_larger_than_one_mebibyte(): void {
+    // Steps: a git shell alias prints 2000000 characters in a temp repo.
+    const repo = setUpRepo("export const value = 1;\n");
+    const output = executeGit(["-c", "alias.big=!yes a | head -c 2000000", "big"], repo);
+    // The whole text comes back.
+    assert.equal(output.length, 2000000);
+}
+
 function main(): void {
+    test("test_executeGit_returns_output_larger_than_one_mebibyte", test_executeGit_returns_output_larger_than_one_mebibyte);
     test("test_report_scans_tracked_file_inside_submodule", test_report_scans_tracked_file_inside_submodule);
     test("test_report_scans_untracked_file_inside_submodule", test_report_scans_untracked_file_inside_submodule);
     test("test_report_names_file_over_line_limit", test_report_names_file_over_line_limit);
