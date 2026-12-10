@@ -17,7 +17,7 @@ export function listFileNameGroups(output: string): FileNameGroupLine[] {
     return groups;
 }
 
-// A file name group is still a file name debt after the rename: the loop picks the names, so the log may still hold only file names.
+// After a rename, a log of only file names is allowed when file name groups exist.
 export function validateFileNamesAreRenamed(order: { log: DebtLog; logPath: string }, fileNameGroups: FileNameGroupLine[]): void {
     const hasNoGroup = fileNameGroups.length === 0;
     if (hasNoGroup) {

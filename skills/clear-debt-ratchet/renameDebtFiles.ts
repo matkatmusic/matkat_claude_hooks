@@ -8,7 +8,8 @@ import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
-import { listRenameUnits, splitUnitsByNameClash } from "./renameUnits.ts";
+import { listRenameUnits } from "./renameUnits.ts";
+import { splitUnitsByNameClash } from "./splitUnitsByNameClash.ts";
 import { listRepoFiles, readGitLines, readRepoRoot } from "./repoFiles.ts";
 
 function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {

@@ -1,4 +1,4 @@
-// Failing test files that are linked by a shared file form one group. A group is cut into chunks of at most 4 test files.
+// Test files that share an import form one group, cut into chunks of 4 files.
 import { listTestRepairJobs, type FailingTest, type TestRepairJob } from "./listTestRepairBatches.ts";
 
 export interface TestRepairChunk {

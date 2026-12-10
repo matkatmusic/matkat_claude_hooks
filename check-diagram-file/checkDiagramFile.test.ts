@@ -22,8 +22,7 @@ function executeWithMissingChecker(filePath: string) {
 }
 
 function assertFileThatIsNotMmdRunsNoCheck(): void {
-    // The checker path is missing, so a check that runs would throw.
-    // Each path misses the exact ".mmd" ending.
+    // The checker path is missing, so a check that runs would throw.  Each path misses the exact ".mmd" ending.
     for (const filePath of ["/x/a.ts", "/x/a.MMD", "/x/a.mmd.bak"])
         assert.equal(executeWithMissingChecker(filePath), undefined);
 }

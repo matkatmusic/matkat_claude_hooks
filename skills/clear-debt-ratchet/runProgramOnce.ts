@@ -1,39 +1,46 @@
 #!/usr/bin/env bun
-// Runs one program call of the loop one time and writes its JSON answer into a script file that the loop reads.
 // Usage: bun runProgramOnce.ts <call number> <program file> <program arguments...>
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { getAnswersFolder, getLeftForYouPath } from "./fixWorkflowFolder.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 
-// A long list stays on disk and the answer holds its count: it is too long for the report of the chat.
+function moveLeftForYouToDisk(answer: Record<string, unknown>, shortAnswer: Record<string, unknown>, repoRoot: string): void {
+    const lines = answer.leftForYou as string[];
+    let text = "";
+    for (const line of lines)
+        text += `${line}\n`;
+    appendFileSync(getLeftForYouPath(repoRoot), text);
+    shortAnswer.leftForYou = undefined;
+    shortAnswer.leftForYouCount = lines.length;
+}
+
+function replaceFilesWithDebtByCount(answer: Record<string, unknown>, shortAnswer: Record<string, unknown>, logPath: string): void {
+    shortAnswer.filesWithDebt = undefined;
+    shortAnswer.filesWithDebtCount = (answer.filesWithDebt as unknown[]).length;
+    shortAnswer.debtLogPath = logPath;
+}
+
+// A long list stays on disk and the answer holds its count: the chat report cannot hold it.
 function writeLongLists(answer: Record<string, unknown>, repoRoot: string, logPath: string): Record<string, unknown> {
     const shortAnswer = { ...answer };
     const hasLeftForYou = "leftForYou" in answer;
-    if (hasLeftForYou) {
-        const lines = answer.leftForYou as string[];
-        let text = "";
-        for (const line of lines)
-            text += `${line}\n`;
-        appendFileSync(getLeftForYouPath(repoRoot), text);
-        shortAnswer.leftForYou = undefined;
-        shortAnswer.leftForYouCount = lines.length;
-    }
+    if (hasLeftForYou)
+        moveLeftForYouToDisk(answer, shortAnswer, repoRoot);
     const hasFilesWithDebt = "filesWithDebt" in answer;
-    if (hasFilesWithDebt) {
-        shortAnswer.filesWithDebt = undefined;
-        shortAnswer.filesWithDebtCount = (answer.filesWithDebt as unknown[]).length;
-        shortAnswer.debtLogPath = logPath;
-    }
+    if (hasFilesWithDebt)
+        replaceFilesWithDebtByCount(answer, shortAnswer, logPath);
     return shortAnswer;
 }
 
 function formatEscapeSequence(character: string): string {
-    return `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`;
+    const characterCode = character.charCodeAt(0);
+    const hexDigits = characterCode.toString(16);
+    const paddedHexDigits = hexDigits.padStart(4, "0");
+    return `\\u${paddedHexDigits}`;
 }
 
-// The workflow tool refuses hidden characters in a script. It accepts the words Date.now and the like inside a string.
-// // D and M stand only inside the strings of a JSON text, so their escape codes are safe.
+// The workflow tool refuses hidden characters in a script, so each one becomes an escape code.
 function formatAnswerScript(answer: Record<string, unknown>): string {
     // const answerText = JSON.stringify(answer).replace(/[^\x20-\x7e]|[DM]/g, formatEscapeSequence);
     const answerText = JSON.stringify(answer).replace(/[^\x20-\x7e]/g, formatEscapeSequence);

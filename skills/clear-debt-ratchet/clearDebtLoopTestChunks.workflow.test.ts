@@ -1,4 +1,4 @@
-// The test step repairs one chunk of linked test files per agent. The chunks of one group run one after the other.
+// The test step repairs one chunk of linked test files per agent, one chunk after another.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createCheck, createFailingTest, createLap, createRecordFromGroups, createTestChunk, createTestJob, executeLoopWorkflow, type LoopRun } from "./loopWorkflowTestHelper.ts";

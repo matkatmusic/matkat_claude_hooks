@@ -16,5 +16,6 @@ dispatcher/handoff-done/
 dispatcher/handoff-path/
 dispatcher/swap-failed/
 dispatcher/claude-team-swap.log
+dispatcher/claude-tmux-chats/
 .claude/papercuts.md
 **/.DS_Store

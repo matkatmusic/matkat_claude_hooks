@@ -1,6 +1,6 @@
 import type { Hook } from 'claude-code';
 import { getPluginName, getToastMilliseconds, getDispatcherDir, isEventEnabled, readValue } from './dispatchSettings';
-import { launchSingleChatSwap, wrapShellWord } from './singleChatSwap';
+import { launchSingleChatSwap, readSingleChatValues, wrapShellWord } from './singleChatSwap';
 import { getSwapMode, getSwapPercent, isSwapDue } from './swapRules';
 
 type StopHookArguments = Parameters<Hook<'classic.Stop'>>;
@@ -14,10 +14,14 @@ function getSingleChatSwapBlockedNoticeKey(): string {
     return 'CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_BLOCKED_NOTICE';
 }
 
+function getCannotSwapNoticeKey(): string {
+    return 'CLAUDE_HOOKS_CONTEXT_EXIT_CANNOT_SWAP_NOTICE';
+}
+
 async function getSwapModeFromEnvironment($: StopHookArguments[0]) {
     const teamName = await $.env.get('CLAUDE_TMUX_TEAM_NAME');
-    const singleChatName = await $.env.get('CLAUDE_TMUX_NAME');
-    return getSwapMode(teamName, singleChatName);
+    const chatValues = await readSingleChatValues($);
+    return getSwapMode(teamName, chatValues.CLAUDE_TMUX_NAME);
 }
 
 async function readIsSwapStartedAfterClearingFailedMarker($: StopHookArguments[0], sessionId: string): Promise<boolean> {
@@ -37,8 +41,8 @@ async function readIsSwapStartedAfterClearingFailedMarker($: StopHookArguments[0
 async function buildSwapInput($: StopHookArguments[0], e: StopHookArguments[1], swapMode: SwapInput['swapMode'], sessionId: string): Promise<SwapInput> {
     const usage = await $.session.usage();
     const dispatchSwapPercent = Number(await readValue($, getPluginName(), getSwapPercentKey()));
-    const environmentSwapPercent = await $.env.get('CLAUDE_TMUX_SWAP_PERCENT');
-    const swapPercent = getSwapPercent(swapMode, environmentSwapPercent, dispatchSwapPercent);
+    const chatValues = await readSingleChatValues($);
+    const swapPercent = getSwapPercent(swapMode, chatValues.CLAUDE_TMUX_SWAP_PERCENT, dispatchSwapPercent);
     const backgroundTaskCount = (e.background_tasks ?? []).length;
     const isSwapStarted = await readIsSwapStartedAfterClearingFailedMarker($, sessionId);
     return { swapMode, percent: usage.context.percent, swapPercent, backgroundTaskCount, isSwapStarted };
@@ -55,6 +59,36 @@ async function notifyBlockedSwap($: StopHookArguments[0], e: StopHookArguments[1
     const noticeText = noticeTemplate.replace('{count}', String(swapInput.backgroundTaskCount)).replace('{tasks}', taskDescriptions.join('; '));
     $.ui.toast(noticeText, { timeoutMs: getToastMilliseconds() });
     $.ui.status(noticeText);
+}
+
+async function isCannotSwapNoticeDue($: StopHookArguments[0], swapInput: SwapInput): Promise<boolean> {
+    if (swapInput.swapMode !== undefined)
+        return false;
+    const tmuxPane = await $.env.get('TMUX_PANE');
+    if (tmuxPane !== undefined)
+        return false;
+    if (swapInput.percent === undefined)
+        return false;
+    return swapInput.percent >= swapInput.swapPercent;
+}
+
+async function notifyCannotSwapOnce($: StopHookArguments[0], swapInput: SwapInput) {
+    const isDue = await isCannotSwapNoticeDue($, swapInput);
+    if (!isDue)
+        return;
+    const isCannotSwapNotifiedRef = { plugin: 'context-exit', key: 'isCannotSwapNotified' } as const;
+    const { value: isCannotSwapNotified = false } = await $.state.get(isCannotSwapNotifiedRef);
+    if (isCannotSwapNotified)
+        return;
+    await $.state.set(isCannotSwapNotifiedRef, true);
+    const noticeText = String(await readValue($, getPluginName(), getCannotSwapNoticeKey()));
+    $.ui.toast(noticeText, { timeoutMs: getToastMilliseconds() });
+    $.ui.status(noticeText);
+}
+
+async function notifyNoSwap($: StopHookArguments[0], e: StopHookArguments[1], swapInput: SwapInput) {
+    await notifyBlockedSwap($, e, swapInput);
+    await notifyCannotSwapOnce($, swapInput);
 }
 
 async function launchTeamSwap($: StopHookArguments[0], sessionId: string) {
@@ -89,7 +123,7 @@ export async function launchSwapOnStop($: StopHookArguments[0], e: StopHookArgum
     const swapInput = await buildSwapInput($, e, swapMode, sessionId);
     const isDue = isSwapDue(swapInput);
     if (!isDue) {
-        await notifyBlockedSwap($, e, swapInput);
+        await notifyNoSwap($, e, swapInput);
         return next(e);
     }
     await launchSwap($, swapMode, sessionId);

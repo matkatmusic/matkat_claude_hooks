@@ -43,7 +43,7 @@ function getTypeBaselinePath(projectTop: string): string {
     return `${dirname(getFixWorkflowCopyPath(projectTop))}/typeBaseline.json`;
 }
 
-// The key holds no file and no line: a split moves code, and the same error then shows in the new file.
+// The key has no file and no line, so a code split keeps the same key.
 export function formatTypeErrorKey({ code, message }: TypeCheckError): string {
     return `${code}: ${message}`;
 }

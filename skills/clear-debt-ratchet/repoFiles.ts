@@ -17,11 +17,8 @@ export function readGitLines(folder: string, gitArguments: string[]): string[] {
     return lines;
 }
 
-// The git top is the closest folder that holds ".git". No git call: a rename run asks for thousands of folders.
-export function readRepoRoot(folder: string, repoRoots: Map<string, string>): string {
-    const knownRoot = repoRoots.get(folder);
-    if (knownRoot !== undefined)
-        return knownRoot;
+// The git top is the closest folder with ".git". No git call, because a rename run asks often.
+function findGitTop(folder: string): string {
     // const repoRoot = readGitLines(folder, ["rev-parse", "--show-toplevel"])[0];
     let repoRoot = realpathSync.native(folder);
     let isGitTop = existsSync(resolve(repoRoot, ".git"));
@@ -33,6 +30,14 @@ export function readRepoRoot(folder: string, repoRoots: Map<string, string>): st
         repoRoot = parentFolder;
         isGitTop = existsSync(resolve(repoRoot, ".git"));
     }
+    return repoRoot;
+}
+
+export function readRepoRoot(folder: string, repoRoots: Map<string, string>): string {
+    const knownRoot = repoRoots.get(folder);
+    if (knownRoot !== undefined)
+        return knownRoot;
+    const repoRoot = findGitTop(folder);
     repoRoots.set(folder, repoRoot);
     return repoRoot;
 }

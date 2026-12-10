@@ -1,0 +1,99 @@
+// The fake agent, workflow and parallel functions that the loop workflow test helper hands to the workflow.
+import type { AgentOptions, LoopRun } from "./loopWorkflowTestHelper.ts";
+
+export interface LoopTracker extends Omit<LoopRun, "report"> {
+    inFlight: number;
+}
+
+export function getAnswersFolder(): string {
+    return "/repo/.claude_hooks/clear-debt-ratchet/answers";
+}
+
+// A program answer returns through workflow() from its call number file. The runner gives only failure fields.
+function storeProgramAnswer(resultsByPath: Record<string, unknown>, prompt: string, answer: unknown): unknown {
+    const hasNoFileAnswer = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+    if (hasNoFileAnswer)
+        return answer;
+    const callNumber = prompt.match(/runProgramOnce\.ts" (\d+) /)?.[1];
+    // Like runProgramOnce.ts: a file that exists stays.
+    resultsByPath[`${getAnswersFolder()}/${callNumber}.workflow.js`] ??= answer;
+    return { hasProgramFailed: false, programError: "" };
+}
+
+function executeFakeClear(resultsByPath: Record<string, unknown>, answer: unknown): unknown {
+    const hasNotRun = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+    if (hasNotRun)
+        return answer;
+    for (const scriptPath of Object.keys(resultsByPath)) {
+        const isAnswerFile = scriptPath.startsWith(getAnswersFolder());
+        if (isAnswerFile)
+            delete resultsByPath[scriptPath];
+    }
+    return answer;
+}
+
+function addFakeAgentCall(tracker: LoopTracker, prompt: string, options: AgentOptions): void {
+    tracker.calls.push(options.label);
+    tracker.promptsByLabel[options.label] = prompt;
+    tracker.optionsByLabel[options.label] = options;
+    tracker.inFlight = tracker.inFlight + 1;
+    tracker.maxInFlight = Math.max(tracker.maxInFlight, tracker.inFlight);
+}
+
+// Each label has a queue of answers. A program with no answer left is a fault of the test.
+export async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, prompt: string, options: AgentOptions): Promise<unknown> {
+    addFakeAgentCall(tracker, prompt, options);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    tracker.inFlight = tracker.inFlight - 1;
+    const answer = popAnswer(answersByLabel, options.label);
+    const isClear = options.label === "program:clearAnswers";
+    if (isClear)
+        return executeFakeClear(resultsByPath, answer);
+    const isProgram = options.label.startsWith("program:");
+    if (isProgram)
+        return storeProgramAnswer(resultsByPath, prompt, answer);
+    return answer;
+}
+
+function getDefaultAnswer(label: string): unknown {
+    const isClear = label === "program:clearAnswers";
+    if (isClear)
+        return { hasProgramFailed: false };
+    const isBaseline = label === "program:recordTypeBaseline";
+    if (isBaseline)
+        return { typeErrorsBeforeRunCount: 0 };
+    const isProgram = label.startsWith("program:");
+    if (isProgram)
+        throw new Error(`The test gave no answer for ${label}`);
+    return "done";
+}
+
+function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): unknown {
+    const answers = answersByLabel[label] ?? [];
+    if (answers.length > 0) {
+        const answer = answers.shift();
+        if (answer instanceof Error)
+            throw answer;
+        return answer;
+    }
+    return getDefaultAnswer(label);
+}
+
+export async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: Record<string, unknown>, reference: { scriptPath: string }): Promise<unknown> {
+    // Reading an answer file is part of its program call, so it is not a call of its own.
+    const isAnswerFile = reference.scriptPath.startsWith(getAnswersFolder());
+    if (!isAnswerFile)
+        tracker.calls.push(`workflow:${reference.scriptPath}`);
+    return resultsByPath[reference.scriptPath];
+}
+
+// Like the real parallel: a thunk that throws gives null.
+export async function executeInParallel(thunks: (() => Promise<unknown>)[]): Promise<unknown[]> {
+    const promises: Promise<unknown>[] = [];
+    for (const thunk of thunks)
+        promises.push(thunk());
+    const results: unknown[] = [];
+    for (const settled of await Promise.allSettled(promises))
+        results.push(settled.status === "fulfilled" ? settled.value : null);
+    return results;
+}

@@ -44,6 +44,7 @@ async function executeTestStep() {
         // 'Never run a bare `bun test` with no path.',
         'Never run a bare `bun test` with no path: it runs every test file below the folder with Bun, also the files that need another runner and the files of submodules, and shows failures that are not real.',
         'When a hook blocks the test command and gives a monitor command, run the monitor command and read the log.',
+        'In note, give the pass count and fail count of EACH test block that the log prints, and the sum. Search the whole log for the count lines with `rg`. Do not read only its end.',
         'hasPassed is true only when each run passes.',
         'When no `test` script exists in the root and in no changed folder: set hasPassed to true, return an empty failingTests, and write in note that the project has no test script.',
         // 'Report the name of each failing test exactly as the test runner prints it. Repair nothing.',

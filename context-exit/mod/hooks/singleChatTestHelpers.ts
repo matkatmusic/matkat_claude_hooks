@@ -13,8 +13,12 @@ function getSingleChatSwapBlockedNoticeText(): string {
     return '{count} tasks block the swap: {tasks}';
 }
 
+export function getCannotSwapNoticeText(): string {
+    return 'cannot swap notice text';
+}
+
 function getDispatchWithSingleChatSwap(): string {
-    return '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true, "classic.Stop": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80", "CLAUDE_HOOKS_CONTEXT_EXIT_SWAP_PERCENT": "30", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST": "' + getSingleChatSwapToastText() + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_BLOCKED_NOTICE": "' + getSingleChatSwapBlockedNoticeText() + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON": "' + getSingleChatPromptDropReasonText() + '" } } }';
+    return '{ "debugLoggingEnabled": false, "enablements": { "context-exit": { "turn.complete": true, "classic.Stop": true } }, "values": { "context-exit": { "CLAUDE_HOOKS_CONTEXT_EXIT_WARNING_PERCENTS": "30,50,80", "CLAUDE_HOOKS_CONTEXT_EXIT_SWAP_PERCENT": "30", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_TOAST": "' + getSingleChatSwapToastText() + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_SWAP_BLOCKED_NOTICE": "' + getSingleChatSwapBlockedNoticeText() + '", "CLAUDE_HOOKS_CONTEXT_EXIT_SINGLE_CHAT_PROMPT_DROP_REASON": "' + getSingleChatPromptDropReasonText() + '", "CLAUDE_HOOKS_CONTEXT_EXIT_CANNOT_SWAP_NOTICE": "' + getCannotSwapNoticeText() + '" } } }';
 }
 
 export function getSingleChatEnvironment(): Record<string, string> {
@@ -45,22 +49,35 @@ function getClockNowResult() {
     return { value: Date.UTC(2026, 0, 2, 3, 4, 5) };
 }
 
-function getSessionUsageResult() {
-    return { value: { startedAt: 0, rateLimits: [], context: { percent: 35, window: 200000 } } };
+function getSessionUsageResult(contextPercent: number) {
+    return { value: { startedAt: 0, rateLimits: [], context: { percent: contextPercent, window: 200000 } } };
 }
 
-function registerStaticHandlers(on: On) {
+function registerStaticHandlers(on: On, contextPercent: number, savedValuesText: string | undefined) {
     on('classic.Stop', getEmptyStopResult);
-    on('fs.read', getDispatchFileResult);
+    on('fs.read', createFsReadHandler(savedValuesText));
     on('fs.write', getUndefinedValueResult);
     on('session.id', getSessionIdResult);
     on('session.root', getSessionRootResult);
     on('clock.now', getClockNowResult);
-    on('session.usage', getSessionUsageResult);
+    on('session.usage', getSessionUsageResult.bind(null, contextPercent));
 }
 
-function createFsExistsHandler(swapFailedMarker: { exists: boolean }): Hook<'fs.exists'> {
+function createFsReadHandler(savedValuesText: string | undefined): Hook<'fs.read'> {
+    const getFsReadValue: Hook<'fs.read'> = (_$, e) => {
+        const isSavedValuesPath = e.path.includes('/claude-tmux-chats/');
+        if (isSavedValuesPath)
+            return { value: savedValuesText! };
+        return getDispatchFileResult();
+    };
+    return getFsReadValue;
+}
+
+function createFsExistsHandler(swapFailedMarker: { exists: boolean }, savedValuesText: string | undefined): Hook<'fs.exists'> {
     const getFsExistsValue: Hook<'fs.exists'> = (_$, e) => {
+        const isSavedValuesPath = e.path.endsWith('/claude-tmux-chats/sess-9.json');
+        if (isSavedValuesPath)
+            return { value: savedValuesText !== undefined };
         const isSwapFailedMarkerPath = e.path.includes('/swap-failed/');
         if (isSwapFailedMarkerPath)
             return { value: swapFailedMarker.exists };
@@ -107,14 +124,14 @@ function createPromptSubmitHandler(submittedTexts: string[]): Hook<'prompt.submi
     return storeSubmittedText;
 }
 
-export function registerSingleChatSwapWatch($: Engine, on: On, environmentValues: Record<string, string>, runShellExitCode: number) {
+export function registerSingleChatSwapWatch($: Engine, on: On, environmentValues: Record<string, string>, runShellExitCode: number, contextPercent = 35, savedValuesText?: string) {
     const runCommands: string[][] = [];
     const toasts: string[] = [];
     const statuses: (string | undefined)[] = [];
     const submittedTexts: string[] = [];
     const swapFailedMarker = { exists: false };
-    registerStaticHandlers(on);
-    on('fs.exists', createFsExistsHandler(swapFailedMarker));
+    registerStaticHandlers(on, contextPercent, savedValuesText);
+    on('fs.exists', createFsExistsHandler(swapFailedMarker, savedValuesText));
     on('env.get', createEnvGetHandler(environmentValues));
     on('process.run', createProcessRunHandler(runCommands, runShellExitCode));
     on('ui.toast', createToastHandler(toasts));

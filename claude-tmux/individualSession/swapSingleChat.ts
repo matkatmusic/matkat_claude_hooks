@@ -2,8 +2,8 @@ import { rmSync } from "node:fs";
 import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
-import { isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
-import { buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
+import { getForegroundProcessIdOfPane, isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
+import { buildSavedChatValuesPath, buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
 
 type SettingsValues = ReturnType<typeof getValues>;
@@ -24,6 +24,7 @@ interface SwapPlan extends SwapArguments {
     newChatName: string;
     swapRecordPath: string;
     projectRoot: string;
+    oldChatProcessId: string;
 }
 
 function parseSwapArguments(scriptArguments: string[]): SwapArguments {
@@ -34,6 +35,8 @@ function parseSwapArguments(scriptArguments: string[]): SwapArguments {
 }
 
 function createSwapPlan(swapArguments: SwapArguments, values: SettingsValues): SwapPlan {
+    // the old chat runs now, because its Stop hook started this script
+    const oldChatProcessId = getForegroundProcessIdOfPane(swapArguments.oldPane);
     const oldChatNumber = Number(swapArguments.chatNumberText);
     const projectRootResult = tmux_lib.run(["git", "-C", swapArguments.workDirectory, "rev-parse", "--show-toplevel"], { capture_output: true, text: true, check: true });
     const projectRoot = projectRootResult.stdout.trim();
@@ -43,7 +46,7 @@ function createSwapPlan(swapArguments: SwapArguments, values: SettingsValues): S
     const newChatName = buildSingleChatName(swapArguments.name, newChatNumber);
     const swapRecordPath = buildSwapRecordPath(values["CLAUDE_HOOKS_SESSION_STATE_DIR"], swapArguments.oldSessionId);
     writeSwapRecord(swapRecordPath, { newChatName, newPane: "", isNewChatReady: false });
-    return { ...swapArguments, oldChatName, newChatNumber, newChatName, swapRecordPath, projectRoot };
+    return { ...swapArguments, oldChatName, newChatNumber, newChatName, swapRecordPath, projectRoot, oldChatProcessId };
 }
 
 function createHandoffOfOldChat(swapPlan: SwapPlan, values: SettingsValues): string {
@@ -76,11 +79,13 @@ function launchNewChat(swapPlan: SwapPlan, values: SettingsValues, handoffFilePa
 function closeOldChat(swapPlan: SwapPlan, values: SettingsValues): void {
     const handoffWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS"]);
     const closeWaitSeconds = Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_CLOSE_WAIT_SECONDS"]);
-    // clear text typed into the old chat so /exit works; wait without limit; a closed pane throws at once
-    waitForIdleChatAndClearInputBox(swapPlan.oldPane, swapPlan.oldChatName, Number.POSITIVE_INFINITY);
-    sendExitToChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds, closeWaitSeconds);
+    // clear text typed into the old chat so /exit works; wait without limit; an ended chat returns at once
+    waitForIdleChatAndClearInputBox(swapPlan.oldPane, swapPlan.oldChatName, Number.POSITIVE_INFINITY, swapPlan.oldChatProcessId);
+    sendExitToChat(swapPlan.oldPane, swapPlan.oldChatName, handoffWaitSeconds, closeWaitSeconds, swapPlan.oldChatProcessId);
     removeHandoffDoneMarker(getDispatcherDirectory(), swapPlan.oldSessionId);
     rmSync(swapPlan.swapRecordPath);
+    // a later resume of the replaced chat must not swap it again with the same chat number
+    rmSync(buildSavedChatValuesPath(getDispatcherDirectory(), swapPlan.oldSessionId), { force: true });
     console.log(`swapped "${swapPlan.oldChatName}" for "${swapPlan.newChatName}"`);
 }
 

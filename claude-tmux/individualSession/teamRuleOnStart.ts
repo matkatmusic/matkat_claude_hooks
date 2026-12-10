@@ -1,6 +1,8 @@
 #!/usr/bin/env bun
+import { readFileSync } from "node:fs";
 import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { fillTemplate } from "../shared/chatSwap.ts";
+import { buildSavedChatValuesPath, writeSavedChatValues } from "./singleChat.ts";
 import { getHelperBaseName } from "./tmuxHelper.ts";
 // SessionStart hook: tells a claude-tmux chat its team rule: supervisor of the team, or helper of the team.
 
@@ -30,8 +32,11 @@ export function buildTeamRuleContext(claudeTmuxName: string | undefined, mainRul
 function main(): void {
     const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const teamRuleContext = buildTeamRuleContext(process.env.CLAUDE_TMUX_NAME, values["CLAUDE_HOOKS_CLAUDE_TMUX_MAIN_TEAM_RULE"], values["CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE"]);
-    if (teamRuleContext !== undefined)
+    if (teamRuleContext !== undefined) {
+        const { session_id: sessionId } = JSON.parse(readFileSync(0, "utf8"));
+        writeSavedChatValues(buildSavedChatValuesPath(getDispatcherDirectory(), sessionId), process.env);
         console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: teamRuleContext } }));
+    }
 }
 
 if (import.meta.main) {

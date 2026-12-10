@@ -55,20 +55,47 @@ export function waitForIdleChat(pane: string, chatName: string, waitSeconds: num
     }
 }
 
-export function waitForIdleChatAndClearInputBox(pane: string, chatName: string, waitSeconds: number): void {
+// The foreground process of a pane: the chat, else the shell. Empty if closed.
+export function getForegroundProcessIdOfPane(pane: string): string {
+    const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_pid}"], { capture_output: true, text: true, check: true });
+    for (const paneLine of paneListResult.stdout.split("\n")) {
+        const [listedPane, panePid] = paneLine.split(" ");
+        if (listedPane === pane)
+            return tmux_lib.run(["ps", "-o", "tpgid=", "-p", panePid], { capture_output: true, text: true, check: false }).stdout.trim();
+    }
+    return "";
+}
+
+// No process id: the caller's chat closes its pane when it ends, so the pane tells.
+export function isChatProcessEnded(pane: string, chatProcessId: string | undefined): boolean {
+    if (chatProcessId === undefined)
+        return false;
+    return getForegroundProcessIdOfPane(pane) !== chatProcessId;
+}
+
+function executeClearStepOnChat(pane: string, chatName: string, waitStartedAt: number, waitSeconds: number): boolean {
+    const screen = getScreenOfChatBeforeWaitEnds(pane, chatName, waitStartedAt, waitSeconds);
+    const isBoxEmpty = isPaneInputBoxEmpty(pane);
+    // Claude Code docs: Ctrl-E first reaches the line end, then Ctrl-U clears across lines
+    if (!isBoxEmpty)
+        tmux_lib.run(["tmux", "send-keys", "-t", pane, "C-e", "C-u"], { capture_output: true, text: true, check: true });
+    let isIdle = false;
+    const isBusy = isChatBusy(screen);
+    if (!isBusy)
+        isIdle = isBoxEmpty;
+    if (!isIdle)
+        tmux_lib.sleep(1);
+    return isIdle;
+}
+
+export function waitForIdleChatAndClearInputBox(pane: string, chatName: string, waitSeconds: number, chatProcessId?: string): void {
     const waitStartedAt = Date.now();
     let isIdle = false;
     while (!isIdle) {
-        const screen = getScreenOfChatBeforeWaitEnds(pane, chatName, waitStartedAt, waitSeconds);
-        const isBoxEmpty = isPaneInputBoxEmpty(pane);
-        // Claude Code docs: Ctrl-E first reaches the line end, then Ctrl-U clears across lines
-        if (!isBoxEmpty)
-            tmux_lib.run(["tmux", "send-keys", "-t", pane, "C-e", "C-u"], { capture_output: true, text: true, check: true });
-        const isBusy = isChatBusy(screen);
-        if (!isBusy)
-            isIdle = isBoxEmpty;
-        if (!isIdle)
-            tmux_lib.sleep(1);
+        const isChatEnded = isChatProcessEnded(pane, chatProcessId);
+        if (isChatEnded)
+            return;
+        isIdle = executeClearStepOnChat(pane, chatName, waitStartedAt, waitSeconds);
     }
 }
 

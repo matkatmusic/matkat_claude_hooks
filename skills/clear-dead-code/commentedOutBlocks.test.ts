@@ -61,7 +61,7 @@ function assertKeepsJsDocBlockWithCodeLines() {
 }
 
 function assertKeepsOneLineBlockCommentAndLinesBelow() {
-    // Scenario: `/* const a = 1; */` starts and ends on one line: the scan must not run on to a later `*/`.
+    // Scenario: a block comment that ends on its own line must not run on to a later `*/`.
     const source = [
         "/* const a = 1; */",
         "const b = 2;",

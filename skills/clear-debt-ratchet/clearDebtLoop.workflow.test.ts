@@ -24,7 +24,13 @@ async function assertBaselineIsRecordedBeforeTheFirstLapStart(): Promise<void> {
     // the baseline comes after the clear step and before the first lap start, which runs eslint --fix
     assert.deepEqual(run.calls.slice(0, 3), ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap"]);
     // it runs one time only
-    assert.equal(run.calls.filter((call) => call === "program:recordTypeBaseline").length, 1);
+    const baselineCalls: string[] = [];
+    for (const call of run.calls) {
+        const isBaselineCall = call === "program:recordTypeBaseline";
+        if (isBaselineCall)
+            baselineCalls.push(call);
+    }
+    assert.equal(baselineCalls.length, 1);
     // the report holds its count
     assert.equal(run.report.typeErrorsBeforeRunCount, 4);
 }

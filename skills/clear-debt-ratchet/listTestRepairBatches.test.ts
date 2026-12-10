@@ -55,8 +55,7 @@ function assertATestFileThatIsNotTypeScriptHasItselfAsTheFileList(): void {
 }
 
 function assertARelativePathThrows(): void {
-    // The runner gave a path that starts in a submodule folder.
-    // No guess about the folder: the call throws.
+    // The runner gave a path that starts in a submodule folder.  No guess about the folder: the call throws.
     assert.throws(listTestRepairBatches.bind(null, [{ file: "a.test.ts", name: "one" }]), /not absolute/);
 }
 

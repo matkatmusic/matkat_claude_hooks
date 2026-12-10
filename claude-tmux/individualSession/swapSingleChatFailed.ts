@@ -3,7 +3,7 @@ import { getDispatcherDirectory, getValues, readSettings } from "../../shared/se
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffDoneMarkerPath, fillTemplate, removeHandoffPathMarker, writeSwapFailedMarker } from "../shared/chatSwap.ts";
 import { closePaneIfOpen } from "../shared/chatPane.ts";
-import { buildSingleChatName, buildSwapRecordPath, getSwapFailedAction, readSwapRecord } from "./singleChat.ts";
+import { buildSavedChatValuesPath, buildSingleChatName, buildSwapRecordPath, getSwapFailedAction, readSwapRecord } from "./singleChat.ts";
 import { openTrackerOfPane, resetTrackerAfterFailedSwap } from "./singleChatTracker.ts";
 import type { SingleChatSwapRecord } from "./singleChat.ts";
 
@@ -62,6 +62,17 @@ function notifyClientsOfFailedSwap(oldPane: string, values: SettingsValues): voi
     }
 }
 
+function executeFailedSwapUndo(failedSwapArguments: FailedSwapArguments, swapRecord: SingleChatSwapRecord | undefined, swapFailedAction: ReturnType<typeof getSwapFailedAction>, values: SettingsValues): void {
+    resetSwap(failedSwapArguments, swapRecord, swapFailedAction);
+    markSwapAsFailed(failedSwapArguments.oldSessionId);
+    notifyClientsOfFailedSwap(failedSwapArguments.oldPane, values);
+}
+
+// the new chat has the next number, so a resume of the old chat must not swap again
+function removeSavedValuesOfReplacedChat(oldSessionId: string): void {
+    rmSync(buildSavedChatValuesPath(getDispatcherDirectory(), oldSessionId), { force: true });
+}
+
 function main(): void {
     const failedSwapArguments = parseFailedSwapArguments(process.argv.slice(2));
     const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
@@ -69,12 +80,11 @@ function main(): void {
     const swapRecord = readAndRemoveSwapRecord(values, failedSwapArguments.oldSessionId);
     const swapFailedAction = getSwapFailedAction(swapRecord);
     if (swapFailedAction === "keepNewChat") {
+        removeSavedValuesOfReplacedChat(failedSwapArguments.oldSessionId);
         console.log(`swap of "${oldChatName}" failed after "${swapRecord!.newChatName}" became ready. "${oldChatName}" stays open: close its window by hand.`);
         process.exit(0);
     }
-    resetSwap(failedSwapArguments, swapRecord, swapFailedAction);
-    markSwapAsFailed(failedSwapArguments.oldSessionId);
-    notifyClientsOfFailedSwap(failedSwapArguments.oldPane, values);
+    executeFailedSwapUndo(failedSwapArguments, swapRecord, swapFailedAction, values);
     console.log(`swap of "${oldChatName}" failed and was undone`);
 }
 

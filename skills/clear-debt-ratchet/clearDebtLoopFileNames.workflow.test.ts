@@ -72,7 +72,7 @@ async function assertDeadAgentEndsTheLoop(): Promise<void> {
 test("test_dead_agent_ends_the_loop", assertDeadAgentEndsTheLoop);
 
 async function assertFailedApplyProgramEndsTheLoopWithItsError(): Promise<void> {
-    // Scenario: the agent picked a name that is taken. The program throws, so the loop ends and shows the error.
+    // Scenario: the picked name is taken, so the program throws and the loop ends.
     const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
     const answers = createNameAnswers([group]);
     answers["program:applyFileNamePicks"] = [createProgramFailure("The new name is already taken: /repo/firstName.ts")];

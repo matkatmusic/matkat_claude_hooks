@@ -1,5 +1,6 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { isBackgroundWorkDialogOpen, isDialogOpen, isMessageInInputBox } from "./chatScreen.ts";
+import { isChatProcessEnded } from "./chatPane.ts";
 
 function waitForNoOpenDialog(pane: string, chatName: string, dialogWaitSeconds: number): void {
     let dialogIsOpen = true;
@@ -115,7 +116,15 @@ function executeExitStepOnOpenPane(pane: string, elapsedSeconds: number, helperW
     return retryExitWithoutDialog(pane, screen, mustSendExit);
 }
 
-export function sendExitToChat(pane: string, chatName: string, helperWaitSeconds: number, closeWaitSeconds: number): void {
+// a pane of the user's shell stays open after the chat ends; a key there would reach the shell
+function isChatStillOpen(pane: string, chatProcessId: string | undefined): boolean {
+    const isChatEnded = isChatProcessEnded(pane, chatProcessId);
+    if (isChatEnded)
+        return false;
+    return isPaneOpen(pane);
+}
+
+export function sendExitToChat(pane: string, chatName: string, helperWaitSeconds: number, closeWaitSeconds: number, chatProcessId?: string): void {
     const startedAt = Date.now();
     let mustSendExit = true;
     let isPaneStillOpen = true;
@@ -123,7 +132,7 @@ export function sendExitToChat(pane: string, chatName: string, helperWaitSeconds
         const elapsedSeconds = (Date.now() - startedAt) / 1000;
         if (elapsedSeconds > helperWaitSeconds + closeWaitSeconds)
             throw new Error(`"${chatName}" did not close`);
-        isPaneStillOpen = isPaneOpen(pane);
+        isPaneStillOpen = isChatStillOpen(pane, chatProcessId);
         if (isPaneStillOpen)
             mustSendExit = executeExitStepOnOpenPane(pane, elapsedSeconds, helperWaitSeconds, mustSendExit);
     }

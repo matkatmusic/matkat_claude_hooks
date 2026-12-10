@@ -90,6 +90,17 @@ export function getSwapFailedAction(swapRecord: SingleChatSwapRecord | undefined
     return "closeNewChatAndUndoSwap";
 }
 
+export function buildSavedChatValuesPath(dispatcherDirectory: string, sessionId: string): string {
+    return `${dispatcherDirectory}/claude-tmux-chats/${sessionId}.json`;
+}
+
+// The context-exit mod reads this file after a resume, because a resumed chat has no CLAUDE_TMUX_* values.
+export function writeSavedChatValues(savedValuesPath: string, environment: NodeJS.ProcessEnv): void {
+    const { CLAUDE_TMUX_NAME, CLAUDE_TMUX_CHAT_NUMBER, CLAUDE_TMUX_MODEL, CLAUDE_TMUX_WORK_DIRECTORY, CLAUDE_TMUX_SWAP_PERCENT } = environment;
+    mkdirSync(dirname(savedValuesPath), { recursive: true });
+    writeFileSync(savedValuesPath, JSON.stringify({ CLAUDE_TMUX_NAME, CLAUDE_TMUX_CHAT_NUMBER, CLAUDE_TMUX_MODEL, CLAUDE_TMUX_WORK_DIRECTORY, CLAUDE_TMUX_SWAP_PERCENT }, null, 2));
+}
+
 export function validateSwapPercentText(swapPercentText: string | undefined): void {
     if (swapPercentText === undefined)
         return;

@@ -1,4 +1,4 @@
-// A program of the loop runs one time for each call number, and its answer goes into a script file.
+// A program runs one time for each call number, and its answer goes into a script file.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
@@ -24,7 +24,7 @@ function countRuns(repo: string): number {
     return readFileSync(`${repo}/counter.txt`, "utf8").length / 2;
 }
 
-// Runs the answer file the way the workflow tool does: the meta line is a constant, then the body returns.
+// Runs the answer file like the workflow tool does: a constant meta line, then the body returns.
 function readAnswer(repo: string): Record<string, unknown> {
     const script = readFileSync(getAnswerPath(repo), "utf8").replace("export const meta", "const meta");
     return new Function(script)();
@@ -99,7 +99,7 @@ test("test_program_arguments_reach_the_program_unchanged", assertArgumentsReachT
 
 function assertAnswerFileGivesBackEachCharacter(): void {
     // text that can break a script file, and words that the workflow tool refuses only as code
-    const value = "` ${x} \" \\     ​ é 😀 Date.now() Math.random() new Date()";
+    const value = "` ${x} \" \\   ​ é 😀 Date.now() Math.random() new Date()";
     const repo = createFakeRepo(`console.log(${JSON.stringify(JSON.stringify({ value }))});`);
     executeOnce(repo);
     // the file is plain ASCII, keeps the words of the strings, and gives the text back

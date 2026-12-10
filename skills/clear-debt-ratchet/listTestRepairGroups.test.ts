@@ -1,4 +1,4 @@
-// Failing test files that are linked by a shared file form one group. A group is cut into chunks of at most 4 test files.
+// Test files that share an import form one group, cut into chunks of 4 files.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -45,7 +45,7 @@ function assertChunkSizesAreEqualAndNeverAboveFour(): void {
 }
 
 function assertThirteenTestFilesThatShareOneImportAreOneGroupOfFourChunks(): void {
-    // Regression: 13 test files import shared.ts, so one group of 4 agents with 4, 3, 3 and 3 test files.
+    // Regression: 13 files import shared.ts, so one group of 4 agents with 4, 3, 3, 3 files.
     const folder = createSharedFolder(13);
     const names = [];
     for (let index = 1; index <= 13; index++)

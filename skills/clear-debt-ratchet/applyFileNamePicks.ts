@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Applies the file names that agents picked for groups of files with one shared new name. Usage: bun applyFileNamePicks.ts '[{"path":"<listed file>","newStem":"<name before the first dot>"}]'
+// Applies picked file names. Usage: bun applyFileNamePicks.ts '[{"path":"<file>","newStem":"<name>"}]'
 import { existsSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { readDebtPaths } from "./orderDebtFixes.ts";
@@ -28,7 +28,7 @@ function validatePickedFile(pick: FileNamePick, pickedPaths: Set<string>): void 
     pickedPaths.add(pick.path);
 }
 
-// A test file keeps the part of its name after the first dot and follows the name of its source file.
+// A test file keeps its name after the first dot and follows its source file.
 function listPickRenames(picks: FileNamePick[]): Map<string, string> {
     const renames = new Map<string, string>();
     const repoRoots = new Map<string, string>();

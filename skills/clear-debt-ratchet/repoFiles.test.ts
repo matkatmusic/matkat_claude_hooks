@@ -36,7 +36,8 @@ function assertReadRepoRootStartsNoGit(): void {
     process.env.PATH = "/no-such-folder";
     try {
         assert.equal(readRepoRoot(`${repo}/lib/deep`, new Map()), repo);
-    } finally {
+    }
+    finally {
         process.env.PATH = programPath;
     }
 }

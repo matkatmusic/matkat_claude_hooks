@@ -1,7 +1,8 @@
-// A rename unit is a listed file and its test files. Units that get the same new name form a group.
+// A unit is a listed file and its test files. Units with one new name form a group.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listRenameUnits, splitUnitsByNameClash, type RenameUnit } from "./renameUnits.ts";
+import { listRenameUnits, type RenameUnit } from "./renameUnits.ts";
+import { splitUnitsByNameClash } from "./splitUnitsByNameClash.ts";
 import { createRepo, getSourceText } from "./renameDebtTestHelper.ts";
 
 function listPaths(repo: string, ...names: string[]): string[] {

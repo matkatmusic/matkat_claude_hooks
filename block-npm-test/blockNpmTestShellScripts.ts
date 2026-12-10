@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { countFlagWords, countSkippedWords, removeLeadingWords } from "./blockNpmTestIsRunner.ts";
+import { countFlagWords, countSkippedWords, removeLeadingWords } from "./blockNpmTestLeadingWords.ts";
 import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
 
 // function isShellScriptCommand(words: string[]): boolean {
@@ -21,6 +21,11 @@ function findShellScriptStart(words: string[]): number {
     const isShell = shells.has(basename(words[0] ?? ""));
     if (!isShell)
         return -1;
+    return findCommandFlagValueStart(words);
+}
+
+// Where the word after the "-c" flag of a shell command is, or -1.
+function findCommandFlagValueStart(words: string[]): number {
     let i = 1;
     while (i < words.length) {
         const flag = words[i];
@@ -42,7 +47,9 @@ function findRtkWord(words: string[]): number {
     let start = 0;
     while (start < words.length) {
         // rtk, or a path to rtk; not VAR=/path/rtk
-        if (/^(?:[^=]*\/)?rtk$/.test(words[start]))
+        const rtkWordPattern = /^(?:[^=]*\/)?rtk$/;
+        const isRtkWord = rtkWordPattern.test(words[start]);
+        if (isRtkWord)
             return start;
         const skippedCount = countSkippedWords(words, start);
         if (skippedCount === 0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// The first step of the loop: a new launch must not read the answers of an old launch. A resume takes this call from the cache.
+// A new launch must not read old answers. A resume takes this call from the cache.
 import { removeProgramAnswers } from "./fixWorkflowFolder.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 
