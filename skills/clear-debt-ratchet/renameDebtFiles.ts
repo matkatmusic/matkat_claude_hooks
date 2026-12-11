@@ -2,7 +2,9 @@
 // Renames files of a file name debt log, fixes old names in text, prints leftover live lines.
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, relative } from "node:path";
+import { addPutBackGroups, removePutBackUnits } from "./failedRenames.ts";
 import { formatImportText } from "./importText.ts";
+import { readLapState } from "./lapState.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
@@ -119,7 +121,12 @@ function printRenameSummary(renames: Map<string, string>, changes: RepoChanges):
 // Files that share a new name are not renamed: the loop gives each group to an agent that picks the names.
 function main(): void {
     const { logPath, repoRoot } = readDebtPaths(process.cwd());
-    const { cleanRenames, groups } = splitUnitsByNameClash(listRenameUnits(Object.keys(readFileNameLog(logPath).files)));
+    // const { cleanRenames, groups } = splitUnitsByNameClash(listRenameUnits(Object.keys(readFileNameLog(logPath).files)));
+    // A file that the test guard put back gets no new name and no pick agent.
+    const allUnits = listRenameUnits(Object.keys(readFileNameLog(logPath).files));
+    addPutBackGroups(repoRoot, splitUnitsByNameClash(allUnits).groups);
+    const units = removePutBackUnits(allUnits, readLapState(repoRoot).putBackFiles);
+    const { cleanRenames, groups } = splitUnitsByNameClash(units);
     printRenameSummary(cleanRenames, applyRenames(repoRoot, cleanRenames));
     for (const group of groups)
         console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);

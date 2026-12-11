@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
-// Usage: bun failedRenames.ts '<json list of file paths>'. A file in the list gets no more rename or fix work.
+// Usage: bun failedRenames.ts '<json list of file paths>'. A listed file gets no more fix work.
 import { resolve } from "node:path";
-import { readLapState, writeLapState } from "./lapState.ts";
+import { addPutBackFiles, readLapState, writeLapState } from "./lapState.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
+import type { RenameUnit } from "./renameUnits.ts";
+import type { NameGroup } from "./splitUnitsByNameClash.ts";
 
 export function addFailedRenames(repoRoot: string, failedPaths: string[]): void {
     const state = readLapState(repoRoot);
@@ -31,6 +33,72 @@ export function removeFailedRenameEntries(repoRoot: string, log: DebtLog, failed
             exportedFunctionsToRename.push(rename);
     }
     return { ...log, exportedFunctionsToRename };
+}
+
+interface LapDebt {
+    log: DebtLog;
+    splitFiles: string[];
+    fixFiles: string[];
+}
+
+function removePutBackLogEntries(repoRoot: string, log: DebtLog, putBackFiles: string[]): DebtLog {
+    const files: DebtLog["files"] = {};
+    const details: DebtLog["details"] = {};
+    for (const path of Object.keys(log.details)) {
+        const isPutBack = putBackFiles.includes(resolve(repoRoot, path));
+        if (isPutBack)
+            continue;
+        files[path] = log.files[path];
+        details[path] = log.details[path];
+    }
+    // The total stays: the debt of a put-back file is still debt.
+    return { ...removeFailedRenameEntries(repoRoot, log, putBackFiles), files, details };
+}
+
+// A put-back file gets no more work in this run.
+export function removePutBackWork(repoRoot: string, debt: LapDebt, putBackFiles: string[]): LapDebt {
+    const log = removePutBackLogEntries(repoRoot, debt.log, putBackFiles);
+    const splitFiles = removeFailedRenameFiles(repoRoot, debt.splitFiles, putBackFiles);
+    return { log, splitFiles, fixFiles: removeFailedRenameFiles(repoRoot, debt.fixFiles, putBackFiles) };
+}
+
+// A source file and its test files change names together, so one put-back file stops all of them.
+export function removePutBackUnits(units: RenameUnit[], putBackFiles: string[]): RenameUnit[] {
+    const openUnits: RenameUnit[] = [];
+    for (const unit of units) {
+        let hasPutBack = false;
+        for (const oldPath of unit.renames.keys()) {
+            const isPutBack = putBackFiles.includes(oldPath);
+            if (isPutBack)
+                hasPutBack = true;
+        }
+        if (!hasPutBack)
+            openUnits.push(unit);
+    }
+    return openUnits;
+}
+
+// Files that share a new name get picks that depend on each other, so the whole group waits.
+export function addPutBackGroups(repoRoot: string, groups: NameGroup[]): void {
+    for (const group of groups) {
+        const openUnits = removePutBackUnits(group.units, readLapState(repoRoot).putBackFiles);
+        const hasPutBack = openUnits.length < group.units.length;
+        if (!hasPutBack)
+            continue;
+        // No open unit: an earlier lap skipped the group, or the guard named every file.
+        const isNewSkip = openUnits.length > 0;
+        if (isNewSkip)
+            addPutBackGroup(repoRoot, group);
+    }
+}
+
+function addPutBackGroup(repoRoot: string, group: NameGroup): void {
+    const filePaths: string[] = [];
+    for (const unit of group.units)
+        filePaths.push(...unit.renames.keys());
+    addPutBackFiles(repoRoot, filePaths);
+    for (const filePath of filePaths)
+        console.log(`left for you: ${filePath}: it shares a new name with a file that was put back, so it keeps its name.`);
 }
 
 // The given up files that the log still lists for a rename, each one time.

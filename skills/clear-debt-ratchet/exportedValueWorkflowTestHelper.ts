@@ -1,5 +1,4 @@
-// test-helpers
-// Runs a filled exported value workflow with a fake agent.
+// test-helpers Runs a filled exported value workflow with a fake agent.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -13,7 +12,7 @@ interface ValueWorkflowTracker {
 }
 
 interface ValueWorkflowRun extends Omit<ValueWorkflowTracker, "inFlight"> {
-    result: { fixedSourceCount: number; sourcesWithoutReport: string[] };
+    result: { fixedSourceCount: number; sourcesWithoutReport: string[]; leftForYouLines: string[] };
 }
 
 export function createBatch(sourcePaths: string[]): ValueBatch {
@@ -23,7 +22,7 @@ export function createBatch(sourcePaths: string[]): ValueBatch {
     return batch;
 }
 
-async function executeFakeAgent(tracker: ValueWorkflowTracker, pathsWithoutReport: string[], prompt: string, options: { label: string }): Promise<string | null> {
+async function executeFakeAgent(tracker: ValueWorkflowTracker, pathsWithoutReport: string[], report: string, prompt: string, options: { label: string }): Promise<string | null> {
     const sourcePath = options.label.slice("value:".length);
     tracker.events.push(`start ${sourcePath}`);
     tracker.prompts.push(prompt);
@@ -35,7 +34,7 @@ async function executeFakeAgent(tracker: ValueWorkflowTracker, pathsWithoutRepor
     const hasNoReport = pathsWithoutReport.includes(sourcePath);
     if (hasNoReport)
         return null;
-    return "done";
+    return report;
 }
 
 async function executeInParallel(thunks: (() => Promise<unknown>)[]): Promise<unknown[]> {
@@ -56,9 +55,9 @@ function createWorkflowFunction(batches: ValueBatch[], maxHelpers: number): Func
     return new AsyncFunction("agent", "parallel", "phase", "log", workflowBody);
 }
 
-export async function executeValueWorkflow(batches: ValueBatch[], maxHelpers: number, pathsWithoutReport: string[] = []): Promise<ValueWorkflowRun> {
+export async function executeValueWorkflow(batches: ValueBatch[], maxHelpers: number, pathsWithoutReport: string[] = [], report = "done"): Promise<ValueWorkflowRun> {
     const tracker: ValueWorkflowTracker = { events: [], prompts: [], inFlight: 0, maxInFlight: 0 };
-    const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport);
+    const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport, report);
     const workflowFunction = createWorkflowFunction(batches, maxHelpers);
     const result = await workflowFunction(fakeAgent, executeInParallel, logNothing, logNothing);
     return { result, events: tracker.events, prompts: tracker.prompts, maxInFlight: tracker.maxInFlight };

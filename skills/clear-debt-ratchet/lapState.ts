@@ -21,10 +21,12 @@ export interface LapState {
     // A file with a function that cannot be renamed gets no more work and is reported one time.
     failedRenameFiles: string[];
     reportedRenameFiles: string[];
+    // The test guard put these files back. They get no more work in this run.
+    putBackFiles: string[];
 }
 
 export function createEmptyLapState(): LapState {
-    return { lapCount: 0, nextPhase: LapPhase.Rename, lastLapDebtLines: undefined, triedSplitFiles: [], reportedSplitFiles: [], lastFailingTests: undefined, loadableFiles: [], phaseLapCounts: {}, failedRenameFiles: [], reportedRenameFiles: [] };
+    return { lapCount: 0, nextPhase: LapPhase.Rename, lastLapDebtLines: undefined, triedSplitFiles: [], reportedSplitFiles: [], lastFailingTests: undefined, loadableFiles: [], phaseLapCounts: {}, failedRenameFiles: [], reportedRenameFiles: [], putBackFiles: [] };
 }
 
 function getLapStatePath(projectTop: string): string {
@@ -45,6 +47,14 @@ export function writeLapState(projectTop: string, state: LapState): void {
     const statePath = getLapStatePath(projectTop);
     mkdirSync(dirname(statePath), { recursive: true });
     writeFileSync(statePath, JSON.stringify(state));
+}
+
+export function addPutBackFiles(projectTop: string, filePaths: string[]): void {
+    const hasFiles = filePaths.length > 0;
+    if (!hasFiles)
+        return;
+    const state = readLapState(projectTop);
+    writeLapState(projectTop, { ...state, putBackFiles: [...new Set([...state.putBackFiles, ...filePaths])] });
 }
 
 function getTypeBaselinePath(projectTop: string): string {
@@ -74,7 +84,7 @@ interface GivenUpFiles {
     renameFiles: string[];
 }
 
-// The long files that had their split try, and the files that cannot be renamed. The lists stay after a run.
+// Long files that had a split try, and files that cannot be renamed. Lists stay after a run.
 function getGivenUpPath(projectTop: string): string {
     return `${dirname(getFixWorkflowCopyPath(projectTop))}/givenUp.json`;
 }
@@ -96,7 +106,7 @@ function writeGivenUpFiles(projectTop: string): void {
     writeGivenUpLists(projectTop, { splitFiles: triedSplitFiles, renameFiles: failedRenameFiles });
 }
 
-// A full run clears both lists. A split or names command clears its own list. The other commands keep both.
+// A full run clears both lists. A split or names command clears its own. Others keep both.
 export function removeGivenUpFiles(projectTop: string, onlyPhase?: DebtPhase): void {
     const isFullRun = onlyPhase === undefined;
     if (isFullRun) {
@@ -110,8 +120,14 @@ export function removeGivenUpFiles(projectTop: string, onlyPhase?: DebtPhase): v
         writeGivenUpLists(projectTop, { ...givenUpFiles, renameFiles: [] });
 }
 
+// The file texts from before the lap work: testGuard.ts compares with them.
+export function getTestSnapshotPath(projectTop: string): string {
+    return `${dirname(getFixWorkflowCopyPath(projectTop))}/testSnapshot.json`;
+}
+
 export function removeLapState(projectTop: string): void {
     writeGivenUpFiles(projectTop);
+    rmSync(getTestSnapshotPath(projectTop), { force: true });
     rmSync(getLapStatePath(projectTop), { force: true });
     rmSync(getTypeBaselinePath(projectTop), { force: true });
 }

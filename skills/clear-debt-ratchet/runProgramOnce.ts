@@ -1,16 +1,32 @@
 #!/usr/bin/env bun
 // Usage: bun runProgramOnce.ts <call number> <program file> <program arguments...>
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { getAnswersFolder, getLeftForYouPath } from "./fixWorkflowFolder.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 
+// One line goes into the report file one time, also when two laps give it.
+function listUnwrittenLines(lines: string[], reportPath: string): string[] {
+    const hasReport = existsSync(reportPath);
+    const writtenLines = new Set(hasReport ? readFileSync(reportPath, "utf8").split("\n") : []);
+    const unwrittenLines: string[] = [];
+    for (const line of lines) {
+        const isWritten = writtenLines.has(line);
+        if (isWritten)
+            continue;
+        writtenLines.add(line);
+        unwrittenLines.push(line);
+    }
+    return unwrittenLines;
+}
+
 function moveLeftForYouToDisk(answer: Record<string, unknown>, shortAnswer: Record<string, unknown>, repoRoot: string): void {
-    const lines = answer.leftForYou as string[];
+    const reportPath = getLeftForYouPath(repoRoot);
+    const lines = listUnwrittenLines(answer.leftForYou as string[], reportPath);
     let text = "";
     for (const line of lines)
         text += `${line}\n`;
-    appendFileSync(getLeftForYouPath(repoRoot), text);
+    appendFileSync(reportPath, text);
     shortAnswer.leftForYou = undefined;
     shortAnswer.leftForYouCount = lines.length;
 }

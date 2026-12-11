@@ -16,6 +16,7 @@ interface WorkflowTracker {
 interface WorkflowResult {
     filesWithoutReport: string[];
     fixedFileCount: number;
+    leftForYouLines: string[];
 }
 interface WorkflowRun {
     result: WorkflowResult;

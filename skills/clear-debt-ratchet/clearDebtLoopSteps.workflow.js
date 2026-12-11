@@ -2,9 +2,11 @@
 // 2 repair rounds at most. False means: the workflow ends.
 async function executeCheck(label, commandEnd) {
     for (let round = 0; ; round++) {
-        const check = await executeProgram(label, 'Check', commandEnd)
+        const check = await executeProgram(label, 'Check', formatCheckCommand(commandEnd))
         if (check === null)
             return false
+        // The check wrote its lines to the "left for you" file. The test fakes give no count.
+        report.leftForYouCount += check.leftForYouCount ?? 0
         if (check.repairJobs.length === 0)
             return true
         if (round === 2) {
@@ -34,20 +36,22 @@ async function executeLapWork(lap) {
             return false
     }
     if (lap.action === 'values')
-        report.filesWithoutReport.push(...(await workflow({ scriptPath: lap.valueScriptPath })).sourcesWithoutReport)
+        report.filesWithoutReport.push(...(await executeHelperWorkflow(lap.valueScriptPath)).sourcesWithoutReport)
     if (lap.action === 'fix') {
         if (lap.fixScriptPath)
-            report.filesWithoutReport.push(...(await workflow({ scriptPath: lap.fixScriptPath })).filesWithoutReport)
+            report.filesWithoutReport.push(...(await executeHelperWorkflow(lap.fixScriptPath)).filesWithoutReport)
     }
     return executeCheck('program:checkLap', 'checkLap.ts"')
 }
 // 'lap' starts a new lap, 'last' goes to the last step, 'end' means a runner died.
-async function executeTestStep() {
+async function executeTestStep(testStepLines) {
     const lines = [
         `Run the tests of ${repoRoot} one time.`,
         'Run `npm test` in the repo root only when the package.json there has a `test` script.',
-        'Also run `npm test` in each folder below the root that meets both conditions: it has its own package.json with a `test` script, and it holds files that changed in the working tree.',
-        'Find the changed files with `git status`. Run `git status` inside each submodule too.',
+        // 'Also run `npm test` in each folder below the root that meets both conditions: it has its own package.json with a `test` script, and it holds files that changed in the working tree.',
+        'Also run `npm test` in each folder below the root that meets all conditions: it has its own package.json with a `test` script, it holds changed files, and it is not a git submodule folder.',
+        // 'Find the changed files with `git status`. Run `git status` inside each submodule too.',
+        'Find the changed files with `git status`. The commands for the changed submodules, when there are some, are at the end of these instructions.',
         // 'Never run a bare `bun test` with no path.',
         'Never run a bare `bun test` with no path: it runs every test file below the folder with Bun, also the files that need another runner and the files of submodules, and shows failures that are not real.',
         'When a hook blocks the test command and gives a monitor command, run the monitor command and read the log.',
@@ -57,6 +61,7 @@ async function executeTestStep() {
         // 'Report the name of each failing test exactly as the test runner prints it. Repair nothing.',
         'Report each failing test as two fields. file: the absolute path of its test file. If the runner prints a path relative to the folder where you ran it, join it with that folder. name: the name exactly as the test runner prints it, without the time after the name. Repair nothing.',
     ]
+    lines.push(...testStepLines)
     const run = await executeRunner(lines, { label: 'test-run', phase: 'Test', schema: testSchema, model: 'sonnet' })
     if (run === null)
         return 'end'
@@ -117,7 +122,8 @@ async function executeLoop() {
         }
         if (isAfterJump)
             jumpCount = jumpCount + 1
-        const nextStep = await executeTestStep()
+        report.submodulesWithoutTestCommand = lap.submodulesWithoutTestCommand
+        const nextStep = await executeTestStep(lap.testStepLines)
         if (nextStep === 'last')
             return true
         if (nextStep === 'end')
@@ -135,6 +141,10 @@ if (await executeClearAnswers()) {
     if (await executeTypeBaseline()) {
         if (await executeLoop())
             await executeCheck('program:checkLapLast', 'checkLap.ts" --last')
+        // Each end of a run: a test agent can skip the line that closes the tmux server.
+        const { failedProgram, deadAgent } = report
+        await executeProgram('program:closeTmuxFolders', 'Check', 'tmuxFolders.ts"')
+        Object.assign(report, { failedProgram: failedProgram ?? report.failedProgram, deadAgent: deadAgent ?? report.deadAgent })
     }
 }
 return report

@@ -1,6 +1,6 @@
 export const meta = {
     name: 'clear-debt-loop',
-    description: 'Clear the style debt of the repo in laps, then run the full test suite',
+    description: 'Clear the style debt of the whole project, submodules included, in laps. Then run the full test suite and the tests of the changed submodules',
     phases: [{ title: 'Lap' }, { title: 'Split', model: 'sonnet' }, { title: 'Rename', model: 'sonnet' }, { title: 'Check' }, { title: 'Test', model: 'sonnet' }],
 }
 // This file is a template. writeLoopWorkflow.ts joins it with the Rename and Steps parts and fills each placeholder.
@@ -13,11 +13,36 @@ const skillFolder = __SKILL_FOLDER__
 const repoRoot = __REPO_ROOT__
 const maxLapCount = __MAX_LAP_COUNT__
 const commitRule = 'Do not commit and do not stage.'
+// A test repair can fix a wrong check, so these rules say nothing about what a test checks.
+const testKeepRule = [
+    'Do not turn a test off. Do not turn a commented-out test on. Do not remove a test.',
+    'When you remove a describe block, put its name and one space at the start of each test name in it.',
+    'When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>',
+].join('\n')
+// A script cannot write files: the next lap check puts these lines in the report file.
+let helperLines = []
+function logLeftForYou(report) {
+    for (const line of String(report).split('\n'))
+        if (line.startsWith('left for you:')) {
+            log(line)
+            helperLines.push(line)
+        }
+}
+function formatCheckCommand(commandEnd) {
+    const lines = helperLines
+    helperLines = []
+    return lines.length === 0 ? commandEnd : `${commandEnd} ${formatShellText(JSON.stringify(lines))}`
+}
+async function executeHelperWorkflow(scriptPath) {
+    const result = await workflow({ scriptPath })
+    helperLines.push(...result.leftForYouLines)
+    return result
+}
 const answersFolder = __ANSWERS_FOLDER__
 const leftForYouPath = __LEFT_FOR_YOU_PATH__
 let programCallCount = 0
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
-const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null }
+const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
 
 function buildSchema(properties, required) {
     return { type: 'object', properties, required }
@@ -121,7 +146,8 @@ async function executePool(jobs, executeJob) {
     await parallel(workers)
 }
 async function executeEditor(lines, label, phaseTitle, subject) {
-    const result = await agent([...lines, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
+    const result = await agent([...lines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
+    logLeftForYou(result)
     if (result === null) {
         // The subject is a path, or a list of paths for a chunk of test files.
         if (Array.isArray(subject))

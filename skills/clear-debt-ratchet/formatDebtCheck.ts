@@ -9,6 +9,19 @@ export function getDebtCheckCommand(filePaths: string[]): string {
     return `cd / && "${getEslintBin()}" --config "${getEslintConfig()}" --no-warn-ignored ${quotedPaths.join(" ")}`;
 }
 
+// testGuard.ts checks the first three rules after the work of the helpers.
+export function formatTestKeepSection(): string[] {
+    return [
+        "",
+        "## Tests",
+        "Do not turn a test off. Do not turn a commented-out test on. Do not remove a test.",
+        "Do not change what a test checks.",
+        "When you remove a describe block, put its name and one space at the start of each test name in it.",
+        "A check after your work puts a file back to its old text when a test in it is off, on or gone.",
+        "When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>",
+    ];
+}
+
 export function formatDebtCheckSection(checkCommand: string, sourcePath: string): string[] {
     return [
         "",

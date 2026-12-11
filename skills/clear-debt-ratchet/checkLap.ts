@@ -3,8 +3,10 @@
 import { existsSync, rmSync } from "node:fs";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { formatTypeErrorKey, readLapState, readTypeBaseline, removeLapState } from "./lapState.ts";
+import { listNewModLoadFailures } from "./listModLoadFailures.ts";
 import { listLoadFailures } from "./loadCheck.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
+import { resetTestChanges } from "./testGuardPart4.ts";
 import { executeTypeChecks, listTsconfigPaths, type TypeCheckError } from "./typeChecks.ts";
 
 interface RepairJob {
@@ -63,16 +65,28 @@ export function removeFinishedLapFiles(projectTop: string, isLast: boolean, repa
     removeLapState(projectTop);
 }
 
+// The argument that is not --last holds the "left for you" lines of the helpers.
+function listHelperLines(programArguments: string[]): string[] {
+    for (const argument of programArguments) {
+        const isFlag = argument === "--last";
+        if (!isFlag)
+            return JSON.parse(argument) as string[];
+    }
+    return [];
+}
+
 async function main(): Promise<void> {
     const { repoRoot } = readDebtPaths(process.cwd());
     // Read first: with no baseline the check throws before the long type check.
     const baselineKeys = readTypeBaseline(repoRoot);
+    // Before the type check: it must see the restored files.
+    const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
     const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
     const newTypeErrors = listNewTypeErrors(typeErrors, baselineKeys);
-    const loadFailures = listLapLoadFailures(readLapState(repoRoot).loadableFiles);
+    const loadFailures = [...listLapLoadFailures(readLapState(repoRoot).loadableFiles), ...await listNewModLoadFailures(repoRoot)];
     const repairJobs = buildRepairJobs(newTypeErrors, loadFailures);
-    console.log(JSON.stringify({ typeErrorCount: newTypeErrors.length, ignoredTypeErrorCount: typeErrors.length - newTypeErrors.length, loadFailureCount: loadFailures.length, repairJobs }));
-    removeFinishedLapFiles(repoRoot, process.argv[2] === "--last", repairJobs.length);
+    console.log(JSON.stringify({ typeErrorCount: newTypeErrors.length, ignoredTypeErrorCount: typeErrors.length - newTypeErrors.length, loadFailureCount: loadFailures.length, repairJobs, leftForYou }));
+    removeFinishedLapFiles(repoRoot, process.argv.includes("--last"), repairJobs.length);
 }
 
 if (import.meta.main) {

@@ -63,6 +63,7 @@ function buildFixPrompt(promptPaths) {
     return lines.join('\n')
 }
 const filesWithoutReport = []
+const leftForYouLines = []
 let fixedFileCount = 0
 let nextIndex = 0
 async function runWorker() {
@@ -83,6 +84,12 @@ async function runWorker() {
             filesWithoutReport.push(...paths)
             continue
         }
+        // The report is not returned: its "left for you" lines go to the run log and to the loop.
+        for (const line of report.split('\n'))
+            if (line.startsWith('left for you:')) {
+                log(line)
+                leftForYouLines.push(line)
+            }
         // fixedFileCount = fixedFileCount + 1
         fixedFileCount = fixedFileCount + group.length
     }
@@ -93,4 +100,4 @@ for (let i = 0; i < maxHelpers; i++)
 phase('Fix')
 await parallel(workers)
 log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
-return { filesWithoutReport, fixedFileCount }
+return { filesWithoutReport, fixedFileCount, leftForYouLines }

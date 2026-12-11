@@ -2,7 +2,7 @@
 import { resolve } from "node:path";
 import { listDebtLines } from "./debtLines.ts";
 import { DebtPhase, listTestFormFiles, listTestFormLines } from "./debtPhases.ts";
-import { listUnreportedRenameFiles, removeFailedRenameEntries, removeFailedRenameFiles } from "./failedRenames.ts";
+import { listUnreportedRenameFiles, removeFailedRenameEntries, removeFailedRenameFiles, removePutBackWork } from "./failedRenames.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
 import { LapActionName, isNeverSplitFile, listUnreportedSkippedFiles,listUntriedSplitFiles, selectLapAction, type LapChoice, type LapFacts } from "./lapAction.ts";
 import { computeNextLapState } from "./lapNextState.ts";
@@ -107,7 +107,28 @@ function collectOpenWork(repoRoot: string, log: DebtLog, fixFiles: string[]): { 
     return { state, openLog, openFixFiles, factsByPath };
 }
 
+export function getOnlyPutBackNamesReason(): string {
+    return "the files that are left for you have bad file names, so the other debt of the project was not checked";
+}
+
 export function launchLap(settings: LapSettings, log: DebtLog, splitFiles: string[], fixFiles: string[]): Record<string, unknown> {
+    const { putBackFiles, lapCount } = readLapState(settings.repoRoot);
+    const debt = removePutBackWork(settings.repoRoot, { log, splitFiles, fixFiles }, putBackFiles);
+    // A log of only file names ran no other check, so the lap cannot say "done".
+    if (log.isFileNameLayer) {
+        const hasNoOpenName = Object.keys(debt.log.files).length === 0;
+        if (hasNoOpenName)
+            return { action: LapActionName.Stop, reason: getOnlyPutBackNamesReason(), total: log.total, filesWithDebt: listFilesWithDebt(log), lapCount };
+    }
+    const report = launchOpenLap(settings, debt.log, debt.splitFiles, debt.fixFiles);
+    // The end report also lists the files that the guard put back.
+    const hasFilesWithDebt = "filesWithDebt" in report;
+    if (hasFilesWithDebt)
+        report.filesWithDebt = listFilesWithDebt(log);
+    return report;
+}
+
+function launchOpenLap(settings: LapSettings, log: DebtLog, splitFiles: string[], fixFiles: string[]): Record<string, unknown> {
     const { state, openLog, openFixFiles, factsByPath } = collectOpenWork(settings.repoRoot, log, fixFiles);
     const batches = buildValueBatches(settings.repoRoot, openLog, factsByPath);
     const facts = collectLapFacts(settings.repoRoot, openLog, splitFiles, openFixFiles, batches);
