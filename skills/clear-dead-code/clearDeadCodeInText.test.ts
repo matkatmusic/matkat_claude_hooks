@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { clearDeadCode } from "./clearDeadCodeInText.ts";
 
-function assertRemovesCodeAndKeepsProse() {
+test("removes code lines and keeps the prose line above", () => {
     const source = [
         "const a = 1;",
         "// This explains the next part.",
@@ -15,9 +15,9 @@ function assertRemovesCodeAndKeepsProse() {
     const result = clearDeadCode(source, false);
     assert.equal(result.text, "const a = 1;\n// This explains the next part.\nconst d = 4;");
     assert.equal(result.removed, 3);
-}
+});
 
-function assertRemovesWholeCommentedCall() {
+test("removes a commented-out call with a middle argument line", () => {
     const source = [
         "// doThing(first,",
         "//   someArg,",
@@ -27,9 +27,9 @@ function assertRemovesWholeCommentedCall() {
     const result = clearDeadCode(source, false);
     assert.equal(result.text, "keep();");
     assert.equal(result.removed, 3);
-}
+});
 
-function assertRemovesBlankCommentLinesBetweenCode() {
+test("removes blank comment lines between commented-out code", () => {
     const source = [
         "// a();",
         "//",
@@ -41,9 +41,9 @@ function assertRemovesBlankCommentLinesBetweenCode() {
     const result = clearDeadCode(source, false);
     assert.equal(result.text, "keep();");
     assert.equal(result.removed, 5);
-}
+});
 
-function assertRemovesCommentedOutNameList() {
+test("removes a commented-out list of names", () => {
     const source = [
         "const list = [",
         "  a,",
@@ -54,15 +54,4 @@ function assertRemovesCommentedOutNameList() {
     const result = clearDeadCode(source, false);
     assert.equal(result.text, "const list = [\n  a,\n  b,\n];");
     assert.equal(result.removed, 1);
-}
-
-function main(): void {
-    test("removes code lines and keeps the prose line above", assertRemovesCodeAndKeepsProse);
-    test("removes a commented-out call with a middle argument line", assertRemovesWholeCommentedCall);
-    test("removes blank comment lines between commented-out code", assertRemovesBlankCommentLinesBetweenCode);
-    test("removes a commented-out list of names", assertRemovesCommentedOutNameList);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

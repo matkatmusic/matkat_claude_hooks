@@ -24,8 +24,8 @@ export function getExampleStateText() {
 }
 
 interface StubOptions { apiKey?: string; fetchStatus?: number; answers?: unknown; userDispatchText?: string; dispatchText?: string }
-interface FetchCall { url: string; init?: HttpInit }
-interface FileWrite { path: string; text: string }
+export interface FetchCall { url: string; init?: HttpInit }
+export interface FileWrite { path: string; text: string }
 interface StubRecords { fetchCalls: FetchCall[]; toasts: string[]; readPaths: string[]; envNames: string[]; existsPaths: string[]; fileWrites: FileWrite[] }
 
 function getNoulAnswers() {
@@ -133,19 +133,4 @@ export function setUpStubs(on: On, questionsText: string, stateText: string, opt
     on('fs.write', createFileWriteAppender(records));
     on('clock.now', getClockNowValue);
     return records;
-}
-
-export function readRequestBody(fetchCalls: FetchCall[]) {
-    const firstInit = fetchCalls[0]!.init as { body: string };
-    return JSON.parse(firstInit.body);
-}
-
-export function findResultWrites(fileWrites: FileWrite[]) {
-    const resultWrites: FileWrite[] = [];
-    for (const write of fileWrites) {
-        const isResultFile = write.path.includes('/hooks/results/');
-        if (isResultFile)
-            resultWrites.push(write);
-    }
-    return resultWrites;
 }

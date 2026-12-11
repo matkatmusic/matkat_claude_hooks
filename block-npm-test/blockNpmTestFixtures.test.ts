@@ -39,12 +39,12 @@ import { getHookSettings, getHookTestEnv, getMonitorScriptPath } from "./blockNp
 // }
 // test("test_getMonitorScriptPath_points_to_the_monitor_script_next_to_the_fixtures", test_getMonitorScriptPath_points_to_the_monitor_script_next_to_the_fixtures);
 
-function resetEnvironmentVariable(name: string, savedValue: string | undefined) {
-    if (savedValue === undefined)
-        delete process.env[name];
-    else
-        process.env[name] = savedValue;
-}
+// function resetEnvironmentVariable(name: string, savedValue: string | undefined) {
+//     if (savedValue === undefined)
+//         delete process.env[name];
+//     else
+//         process.env[name] = savedValue;
+// }
 
 // function test_getHookTestEnv_removes_the_two_node_test_variables() {
 //     // Set the two node test variables.

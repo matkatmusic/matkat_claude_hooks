@@ -5,17 +5,9 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnTmuxHelperScriptInFolder } from "./tmuxHelperScriptTestHelpers.ts";
 
-function spawnTmuxHelperScriptInFolder(workingFolder: string, environment: NodeJS.ProcessEnv) {
-    return spawnSync("bun", [`${import.meta.dirname}/tmuxHelper.ts`], {
-        encoding: "utf8",
-        cwd: workingFolder,
-        input: JSON.stringify({ prompt: "/tmux-new-helper", cwd: workingFolder, session_title: "t", transcript_path: join(workingFolder, "t.jsonl") }),
-        env: environment,
-    });
-}
-
-function test_assertTmuxNewHelperThrowsOutsideAGitRepository(): void {
+test("test_tmuxNewHelper_throws_outside_a_git_repository", () => {
     // Step 1: make a folder that is not inside a git repository.
     const plainFolder = mkdtempSync(join(tmpdir(), "tmux-helper-plain-"));
     // Step 2: prove that git fails in that folder.
@@ -30,9 +22,9 @@ function test_assertTmuxNewHelperThrowsOutsideAGitRepository(): void {
     // Step 4: the script fails and tells the user a git repository is needed.
     assert.notEqual(scriptResult.status, 0);
     assert.match(scriptResult.stderr, /inside a git repository/);
-}
+});
 
-function test_assertTmuxNewHelperStartsInTheClaudeTmuxWorkDirectoryNotThePayloadDirectory(): void {
+test("test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory", () => {
     // Step 1: make a git repository for the payload directory and a plain folder for the work directory.
     const payloadRepository = mkdtempSync(join(tmpdir(), "tmux-helper-payload-"));
     const initResult = spawnSync("git", ["init", payloadRepository], { encoding: "utf8" });
@@ -48,9 +40,9 @@ function test_assertTmuxNewHelperStartsInTheClaudeTmuxWorkDirectoryNotThePayload
     // Step 3: the script checks the plain Claude tmux work directory, so it fails with the git repository error.
     assert.notEqual(scriptResult.status, 0);
     assert.match(scriptResult.stderr, /inside a git repository/);
-}
+});
 
-function test_assertTmuxHelperIgnoresTheTmuxSwitchPrompt(): void {
+test("test_tmux_helper_ignores_the_tmux_switch_prompt", () => {
     // Step 1: make a copy of the environment that has no tmux pane.
     const environment: NodeJS.ProcessEnv = { ...process.env };
     delete environment.TMUX_PANE;
@@ -63,14 +55,4 @@ function test_assertTmuxHelperIgnoresTheTmuxSwitchPrompt(): void {
     // Step 3: the script exits with code 0 and prints nothing.
     assert.equal(scriptResult.status, 0);
     assert.equal(scriptResult.stdout, "");
-}
-
-function main(): void {
-    test("test_tmuxNewHelper_throws_outside_a_git_repository", test_assertTmuxNewHelperThrowsOutsideAGitRepository);
-    test("test_tmuxNewHelper_starts_in_the_claude_tmux_work_directory_not_the_payload_directory", test_assertTmuxNewHelperStartsInTheClaudeTmuxWorkDirectoryNotThePayloadDirectory);
-    test("test_tmux_helper_ignores_the_tmux_switch_prompt", test_assertTmuxHelperIgnoresTheTmuxSwitchPrompt);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

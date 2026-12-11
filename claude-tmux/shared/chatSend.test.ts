@@ -1,10 +1,9 @@
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { launchFakeChat, sendToFakeChat } from "./chatSendTestHelpers.ts";
 
-function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): void {
+test("test_sendTextToChat_pastes_a_long_text_that_starts_with_a_dash_as_one_bracketed_paste_and_presses_enter", (t) => {
     // Step 1: start a fake chat that shows a long text at once.
     const { pane, receivedFile } = launchFakeChat(t, "0");
     // Step 2: send a text of 6,000 characters in 60 lines. The first line starts with "- ".
@@ -17,9 +16,9 @@ function test_assertLongDashTextIsPastedWholeAndEnterFollows(t: TestContext): vo
     assert.equal(send.status, 0, send.stderr);
     // Step 3: the pane gets the text between two paste marks, then one Enter. New lines become carriage returns.
     assert.equal(readFileSync(receivedFile, "utf8"), `\x1b[200~${text.replaceAll("\n", "\r")}\x1b[201~\r`);
-}
+});
 
-function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): void {
+test("test_sendTextToChat_presses_enter_when_the_text_shows_in_the_input_box_late", (t) => {
     // Step 1: start a fake chat that shows the text 1500 milliseconds late.
     const { pane, receivedFile } = launchFakeChat(t, "1500");
     // Step 2: send a short text. It must succeed.
@@ -27,9 +26,9 @@ function test_assertEnterIsPressedWhenTextShowsInInputBoxLate(t: TestContext): v
     assert.equal(send.status, 0, send.stderr);
     // Step 3: the pane got the paste and then one Enter.
     assert.equal(readFileSync(receivedFile, "utf8"), "\x1b[200~late text\x1b[201~\r");
-}
+});
 
-function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
+test("test_sendTextToChat_waits_for_a_chat_that_takes_the_message_late", (t) => {
     // Step 1: start a fake chat that keeps the text 15 seconds after Enter.
     const { pane } = launchFakeChat(t, "0", "15000");
     // Step 2: send a short text and measure how long the call takes. It must succeed.
@@ -39,9 +38,9 @@ function test_assertSendWaitsForChatThatTakesMessageLate(t: TestContext): void {
     assert.equal(send.status, 0, send.stderr);
     // Step 3: the call waited at least 12 seconds, so the wait really happened.
     assert.ok(elapsedSeconds >= 12, `the call took only ${elapsedSeconds} seconds`);
-}
+});
 
-function test_assertSendWaits30SecondsForTextInInputBox(t: TestContext): void {
+test("test_sendTextToChat_waits_30_seconds_for_the_text_to_show_in_the_input_box", (t) => {
     // Step 1: start a fake chat that shows the text 30000 milliseconds late.
     const { pane, receivedFile } = launchFakeChat(t, "30000");
     // Step 2: send a short text. It must succeed.
@@ -49,9 +48,9 @@ function test_assertSendWaits30SecondsForTextInInputBox(t: TestContext): void {
     assert.equal(send.status, 0, send.stderr);
     // Step 3: the pane got the paste and then one Enter.
     assert.equal(readFileSync(receivedFile, "utf8"), "\x1b[200~busy text\x1b[201~\r");
-}
+});
 
-function test_assertSendThrowsWhenTextNeverShowsInInputBox(t: TestContext): void {
+test("test_sendTextToChat_throws_when_the_text_never_shows_in_the_input_box", (t) => {
     // Scenario: the input box never shows the text.  Step 1: start a fake chat that never shows the text.
     const { pane, receivedFile } = launchFakeChat(t, "never");
     // Step 2: send a short text. Check the error message and that no Enter was pressed.
@@ -59,10 +58,4 @@ function test_assertSendThrowsWhenTextNeverShowsInInputBox(t: TestContext): void
     assert.notEqual(send.status, 0);
     assert.match(send.stderr, /the text did not appear in the input box of "test chat"/);
     assert.equal(readFileSync(receivedFile, "utf8"), "\x1b[200~never shown\x1b[201~");
-}
-
-test("test_sendTextToChat_pastes_a_long_text_that_starts_with_a_dash_as_one_bracketed_paste_and_presses_enter", test_assertLongDashTextIsPastedWholeAndEnterFollows);
-test("test_sendTextToChat_presses_enter_when_the_text_shows_in_the_input_box_late", test_assertEnterIsPressedWhenTextShowsInInputBoxLate);
-test("test_sendTextToChat_waits_for_a_chat_that_takes_the_message_late", test_assertSendWaitsForChatThatTakesMessageLate);
-test("test_sendTextToChat_waits_30_seconds_for_the_text_to_show_in_the_input_box", test_assertSendWaits30SecondsForTextInInputBox);
-test("test_sendTextToChat_throws_when_the_text_never_shows_in_the_input_box", test_assertSendThrowsWhenTextNeverShowsInInputBox);
+});

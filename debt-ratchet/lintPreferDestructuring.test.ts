@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scanSourceText, listMessagesWithRuleId } from "./lintRuleTestHelper.ts";
 
-function getRuleId(): string {
-    return "prefer-destructuring";
-}
+// function getRuleId(): string {
+//     return "prefer-destructuring";
+// }
 
 // Rule prefer-destructuring is turned off (user order), so this test is commented out.
 

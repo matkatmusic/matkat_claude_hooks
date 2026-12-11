@@ -1,5 +1,4 @@
-// test-helpers
-// Direct rows 32 to 37: typecheck-on-stop and unlisted-items on the bed clone.
+// test-helpers Direct rows 32 to 37: typecheck-on-stop and unlisted-items on the bed clone.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type DirectContext, type DirectResult, buildResult, createTypeScriptProject, formatFlag, isHookBlocked, readBlockReason, executeHook, writeJsonLines } from "./strangerDirectSupport.ts";

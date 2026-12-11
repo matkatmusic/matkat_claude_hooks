@@ -1,4 +1,5 @@
 // test-helpers
+import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,4 +38,10 @@ export function createRepo(): string {
 
 export function buildBodyIn(folder: string): string {
     return buildSkillBody(getSessionId(), folder, new Date(2026, 0, 5, 7, 3), getTemplatePath());
+}
+
+export function assertDefaultPathIsInRoot(workingFolder: string, projectRoot: string): void {
+    const body = buildBodyIn(workingFolder);
+    const defaultPath = `${projectRoot}/.idleState/2026-01-05-0703-abcdef12.json`;
+    assert.ok(body.includes(`\`${defaultPath}\``), body);
 }

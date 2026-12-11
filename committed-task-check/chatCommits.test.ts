@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { appendEditToChat, assertBlocksWithCommit, createCommit, createCommitInChat, executeGit, executeHook, findTopLevelFolder, readReason, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
-function assertSubmoduleCommitIsCaught() {
+test("test_submodule_commit_is_caught", () => {
     // Scenario: the repo holds a submodule, and the transcript is created after the submodule is added.
     const fixture = setUpFixture("pending");
     const submoduleSource = `${fixture.repo}-submodule-source`;
@@ -17,18 +17,18 @@ function assertSubmoduleCommitIsCaught() {
     const commitHash = createCommitInChat(fixture, `${fixture.repo}/libs/inner`, "inner-two.txt");
     // The stop blocks and names the submodule commit.
     assertBlocksWithCommit(executeHook(fixture), commitHash);
-}
+});
 
-function assertCommitOfAnotherChatIsDropped() {
+test("test_commit_of_another_chat_is_dropped", () => {
     // Scenario: a quiet chat. Another chat makes a commit.
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
     createCommit(fixture.repo, "second.txt");
     // The stop prints nothing.
     assert.equal(executeHook(fixture), "");
-}
+});
 
-function assertOnlyTheChatsOwnCommitIsListed() {
+test("test_only_the_chats_own_commit_is_listed", () => {
     // Scenario: one commit of this chat and one commit of another chat.
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
@@ -40,9 +40,9 @@ function assertOnlyTheChatsOwnCommitIsListed() {
     assert.ok(reason.includes("own.txt"));
     assert.ok(!reason.includes(otherHash));
     assert.ok(!reason.includes("other.txt"));
-}
+});
 
-function assertHandCommitInSubmoduleOfChangedFileIsKept() {
+test("test_hand_commit_in_a_submodule_of_a_changed_file_is_kept", () => {
     const fixture = setUpFixture("pending");
     const submoduleSource = `${fixture.repo}-submodule-source`;
     mkdirSync(submoduleSource);
@@ -54,12 +54,4 @@ function assertHandCommitInSubmoduleOfChangedFileIsKept() {
     appendEditToChat(fixture.transcriptPath, `${findTopLevelFolder(fixture.repo)}/libs/inner/inner-two.txt`);
     const commitHash = createCommit(`${fixture.repo}/libs/inner`, "inner-two.txt");
     assertBlocksWithCommit(executeHook(fixture), commitHash);
-}
-
-test("test_submodule_commit_is_caught", assertSubmoduleCommitIsCaught);
-
-test("test_commit_of_another_chat_is_dropped", assertCommitOfAnotherChatIsDropped);
-
-test("test_only_the_chats_own_commit_is_listed", assertOnlyTheChatsOwnCommitIsListed);
-
-test("test_hand_commit_in_a_submodule_of_a_changed_file_is_kept", assertHandCommitInSubmoduleOfChangedFileIsKept);
+});

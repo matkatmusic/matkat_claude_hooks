@@ -6,31 +6,25 @@ import { getDispatcherDirectory, getValues, readSettings } from "../../shared/se
 import { buildHandoffPathMarkerPath, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 import { buildSavedChatValuesPath, buildSwapRecordPath, writeSavedChatValues, writeSwapRecord } from "./singleChat.ts";
 import { registerCleanupAfterTest, spawnScriptWithBun } from "./singleChatScriptsHelpers.ts";
+import { createTmuxCatSession } from "./swapSingleChatScriptsTestHelpers.ts";
 
-function createTmuxCatSession(): { sessionId: string; pane: string } {
-    const newSessionResult = spawnSync("tmux", ["new-session", "-d", "-x", "300", "-y", "50", "-P", "-F", "#{session_id} #{pane_id}", "cat"], { encoding: "utf8" });
-    assert.equal(newSessionResult.status, 0);
-    const [sessionId, pane] = newSessionResult.stdout.trim().split(" ");
-    return { sessionId, pane };
-}
-
-function assertSwapSingleChatThrowsWithoutExactlySevenArguments(): void {
+test("test_swapSingleChat_throws_without_exactly_seven_arguments", (): void => {
     // Scenario: swapSingleChat.ts gets five arguments, not seven.  Step 1: run swapSingleChat.ts with five arguments.
     const result = spawnScriptWithBun("swapSingleChat.ts", ["a", "1", "sonnet", "/w", "%1"], import.meta.dirname);
     // Step 2: check that it fails and the error shows the usage line.
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: swapSingleChat\.ts .*<swapPercent>/);
-}
+});
 
-function assertSwapSingleChatFailedThrowsWithoutExactlySevenArguments(): void {
+test("test_swapSingleChatFailed_throws_without_exactly_seven_arguments", (): void => {
     // Scenario: swapSingleChatFailed.ts gets five arguments, not seven.  Step 1: run swapSingleChatFailed.ts with five arguments.
     const result = spawnScriptWithBun("swapSingleChatFailed.ts", ["a", "1", "sonnet", "/w", "%1"], import.meta.dirname);
     // Step 2: check that it fails and the error shows the usage line.
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: swapSingleChatFailed\.ts .*<swapPercent>/);
-}
+});
 
-function assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat(t: TestContext): void {
+test("test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat", (t: TestContext): void => {
     // Scenario: the fail notice must not reach the old chat.  Step 1: start a tmux session running cat.
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: kill that session by its id when the test ends. Also remove the swap-failed marker.
@@ -47,9 +41,9 @@ function assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat(t: TestCo
     assert.ok(existsSync(swapFailedMarkerPath));
     // Step 6: check that the script ended with no error.
     assert.equal(result.status, 0, result.stderr);
-}
+});
 
-function assertSwapSingleChatFailedRemovesTheHandoffPathMarker(t: TestContext): void {
+test("test_swapSingleChatFailed_removes_the_handoff_path_marker", (t: TestContext): void => {
     // Scenario: a failed swap removes the old chat's handoff path marker.  Step 1: start a tmux session running cat.
     const { sessionId, pane } = createTmuxCatSession();
     // Step 2: write a handoff path marker for a made-up session id.
@@ -67,14 +61,9 @@ function assertSwapSingleChatFailedRemovesTheHandoffPathMarker(t: TestContext): 
     assert.equal(result.status, 0, result.stderr);
     // Step 7: check that the marker file is gone.
     assert.ok(!existsSync(handoffPathMarkerPath));
-}
+});
 
-test("test_swapSingleChat_throws_without_exactly_seven_arguments", assertSwapSingleChatThrowsWithoutExactlySevenArguments);
-test("test_swapSingleChatFailed_throws_without_exactly_seven_arguments", assertSwapSingleChatFailedThrowsWithoutExactlySevenArguments);
-test("test_swapSingleChatFailed_does_not_type_the_fail_notice_into_the_chat", assertSwapSingleChatFailedDoesNotTypeTheFailNoticeIntoTheChat);
-test("test_swapSingleChatFailed_removes_the_handoff_path_marker", assertSwapSingleChatFailedRemovesTheHandoffPathMarker);
-
-function assertSwapSingleChatFailedAfterTheNewChatIsReadyRemovesTheSavedChatValues(): void {
+test("test_swapSingleChatFailed_after_the_new_chat_is_ready_removes_the_saved_chat_values", (): void => {
     // Step 1: write the swap record of a swap that failed after the new chat became ready.
     const oldSessionId = `keep-new-chat-test-${process.pid}`;
     const stateDirectory = getValues(readSettings(getDispatcherDirectory()), "claude-tmux")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
@@ -86,5 +75,4 @@ function assertSwapSingleChatFailedAfterTheNewChatIsReadyRemovesTheSavedChatValu
     const result = spawnScriptWithBun("swapSingleChatFailed.ts", ["a", "1", "sonnet", "/w", "%1", oldSessionId, "80"], import.meta.dirname);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(existsSync(savedValuesPath), false);
-}
-test("test_swapSingleChatFailed_after_the_new_chat_is_ready_removes_the_saved_chat_values", assertSwapSingleChatFailedAfterTheNewChatIsReadyRemovesTheSavedChatValues);
+});

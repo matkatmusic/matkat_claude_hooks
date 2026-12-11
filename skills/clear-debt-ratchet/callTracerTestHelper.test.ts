@@ -8,10 +8,10 @@ import { createFixture, findInitializerOf } from "./callTracerTestHelper.ts";
 //     assert.equal(findInitializerOf(fixture, "subject").getText(), "a + 1");
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_a_call_tracer_fixture_holds_the_initializer", assertFixtureHoldsTheInitializer);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

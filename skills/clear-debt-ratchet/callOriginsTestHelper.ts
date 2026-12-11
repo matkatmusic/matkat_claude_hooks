@@ -1,5 +1,4 @@
-// test-helpers
-// Fixtures for the callOrigins tests: a small source file loaded with the checker.
+// test-helpers Fixtures for the callOrigins tests: a small source file loaded with the checker.
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type ts from "typescript";

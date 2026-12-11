@@ -53,7 +53,7 @@ import { createDebtRepo, createSettings } from "./startLapLaunchTestHelper.ts";
 //     assert.equal(existsSync(`${repo}/.git`), true);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_settings_keep_the_repo_root", assertSettingsKeepTheRepoRoot);
 //     test("test_settings_put_the_log_inside_the_repo_root", assertSettingsPutTheLogInsideTheRepoRoot);
 //     test("test_settings_use_the_fixed_limits", assertSettingsUseTheFixedLimits);
@@ -61,8 +61,8 @@ function main(): void {
 //     test("test_debt_repo_writes_the_log_file", assertDebtRepoWritesTheLogFile);
 //     test("test_debt_repo_log_counts_one_file_with_one_debt", assertDebtRepoLogCountsOneFileWithOneDebt);
 //     test("test_debt_repo_is_a_git_repo", assertDebtRepoIsAGitRepo);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

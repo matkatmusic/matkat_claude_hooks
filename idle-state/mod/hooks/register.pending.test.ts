@@ -1,59 +1,22 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
-import type { EngineInterface, On } from 'claude-code';
+import type { On } from 'claude-code';
 import {
     getAnswer,
     getMarkerPathEnd,
-    getNoProcessFoundResult,
-    getIdleMs,
     createRecordedCalls,
 } from './idleStateTestHelpers';
 import { setSessionStubs, setUpClockAndEnv } from './sessionStubHelpers';
-import type { RecordedCalls } from './idleStateTestHelpers';
+import {
+    getNoMessages,
+    executeReadTool,
+    launchStateTurn,
+    setUpToolCountingChat,
+    createRemovedCommandAppender,
+    assertMarkerRemovalCommandWasRun,
+} from './register.pendingTestHelpers';
 
-type TestClock = ReturnType<typeof setUpClockAndEnv>;
-
-function getNoMessages() {
-    return { value: [] };
-}
-
-async function executeReadTool($: Engine) {
-    await $.tool.call({ tool: 'Read', file_path: '/a.md' });
-}
-
-async function launchStateTurn($: Engine, clock: TestClock, recorded: RecordedCalls) {
-    await clock.advance(getIdleMs());
-    await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
-}
-
-function setUpToolCountingChat(on: On) {
-    const clock = setUpClockAndEnv(on);
-    const recorded = createRecordedCalls();
-    const counter = { toolsRun: 0 };
-    function countToolRun() {
-        counter.toolsRun++;
-        return { result: {}, text: 'ran' };
-    }
-    setSessionStubs(on, recorded, getNoMessages);
-    on('tool.call', countToolRun);
-    return { clock, recorded, counter };
-}
-
-function createRemovedCommandAppender(removedCommands: string[][]) {
-    function appendRemovedCommand(_$: EngineInterface, e: { argv: string[] }) {
-        removedCommands.push(e.argv);
-        return { value: getNoProcessFoundResult() };
-    }
-    return appendRemovedCommand;
-}
-
-function assertMarkerRemovalCommandWasRun(removedCommands: string[][]) {
-    expect(removedCommands).toHaveLength(1);
-    expect(removedCommands[0]!.slice(0, 2)).toEqual(['rm', '-f']);
-    expect(removedCommands[0]![2]!.endsWith(getMarkerPathEnd())).toBe(true);
-}
-
-async function assertToolsAreDeniedWhilePromptPending($: Engine, on: On) {
+test('tools are denied while the state prompt is pending, then allowed again', async ($: Engine, on: On) => {
     const { clock, recorded, counter } = setUpToolCountingChat(on);
 
     await $.turn.complete(getAnswer());
@@ -67,9 +30,8 @@ async function assertToolsAreDeniedWhilePromptPending($: Engine, on: On) {
     await $.turn.complete({ ...getAnswer(), isAborted: true });
     await executeReadTool($);
     expect(counter.toolsRun).toBe(2);
-}
-
-async function assertStopHooksOffMarkerIsWrittenThenRemoved($: Engine, on: On) {
+});
+test('the stop-hooks-off marker is written when the state prompt starts and removed when its turn ends', async ($: Engine, on: On) => {
     const clock = setUpClockAndEnv(on);
     const recorded = createRecordedCalls();
     const removedCommands: string[][] = [];
@@ -85,9 +47,8 @@ async function assertStopHooksOffMarkerIsWrittenThenRemoved($: Engine, on: On) {
 
     await $.turn.complete({ ...getAnswer(), isAborted: true });
     assertMarkerRemovalCommandWasRun(removedCommands);
-}
-
-async function assertStopHooksOffMarkerIsRemovedWhenUserTakesOver($: Engine, on: On) {
+});
+test('the stop-hooks-off marker is removed when the user takes over', async ($: Engine, on: On) => {
     const clock = setUpClockAndEnv(on);
     const recorded = createRecordedCalls();
     const removedCommands: string[][] = [];
@@ -98,9 +59,8 @@ async function assertStopHooksOffMarkerIsRemovedWhenUserTakesOver($: Engine, on:
 
     await $.prompt.submit({ text: 'never mind, do this instead', wait: false, origin: { kind: 'composer' } });
     assertMarkerRemovalCommandWasRun(removedCommands);
-}
-
-async function assertUserPromptLetsToolsRunAgain($: Engine, on: On) {
+});
+test('a user prompt during the state turn lets tools run again', async ($: Engine, on: On) => {
     const { clock, recorded, counter } = setUpToolCountingChat(on);
 
     await $.turn.complete(getAnswer());
@@ -111,9 +71,4 @@ async function assertUserPromptLetsToolsRunAgain($: Engine, on: On) {
     await $.prompt.submit({ text: 'never mind, do this instead', wait: false, origin: { kind: 'composer' } });
     await executeReadTool($);
     expect(counter.toolsRun).toBe(1);
-}
-
-test('tools are denied while the state prompt is pending, then allowed again', assertToolsAreDeniedWhilePromptPending);
-test('the stop-hooks-off marker is written when the state prompt starts and removed when its turn ends', assertStopHooksOffMarkerIsWrittenThenRemoved);
-test('the stop-hooks-off marker is removed when the user takes over', assertStopHooksOffMarkerIsRemovedWhenUserTakesOver);
-test('a user prompt during the state turn lets tools run again', assertUserPromptLetsToolsRunAgain);
+});

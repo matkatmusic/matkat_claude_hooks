@@ -1,5 +1,4 @@
-// test-helpers
-// Shared helpers for the direct stranger rows: run a hook script in the bed clone with crafted stdin.
+// test-helpers Shared helpers for the direct stranger rows: run a hook script in the bed clone with crafted stdin.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import path from "node:path";

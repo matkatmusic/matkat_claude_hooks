@@ -4,9 +4,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createProject, getSessionId, readState, writeStateFile } from "./setCommittedFromGitTestHelpers.ts";
 
-function createEmptyFolder(): string {
-    return mkdtempSync(`${tmpdir()}/handoff-state-helpers-test-`);
-}
+// function createEmptyFolder(): string {
+//     return mkdtempSync(`${tmpdir()}/handoff-state-helpers-test-`);
+// }
 
 // function assertWriteStateFileReturnsAPathInTheIdleStateFolder(): void {
 //     // make a project
@@ -78,7 +78,7 @@ function createEmptyFolder(): string {
 //     assert.throws(readBrokenState, SyntaxError);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_writeStateFile_returns_a_path_in_the_idle_state_folder", assertWriteStateFileReturnsAPathInTheIdleStateFolder);
 //     test("test_writeStateFile_writes_one_not_committed_done_item_with_the_files", assertWriteStateFileWritesOneNotCommittedDoneItemWithTheFiles);
 //     test("test_writeStateFile_writes_version_two_and_the_session_id", assertWriteStateFileWritesVersionTwoAndTheSessionId);
@@ -86,8 +86,8 @@ function main(): void {
 //     test("test_readState_returns_the_parsed_file", assertReadStateReturnsTheParsedFile);
 //     test("test_readState_throws_for_a_missing_file", assertReadStateThrowsForAMissingFile);
 //     test("test_readState_throws_for_text_that_is_not_json", assertReadStateThrowsForTextThatIsNotJson);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

@@ -33,7 +33,7 @@ export function readFolder(folder: string | null, path: string): string | null {
     return folder === null ? null : join(folder, withHome);
 }
 
-// A bare cd is unknown: a cd with a backtick result leaves no argument. pushd and popd are never a plain cd.
+// A cd with no argument is unknown. pushd and popd are never a plain cd.
 function updateFolder(state: FolderState, parts: CommandPart[], index: number): FolderState {
     const isPlain = isPlainCd(parts, index, state.blockDepth);
     if (!isPlain)
@@ -50,7 +50,7 @@ function updateFolder(state: FolderState, parts: CommandPart[], index: number): 
     return { ...state, folder, previousFolder: state.folder, isConditional };
 }
 
-// A leading word that opens a block raises the depth, a word that closes one lowers it. After a 0 word, a block word can follow.
+// An opening word raises the depth, a closing word lowers it. A 0 word can precede a block word.
 function countBlockChange(words: string[]): number {
     const depthsByKeyword = new Map([
         ["{", 1], ["if", 1], ["while", 1], ["until", 1], ["for", 1], ["case", 1], ["select", 1], ["function", 1],
@@ -82,13 +82,13 @@ function isPlainCd(parts: CommandPart[], index: number, blockDepth: number): boo
     return parts[index + 1]?.programName !== Marker.Pipe;
 }
 
-// A subshell runs only if its chain got that far, so a ; inside it does not end that chain.
+// A subshell runs only if its chain got there, so a ; inside it does not end that chain.
 function openSubshell(state: FolderState, savedStates: FolderState[]): FolderState {
     savedStates.push(state);
     return { ...state, isConditional: false };
 }
 
-// Parens save and restore the state. A lone & puts a cd before it in another shell. ; or a line end closes a && chain.
+// Parens save and restore the state. A lone & runs the cd before it in another shell.
 function updateFolderState(state: FolderState, parts: CommandPart[], index: number, savedStates: FolderState[]): FolderState {
     const next = { ...state, blockDepth: state.blockDepth + countBlockChange(parts[index].words) };
     const unknown = { ...next, folder: null, previousFolder: null, isConditional: false };

@@ -5,12 +5,12 @@ import { existsSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createRepo, createSubmodule, createWorktree } from "./journalTestHelpers.ts";
 
-function getGitOutput(folder: string, args: string[]): string {
-    const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
-    if (result.status !== 0)
-        throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
-    return result.stdout.trim();
-}
+// function getGitOutput(folder: string, args: string[]): string {
+//     const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+//     if (result.status !== 0)
+//         throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
+//     return result.stdout.trim();
+// }
 
 // function test_createRepoMakesAGitRepository(): void {
 //     // call the function

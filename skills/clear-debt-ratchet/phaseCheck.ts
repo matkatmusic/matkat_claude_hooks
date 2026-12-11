@@ -22,7 +22,7 @@ function findFileNameEndLine(log: DebtLog, onlyPhase: DebtPhase): string | undef
     return `run /clear-debt-ratchet names first to clear ${log.total} bad file names`;
 }
 
-// A split or names command tries its given-up files again. The other phases do not wait for a given-up file.
+// A split or names command tries its given-up files again. Other phases skip them.
 function buildCheckState(projectTop: string, onlyPhase: DebtPhase): LapState {
     const emptyState = createEmptyLapState();
     if (onlyPhase === DebtPhase.Split)

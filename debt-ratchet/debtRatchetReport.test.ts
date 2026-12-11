@@ -1,28 +1,26 @@
-// #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { realpathSync, rmSync, writeFileSync } from "node:fs";
-import { readDebtLog, executeReport, setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { executeReport, setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { readDebtLog } from "./debtRatchetTestHelpersPart2.ts";
 
-function assertCleanTsFilePrintsNoDebtLine(): void {
+test("report on a repo with a clean .ts file prints the no-debt line", () => {
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     const output = executeReport(repo);
     assert.match(output, /^No style debt found across the repo\.\nDebt log written: /);
     rmSync(readDebtLog(output).logPath);
-}
-test("report on a repo with a clean .ts file prints the no-debt line", assertCleanTsFilePrintsNoDebtLine);
+});
 
-function assertFlaggedTsFileIsNamedUnderStyleDebtLine(): void {
+test("report on a repo with a flagged .ts file names that file under the Style debt line", () => {
     const repo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
     const output = executeReport(repo);
     assert.match(output, /Style debt exists: 1 flagged line\(s\) across 1 file\(s\)/);
     assert.match(output, /subject\.ts: lines 1 /);
     rmSync(readDebtLog(output).logPath);
-}
-test("report on a repo with a flagged .ts file names that file under the Style debt line", assertFlaggedTsFileIsNamedUnderStyleDebtLine);
+});
 
-function assertFlaggedCssFileIsNamedUnderStyleDebtLine(): void {
+test("report on a repo with a flagged .css file names that file under the Style debt line", () => {
     // Steps: a repo has a clean .ts file and a committed .css file with one !important on line 2.
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     writeFileSync(`${repo}/style.css`, "a {\n  color: red !important;\n}\n");
@@ -33,10 +31,9 @@ function assertFlaggedCssFileIsNamedUnderStyleDebtLine(): void {
     assert.match(output, /Style debt exists: 1 flagged line\(s\) across 1 file\(s\)/);
     assert.match(output, /style\.css: lines 2 /);
     rmSync(readDebtLog(output).logPath);
-}
-test("report on a repo with a flagged .css file names that file under the Style debt line", assertFlaggedCssFileIsNamedUnderStyleDebtLine);
+});
 
-function assertReportWritesRepoDebtLogWithEslintLines(): void {
+test("test_report_writes_repo_debt_log_with_eslint_lines", () => {
     // Steps: a repo has a committed subject.ts with one flagged line.
     const repo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
     const subjectPath = realpathSync(`${repo}/subject.ts`);
@@ -50,10 +47,9 @@ function assertReportWritesRepoDebtLogWithEslintLines(): void {
     assert.equal(log.total, sum);
     assert.ok(log.details[subjectPath].eslintLines.length > 0);
     rmSync(logPath);
-}
-test("test_report_writes_repo_debt_log_with_eslint_lines", assertReportWritesRepoDebtLogWithEslintLines);
+});
 
-function assertReportLogHoldsLineColumnAndMessageOfEachEslintMessage(): void {
+test("test_report_log_holds_line_column_and_message_of_each_eslint_message", () => {
     // Steps: a repo has a committed subject.ts with one explicit any on line 1.
     const repo = setUpRepo("export function getValue(input: any): number {\n  return 1;\n}\n");
     const subjectPath = realpathSync(`${repo}/subject.ts`);
@@ -65,10 +61,9 @@ function assertReportLogHoldsLineColumnAndMessageOfEachEslintMessage(): void {
     assert.equal(messages[0].column, 33);
     assert.match(messages[0].message, /any/);
     rmSync(logPath);
-}
-test("test_report_log_holds_line_column_and_message_of_each_eslint_message", assertReportLogHoldsLineColumnAndMessageOfEachEslintMessage);
+});
 
-function assertReportLogsNewFileThatGitDoesNotTrackYet(): void {
+test("test_report_logs_new_file_that_git_does_not_track_yet", () => {
     // Steps: a repo has one committed clean file and a new flagged .ts file that was never git added.
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     writeFileSync(`${repo}/untracked.ts`, "export function getValue(input: any): number {\n  return 1;\n}\n");
@@ -77,10 +72,9 @@ function assertReportLogsNewFileThatGitDoesNotTrackYet(): void {
     const { logPath, log } = readDebtLog(executeReport(repo));
     assert.ok(log.files[untrackedPath] > 0);
     rmSync(logPath);
-}
-test("test_report_logs_new_file_that_git_does_not_track_yet", assertReportLogsNewFileThatGitDoesNotTrackYet);
+});
 
-function assertReportSkipsFileThatGitignoreLists(): void {
+test("test_report_skips_file_that_gitignore_lists", () => {
     // Steps: a repo commits only a .gitignore that lists ignored.ts, and ignored.ts has a flagged line.
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     writeFileSync(`${repo}/.gitignore`, "ignored.ts\n");
@@ -92,5 +86,4 @@ function assertReportSkipsFileThatGitignoreLists(): void {
     const { logPath, log } = readDebtLog(executeReport(repo));
     assert.equal(log.files[ignoredPath], undefined);
     rmSync(logPath);
-}
-test("test_report_skips_file_that_gitignore_lists", assertReportSkipsFileThatGitignoreLists);
+});

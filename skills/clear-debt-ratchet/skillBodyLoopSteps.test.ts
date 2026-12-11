@@ -5,16 +5,14 @@ import { listLoopSteps } from "./skillBodyLoopSteps.ts";
 
 
 
-function assertLoopStepsAreTwo(): void {
+test("test_loop_steps_are_two", () => {
     // launch the loop workflow, then report
     assert.equal(listLoopSteps("/p/loop.workflow.js").length, 2);
-}
-test("test_loop_steps_are_two", assertLoopStepsAreTwo);
+});
 
-function assertFirstStepHoldsOnlyTheScriptPathInput(): void {
+test("test_first_step_holds_the_workflow_input", () => {
     assert.ok(listLoopSteps("/p/loop.workflow.js")[0].includes(`{"scriptPath":"/p/loop.workflow.js"}`));
-}
-test("test_first_step_holds_the_workflow_input", assertFirstStepHoldsOnlyTheScriptPathInput);
+});
 
 /* The prose loop steps went out of use: the loop is now clearDebtLoop.workflow.js.
 function assertLoopStepsAreSix(): void {

@@ -10,7 +10,7 @@ export interface CommandPart {
     words: string[];
 }
 
-// Each marker stands in for a redirect sign, a paren, a pipe, ||, a lone &, ; or a line end that is outside quotes.
+// Each marker replaces a redirect, paren, pipe, ||, lone &, ; or line end outside quotes.
 export enum Marker {
     Redirect = "\u0001",
     Open = "\u0002",

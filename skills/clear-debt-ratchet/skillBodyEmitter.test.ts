@@ -15,15 +15,14 @@ import { createFolder, getMaxFileLines, writeDebtLog } from "./skillBodyTestHelp
 
 // Obsolete: the body does not read the log.
 
-function assertEveryRunAddsGitignoreLineOneTime(): void {
+test("test_every_run_adds_the_gitignore_line_one_time", () => {
     // a run with no log and a run with no file to fix, in the same repo
     const repo = createFolder();
     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
     writeDebtLog(repo, `${repo}/log.json`, [], []);
     buildSkillBody("", repo, `${repo}/log.json`, getMaxFileLines());
     assert.equal(readFileSync(`${repo}/.gitignore`, "utf8"), ".claude_hooks/clear-debt-ratchet/\n");
-}
-test("test_every_run_adds_the_gitignore_line_one_time", assertEveryRunAddsGitignoreLineOneTime);
+});
 
 // Obsolete: startLap.ts writes the workflow copy in each lap.
 
@@ -31,7 +30,7 @@ test("test_every_run_adds_the_gitignore_line_one_time", assertEveryRunAddsGitign
 
 // Obsolete: the loop workflow runs the programs, the body names only the workflow copy.
 
-function assertSkillBodyWritesTheLoopCopyAndNamesIt(): void {
+test("test_skill_body_writes_the_loop_copy_and_names_it", () => {
     // build the body for 6 helpers and 3 files for each helper
     const repo = createFolder();
     const body = buildSkillBody("6 3", repo, `${repo}/log.json`, getMaxFileLines());
@@ -39,28 +38,25 @@ function assertSkillBodyWritesTheLoopCopyAndNamesIt(): void {
     const copyPath = getLoopWorkflowCopyPath(readDebtPaths(repo).repoRoot);
     assert.ok(readFileSync(copyPath, "utf8").includes("const maxHelpers = 6\nconst filesPerAgent = 3\n"));
     assert.ok(body.includes(JSON.stringify({ scriptPath: copyPath })));
-}
-test("test_skill_body_writes_the_loop_copy_and_names_it", assertSkillBodyWritesTheLoopCopyAndNamesIt);
+});
 
-function assertSkillBodyWithoutADebtLogStillHasTheLoopSteps(): void {
+test("test_skill_body_without_a_debt_log_still_has_the_loop_steps", () => {
     // a repo with no debt log
     const repo = createFolder();
     const body = buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
     // two numbered steps
     assert.equal(body.match(/^### Step \d+$/gm)?.length, 2);
-}
-test("test_skill_body_without_a_debt_log_still_has_the_loop_steps", assertSkillBodyWithoutADebtLogStillHasTheLoopSteps);
+});
 
-function assertBuildSkillBodyRemovesAnOldLapStateFile(): void {
+test("test_build_skill_body_removes_an_old_lap_state_file", () => {
     // a lap state that an earlier call left
     const repo = createFolder();
     writeLapState(repo, buildLapState({ lapCount: 1 }));
     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
     assert.equal(readLapState(repo).lapCount, 0);
-}
-test("test_build_skill_body_removes_an_old_lap_state_file", assertBuildSkillBodyRemovesAnOldLapStateFile);
+});
 
-function assertSkillStartClearsOldAnswers(): void {
+test("test_skill_start_clears_old_answers", () => {
     // an answer file and a left for you file that an earlier call left
     const repo = createFolder();
     const folder = `${repo}/.claude_hooks/clear-debt-ratchet`;
@@ -72,10 +68,9 @@ function assertSkillStartClearsOldAnswers(): void {
     // both are gone
     assert.equal(existsSync(`${folder}/answers/1.workflow.js`), false);
     assert.equal(existsSync(`${folder}/leftForYou.txt`), false);
-}
-test("test_skill_start_clears_old_answers", assertSkillStartClearsOldAnswers);
+});
 
-function assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody(): void {
+test("test_the script reads the command text from stdin and prints only the body", () => {
     // a git repo with a debt log, and a session working folder below the git root
     const repo = createFolder();
     const subfolder = `${repo}/sub`;
@@ -91,5 +86,4 @@ function assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody(): void {
     assert.equal(basename(logPath), `repo-${basename(repo)}.json`);
     assert.ok(run.stdout.includes("clearDebtLoop.workflow.js"));
     assert.equal(existsSync(`${subfolder}/.claude_hooks`), false);
-}
-test("test_the script reads the command text from stdin and prints only the body", assertScriptReadsCommandTextFromStdinAndPrintsOnlyBody);
+});

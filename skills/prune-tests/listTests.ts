@@ -1,7 +1,8 @@
 // Lists the tests of one test file with their line numbers, by the TypeScript parser.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { getTestFunction, isTestCall, readTestNode, type SupportedCall } from "./testCallReader.ts";
+import { getTestFunction, isTestCall, type SupportedCall } from "./testCallReader.ts";
+import { readTestNode } from "./testCallReaderPart2.ts";
 import { computeFingerprint, getLineRange, containsLineSeparator, isAloneOnItsLines, listImportPaths, listNodes } from "./testSourceNodes.ts";
 
 export interface TestRecord {

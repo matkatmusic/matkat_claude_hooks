@@ -2,21 +2,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { scanSourceText, listMessagesWithRuleId, listMessagesWithText, type LintMessage } from "./lintRuleTestHelper.ts";
 
-function buildMessages(): LintMessage[] {
-    return [
-        { ruleId: "no-var", line: 1, message: "Unexpected var" },
-        { ruleId: "prefer-const", line: 2, message: "Use const" },
-        { ruleId: "no-var", line: 3, message: "Unexpected var again" },
-        { ruleId: null, line: 4, message: "Parsing problem" },
-    ];
-}
+// function buildMessages(): LintMessage[] {
+//     return [
+//         { ruleId: "no-var", line: 1, message: "Unexpected var" },
+//         { ruleId: "prefer-const", line: 2, message: "Use const" },
+//         { ruleId: "no-var", line: 3, message: "Unexpected var again" },
+//         { ruleId: null, line: 4, message: "Parsing problem" },
+//     ];
+// }
 
-function listLines(messages: LintMessage[]): number[] {
-    const lines: number[] = [];
-    for (const message of messages)
-        lines.push(message.line);
-    return lines;
-}
+// function listLines(messages: LintMessage[]): number[] {
+//     const lines: number[] = [];
+//     for (const message of messages)
+//         lines.push(message.line);
+//     return lines;
+// }
 
 // function test_assert_scan_returns_message_for_var_declaration(): void {
 //     // Scenario: a source text with a 'var' declaration returns one message with ruleId "no-var".

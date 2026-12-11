@@ -4,10 +4,6 @@ import { spawnSync } from "node:child_process";
 import { getLastAssistantText } from "./unlistedItems.ts";
 import { findNeedsBuildingLines as needsBuildingLines } from "./needsBuildingLines.ts";
 
-function createAssistantLine(text: string): string {
-    return JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text }] } });
-}
-
 // function assertExtractsLastAssistantText(): void {
 //     const transcript = [
 //         JSON.stringify({ type: "user", message: { content: "hi" } }),
@@ -18,34 +14,18 @@ function createAssistantLine(text: string): string {
 // }
 // test("extracts the last assistant text from a fake transcript", assertExtractsLastAssistantText);
 
-function getHookSettings(): Record<string, string> {
-    return {
-        CLAUDE_HOOKS_UNLISTED_MIN_WORD_LENGTH: "5",
-        CLAUDE_HOOKS_UNLISTED_MIN_SHARED_WORDS: "2",
-        CLAUDE_HOOKS_TASKS_DIR: "/nonexistent-tasks-dir",
-    };
-}
-
-function executeHook(input: object): string {
+test("reads last_assistant_message and does not need a transcript", () => {
+    const hookSettings = { CLAUDE_HOOKS_UNLISTED_MIN_WORD_LENGTH: "5", CLAUDE_HOOKS_UNLISTED_MIN_SHARED_WORDS: "2", CLAUDE_HOOKS_TASKS_DIR: "/nonexistent-tasks-dir" };
+    const hookInput = { last_assistant_message: "Still needs building: the merge script", session_id: "no-such-session" };
     const result = spawnSync("bun", [new URL("./unlistedItems.ts", import.meta.url).pathname], {
-        input: JSON.stringify({ settings: getHookSettings(), ...input }),
+        input: JSON.stringify({ settings: hookSettings, ...hookInput }),
         encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
-    return result.stdout;
-}
+    assert.ok(result.stdout.includes('"block"'));
+});
 
-function assertReadsLastAssistantMessageWithoutTranscript(): void {
-    const output = executeHook({
-        last_assistant_message: "Still needs building: the merge script",
-        session_id: "no-such-session",
-    });
-    assert.ok(output.includes('"block"'));
-}
-test("reads last_assistant_message and does not need a transcript", assertReadsLastAssistantMessageWithoutTranscript);
-
-function assertAllowsMessageWithNoNeedsBuildingPhrases(): void {
-    const transcript = createAssistantLine("Done. Tests pass.");
+test("allows a message with no needs-building phrases", () => {
+    const transcript = JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "Done. Tests pass." }] } });
     assert.deepEqual(needsBuildingLines(getLastAssistantText(transcript)), []);
-}
-test("allows a message with no needs-building phrases", assertAllowsMessageWithNoNeedsBuildingPhrases);
+});

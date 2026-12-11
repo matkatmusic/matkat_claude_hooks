@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { containsLineStartingWith, createHomeWithTask, executeHook, getCompletedTask, getTaskListId } from "./taskDetailsTestHelpers.ts";
 
-function assertFoundTaskPrintsSubjectAndDescription() {
+test("test_found_task_prints_subject_and_description", () => {
     // Setup: a temp home with task 384 written to the task list folder.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with "/task-details #384".
@@ -12,9 +12,9 @@ function assertFoundTaskPrintsSubjectAndDescription() {
     const output = JSON.parse(result.stdout);
     assert.equal(output.decision, "block");
     assert.ok(output.reason.startsWith("Task #384 (completed): turn off only Stop hooks\n\nWrite a marker file.\nSkip Stop hooks while it exists."));
-}
+});
 
-function assertOtherFieldsPrintAsKeyValueLines() {
+test("test_other_fields_print_as_key_value_lines", () => {
     // Setup: a temp home with task 384 that has array, empty array and object fields.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook.
@@ -27,27 +27,27 @@ function assertOtherFieldsPrintAsKeyValueLines() {
     assert.ok(lines.includes('metadata: {"source":"user"}'));
     assert.ok(!containsLineStartingWith(lines, "id:"));
     assert.ok(!containsLineStartingWith(lines, "status:"));
-}
+});
 
-function assertNumberWithoutHashWorks() {
+test("test_number_without_hash_works", () => {
     // Setup: a temp home with task 384.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with "/task-details 384".
     const result = executeHook("/task-details 384", home, getTaskListId());
     // Verify: the reason names task 384.
     assert.ok(JSON.parse(result.stdout).reason.startsWith("Task #384 (completed):"));
-}
+});
 
-function assertNamespacedCommandWorks() {
+test("test_namespaced_command_works", () => {
     // Setup: a temp home with task 384.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with the plugin-namespaced command.
     const result = executeHook("/matkat-hooks:task-details 384", home, getTaskListId());
     // Verify: the reason names task 384.
     assert.ok(JSON.parse(result.stdout).reason.startsWith("Task #384 (completed):"));
-}
+});
 
-function assertMissingTaskFileSaysNotFoundWithFolder() {
+test("test_missing_task_file_says_not_found_with_folder", () => {
     // Setup: a temp home with task 384 only.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: ask for task 999.
@@ -56,9 +56,9 @@ function assertMissingTaskFileSaysNotFoundWithFolder() {
     const output = JSON.parse(result.stdout);
     assert.equal(output.decision, "block");
     assert.equal(output.reason, `Task #999: not found in ${home}/.claude/tasks/${getTaskListId()}`);
-}
+});
 
-function assertUnsetTaskListIdSaysItIsNotSet() {
+test("test_unset_task_list_id_says_it_is_not_set", () => {
     // Setup: a temp home with task 384 and no CLAUDE_CODE_TASK_LIST_ID.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook.
@@ -67,9 +67,9 @@ function assertUnsetTaskListIdSaysItIsNotSet() {
     const output = JSON.parse(result.stdout);
     assert.equal(output.decision, "block");
     assert.ok(output.reason.includes("CLAUDE_CODE_TASK_LIST_ID is not set"));
-}
+});
 
-function assertNoNumberPrintsUsage() {
+test("test_no_number_prints_usage", () => {
     // Setup: a temp home with task 384.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with no number.
@@ -78,9 +78,9 @@ function assertNoNumberPrintsUsage() {
     const output = JSON.parse(result.stdout);
     assert.equal(output.decision, "block");
     assert.equal(output.reason, "Usage: /task-details #<number>");
-}
+});
 
-function assertOtherPromptPrintsNothing() {
+test("test_task_details_ignores_normal_prompt", () => {
     // Setup: a temp home with task 384.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with a normal prompt.
@@ -88,11 +88,11 @@ function assertOtherPromptPrintsNothing() {
     // Verify: exit code 0 and empty stdout.
     assert.equal(result.status, 0);
     assert.equal(result.stdout, "");
-}
+});
 
 // Moved to pending-task-list/pendingTaskList.test.ts and in-progress-task-list/inProgressTaskList.test.ts.
 
-function assertSimilarCommandNamePrintsNothing() {
+test("test_similar_command_name_prints_nothing", () => {
     // Setup: a temp home with task 384.
     const home = createHomeWithTask("384", getCompletedTask());
     // Action: run the hook with "/task-details-extra 384".
@@ -100,20 +100,4 @@ function assertSimilarCommandNamePrintsNothing() {
     // Verify: exit code 0 and empty stdout.
     assert.equal(result.status, 0);
     assert.equal(result.stdout, "");
-}
-
-function main() {
-    test("test_found_task_prints_subject_and_description", assertFoundTaskPrintsSubjectAndDescription);
-    test("test_other_fields_print_as_key_value_lines", assertOtherFieldsPrintAsKeyValueLines);
-    test("test_number_without_hash_works", assertNumberWithoutHashWorks);
-    test("test_namespaced_command_works", assertNamespacedCommandWorks);
-    test("test_missing_task_file_says_not_found_with_folder", assertMissingTaskFileSaysNotFoundWithFolder);
-    test("test_unset_task_list_id_says_it_is_not_set", assertUnsetTaskListIdSaysItIsNotSet);
-    test("test_no_number_prints_usage", assertNoNumberPrintsUsage);
-    test("test_other_prompt_prints_nothing", assertOtherPromptPrintsNothing);
-    test("test_similar_command_name_prints_nothing", assertSimilarCommandNamePrintsNothing);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

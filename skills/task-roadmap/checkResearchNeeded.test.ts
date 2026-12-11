@@ -1,25 +1,11 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { buildOldEntry, buildUpdateLine, createFixture, executeCollect, writeLog, writeOldRoadmap, writeTaskFile } from "./collectTaskFactsFixture.ts";
+import { createRepoWithCommit } from "./checkResearchNeededTestHelpers.ts";
 
-function executeGit(repoFolder: string, gitArguments: string[]): void {
-    const result = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...gitArguments], { cwd: repoFolder, encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-}
-
-function createRepoWithCommit(parentFolder: string, branch: string, message: string): string {
-    const repoFolder = join(parentFolder, "repo");
-    mkdirSync(repoFolder);
-    executeGit(repoFolder, ["-c", `init.defaultBranch=${branch}`, "init", "-q"]);
-    executeGit(repoFolder, ["commit", "-q", "--allow-empty", "-m", message]);
-    return repoFolder;
-}
-
-async function assertNeedsResearchIsTrueForEveryTaskOnAFullRun(): Promise<void> {
+test("needsResearch is true for every task on a full run", async () => {
     // Setup: task 7 has a current old entry.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -28,9 +14,9 @@ async function assertNeedsResearchIsTrueForEveryTaskOnAFullRun(): Promise<void> 
     const facts = await executeCollect(fixture, true);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
+});
 
-async function assertNeedsResearchIsTrueForATaskWithNoOldEntry(): Promise<void> {
+test("needsResearch is true for a task with no old entry", async () => {
     // Setup: task 7 is open and the roadmap file does not exist.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -39,9 +25,9 @@ async function assertNeedsResearchIsTrueForATaskWithNoOldEntry(): Promise<void> 
     // Verification: research is needed and oldEntry is null.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
     assert.equal(facts.openTasks[0]!.oldEntry, null);
-}
+});
 
-async function assertNeedsResearchIsTrueWhenTheLastEventIsNewerThanTheOldLastUpdated(): Promise<void> {
+test("needsResearch is true when the last event is newer than the old lastUpdated", async () => {
     // Setup: an update on 2026-11-14 and an old entry last updated on 2026-11-12.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "in_progress");
@@ -51,9 +37,9 @@ async function assertNeedsResearchIsTrueWhenTheLastEventIsNewerThanTheOldLastUpd
     const facts = await executeCollect(fixture);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
+});
 
-async function assertNeedsResearchIsTrueWhenTheOldIntegerBlockedByIsNoLongerAnOpenTask(): Promise<void> {
+test("needsResearch is true when the old integer blockedBy is no longer an open task", async () => {
     // Setup: task 7 was blocked by task 5, and task 5 is now completed.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -63,9 +49,9 @@ async function assertNeedsResearchIsTrueWhenTheOldIntegerBlockedByIsNoLongerAnOp
     const facts = await executeCollect(fixture);
     // Verification: research is needed for task 7.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
+});
 
-async function assertNeedsResearchIsFalseWhenNoCauseApplies(): Promise<void> {
+test("needsResearch is false when no cause applies", async () => {
     // Setup: old entry is current, no newer event, blocker still open, no repo.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -77,9 +63,9 @@ async function assertNeedsResearchIsFalseWhenNoCauseApplies(): Promise<void> {
     // Verification: neither task needs research and the old entry is carried along.
     assert.equal(facts.openTasks[1]!.needsResearch, false);
     assert.equal(facts.openTasks[1]!.oldEntry!.blockedBy, 5);
-}
+});
 
-async function assertNeedsResearchIsTrueWhenACommitMessageNamesTheTaskNumberAfterTheLastUpdate(): Promise<void> {
+test("needsResearch is true when a commit message names the task number after the last update", async () => {
     // Setup: a repo whose newest commit says #7.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -89,9 +75,9 @@ async function assertNeedsResearchIsTrueWhenACommitMessageNamesTheTaskNumberAfte
     const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
+});
 
-async function assertACommitThatNamesTaskSeventyDoesNotCountForTaskSeven(): Promise<void> {
+test("a commit that names #70 does not count for task 7", async () => {
     // Setup: a repo whose newest commit says #70.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -101,9 +87,9 @@ async function assertACommitThatNamesTaskSeventyDoesNotCountForTaskSeven(): Prom
     const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: no research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, false);
-}
+});
 
-async function assertNeedsResearchIsTrueWhenTheOldBranchHasACommitNewerThanLastUpdated(): Promise<void> {
+test("needsResearch is true when the old branch has a commit newer than lastUpdated", async () => {
     // Setup: an old entry on branch work, and a repo whose branch work has a fresh commit.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -113,13 +99,4 @@ async function assertNeedsResearchIsTrueWhenTheOldBranchHasACommitNewerThanLastU
     const facts = await executeCollect(fixture, false, [repoFolder]);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
-
-test("needsResearch is true for every task on a full run", assertNeedsResearchIsTrueForEveryTaskOnAFullRun);
-test("needsResearch is true for a task with no old entry", assertNeedsResearchIsTrueForATaskWithNoOldEntry);
-test("needsResearch is true when the last event is newer than the old lastUpdated", assertNeedsResearchIsTrueWhenTheLastEventIsNewerThanTheOldLastUpdated);
-test("needsResearch is true when the old integer blockedBy is no longer an open task", assertNeedsResearchIsTrueWhenTheOldIntegerBlockedByIsNoLongerAnOpenTask);
-test("needsResearch is false when no cause applies", assertNeedsResearchIsFalseWhenNoCauseApplies);
-test("needsResearch is true when a commit message names the task number after the last update", assertNeedsResearchIsTrueWhenACommitMessageNamesTheTaskNumberAfterTheLastUpdate);
-test("a commit that names #70 does not count for task 7", assertACommitThatNamesTaskSeventyDoesNotCountForTaskSeven);
-test("needsResearch is true when the old branch has a commit newer than lastUpdated", assertNeedsResearchIsTrueWhenTheOldBranchHasACommitNewerThanLastUpdated);
+});

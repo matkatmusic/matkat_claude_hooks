@@ -50,7 +50,7 @@ function formatLogBody(settings: SkillBodySettings): string {
     return formatSkillSettingsText(settings) + formatSkillStepsText(numberedSteps);
 }
 
-// Each call of the skill starts with no old laps. A full run, a split and a names command give given-up files a new try.
+// Each call starts with no old laps. A full run, split, or names command retries given-up files.
 function removeOldRunFiles(projectTop: string, onlyPhase: DebtPhase | undefined): void {
     removeLapState(projectTop);
     removeProgramAnswers(projectTop);

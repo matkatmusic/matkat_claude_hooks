@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { writeFileSync } from "node:fs";
 import { computeDebt } from "./debtCompute.ts";
-import { computeDebtForFiles } from "./debtComputeBatch.ts";
+import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
 import { setUpRepo } from "./debtRatchetTestHelpers.ts";
 
 test("test_marked_helper_file_needs_no_test_file", () => {

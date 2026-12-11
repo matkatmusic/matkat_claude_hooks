@@ -6,9 +6,9 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { executeHook } from "./debtRatchetTestHelpers.ts";
 
-function executeHookWithMissingTranscript(): string {
-    return executeHook({ session_id: "crash", transcript_path: "/no/such/transcript.jsonl" });
-}
+// function executeHookWithMissingTranscript(): string {
+//     return executeHook({ session_id: "crash", transcript_path: "/no/such/transcript.jsonl" });
+// }
 
 // function assertExecuteHookThrowsWhenHookCrashes(): void {
 //     // Scenario: the hook crashes, because the transcript file is missing. The helper must throw.

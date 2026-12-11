@@ -84,7 +84,7 @@ import { createFolder, createPlugin, createRepo, createSkill } from "./skillBody
 //     assert.ok(existsSync(join(folder, ".claude-plugin", "plugin.json")));
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_create_folder_makes_an_existing_folder", assertCreateFolderMakesAnExistingFolder);
 //     test("test_create_folder_uses_the_fixed_name_prefix", assertCreateFolderUsesTheFixedNamePrefix);
 //     test("test_create_folder_makes_a_different_folder_each_time", assertCreateFolderMakesADifferentFolderEachTime);
@@ -95,8 +95,8 @@ function main(): void {
 //     test("test_create_skill_works_when_the_parent_folder_is_deep", assertCreateSkillWorksWhenTheParentFolderIsDeep);
 //     test("test_create_plugin_writes_an_empty_plugin_json", assertCreatePluginWritesAnEmptyPluginJson);
 //     test("test_create_plugin_works_when_the_folder_already_exists", assertCreatePluginWorksWhenTheFolderAlreadyExists);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

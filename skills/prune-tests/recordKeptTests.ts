@@ -5,7 +5,8 @@ import { dirname } from "node:path";
 import { getRepoTopLevelFolder } from "../prune-shared-tasklist/skillBodyEmitter.ts";
 import { formatKeptKey, getKeptLogPath, readKeptLog, type KeptTest } from "./keptLog.ts";
 import { listTestsInFile, type TestRecord } from "./listTests.ts";
-import { readVerdicts, type VerdictRecord } from "./readVerdicts.ts";
+import { type VerdictRecord } from "./readVerdicts.ts";
+import { readVerdicts } from "./readVerdictsPart2.ts";
 
 function findTestRecord(repoRoot: string, verdict: VerdictRecord): TestRecord {
     for (const record of listTestsInFile(repoRoot, verdict.file).tests) {

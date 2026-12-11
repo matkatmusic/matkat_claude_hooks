@@ -1,6 +1,7 @@
 // test-helpers
 import { mkdirSync } from "node:fs";
-import { readVerdicts, type VerdictRead, type VerdictRecord } from "./readVerdicts.ts";
+import { type VerdictRead, type VerdictRecord } from "./readVerdicts.ts";
+import { readVerdicts } from "./readVerdictsPart2.ts";
 import { createRepo } from "./tempRepoTestHelpers.ts";
 import { readParts, type VerdictPart } from "./verdictParts.ts";
 
@@ -12,7 +13,7 @@ export function createChunkText(titles: string[]): string {
     return JSON.stringify([{ files: [{ file: "a.test.ts", titles }] }]);
 }
 
-// A repo with the tests a and b, one chunk of both, and these part files. A text value is written as it is.
+// A repo with tests a and b, one chunk, and the part files. Text values stay as they are.
 export function createVerdictFolder(parts: Record<string, unknown>): { repoRoot: string; folder: string } {
     const files: Record<string, string> = { "a.test.ts": "test('a', () => one());\ntest('b', () => two());\n", "chunks.json": createChunkText(["a", "b"]) };
     for (const [name, content] of Object.entries(parts))

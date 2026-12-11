@@ -1,7 +1,7 @@
 // No test, because the function calls code the script could not trace: - setUpStubs
 // @ts-ignore bun:test has no types in this tsconfig
 import { test, expect } from "bun:test";
-import { readRequestBody, findResultWrites } from "./registerTestHelpers";
+import { readRequestBody, findResultWrites } from './registerTestHelpersPart2';
 
 // function assertReadRequestBodyParsesTheBodyOfTheFirstCall() {
 //     // Two fetch calls with different JSON bodies.

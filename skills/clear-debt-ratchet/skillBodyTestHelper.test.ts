@@ -62,12 +62,6 @@ import { buildBodyFromLog, createFolder, getCopyPath, getPromptsFolder } from ".
 //     assert.equal(existsSync(logPath), true);
 // }
 
-function assertBuildBodyFromLogGivesABodyThatHoldsTheRepoFolder(): void {
-    // Build a body for one short path.
-    const { body, repo } = buildBodyFromLog("", ["a.ts"], []);
-    // The body names the repo folder.
-    assert.ok(body.includes(repo));
-}
 
 // Obsolete: the skill body writes no workflow copy.
 
@@ -87,10 +81,6 @@ function assertBuildBodyFromLogGivesABodyThatHoldsTheRepoFolder(): void {
 //     assert.equal(body.includes(`Job for \`${repo}/short.ts\``), false);
 // }
 
-function assertBuildBodyFromLogThrowsForCommandTextThatIsNotANumber(): void {
-    // Build a body with command text that is not a number.  The build throws.
-    assert.throws(buildBodyFromLog.bind(null, "abc", ["a.ts"], []));
-}
 
 // test("test_create_folder_makes_a_folder_that_exists", assertCreateFolderMakesAFolderThatExists);
 
@@ -106,7 +96,12 @@ function assertBuildBodyFromLogThrowsForCommandTextThatIsNotANumber(): void {
 
 // test("test_build_body_from_log_gives_a_log_path_next_to_the_repo", assertBuildBodyFromLogGivesALogPathNextToTheRepo);
 
-test("test_build_body_from_log_gives_a_body_that_holds_the_repo_folder", assertBuildBodyFromLogGivesABodyThatHoldsTheRepoFolder);
+test("test_build_body_from_log_gives_a_body_that_holds_the_repo_folder", () => {
+    // Build a body for one short path.
+    const { body, repo } = buildBodyFromLog("", ["a.ts"], []);
+    // The body names the repo folder.
+    assert.ok(body.includes(repo));
+});
 
 
 // test("test_build_body_from_log_writes_no_workflow_copy_for_a_long_path", assertBuildBodyFromLogWritesNoWorkflowCopyForALongPath);
@@ -114,4 +109,7 @@ test("test_build_body_from_log_gives_a_body_that_holds_the_repo_folder", assertB
 
 // test("test_build_body_from_log_does_not_name_a_short_path_as_a_file_to_split", assertBuildBodyFromLogDoesNotNameAShortPathAsAFileToSplit);
 
-test("test_build_body_from_log_throws_for_command_text_that_is_not_a_number", assertBuildBodyFromLogThrowsForCommandTextThatIsNotANumber);
+test("test_build_body_from_log_throws_for_command_text_that_is_not_a_number", () => {
+    // Build a body with command text that is not a number.  The build throws.
+    assert.throws(buildBodyFromLog.bind(null, "abc", ["a.ts"], []));
+});

@@ -3,9 +3,9 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { createFolder, getMaxFileLines, writeDebtLog } from "./skillBodyTestHelper.ts";
 
-function readLog(logPath: string): { files: Record<string, number>; total: number; details: Record<string, { eslintLines: number[]; eslintMessages: string[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> } {
-    return JSON.parse(readFileSync(logPath, "utf8"));
-}
+// function readLog(logPath: string): { files: Record<string, number>; total: number; details: Record<string, { eslintLines: number[]; eslintMessages: string[]; longCommentLines: number[]; lineCount: number; missingTest: boolean }> } {
+//     return JSON.parse(readFileSync(logPath, "utf8"));
+// }
 
 // writeDebtLog
 

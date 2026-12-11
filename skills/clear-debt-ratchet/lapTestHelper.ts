@@ -1,5 +1,4 @@
-// test-helpers
-// Shared by the test files of the lap rules.
+// test-helpers Shared by the test files of the lap rules.
 import type { LapFacts } from "./lapAction.ts";
 import { createEmptyLapState, type LapState } from "./lapState.ts";
 import type { TypeCheckError } from "./typeChecks.ts";

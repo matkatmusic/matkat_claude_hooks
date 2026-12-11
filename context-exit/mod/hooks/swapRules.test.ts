@@ -1,81 +1,59 @@
 import { test, expect } from 'claude-code/testing';
 import { isSwapDue, getSwapMode, getSwapPercent } from './swapRules';
+import { getSwapDueInput } from './swapRulesTestHelpers';
 
-function getSwapDueInput() {
-    return { swapMode: 'team', percent: 35, swapPercent: 30, backgroundTaskCount: 0, isSwapStarted: false } as const;
-}
-
-function assertSwapIsNotDueWithNoSwapMode() {
+test('isSwapDue is false with no swap mode', () => {
     expect(isSwapDue({ ...getSwapDueInput(), swapMode: undefined })).toBe(false);
-}
+});
 
-function assertSwapIsNotDueWhenPercentIsUndefined() {
+test('isSwapDue is false when the percent is undefined', () => {
     expect(isSwapDue({ ...getSwapDueInput(), percent: undefined })).toBe(false);
-}
+});
 
-function assertSwapIsNotDueWhenPercentIsBelowSwapPercent() {
+test('isSwapDue is false when the percent is below the swap percent', () => {
     expect(isSwapDue({ ...getSwapDueInput(), percent: 29 })).toBe(false);
-}
+});
 
-function assertSwapIsDueWhenPercentEqualsSwapPercent() {
+test('isSwapDue is true when the percent equals the swap percent', () => {
     expect(isSwapDue({ ...getSwapDueInput(), percent: 30 })).toBe(true);
-}
+});
 
-function assertSwapIsNotDueWithOneBackgroundTask() {
+test('isSwapDue is false with one background task', () => {
     expect(isSwapDue({ ...getSwapDueInput(), backgroundTaskCount: 1 })).toBe(false);
-}
+});
 
-function assertSwapIsNotDueWhenSwapAlreadyStarted() {
+test('isSwapDue is false when the swap already started', () => {
     expect(isSwapDue({ ...getSwapDueInput(), isSwapStarted: true })).toBe(false);
-}
+});
 
-function assertSwapIsDueWhenAllConditionsAreMet() {
+test('isSwapDue is true when all conditions are met', () => {
     expect(isSwapDue(getSwapDueInput())).toBe(true);
-}
+});
 
-function assertSwapModeIsTeamWhenTeamNameIsSet() {
+test('test_getSwapMode_returns_team_when_the_team_name_is_set', () => {
     expect(getSwapMode('team a', 'bed')).toBe('team');
-}
+});
 
-function assertSwapModeIsSingleWhenOnlyClaudeTmuxNameIsSet() {
+test('test_getSwapMode_returns_single_when_only_the_claude_tmux_name_is_set', () => {
     expect(getSwapMode(undefined, 'bed')).toBe('single');
-}
+});
 
-function assertSwapModeIsUndefinedWithoutBothNames() {
+test('test_getSwapMode_returns_undefined_without_both_names', () => {
     expect(getSwapMode(undefined, undefined)).toBe(undefined);
-}
+});
 
-function assertSwapPercentUsesEnvironmentValueInSingleMode() {
+test('test_getSwapPercent_uses_the_environment_value_in_single_mode', () => {
     expect(getSwapPercent('single', '5', 30)).toBe(5);
-}
+});
 
-function assertSwapPercentUsesDispatchValueWithoutEnvironmentValue() {
+test('test_getSwapPercent_uses_the_dispatch_value_without_an_environment_value', () => {
     expect(getSwapPercent('single', undefined, 30)).toBe(30);
-}
+});
 
-function assertSwapPercentIgnoresEnvironmentValueInTeamMode() {
+test('test_getSwapPercent_ignores_the_environment_value_in_team_mode', () => {
     expect(getSwapPercent('team', '5', 30)).toBe(30);
-}
+});
 
-function getSwapPercentForTextThatIsNotAWholeNumber() {
-    return getSwapPercent('single', 'abc', 30);
-}
-
-function assertSwapPercentThrowsForValueThatIsNotAWholeNumber() {
-    expect(getSwapPercentForTextThatIsNotAWholeNumber).toThrow(/CLAUDE_TMUX_SWAP_PERCENT/);
-}
-
-test('isSwapDue is false with no swap mode', assertSwapIsNotDueWithNoSwapMode);
-test('isSwapDue is false when the percent is undefined', assertSwapIsNotDueWhenPercentIsUndefined);
-test('isSwapDue is false when the percent is below the swap percent', assertSwapIsNotDueWhenPercentIsBelowSwapPercent);
-test('isSwapDue is true when the percent equals the swap percent', assertSwapIsDueWhenPercentEqualsSwapPercent);
-test('isSwapDue is false with one background task', assertSwapIsNotDueWithOneBackgroundTask);
-test('isSwapDue is false when the swap already started', assertSwapIsNotDueWhenSwapAlreadyStarted);
-test('isSwapDue is true when all conditions are met', assertSwapIsDueWhenAllConditionsAreMet);
-test('test_getSwapMode_returns_team_when_the_team_name_is_set', assertSwapModeIsTeamWhenTeamNameIsSet);
-test('test_getSwapMode_returns_single_when_only_the_claude_tmux_name_is_set', assertSwapModeIsSingleWhenOnlyClaudeTmuxNameIsSet);
-test('test_getSwapMode_returns_undefined_without_both_names', assertSwapModeIsUndefinedWithoutBothNames);
-test('test_getSwapPercent_uses_the_environment_value_in_single_mode', assertSwapPercentUsesEnvironmentValueInSingleMode);
-test('test_getSwapPercent_uses_the_dispatch_value_without_an_environment_value', assertSwapPercentUsesDispatchValueWithoutEnvironmentValue);
-test('test_getSwapPercent_ignores_the_environment_value_in_team_mode', assertSwapPercentIgnoresEnvironmentValueInTeamMode);
-test('test_getSwapPercent_throws_for_a_value_that_is_not_a_whole_number', assertSwapPercentThrowsForValueThatIsNotAWholeNumber);
+test('test_getSwapPercent_throws_for_a_value_that_is_not_a_whole_number', () => {
+    expect(getSwapPercent.bind(null, 'single', 'abc', 30)).toThrow(/CLAUDE_TMUX_SWAP_PERCENT/);
+});

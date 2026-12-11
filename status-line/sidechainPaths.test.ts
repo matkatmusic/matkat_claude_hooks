@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { findSidechainPaths } from "./sidechainPaths.ts";
 
-async function assertOnlySidechainFilesAreFound(): Promise<void> {
+test("finds only the sidechain files of a session", async () => {
     const sessionDir = `${tmpdir()}/sidechain-test-${Date.now()}`;
     await mkdir(`${sessionDir}/subagents`, { recursive: true });
     await writeFile(`${sessionDir}/subagents/agent-x.jsonl`, "");
@@ -13,12 +13,4 @@ async function assertOnlySidechainFilesAreFound(): Promise<void> {
     const paths = await findSidechainPaths(`${sessionDir}.jsonl`, "/no/such/folder");
     assert.deepEqual(paths, [`${sessionDir}/subagents/agent-x.jsonl`]);
     await rm(sessionDir, { recursive: true });
-}
-
-function main(): void {
-    test("finds only the sidechain files of a session", assertOnlySidechainFilesAreFound);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

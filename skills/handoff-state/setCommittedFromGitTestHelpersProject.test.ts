@@ -4,14 +4,14 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createProject, getSessionId, writeTranscript } from "./setCommittedFromGitTestHelpers.ts";
 
-function readGitOutput(folder: string, args: string[]): string {
-    const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
-    return result.stdout;
-}
+// function readGitOutput(folder: string, args: string[]): string {
+//     const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+//     return result.stdout;
+// }
 
-function readTranscriptText(): string {
-    return readFileSync(`${process.env.HOME}/.claude/projects/some-project/${getSessionId()}.jsonl`, "utf8");
-}
+// function readTranscriptText(): string {
+//     return readFileSync(`${process.env.HOME}/.claude/projects/some-project/${getSessionId()}.jsonl`, "utf8");
+// }
 
 // function assertWriteTranscriptWritesOneJsonLinePerObject(): void {
 //     // write two objects as a transcript
@@ -64,7 +64,7 @@ function readTranscriptText(): string {
 //     assert.equal(readTranscriptText(), "\n");
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_writeTranscript_writes_one_json_line_per_object", assertWriteTranscriptWritesOneJsonLinePerObject);
 //     test("test_writeTranscript_writes_only_a_line_break_for_no_objects", assertWriteTranscriptWritesOnlyALineBreakForNoObjects);
 //     test("test_writeTranscript_sets_home_to_a_new_folder", assertWriteTranscriptSetsHomeToANewFolder);
@@ -72,8 +72,8 @@ function main(): void {
 //     test("test_createProject_leaves_a_clean_tree", assertCreateProjectLeavesACleanTree);
 //     test("test_createProject_makes_the_idle_state_folder", assertCreateProjectMakesTheIdleStateFolder);
 //     test("test_createProject_writes_an_empty_transcript", assertCreateProjectWritesAnEmptyTranscript);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

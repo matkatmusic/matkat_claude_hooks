@@ -8,10 +8,10 @@ import { createSubjectFixture, findInitializerOf } from "./callOriginsTestHelper
 //     assert.equal(findInitializerOf(fixture, "subject").getText(), "a + 1");
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_a_subject_fixture_holds_the_initializer", assertSubjectFixtureHoldsTheInitializer);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

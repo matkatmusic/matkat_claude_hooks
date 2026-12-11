@@ -16,13 +16,13 @@ import { buildInitialPass } from "./blockNpmTestScripts.ts";
 
 // test("buildInitialPass: embeds the log path in the tee line and the awk message", test_buildInitialPassEmbedsLogPath);
 
-function executeInitialPassWithSuiteOutput(suiteOutput: string, exitCode: number): string {
-    const project = mkdtempSync(`${tmpdir()}/initial-pass-`);
-    writeFileSync(`${project}/suite-output.txt`, suiteOutput);
-    writeFileSync(`${project}/package.json`, JSON.stringify({ scripts: { test: `cat suite-output.txt; exit ${exitCode}` } }));
-    const run = spawnSync("bash", ["-c", buildInitialPass(`${project}/run.log`)], { cwd: project, encoding: "utf8" });
-    return run.stdout;
-}
+// function executeInitialPassWithSuiteOutput(suiteOutput: string, exitCode: number): string {
+//     const project = mkdtempSync(`${tmpdir()}/initial-pass-`);
+//     writeFileSync(`${project}/suite-output.txt`, suiteOutput);
+//     writeFileSync(`${project}/package.json`, JSON.stringify({ scripts: { test: `cat suite-output.txt; exit ${exitCode}` } }));
+//     const run = spawnSync("bash", ["-c", buildInitialPass(`${project}/run.log`)], { cwd: project, encoding: "utf8" });
+//     return run.stdout;
+// }
 
 // function test_buildInitialPassPrintsFailedNameOnce() {
 //     const output = executeInitialPassWithSuiteOutput(

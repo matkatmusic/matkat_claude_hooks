@@ -6,17 +6,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { copyUntrackedFiles } from "./strangerBed.ts";
 import { addUnknownHook, readDispatchTexts, removeEnablement, writeDispatchTexts, setEnablement, setValue } from "./strangerDispatch.ts";
+import { createClone, createDispatchClone } from "./runStrangerTestHelpers.ts";
 
-function createDispatchClone(): string {
-    const clone = mkdtempSync(path.join(tmpdir(), "run-stranger-dispatch-"));
-    mkdirSync(path.join(clone, "dispatcher"));
-    const settings = { enablements: { "hook-a": { Stop: true, SubagentStop: false } }, values: {} };
-    writeFileSync(path.join(clone, "dispatcher", "dispatch.json"), JSON.stringify(settings));
-    writeFileSync(path.join(clone, "dispatcher", "user-dispatch.json"), JSON.stringify(settings));
-    return clone;
-}
-
-function assertCopyUntrackedFilesCopiesUntrackedAndSkipsIgnored() {
+test("copyUntrackedFiles copies untracked files and skips ignored ones", () => {
     const repo = mkdtempSync(path.join(tmpdir(), "run-stranger-repo-"));
     const clone = mkdtempSync(path.join(tmpdir(), "run-stranger-copy-"));
     spawnSync("git", ["init", "-q"], { cwd: repo });
@@ -27,10 +19,9 @@ function assertCopyUntrackedFilesCopiesUntrackedAndSkipsIgnored() {
     copyUntrackedFiles(repo, clone);
     assert.equal(readFileSync(path.join(clone, "sub", "new.md"), "utf8"), "new");
     assert.equal(existsSync(path.join(clone, "ignored.txt")), false);
-}
-test("copyUntrackedFiles copies untracked files and skips ignored ones", assertCopyUntrackedFilesCopiesUntrackedAndSkipsIgnored);
+});
 
-function assertRemoveEnablementRemovesOneEventFromBothFiles() {
+test("removeEnablement removes one event from both files", () => {
     const clone = createDispatchClone();
     removeEnablement(clone, "hook-a", "Stop");
     for (const fileName of ["dispatch.json", "user-dispatch.json"]) {
@@ -38,10 +29,9 @@ function assertRemoveEnablementRemovesOneEventFromBothFiles() {
         assert.equal("Stop" in written.enablements["hook-a"], false);
         assert.equal(written.enablements["hook-a"].SubagentStop, false);
     }
-}
-test("removeEnablement removes one event from both files", assertRemoveEnablementRemovesOneEventFromBothFiles);
+});
 
-function assertAddUnknownHookAddsNameAndWriteDispatchTextsUndoesIt() {
+test("addUnknownHook adds a hook name and writeDispatchTexts undoes it", () => {
     const clone = createDispatchClone();
     const saved = readDispatchTexts(clone);
     addUnknownHook(clone, "no-such-hook");
@@ -49,36 +39,25 @@ function assertAddUnknownHookAddsNameAndWriteDispatchTextsUndoesIt() {
     assert.equal(changed.enablements["no-such-hook"].Stop, true);
     writeDispatchTexts(clone, saved);
     assert.deepEqual(readDispatchTexts(clone), saved);
-}
-test("addUnknownHook adds a hook name and writeDispatchTexts undoes it", assertAddUnknownHookAddsNameAndWriteDispatchTextsUndoesIt);
+});
 
-function createClone(): string {
-    const clone = mkdtempSync(path.join(tmpdir(), "run-stranger-"));
-    mkdirSync(path.join(clone, "dispatcher"));
-    const userDispatch = { enablements: { "blockBashEdits": { PreToolUse: true } }, values: { shared: { KEY: "old" } } };
-    writeFileSync(path.join(clone, "dispatcher", "user-dispatch.json"), JSON.stringify(userDispatch));
-    return clone;
-}
-
-function assertSetEnablementChangesOneEnablementAndKeepsValues() {
+test("setEnablement changes one enablement and keeps the values", () => {
     const clone = createClone();
     setEnablement(clone, "blockBashEdits", "PreToolUse", false);
     const written = JSON.parse(readFileSync(path.join(clone, "dispatcher", "user-dispatch.json"), "utf8"));
     assert.equal(written.enablements["blockBashEdits"].PreToolUse, false);
     assert.equal(written.values.shared.KEY, "old");
-}
-test("setEnablement changes one enablement and keeps the values", assertSetEnablementChangesOneEnablementAndKeepsValues);
+});
 
-function assertSetValueChangesOneValueAndKeepsEnablements() {
+test("setValue changes one value and keeps the enablements", () => {
     const clone = createClone();
     setValue(clone, "shared", "KEY", "new");
     const written = JSON.parse(readFileSync(path.join(clone, "dispatcher", "user-dispatch.json"), "utf8"));
     assert.equal(written.values.shared.KEY, "new");
     assert.equal(written.enablements["blockBashEdits"].PreToolUse, true);
-}
-test("setValue changes one value and keeps the enablements", assertSetValueChangesOneValueAndKeepsEnablements);
+});
 
-function assertExitsWithErrorWhenBedIsMissing() {
+test("exits with an error when --bed is missing", () => {
     const scriptPath = `${import.meta.dirname}/runStranger.ts`;
     const result = spawnSync("bun", [scriptPath], {
         encoding: "utf8",
@@ -86,5 +65,4 @@ function assertExitsWithErrorWhenBedIsMissing() {
     });
     assert.notEqual(result.status, 0);
     assert.ok(result.stderr.includes("--bed is required"));
-}
-test("exits with an error when --bed is missing", assertExitsWithErrorWhenBedIsMissing);
+});

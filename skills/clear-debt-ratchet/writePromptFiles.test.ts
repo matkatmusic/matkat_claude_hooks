@@ -2,8 +2,9 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRepo, executeScript, getLogPath, listPromptFiles, readFixJobs, runScript } from "./writeFixWorkflowTestHelper.ts";
+import { readJobsOfDebtLines } from "./writePromptFilesTestHelpers.ts";
 
-function assertPromptOfTsFileWithNoTestHoldsTracedFunctionLists(): void {
+test("test_the_prompt_of_a_ts_file_with_no_test_holds_the_traced_function_lists", () => {
     // A file with one export that fetches and one that does not, and no test file.
     const repo = createRepo();
     writeFileSync(`${repo}/a.ts`, `export function addOne(n: number) { return n + 1; }\nexport function loadPage() { return fetch("x"); }\n`);
@@ -17,18 +18,16 @@ function assertPromptOfTsFileWithNoTestHoldsTracedFunctionLists(): void {
     assert.ok(prompt.includes("\n- addOne\n"));
     assert.ok(prompt.includes("\n// - loadPage\n"));
     assert.equal(prompt.includes("\n- loadPage\n"), false);
-}
-test("test_the_prompt_of_a_ts_file_with_no_test_holds_the_traced_function_lists", assertPromptOfTsFileWithNoTestHoldsTracedFunctionLists);
+});
 
-function assertTwoFilesWithSameNameGetTwoPromptFiles(): void {
+test("test_two_files_with_the_same_name_get_two_prompt_files", () => {
     const repo = createRepo();
     const { run } = executeScript(["1"], ["a.ts", "sub/a.ts"], repo);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(listPromptFiles(repo).length, 2);
-}
-test("test_two_files_with_the_same_name_get_two_prompt_files", assertTwoFilesWithSameNameGetTwoPromptFiles);
+});
 
-function assertAfterSecondRunOnlyItsPromptFilesExist(): void {
+test("test_after_a_second_run_only_its_prompt_files_exist", () => {
     const repo = createRepo();
     executeScript(["1"], ["old.ts", "also.ts"], repo);
     const { run } = executeScript(["1"], ["new.ts"], repo);
@@ -38,36 +37,18 @@ function assertAfterSecondRunOnlyItsPromptFilesExist(): void {
     for (const job of readFixJobs(JSON.parse(run.stdout).scriptPath))
         sourcePaths.push(job[0]);
     assert.deepEqual(sourcePaths, [`${repo}/new.ts`]);
-}
-test("test_after_a_second_run_only_its_prompt_files_exist", assertAfterSecondRunOnlyItsPromptFilesExist);
+});
 
-// Writes a.ts with one debt message on each given line, runs the script, and returns the fix jobs.
-function readJobsOfDebtLines(repo: string, sourceText: string, debtLines: number[]): [string, string][] {
-    writeFileSync(`${repo}/a.ts`, sourceText);
-    const eslintMessages: { line: number; column: number; message: string }[] = [];
-    for (const line of debtLines)
-        eslintMessages.push({ line, column: 1, message: "No global variables: move the value into a function." });
-    const detail = { eslintLines: debtLines, eslintMessages, longCommentLines: [], lineCount: 2, missingTest: false };
-    const logPath = getLogPath(repo);
-    writeFileSync(logPath, JSON.stringify({ files: { "a.ts": debtLines.length }, total: debtLines.length, details: { "a.ts": detail } }));
-    const run = runScript(repo, ["1"]);
-    rmSync(logPath);
-    assert.equal(run.status, 0, run.stderr);
-    return readFixJobs(JSON.parse(run.stdout).scriptPath);
-}
-
-
-function assertFileWithOnlyExportedValueDebtGetsOneFixJob(): void {
+test("test_file_with_only_exported_value_debt_gets_one_fix_job", () => {
     // A file whose one debt message is on an exported value, and no missing test.
     const repo = createRepo();
     const fixJobs = readJobsOfDebtLines(repo, "export const LIMIT = 5;\n", [1]);
     // The flagged value is real work for a fix helper.
     assert.equal(fixJobs.length, 1);
     assert.equal(listPromptFiles(repo).length, 1);
-}
-test("test_file_with_only_exported_value_debt_gets_one_fix_job", assertFileWithOnlyExportedValueDebtGetsOneFixJob);
+});
 
-function assertFileWithLocalAndExportedValueDebtGetsOneFixJob(): void {
+test("test_file_with_local_and_exported_value_debt_gets_one_fix_job", () => {
     // Line 1 is an exported value with debt, line 2 is a local value with debt.
     const repo = createRepo();
     const fixJobs = readJobsOfDebtLines(repo, "export const LIMIT = 5;\nconst step = 1;\n", [1, 2]);
@@ -79,10 +60,9 @@ function assertFileWithLocalAndExportedValueDebtGetsOneFixJob(): void {
     const prompt = readFileSync(fixJobs[0][1], "utf8");
     assert.ok(prompt.includes("LIMIT"));
     assert.ok(prompt.includes("export const LIMIT"));
-}
-test("test_file_with_local_and_exported_value_debt_gets_one_fix_job", assertFileWithLocalAndExportedValueDebtGetsOneFixJob);
+});
 
-function assertRenameListOfTheLogReachesThePrompt(): void {
+test("test_the_rename_list_of_the_log_reaches_the_prompt", () => {
     // The log marks a function of a.ts for renaming; the file text lacks that name.
     const repo = createRepo();
     writeFileSync(`${repo}/a.ts`, "const step = 1;\n");
@@ -96,5 +76,4 @@ function assertRenameListOfTheLogReachesThePrompt(): void {
     assert.equal(run.status, 0, run.stderr);
     // The name reaches the prompt file.
     assert.ok(readFileSync(readFixJobs(JSON.parse(run.stdout).scriptPath)[0][1], "utf8").includes("markedFunction"));
-}
-test("test_the_rename_list_of_the_log_reaches_the_prompt", assertRenameListOfTheLogReachesThePrompt);
+});

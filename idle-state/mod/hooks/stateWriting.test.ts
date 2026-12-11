@@ -5,7 +5,7 @@ import { getStateObject } from './idleStateTestHelpers';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getStateMessages, resetIdleState } from './stateWritingTestHelpers';
 
-async function assertWriteStateFileAndExitSkipsWhenAborted() {
+test('writeStateFileAndExit writes no file after an aborted turn', async () => {
     resetIdleState();
     getIdleState().isWritingState = true;
     const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
@@ -13,9 +13,9 @@ async function assertWriteStateFileAndExitSkipsWhenAborted() {
     expect(fake.written).toEqual([]);
     expect(fake.commands).toEqual([]);
     expect(getIdleState().isWritingState).toBe(false);
-}
+});
 
-async function assertWriteStateFileAndExitWritesFileThenExits() {
+test('writeStateFileAndExit writes the state file, then exits', async () => {
     resetIdleState();
     getIdleState().isWritingState = true;
     const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
@@ -28,9 +28,9 @@ async function assertWriteStateFileAndExitWritesFileThenExits() {
     expect(getIdleState().isWritingState).toBe(false);
     expect(fake.commands).toEqual(['exit']);
     expect(fake.timers).toEqual([]);
-}
+});
 
-async function assertWriteStateFileAndExitPushesKeysWhenProgramRuns() {
+test('writeStateFileAndExit pushes the exit keys when a program runs', async () => {
     resetIdleState();
     const { fake, engine } = createFakeEngine(getStateMessages(JSON.stringify(getStateObject())));
     fake.foundPids = '123\n';
@@ -40,8 +40,4 @@ async function assertWriteStateFileAndExitPushesKeysWhenProgramRuns() {
     expect(fake.timers[0]?.ms).toBe(getExitKeyDelayMinutes() * getMsPerMinute());
     await fake.timers[0]?.run();
     expect(fake.argvs[fake.argvs.length - 1]?.[0]).toBe('python3');
-}
-
-test('writeStateFileAndExit writes no file after an aborted turn', assertWriteStateFileAndExitSkipsWhenAborted);
-test('writeStateFileAndExit writes the state file, then exits', assertWriteStateFileAndExitWritesFileThenExits);
-test('writeStateFileAndExit pushes the exit keys when a program runs', assertWriteStateFileAndExitPushesKeysWhenProgramRuns);
+});

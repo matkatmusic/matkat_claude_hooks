@@ -5,7 +5,7 @@ import { executeTurnAndWait } from './checkerTestHelpers';
 import { getSeedQuestions } from './typesafeSeedCopy';
 import { buildAnswersText, buildNoulEntry, buildQuestionsText, buildQuietAnswersText, containsFailureLog, readFailureLog, setUpTypesafeStubs } from './typesafeTestHelpers';
 
-async function assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoRequest($: Engine, on: On) {
+test('test_misspelled_backticked_key_in_instructions_throws_and_sends_no_request', async ($: Engine, on: On) => {
     const instructions = { background: '`agentRepy` is a reply. `openTasks` lists tasks.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -14,9 +14,9 @@ async function assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoReques
     expect(failureLog).toContain('alpha');
     expect(failureLog).toContain('agentRepy');
     expect(fetchCalls).toHaveLength(0);
-}
+});
 
-async function assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest($: Engine, on: On) {
+test('test_misspelled_backticked_key_in_criteria_throws_and_sends_no_request', async ($: Engine, on: On) => {
     const criteria = { true: 'the `agentReply` says it', false: 'the `openTaks` lists it' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { criteria }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText });
@@ -25,9 +25,9 @@ async function assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest($:
     expect(failureLog).toContain('alpha');
     expect(failureLog).toContain('openTaks');
     expect(fetchCalls).toHaveLength(0);
-}
+});
 
-async function assertUsedTrueKeyAbsentFromTheTextThrows($: Engine, on: On) {
+test('test_used_true_key_absent_from_the_text_throws', async ($: Engine, on: On) => {
     const instructions = { background: '`agentReply` is a reply.', question: 'Is it so?' };
     const criteria = { true: 'the `agentReply` says it', false: 'it does not' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions, criteria }) });
@@ -37,26 +37,26 @@ async function assertUsedTrueKeyAbsentFromTheTextThrows($: Engine, on: On) {
     expect(failureLog).toContain('alpha');
     expect(failureLog).toContain('openTasks');
     expect(fetchCalls).toHaveLength(0);
-}
+});
 
-async function assertUsedFalseKeyAbsentFromTheTextPasses($: Engine, on: On) {
+test('test_used_false_key_absent_from_the_text_passes', async ($: Engine, on: On) => {
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha') });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
     expect(containsFailureLog(fileWrites)).toBe(false);
-}
+});
 
-async function assertUsedFalseKeyPresentInTheTextPasses($: Engine, on: On) {
+test('test_used_false_key_present_in_the_text_passes', async ($: Engine, on: On) => {
     const instructions = { background: '`agentReply` is a reply. `openTasks` lists tasks. `userPrompt` is the prompt.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha', {}, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
     expect(containsFailureLog(fileWrites)).toBe(false);
-}
+});
 
-async function assertSameTypoInExpectedInputsAndTheTextThrows($: Engine, on: On) {
+test('test_same_typo_in_expected_inputs_and_the_text_throws', async ($: Engine, on: On) => {
     const expectedInputs = [{ name: 'agentRepy', used: true }, { name: 'openTasks', used: true }];
     const instructions = { background: '`agentRepy` is a reply. `openTasks` lists tasks.', question: 'Is it so?' };
     const criteria = { true: 'the `agentRepy` says it', false: 'it does not' };
@@ -67,18 +67,18 @@ async function assertSameTypoInExpectedInputsAndTheTextThrows($: Engine, on: On)
     expect(failureLog).toContain('alpha');
     expect(failureLog).toContain('agentRepy');
     expect(fetchCalls).toHaveLength(0);
-}
+});
 
-async function assertDisabledQuestionWithATypoIsNotChecked($: Engine, on: On) {
+test('test_disabled_question_with_a_typo_is_not_checked', async ($: Engine, on: On) => {
     const instructions = { background: '`agentRepy` is a reply.', question: 'Is it so?' };
     const questionsText = buildQuestionsText({ alpha: buildNoulEntry('alpha'), beta: buildNoulEntry('beta', { enabled: false }, { instructions }) });
     const { fileWrites, fetchCalls } = setUpTypesafeStubs(on, { questionsText, fetchText: buildQuietAnswersText() });
     await executeTurnAndWait($);
     expect(fetchCalls).toHaveLength(1);
     expect(containsFailureLog(fileWrites)).toBe(false);
-}
+});
 
-async function assertSeedQuestionsPassTheSpellcheckAndSendOneRequest($: Engine, on: On) {
+test('test_seed_questions_pass_the_spellcheck_and_send_one_request', async ($: Engine, on: On) => {
     const answers: Record<string, unknown> = {};
     for (const name of Object.keys(getSeedQuestions()))
         answers[name] = { type: 'noul', noul: 0.1 };
@@ -90,19 +90,4 @@ async function assertSeedQuestionsPassTheSpellcheckAndSendOneRequest($: Engine, 
     if (requestBody === undefined)
         throw new Error('the first fetch call has no request body');
     expect(Object.keys(JSON.parse(requestBody).questions)).toEqual(Object.keys(getSeedQuestions()));
-}
-
-test('test_misspelled_backticked_key_in_instructions_throws_and_sends_no_request', assertMisspelledBacktickedKeyInInstructionsThrowsAndSendsNoRequest);
-
-test('test_misspelled_backticked_key_in_criteria_throws_and_sends_no_request', assertMisspelledBacktickedKeyInCriteriaThrowsAndSendsNoRequest);
-
-test('test_used_true_key_absent_from_the_text_throws', assertUsedTrueKeyAbsentFromTheTextThrows);
-
-test('test_used_false_key_absent_from_the_text_passes', assertUsedFalseKeyAbsentFromTheTextPasses);
-
-test('test_used_false_key_present_in_the_text_passes', assertUsedFalseKeyPresentInTheTextPasses);
-
-test('test_same_typo_in_expected_inputs_and_the_text_throws', assertSameTypoInExpectedInputsAndTheTextThrows);
-
-test('test_disabled_question_with_a_typo_is_not_checked', assertDisabledQuestionWithATypoIsNotChecked);
-test('test_seed_questions_pass_the_spellcheck_and_send_one_request', assertSeedQuestionsPassTheSpellcheckAndSendOneRequest);
+});

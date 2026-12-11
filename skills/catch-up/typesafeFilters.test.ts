@@ -4,70 +4,50 @@ import { strict as assert } from "node:assert";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { mergeSameMeaningItems, writeTypesafeLog, type TypesafeLog } from "./typesafeFilters.ts";
-import { buildFakeClient, buildItems } from "./typesafeFiltersTestHelpers.ts";
+import { buildFakeClient, buildItems, getNoDecision, readItemTexts } from "./typesafeFiltersTestHelpers.ts";
 
-function collectTexts(items: { text: string }[]): string[] {
-    const texts: string[] = [];
-    for (const item of items)
-        texts.push(item.text);
-    return texts;
-}
-
-function getNoDecision() {
-    return { choice: "no", probability: 0.9 };
-}
-
-function getMergeDecision(name: string) {
-    if (name === "pair_0_1")
-        return { choice: "yes", probability: 0.9 };
-    if (name === "pair_1_2")
-        return { choice: "unclear", probability: 0.9 };
-    return getNoDecision();
-}
-
-function buildNumberedTexts(count: number): string[] {
-    const texts: string[] = [];
-    for (let index = 0; index < count; index++)
-        texts.push(`item ${index}`);
-    return texts;
-}
-
-async function mergeDropsOlderOnYesKeepsOnUnclear() {
-    const { client, requests } = buildFakeClient(getMergeDecision);
+test("merge drops the older item on yes and keeps both on unclear", async () => {
+    const choicesByPair: Record<string, string> = { pair_0_1: "yes", pair_1_2: "unclear" };
+    function getDecisionForPair(name: string) {
+        return { choice: choicesByPair[name] ?? "no", probability: 0.9 };
+    }
+    const { client, requests } = buildFakeClient(getDecisionForPair);
     const kept = await mergeSameMeaningItems(client, buildItems("a", "b", "c"), "actions", []);
-    assert.deepEqual(collectTexts(kept), ["b", "c"]);
+    assert.deepEqual(readItemTexts(kept), ["b", "c"]);
     assert.equal(kept[0].file, "2026-10-15-0900-aaaaaaaa");
     assert.equal(kept[0].sessionId, "s");
     assert.equal(requests.length, 1);
     assert.deepEqual(Object.keys(requests[0].questions), ["pair_0_1", "pair_0_2", "pair_1_2"]);
     assert.match(requests[0].questions.pair_0_2.instructions, /items\[0\]\.text.*items\[2\]\.text/);
-}
+});
 
-async function mergeBatchesAtOneHundredQuestions() {
+test("merge sends at most 100 questions per request", async () => {
     const { client, requests } = buildFakeClient(getNoDecision);
-    const texts = buildNumberedTexts(15);
+    const texts: string[] = [];
+    for (let index = 0; index < 15; index++)
+        texts.push(`item ${index}`);
     const kept = await mergeSameMeaningItems(client, buildItems(...texts), "rules", []);
     assert.equal(kept.length, 15);
     assert.equal(requests.length, 2);
     assert.equal(Object.keys(requests[0].questions).length, 100);
     assert.equal(Object.keys(requests[1].questions).length, 5);
-}
+});
 
-async function mergeSkipsPairsThatDifferOnlyByTaskPrefix() {
+test("merge skips pairs that differ only by a Task prefix", async () => {
     const { client, requests } = buildFakeClient(getNoDecision);
     const kept = await mergeSameMeaningItems(client, buildItems("Task #1: x", "#1: x"), "actions", []);
     assert.equal(requests.length, 0);
-    assert.deepEqual(collectTexts(kept), ["#1: x"]);
-}
+    assert.deepEqual(readItemTexts(kept), ["#1: x"]);
+});
 
-async function mergeSendsNothingForOneItem() {
+test("merge sends nothing for one item", async () => {
     const { client, requests } = buildFakeClient(getNoDecision);
     const kept = await mergeSameMeaningItems(client, buildItems("only"), "rules", []);
     assert.equal(kept.length, 1);
     assert.equal(requests.length, 0);
-}
+});
 
-async function logHoldsItemTextAndAnswers() {
+test("the log file holds item text and answers", async () => {
     const root = mkdtempSync(`${tmpdir()}/catch-up-log-`);
     mkdirSync(`${root}/.idleState`);
     const log: TypesafeLog = [];
@@ -81,16 +61,4 @@ async function logHoldsItemTextAndAnswers() {
     assert.deepEqual(written[0].itemTexts, ["a", "b"]);
     assert.equal(written[0].answers.pair_0_1.choice, "no");
     assert.equal(written[0].answers.pair_0_1.confidence, 0.9);
-}
-
-function main(): void {
-    test("merge drops the older item on yes and keeps both on unclear", mergeDropsOlderOnYesKeepsOnUnclear);
-    test("merge sends at most 100 questions per request", mergeBatchesAtOneHundredQuestions);
-    test("merge skips pairs that differ only by a Task prefix", mergeSkipsPairsThatDifferOnlyByTaskPrefix);
-    test("merge sends nothing for one item", mergeSendsNothingForOneItem);
-    test("the log file holds item text and answers", logHoldsItemTextAndAnswers);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

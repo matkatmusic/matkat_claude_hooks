@@ -4,16 +4,16 @@ import { test, expect } from "bun:test";
 import type { Engine } from "claude-code/testing";
 import { executeTurnAndWait, getAnswer, getNudgePath, readNudgeFile } from "./checkerTestHelpers";
 
-function buildNudgeText(did: string): string {
-    return JSON.stringify([{ did, do: "do it", proof: "proof" }]);
-}
+// function buildNudgeText(did: string): string {
+//     return JSON.stringify([{ did, do: "do it", proof: "proof" }]);
+// }
 
-function createFakeEngine(completeCalls: unknown[]): Engine {
-    async function storeCompleteCall(input: unknown) {
-        completeCalls.push(input);
-    }
-    return { turn: { complete: storeCompleteCall } } as unknown as Engine;
-}
+// function createFakeEngine(completeCalls: unknown[]): Engine {
+//     async function storeCompleteCall(input: unknown) {
+//         completeCalls.push(input);
+//     }
+//     return { turn: { complete: storeCompleteCall } } as unknown as Engine;
+// }
 
 // function assertReadNudgeFileReturnsParsedArrayFromNudgePath() {
 //     // Write one nudge file text at the nudge path.

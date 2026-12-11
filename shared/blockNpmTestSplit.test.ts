@@ -7,31 +7,25 @@ import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
 
 import { isNodeProject } from "../block-npm-test/blockNpmTestScripts.ts";
 
-function test_isNodeProjectInCwd() {
+test("isNodeProject: package.json in cwd", () => {
     const dir = mkdtempSync(`${tmpdir()}/node-project-`);
     writeFileSync(`${dir}/package.json`, "{}");
     assert.equal(isNodeProject(dir), true);
-}
+});
 
-test("isNodeProject: package.json in cwd", test_isNodeProjectInCwd);
-
-function test_isNodeProjectInParentFolder() {
+test("isNodeProject: package.json in a parent folder", () => {
     const root = mkdtempSync(`${tmpdir()}/node-project-`);
     writeFileSync(`${root}/package.json`, "{}");
     mkdirSync(`${root}/src/deep`, { recursive: true });
     assert.equal(isNodeProject(`${root}/src/deep`), true);
-}
+});
 
-test("isNodeProject: package.json in a parent folder", test_isNodeProjectInParentFolder);
-
-function test_isNodeProjectWithoutPackageJson() {
+test("isNodeProject: no package.json anywhere above (a C++ or PHP tree)", () => {
     const dir = mkdtempSync(`${tmpdir()}/cpp-project-`);
     assert.equal(isNodeProject(dir), false);
-}
+});
 
-test("isNodeProject: no package.json anywhere above (a C++ or PHP tree)", test_isNodeProjectWithoutPackageJson);
-
-function test_splitSimpleCommandsAtUnquotedSeparators() {
+test("splitSimpleCommands splits at unquoted separators only", () => {
     // The & in 2>&1 splits too; the stray ["1"] segment is harmless for runner detection.
     assert.deepEqual(splitSimpleCommands("cd /x && npm test 2>&1 | tail -50"), [
         ["cd", "/x"],
@@ -43,9 +37,7 @@ function test_splitSimpleCommandsAtUnquotedSeparators() {
     assert.deepEqual(splitSimpleCommands("echo 'x | jest' | cat"), [["echo", "x | jest"], ["cat"]]);
     assert.deepEqual(splitSimpleCommands("echo a\\;b"), [["echo", "a;b"]]);
     assert.deepEqual(splitSimpleCommands("run $(npm test)"), [["run", "$"], ["npm", "test"]]);
-}
-
-test("splitSimpleCommands splits at unquoted separators only", test_splitSimpleCommandsAtUnquotedSeparators);
+});
 
 test("splitSimpleCommands keeps the lines after a <<< here-string", () => {
     assert.deepEqual(splitSimpleCommands('grep x <<< "y"\nnpm test'), [["grep", "x", "<<<", "y"], ["npm", "test"]]);

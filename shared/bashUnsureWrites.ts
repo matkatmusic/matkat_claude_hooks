@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import type { CommandPart } from "./bashCommandParts.ts";
 import { containsMatchingArgument, listWrittenArguments } from "./bashWrittenArguments.ts";
 
-// A target with a variable in it. $HOME can be read, and the $ at a line end in a sed script is none.
+// A target with a variable in it. $HOME can be read. A sed line-end $ is not one.
 function containsVariableTarget(part: CommandPart): boolean {
     const writtenArguments = listWrittenArguments(part.programName, part.args);
     return containsMatchingArgument([...writtenArguments, ...part.targets], /`|\$(?!HOME\b)([A-Za-z_{0-9]|$)/);

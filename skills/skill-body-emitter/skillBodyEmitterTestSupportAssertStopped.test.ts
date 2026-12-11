@@ -56,14 +56,14 @@ import { assertStopped, createFolder, createRepo, getFullBodyMark } from "./skil
 //     assert.throws(assertBody);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_assert_stopped_accepts_a_stop_body", assertAssertStoppedAcceptsAStopBody);
 //     test("test_assert_stopped_rejects_a_body_with_the_full_body_mark", assertAssertStoppedRejectsABodyWithTheFullBodyMark);
 //     test("test_assert_stopped_rejects_a_body_without_the_reason_path", assertAssertStoppedRejectsABodyWithoutTheReasonPath);
 //     test("test_assert_stopped_rejects_a_repo_with_a_hooks_folder", assertAssertStoppedRejectsARepoWithAHooksFolder);
 //     test("test_assert_stopped_rejects_a_repo_with_a_gitignore_file", assertAssertStoppedRejectsARepoWithAGitignoreFile);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

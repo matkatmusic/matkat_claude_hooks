@@ -89,7 +89,7 @@ export function getTestFunction(call: ts.CallExpression): ts.Expression | undefi
     return hasOptions ? third : second;
 }
 
-function readTestBody(call: ts.CallExpression): TestBody | string {
+export function readTestBody(call: ts.CallExpression): TestBody | string {
     const argument = getTestFunction(call);
     const isInline = argument !== undefined && isInlineFunction(argument);
     if (isInline)
@@ -97,7 +97,7 @@ function readTestBody(call: ts.CallExpression): TestBody | string {
     return readNamedBody(call, argument);
 }
 
-function readStatement(call: ts.CallExpression, source: ts.SourceFile): ts.ExpressionStatement | string {
+export function readStatement(call: ts.CallExpression, source: ts.SourceFile): ts.ExpressionStatement | string {
     const statement = findCallStatement(call);
     if (statement === undefined)
         return "test call is not a statement";
@@ -122,7 +122,7 @@ function getMemberFormWhy(callee: ts.PropertyAccessExpression): string | undefin
 }
 
 // Calls that group or run tests and are not read. The user sees them in the final list.
-function getUnreadFormWhy(node: ts.Node): string | undefined {
+export function getUnreadFormWhy(node: ts.Node): string | undefined {
     const isCall = ts.isCallExpression(node);
     if (!isCall)
         return undefined;
@@ -132,26 +132,4 @@ function getUnreadFormWhy(node: ts.Node): string | undefined {
         return getMemberFormWhy(callee);
     const isDescribe = ts.isIdentifier(callee) && callee.text === "describe";
     return isDescribe ? "describe block" : undefined;
-}
-
-// A text result says why a call is unsupported. Undefined: the node is not a test.
-export function readTestNode(node: ts.Node, source: ts.SourceFile): SupportedCall | string | undefined {
-    const isTest = isTestCall(node);
-    if (isTest)
-        return readTestCall(node, source);
-    return getUnreadFormWhy(node);
-}
-
-function readTestCall(call: ts.CallExpression, source: ts.SourceFile): SupportedCall | string {
-    const title = call.arguments[0];
-    const hasPlainTitle = title !== undefined && ts.isStringLiteral(title);
-    if (!hasPlainTitle)
-        return "title is not a plain string";
-    const statement = readStatement(call, source);
-    if (typeof statement === "string")
-        return statement;
-    const testBody = readTestBody(call);
-    if (typeof testBody === "string")
-        return testBody;
-    return { statement, title: title.text, ...testBody };
 }

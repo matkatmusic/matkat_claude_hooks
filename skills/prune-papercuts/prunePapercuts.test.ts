@@ -1,25 +1,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { readRemovalRecords, removeLeadingDash, removeMarkedLinesFromFile, validateRemovalRecordMatchesLine } from "./prunePapercuts.ts";
+import { createTempFiles } from "./prunePapercutsTestHelpers.ts";
 
-interface TempFiles {
-    pruneJsonPath: string;
-    papercutsPath: string;
-}
-
-function createTempFiles(papercutsLines: string[], pruneElements: object[]): TempFiles {
-    const folder = realpathSync(mkdtempSync(join(tmpdir(), "prune-papercuts-")));
-    const pruneJsonPath = join(folder, "prune.json");
-    const papercutsPath = join(folder, "papercuts.md");
-    writeFileSync(pruneJsonPath, JSON.stringify(pruneElements));
-    writeFileSync(papercutsPath, papercutsLines.join("\n") + "\n");
-    return { pruneJsonPath, papercutsPath };
-}
-
-function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
+test("removes only the marked lines", () => {
     // Scenario: four lines, a prune file marks lines 2 and 4; only those leave.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- keep one", "- drop two", "- keep three", "- drop four"],
@@ -32,9 +17,9 @@ function test_removeMarkedLinesDeletesOnlyTheMarkedLines() {
     removeMarkedLinesFromFile(pruneJsonPath, papercutsPath);
     // Step: the file holds only the two unmarked lines.
     assert.equal(readFileSync(papercutsPath, "utf8"), "- keep one\n- keep three\n");
-}
+});
 
-function test_matchWhenOnlyOneSideHasLeadingDash() {
+test("matches when only one side has the leading dash", () => {
     // Scenario: only one side has the leading dash.  Step: record without dash, line with dash.
     const withoutDash = { line: 1, textStart: "alpha", reason: "gone", proof: "x" };
     validateRemovalRecordMatchesLine(withoutDash, ["- alpha beta"]);
@@ -43,9 +28,9 @@ function test_matchWhenOnlyOneSideHasLeadingDash() {
     validateRemovalRecordMatchesLine(withDash, ["alpha beta"]);
     // Step: the helper removes exactly one leading dash.
     assert.equal(removeLeadingDash("- - alpha"), "- alpha");
-}
+});
 
-function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
+test("throws on start-text mismatch and leaves the file unchanged", () => {
     // Scenario: one record matches and one record does not match.  Step: make the files.
     const originalLines = ["- keep one", "- drop two", "- keep three"];
     const { pruneJsonPath, papercutsPath } = createTempFiles(
@@ -59,9 +44,9 @@ function test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged() {
     assert.throws(removeMarkedLinesFromFile.bind(null, pruneJsonPath, papercutsPath), /line 3/);
     // Step: the file is unchanged.
     assert.equal(readFileSync(papercutsPath, "utf8"), originalLines.join("\n") + "\n");
-}
+});
 
-function test_assertThrowsOnLineNumberPastTheEnd() {
+test("throws on a line number past the end", () => {
     // Scenario: a record points at line 5 of a two-line file.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two"],
@@ -71,9 +56,9 @@ function test_assertThrowsOnLineNumberPastTheEnd() {
     assert.throws(removeMarkedLinesFromFile.bind(null, pruneJsonPath, papercutsPath), /line 5/);
     // Step: the file is unchanged.
     assert.equal(readFileSync(papercutsPath, "utf8"), "- one\n- two\n");
-}
+});
 
-function test_assertThrowsOnDuplicateLineNumber() {
+test("throws on a duplicate line number", () => {
     // Scenario: two records share line 2.  Step: make the files.
     const { pruneJsonPath, papercutsPath } = createTempFiles(
         ["- one", "- two", "- three"],
@@ -86,9 +71,9 @@ function test_assertThrowsOnDuplicateLineNumber() {
     assert.throws(removeMarkedLinesFromFile.bind(null, pruneJsonPath, papercutsPath), /line 2/);
     // Step: the file is unchanged.
     assert.equal(readFileSync(papercutsPath, "utf8"), "- one\n- two\n- three\n");
-}
+});
 
-function test_readRemovalRecordsSkipsEndMarker() {
+test("skips the end marker", () => {
     // Scenario: the prune file ends with an end marker.  Step: make a file with one record and the marker.
     const { pruneJsonPath } = createTempFiles(
         ["- one"],
@@ -99,11 +84,4 @@ function test_readRemovalRecordsSkipsEndMarker() {
     // Step: only the record with a line number comes back.
     assert.equal(records.length, 1);
     assert.equal(records[0].line, 1);
-}
-
-test("removes only the marked lines", test_removeMarkedLinesDeletesOnlyTheMarkedLines);
-test("matches when only one side has the leading dash", test_matchWhenOnlyOneSideHasLeadingDash);
-test("throws on start-text mismatch and leaves the file unchanged", test_assertThrowsOnStartTextMismatchAndLeavesFileUnchanged);
-test("throws on a line number past the end", test_assertThrowsOnLineNumberPastTheEnd);
-test("throws on a duplicate line number", test_assertThrowsOnDuplicateLineNumber);
-test("skips the end marker", test_readRemovalRecordsSkipsEndMarker);
+});

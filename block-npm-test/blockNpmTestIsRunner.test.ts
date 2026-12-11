@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { isRunner } from "./blockNpmTestIsRunner.ts";
 
-function test_isRunnerForEverySuiteForm() {
+test("isRunner: every suite form", () => {
     for (const command of [
         "npm test", "npm t", "npm run test", "npm run test:unit",
         "NODE_ENV=test npm test", "yarn test", "pnpm test", "bun test",
@@ -12,11 +12,9 @@ function test_isRunnerForEverySuiteForm() {
     ]) {
         assert.equal(isRunner(command.split(" ")), true, command);
     }
-}
+});
 
-test("isRunner: every suite form", test_isRunnerForEverySuiteForm);
-
-function test_isRunnerForNonRunners() {
+test("isRunner: not a runner", () => {
     // "make test" is now a test command.
     for (const command of ["", "npm run build", "npm tester", "node script.js", "ctest", "phpunit", "npx tsc"]) {
         const words: string[] = [];
@@ -26,13 +24,9 @@ function test_isRunnerForNonRunners() {
         }
         assert.equal(isRunner(words), false, command);
     }
-}
+});
 
-test("isRunner: not a runner", test_isRunnerForNonRunners);
-
-function test_isRunnerExemptsBaselineScript() {
+test("isRunner: npm run test:baseline is exempt, it applies the known-failures filter itself", () => {
     assert.equal(isRunner(["npm", "run", "test:baseline"]), false);
     assert.equal(isRunner(["npm", "run", "test:unit"]), true);
-}
-
-test("isRunner: npm run test:baseline is exempt, it applies the known-failures filter itself", test_isRunnerExemptsBaselineScript);
+});

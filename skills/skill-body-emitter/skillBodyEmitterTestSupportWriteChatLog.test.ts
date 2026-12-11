@@ -27,11 +27,11 @@ import { createFolder, getSessionId, writeChatLog } from "./skillBodyEmitterTest
 //     assert.equal(JSON.parse(logText.trim()).message.model, "");
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_write_chat_log_writes_one_assistant_line_with_the_model", assertWriteChatLogWritesOneAssistantLineWithTheModel);
 //     test("test_write_chat_log_keeps_an_empty_model_name", assertWriteChatLogKeepsAnEmptyModelName);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

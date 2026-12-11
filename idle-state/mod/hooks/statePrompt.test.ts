@@ -4,7 +4,20 @@ import { scheduleStatePrompt, sendStatePrompt } from './statePrompt';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { resetIdleState } from './stateWritingTestHelpers';
 
-async function assertScheduleStatePromptSendsPromptWhenTimerFires() {
+test('sendStatePrompt clears the writing state, removes the marker and logs the failure when prompt.submit rejects', async () => {
+    resetIdleState();
+    const { fake, engine } = createFakeEngine([]);
+    fake.submitFailure = 'submit refused';
+    await sendStatePrompt(engine);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(getIdleState().isWritingState).toBe(false);
+    expect(fake.argvs[fake.argvs.length - 1]).toEqual(['rm', '-f', '/plugin/../../dispatcher/stop-hooks-off/abcdef1234567890']);
+    const failureLog = fake.written[fake.written.length - 1];
+    expect(failureLog?.path).toMatch(/^\/work\/p\/\.claude_hooks\/logs\/\d{4}-\d{2}-\d{2}\/idle-state\.log$/);
+    expect(failureLog?.text).toContain('submit refused');
+});
+
+test('scheduleStatePrompt sends the state prompt when the timer fires', async () => {
     resetIdleState();
     const { fake, engine } = createFakeEngine([]);
     await scheduleStatePrompt(engine, 55);
@@ -14,9 +27,9 @@ async function assertScheduleStatePromptSendsPromptWhenTimerFires() {
     await fake.timers[0]?.run();
     expect(fake.submitted).toEqual([getIdleState().statePrompt]);
     expect(getIdleState().isWritingState).toBe(false);
-}
+});
 
-async function assertScheduleStatePromptSkipsPromptWhenTimerIsLate() {
+test('scheduleStatePrompt sends no prompt when the timer fires too late', async () => {
     resetIdleState();
     const { fake, engine } = createFakeEngine([]);
     await scheduleStatePrompt(engine, 55);
@@ -24,25 +37,4 @@ async function assertScheduleStatePromptSkipsPromptWhenTimerIsLate() {
     await fake.timers[0]?.run();
     expect(fake.submitted).toEqual([]);
     expect(getIdleState().isWritingState).toBe(false);
-}
-
-async function waitForPendingPromises() {
-    await new Promise(resolve => setTimeout(resolve, 0));
-}
-
-async function assertSendStatePromptRecoversWhenPromptSubmitRejects() {
-    resetIdleState();
-    const { fake, engine } = createFakeEngine([]);
-    fake.submitFailure = 'submit refused';
-    await sendStatePrompt(engine);
-    await waitForPendingPromises();
-    expect(getIdleState().isWritingState).toBe(false);
-    expect(fake.argvs[fake.argvs.length - 1]).toEqual(['rm', '-f', '/plugin/../../dispatcher/stop-hooks-off/abcdef1234567890']);
-    const failureLog = fake.written[fake.written.length - 1];
-    expect(failureLog?.path).toMatch(/^\/work\/p\/\.claude_hooks\/logs\/\d{4}-\d{2}-\d{2}\/idle-state\.log$/);
-    expect(failureLog?.text).toContain('submit refused');
-}
-
-test('sendStatePrompt clears the writing state, removes the marker and logs the failure when prompt.submit rejects', assertSendStatePromptRecoversWhenPromptSubmitRejects);
-test('scheduleStatePrompt sends the state prompt when the timer fires',assertScheduleStatePromptSendsPromptWhenTimerFires);
-test('scheduleStatePrompt sends no prompt when the timer fires too late', assertScheduleStatePromptSkipsPromptWhenTimerIsLate);
+});

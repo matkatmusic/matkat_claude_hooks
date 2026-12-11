@@ -28,14 +28,6 @@ import {
 //     assert.ok(diagram.includes("09:05 Did the first thing."));
 // }
 
-function test_renderAdditionsReturnsTextForNoAdditions(): void {
-    // render an empty list
-    const diagram = renderAdditions([]);
-    // the result is text and has no entry box
-    assert.equal(typeof diagram, "string");
-    assert.equal(diagram.includes("Did the first thing."), false);
-}
-
 // function test_assertHasLinesPassesWhenEveryWantedLineIsInTheDiagram(): void {
 //     // a diagram of three lines and two of them wanted
 //     const diagram = "one\ntwo\nthree";
@@ -102,7 +94,13 @@ function test_renderAdditionsReturnsTextForNoAdditions(): void {
 
 // test("renderAdditions returns the render of the built journal", test_renderAdditionsReturnsTheRenderOfTheBuiltJournal);
 // test("renderAdditions holds the time and sentence of an entry", test_renderAdditionsHoldsTheTimeAndSentenceOfAnEntry);
-test("renderAdditions returns text for no additions", test_renderAdditionsReturnsTextForNoAdditions);
+test("renderAdditions returns text for no additions", () => {
+    // render an empty list
+    const diagram = renderAdditions([]);
+    // the result is text and has no entry box
+    assert.equal(typeof diagram, "string");
+    assert.equal(diagram.includes("Did the first thing."), false);
+});
 // test("assertHasLines passes when every wanted line is in the diagram", test_assertHasLinesPassesWhenEveryWantedLineIsInTheDiagram);
 // test("assertHasLines passes for an empty wanted list", test_assertHasLinesPassesForAnEmptyWantedList);
 // test("assertHasLines throws when a wanted line is missing", test_assertHasLinesThrowsWhenAWantedLineIsMissing);

@@ -1,5 +1,4 @@
-// test-helpers
-// Runs the filled prune workflow with a fake agent and a fake parallel.
+// test-helpers Runs the filled prune workflow with a fake agent and a fake parallel.
 import { setTimeout } from "node:timers/promises";
 import type { TestChunk } from "./listTestChunks.ts";
 import { buildPruneWorkflow, readPruneTemplate } from "./writePruneWorkflow.ts";

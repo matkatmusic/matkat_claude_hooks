@@ -3,7 +3,8 @@ import { strict as assert } from "node:assert";
 import { realpathSync, rmSync, writeFileSync } from "node:fs";
 import { addSameNameDebts } from "./debtRatchetSameName.ts";
 import { createFileDebt, executeReadOnlyReport } from "./debtRatchetSameNameTestHelpers.ts";
-import { readDebtLog, setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { setUpRepo } from "./debtRatchetTestHelpers.ts";
+import { readDebtLog } from "./debtRatchetTestHelpersPart2.ts";
 import { createRepo } from "../skills/prune-tests/tempRepoTestHelpers.ts";
 import { createOneTestFileText } from "../skills/prune-tests/sameNameTestHelpers.ts";
 

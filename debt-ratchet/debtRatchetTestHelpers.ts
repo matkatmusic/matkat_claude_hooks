@@ -1,5 +1,5 @@
 // test-helpers
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { strict as assert } from "node:assert";
@@ -12,7 +12,7 @@ interface DebtLogDetail {
     longCommentLines: number[];
 }
 
-interface DebtLog {
+export interface DebtLog {
     files: Record<string, number>;
     details: Record<string, DebtLogDetail>;
     total: number;
@@ -131,13 +131,4 @@ export function executeReport(repo: string): string {
     const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     return run.stdout.trim();
-}
-
-export function readDebtLog(output: string): { logPath: string; log: DebtLog } {
-    const match = output.match(/^Debt log written: (.+)$/m);
-    assert.ok(match, `no "Debt log written:" line in output: ${output}`);
-    const logPath = match[1];
-    assert.ok(existsSync(logPath));
-    const log = JSON.parse(readFileSync(logPath, "utf8"));
-    return { logPath, log };
 }

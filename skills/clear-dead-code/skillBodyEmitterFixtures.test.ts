@@ -30,9 +30,8 @@ import { createDeadFile, createFolder, getCleanSource, getDeadSource, getEmitter
 // }
 // test("test_createDeadFile_writes_the_dead_source", test_createDeadFile_writes_the_dead_source);
 
-function test_spawnEmitter_runs_the_emitter_in_the_folder(): void {
+test("test_spawnEmitter_runs_the_emitter_in_the_folder", { timeout: 30000 }, () => {
     const { folder, path } = createDeadFile("plain.ts");
     assert.equal(spawnEmitter(folder, "plain.ts").status, 0);
     assert.equal(readFileSync(path, "utf8"), getCleanSource());
-}
-test("test_spawnEmitter_runs_the_emitter_in_the_folder", { timeout: 30000 }, test_spawnEmitter_runs_the_emitter_in_the_folder);
+});

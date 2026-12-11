@@ -2,35 +2,31 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { BlockReason } from "./sourceFacts.ts";
-import { createFixture, createTracer, findCallArguments, findFunctionDeclaration, getSpawnImport, type Fixture } from "./callTracerTestHelper.ts";
+import { createFixture, createTracer, findCallArguments, findFunctionDeclaration, getSpawnImport } from "./callTracerTestHelper.ts";
+import { createRunWithProgramFixture } from "./callTracerScanFunctionTestHelpers.ts";
 
-function assertFunctionWithNoBodyHasNoReason(): void {
+test("test_a_function_with_no_body_has_no_reason", () => {
     const fixture = createFixture("declare function outside(): void;\n");
     const tracer = createTracer(fixture);
     tracer.scanFunction(findFunctionDeclaration(fixture, "outside"), [], new Map());
     assert.equal(tracer.reasons.size, 0);
-}
+});
 
-function assertScannedFunctionThatStartsTmuxHasBlockedReason(): void {
+test("test_a_scanned_function_that_starts_tmux_has_the_blocked_reason", () => {
     const fixture = createFixture(`${getSpawnImport()}function run() { spawnSync("tmux"); }\n`);
     const tracer = createTracer(fixture);
     tracer.scanFunction(findFunctionDeclaration(fixture, "run"), [], new Map());
     assert.equal(tracer.reasons.has(BlockReason.Blocked), true);
-}
+});
 
-function createRunWithProgramFixture(): Fixture {
-    const run = "function run(program: string) { spawnSync(program); }\n";
-    return createFixture(`${getSpawnImport()}${run}const first = run("echo");\nconst second = run("tmux");\n`);
-}
-
-function assertArgumentTextReachesProgramOfBody(): void {
+test("test_the_argument_text_reaches_the_program_of_the_body", () => {
     const fixture = createRunWithProgramFixture();
     const tracer = createTracer(fixture);
     tracer.scanFunction(findFunctionDeclaration(fixture, "run"), findCallArguments(fixture, "second"), new Map());
     assert.equal(tracer.reasons.has(BlockReason.Blocked), true);
-}
+});
 
-function assertSameFunctionWithSameArgumentsIsScannedOnce(): void {
+test("test_the_same_function_with_the_same_arguments_is_scanned_once", () => {
     const fixture = createRunWithProgramFixture();
     const tracer = createTracer(fixture);
     const declaration = findFunctionDeclaration(fixture, "run");
@@ -38,9 +34,9 @@ function assertSameFunctionWithSameArgumentsIsScannedOnce(): void {
     tracer.reasons.clear();
     tracer.scanFunction(declaration, findCallArguments(fixture, "second"), new Map());
     assert.equal(tracer.reasons.size, 0);
-}
+});
 
-function assertSameFunctionWithOtherArgumentsIsScannedAgain(): void {
+test("test_the_same_function_with_other_arguments_is_scanned_again", () => {
     const fixture = createRunWithProgramFixture();
     const tracer = createTracer(fixture);
     const declaration = findFunctionDeclaration(fixture, "run");
@@ -48,16 +44,16 @@ function assertSameFunctionWithOtherArgumentsIsScannedAgain(): void {
     tracer.reasons.clear();
     tracer.scanFunction(declaration, findCallArguments(fixture, "second"), new Map());
     assert.equal(tracer.reasons.has(BlockReason.Blocked), true);
-}
+});
 
-function assertArgumentsOfScannedFunctionAreForgottenAfterTheScan(): void {
+test("test_the_arguments_of_a_scanned_function_are_forgotten_after_the_scan", () => {
     const fixture = createRunWithProgramFixture();
     const tracer = createTracer(fixture);
     tracer.scanFunction(findFunctionDeclaration(fixture, "run"), findCallArguments(fixture, "second"), new Map());
     assert.equal(tracer.argumentByParameter.size, 0);
-}
+});
 
-function assertArgumentsOfOuterFunctionAreKeptAfterTheScan(): void {
+test("test_the_arguments_of_an_outer_function_are_kept_after_the_scan", () => {
     const fixture = createFixture("function other(outer: string) {}\nfunction run() {}\nconst value = other('x');\n");
     const tracer = createTracer(fixture);
     const outerSymbol = fixture.compiler.checker.getSymbolAtLocation(findFunctionDeclaration(fixture, "other").parameters[0].name)!;
@@ -65,18 +61,4 @@ function assertArgumentsOfOuterFunctionAreKeptAfterTheScan(): void {
     tracer.argumentByParameter.set(outerSymbol, outerArgument);
     tracer.scanFunction(findFunctionDeclaration(fixture, "run"), [], new Map());
     assert.equal(tracer.argumentByParameter.get(outerSymbol), outerArgument);
-}
-
-function main(): void {
-    test("test_a_function_with_no_body_has_no_reason", assertFunctionWithNoBodyHasNoReason);
-    test("test_a_scanned_function_that_starts_tmux_has_the_blocked_reason", assertScannedFunctionThatStartsTmuxHasBlockedReason);
-    test("test_the_argument_text_reaches_the_program_of_the_body", assertArgumentTextReachesProgramOfBody);
-    test("test_the_same_function_with_the_same_arguments_is_scanned_once", assertSameFunctionWithSameArgumentsIsScannedOnce);
-    test("test_the_same_function_with_other_arguments_is_scanned_again", assertSameFunctionWithOtherArgumentsIsScannedAgain);
-    test("test_the_arguments_of_a_scanned_function_are_forgotten_after_the_scan", assertArgumentsOfScannedFunctionAreForgottenAfterTheScan);
-    test("test_the_arguments_of_an_outer_function_are_kept_after_the_scan", assertArgumentsOfOuterFunctionAreKeptAfterTheScan);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

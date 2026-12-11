@@ -1,11 +1,10 @@
 // Writes the facts of one fix prompt as the prompt text.
 import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatExportedValueSection, formatOutsideFileLines } from "./formatExportedValueSection.ts";
+import { formatOutsideFileLines } from "./formatExportedValueSection.ts";
 import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
-import { formatDebtCheckSection } from "./formatDebtCheck.ts";
 
-function formatEslintSection(facts: FixFacts): string[] {
+export function formatEslintSection(facts: FixFacts): string[] {
     const hasMessages = facts.eslintMessages.length > 0;
     if (!hasMessages)
         return [];
@@ -17,7 +16,7 @@ function formatEslintSection(facts: FixFacts): string[] {
     return lines;
 }
 
-function formatRenameSection(facts: FixFacts): string[] {
+export function formatRenameSection(facts: FixFacts): string[] {
     const hasVerbs = facts.verbs.length > 0;
     if (!hasVerbs)
         return [];
@@ -32,13 +31,13 @@ function formatRenameSection(facts: FixFacts): string[] {
     return lines;
 }
 
-function formatLoopSection(facts: FixFacts): string[] {
+export function formatLoopSection(facts: FixFacts): string[] {
     if (!facts.hasArrayCallMessage)
         return [];
     return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
 }
 
-function formatLongLineSection(facts: FixFacts): string[] {
+export function formatLongLineSection(facts: FixFacts): string[] {
     const hasLongLines = facts.longLines.length > 0;
     if (!hasLongLines)
         return [];
@@ -96,7 +95,7 @@ function formatTestRules(functionsToTest: string[]): string[] {
     return lines;
 }
 
-function formatNewTestSection(facts: FixFacts): string[] {
+export function formatNewTestSection(facts: FixFacts): string[] {
     if (!facts.isNewTestFile)
         return [];
     const lines = ["", "## New test file", `Write the test file ${facts.testPath}`];
@@ -116,35 +115,11 @@ function formatFunctionsToTestSection(facts: FixFacts): string[] {
     return ["There is no function to test. Write only comment lines. Do not add a placeholder test."];
 }
 
-function formatEditedFileLines(facts: FixFacts): string[] {
+export function formatEditedFileLines(facts: FixFacts): string[] {
     const lines = [`Fix the style debt of one file: ${facts.sourcePath}`, "", "Edit only these files:", `- ${facts.sourcePath}`];
     const hasTestPath = facts.testPath !== undefined;
     if (hasTestPath)
         lines.push(`- ${facts.testPath}`);
     lines.push(...formatOutsideFileLines(facts));
     return lines;
-}
-
-export function formatFixPrompt(facts: FixFacts): string {
-    const lines = formatEditedFileLines(facts);
-    lines.push(
-        ...formatEslintSection(facts),
-        ...formatRenameSection(facts),
-        ...formatExportedValueSection(facts),
-        ...formatLoopSection(facts),
-        ...formatLongLineSection(facts),
-        ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
-        "",
-        // "Do not run tests.",
-        "When you make or change a test file, run that test file alone.",
-        "Use the way that this project has to run one test file.",
-        "When a hook blocks the command and gives a monitor command, run the monitor command. Then read the log.",
-        // "Repair until that test file passes. Do not run other test files.",
-        "When a test that you wrote fails, repair the test. Do not change what the source code does to make a new test pass.",
-        "When a test from before your edit fails now, your edit has a fault. Repair your edit.",
-        "Repair until that test file passes, within these limits. Do not run other test files.",
-        "A test file with only comment lines has no test. Do not run it.",
-        "Do not commit and do not stage.",
-    );
-    return `${lines.join("\n")}\n`;
 }

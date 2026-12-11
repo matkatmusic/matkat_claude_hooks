@@ -15,7 +15,7 @@ export function createSharedRepo(verdictFiles: Record<string, VerdictRecord[]>):
     return createRepo(files);
 }
 
-// A repo with a second repo in the folder sub, as a submodule folder is. The test file is in sub.
+// A repo with a second repo in folder sub, like a submodule. The test file is in sub.
 export function createNestedRepo(): string {
     const repoRoot = createRepo({ "chunks.json": "[]", "verdicts/duplicates.json":JSON.stringify([{ file: "sub/a.test.ts", testname: "a", verdict: "prune", reason: "r" }]) });
     mkdirSync(`${repoRoot}/sub`);

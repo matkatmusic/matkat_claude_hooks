@@ -1,5 +1,4 @@
-// test-helpers
-// Builds the source texts and repos of the split program tests.
+// test-helpers Builds the source texts and repos of the split program tests.
 import { spawnSync } from "node:child_process";
 import ts from "typescript";
 import { createRepo } from "./renameDebtTestHelper.ts";

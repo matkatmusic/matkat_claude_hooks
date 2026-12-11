@@ -4,12 +4,8 @@ import { strict as assert } from "node:assert";
 import { tmpdir } from "node:os";
 import { existsSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 
-async function loadStaleCounters() {
-    return await import("./staleCounters.ts");
-}
-
-async function assertVanishedFileDoesNotStopCleanup(): Promise<void> {
-    const { removeStaleCounters } = await loadStaleCounters();
+test("a file that vanishes after the folder listing does not stop the cleanup", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
     const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-stale-`);
     const longAgo = new Date(1000 * 1000);
     writeFileSync(`${stateDir}/stale-before.json`, "{}");
@@ -22,10 +18,10 @@ async function assertVanishedFileDoesNotStopCleanup(): Promise<void> {
     const remaining = readdirSync(stateDir);
     rmSync(stateDir, { recursive: true, force: true });
     assert.deepEqual(remaining, []);
-}
+});
 
-async function assertCleanupIsSkippedWhenFreshLockFileExists(): Promise<void> {
-    const { removeStaleCountersUnderLock } = await loadStaleCounters();
+test("test_cleanup_is_skipped_when_a_fresh_lock_file_exists", async () => {
+    const { removeStaleCountersUnderLock } = await import("./staleCounters.ts");
     // Step 1: make a state folder with an old counter file and a lock file made just now.
     const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-lock-`);
     const longAgo = new Date(1000 * 1000);
@@ -38,10 +34,10 @@ async function assertCleanupIsSkippedWhenFreshLockFileExists(): Promise<void> {
     const oldCounterStillExists = existsSync(`${stateDir}/old-counter.json`);
     rmSync(stateDir, { recursive: true, force: true });
     assert.equal(oldCounterStillExists, true);
-}
+});
 
-async function assertCleanupRunsWhenLockFileIsOlderThanLockAge(): Promise<void> {
-    const { removeStaleCountersUnderLock } = await loadStaleCounters();
+test("test_cleanup_runs_when_the_lock_file_is_older_than_the_lock_age", async () => {
+    const { removeStaleCountersUnderLock } = await import("./staleCounters.ts");
     // Step 1: make a state folder with an old counter file and a lock file 120 seconds old.
     const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-lock-`);
     const longAgo = new Date(1000 * 1000);
@@ -56,10 +52,10 @@ async function assertCleanupRunsWhenLockFileIsOlderThanLockAge(): Promise<void> 
     const oldCounterStillExists = existsSync(`${stateDir}/old-counter.json`);
     rmSync(stateDir, { recursive: true, force: true });
     assert.equal(oldCounterStillExists, false);
-}
+});
 
-async function assertLockFileIsGoneAfterCleanupWithNoPriorLock(): Promise<void> {
-    const { removeStaleCountersUnderLock } = await loadStaleCounters();
+test("test_lock_file_is_gone_after_a_cleanup_with_no_prior_lock", async () => {
+    const { removeStaleCountersUnderLock } = await import("./staleCounters.ts");
     // Step 1: make a state folder with an old counter file and no lock file.
     const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-lock-`);
     const longAgo = new Date(1000 * 1000);
@@ -71,15 +67,4 @@ async function assertLockFileIsGoneAfterCleanupWithNoPriorLock(): Promise<void> 
     const remaining = readdirSync(stateDir);
     rmSync(stateDir, { recursive: true, force: true });
     assert.deepEqual(remaining, []);
-}
-
-function main(): void {
-    test("a file that vanishes after the folder listing does not stop the cleanup", assertVanishedFileDoesNotStopCleanup);
-    test("test_cleanup_is_skipped_when_a_fresh_lock_file_exists", assertCleanupIsSkippedWhenFreshLockFileExists);
-    test("test_cleanup_runs_when_the_lock_file_is_older_than_the_lock_age", assertCleanupRunsWhenLockFileIsOlderThanLockAge);
-    test("test_lock_file_is_gone_after_a_cleanup_with_no_prior_lock", assertLockFileIsGoneAfterCleanupWithNoPriorLock);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

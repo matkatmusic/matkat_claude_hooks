@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync, writeFileSync } from "node:fs";
-import { computeDebtForFiles } from "./debtComputeBatch.ts";
+import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
 import { setUpRepo } from "./debtRatchetTestHelpers.ts";
 
 test("test_computeDebtForFiles_changes_no_file_when_shouldFix_is_false", () => {

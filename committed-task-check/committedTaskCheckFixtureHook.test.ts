@@ -32,36 +32,6 @@ import { assertBlocksWithCommit, createCommitInChat, executeHook, readReason, se
 //     assert.ok(Date.now() - startTime >= 1000);
 // }
 
-function assertRunHookPrintsNothingForQuietChat() {
-    const fixture = setUpFixture("pending");
-    writeTranscript(fixture);
-    // No commit was made, so the hook prints nothing.
-    assert.equal(executeHook(fixture), "");
-}
-
-function assertRunHookBlocksForCommitOfTheChat() {
-    const fixture = setUpFixture("pending");
-    writeTranscript(fixture);
-    const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
-    // The hook output is a block that names the commit.
-    assert.ok(readReason(executeHook(fixture)).includes(commitHash));
-}
-
-function assertRunHookPrintsNothingWithoutTaskListId() {
-    const fixture = setUpFixture("pending");
-    writeTranscript(fixture);
-    createCommitInChat(fixture, fixture.repo, "second.txt");
-    // With a null task list id, the hook prints nothing.
-    assert.equal(executeHook(fixture, {}, null), "");
-}
-
-function assertRunHookAppliesPayloadOverrides() {
-    const fixture = setUpFixture("pending");
-    writeTranscript(fixture);
-    createCommitInChat(fixture, fixture.repo, "second.txt");
-    // A forced continuation makes the hook print nothing.
-    assert.equal(executeHook(fixture, { stop_hook_active: true }), "");
-}
 
 // function assertAssertBlocksWithCommitPassesForNamedCommit() {
 //     const output = JSON.stringify({ decision: "block", reason: "commit abc1234 work" });
@@ -82,9 +52,32 @@ function assertRunHookAppliesPayloadOverrides() {
 // test("test_readReason_throws_when_decision_is_not_block", assertReadReasonThrowsWhenDecisionIsNotBlock);
 // test("test_readReason_throws_on_empty_output", assertReadReasonThrowsOnEmptyOutput);
 // test("test_sleepPastNextSecond_waits_over_one_second", assertSleepPastNextSecondWaitsOverOneSecond);
-test("test_runHook_prints_nothing_for_quiet_chat", assertRunHookPrintsNothingForQuietChat);
-test("test_runHook_blocks_for_commit_of_the_chat", assertRunHookBlocksForCommitOfTheChat);
-test("test_runHook_prints_nothing_without_task_list_id", assertRunHookPrintsNothingWithoutTaskListId);
-test("test_runHook_applies_payload_overrides", assertRunHookAppliesPayloadOverrides);
+test("test_runHook_prints_nothing_for_quiet_chat", () => {
+    const fixture = setUpFixture("pending");
+    writeTranscript(fixture);
+    // No commit was made, so the hook prints nothing.
+    assert.equal(executeHook(fixture), "");
+});
+test("test_runHook_blocks_for_commit_of_the_chat", () => {
+    const fixture = setUpFixture("pending");
+    writeTranscript(fixture);
+    const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
+    // The hook output is a block that names the commit.
+    assert.ok(readReason(executeHook(fixture)).includes(commitHash));
+});
+test("test_runHook_prints_nothing_without_task_list_id", () => {
+    const fixture = setUpFixture("pending");
+    writeTranscript(fixture);
+    createCommitInChat(fixture, fixture.repo, "second.txt");
+    // With a null task list id, the hook prints nothing.
+    assert.equal(executeHook(fixture, {}, null), "");
+});
+test("test_runHook_applies_payload_overrides", () => {
+    const fixture = setUpFixture("pending");
+    writeTranscript(fixture);
+    createCommitInChat(fixture, fixture.repo, "second.txt");
+    // A forced continuation makes the hook print nothing.
+    assert.equal(executeHook(fixture, { stop_hook_active: true }), "");
+});
 // test("test_assertBlocksWithCommit_passes_for_named_commit", assertAssertBlocksWithCommitPassesForNamedCommit);
 // test("test_assertBlocksWithCommit_throws_for_other_commit", assertAssertBlocksWithCommitThrowsForOtherCommit);

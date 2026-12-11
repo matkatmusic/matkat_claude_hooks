@@ -2,7 +2,7 @@
 import { test, expect } from "bun:test";
 import { validateBacktickedKeys } from "./typesafeSpellcheck";
 
-function assertValidateBacktickedKeysAcceptsListedUsedAndWrittenKey() {
+test("test_validateBacktickedKeys_accepts_listed_used_and_written_key", () => {
     // Write a question that names `agentReply` in backticks.
     const question = { instructions: "Check `agentReply` now." };
     // List agentReply as a used input.
@@ -12,10 +12,9 @@ function assertValidateBacktickedKeysAcceptsListedUsedAndWrittenKey() {
     }
     // Check that the function does not throw.
     expect(validateQuestionKeys).not.toThrow();
-}
-test("test_validateBacktickedKeys_accepts_listed_used_and_written_key", assertValidateBacktickedKeysAcceptsListedUsedAndWrittenKey);
+});
 
-function assertValidateBacktickedKeysThrowsWhenExpectedInputsIsNotAnArray() {
+test("test_validateBacktickedKeys_throws_when_expected_inputs_is_not_an_array", () => {
     // Give the function an object where the list of inputs belongs.
     const question = { instructions: "Check it." };
     function validateQuestionKeys() {
@@ -23,10 +22,9 @@ function assertValidateBacktickedKeysThrowsWhenExpectedInputsIsNotAnArray() {
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_when_expected_inputs_is_not_an_array", assertValidateBacktickedKeysThrowsWhenExpectedInputsIsNotAnArray);
+});
 
-function assertValidateBacktickedKeysThrowsWhenAnInputHasNoStringName() {
+test("test_validateBacktickedKeys_throws_when_an_input_has_no_string_name", () => {
     // List one input whose name is a number.
     const question = { instructions: "Check it." };
     function validateQuestionKeys() {
@@ -34,10 +32,9 @@ function assertValidateBacktickedKeysThrowsWhenAnInputHasNoStringName() {
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_when_an_input_has_no_string_name", assertValidateBacktickedKeysThrowsWhenAnInputHasNoStringName);
+});
 
-function assertValidateBacktickedKeysThrowsWhenUsedIsNotABoolean() {
+test("test_validateBacktickedKeys_throws_when_used_is_not_a_boolean", () => {
     // List one input whose used flag is a string.
     const question = { instructions: "Check it." };
     function validateQuestionKeys() {
@@ -45,10 +42,9 @@ function assertValidateBacktickedKeysThrowsWhenUsedIsNotABoolean() {
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_when_used_is_not_a_boolean", assertValidateBacktickedKeysThrowsWhenUsedIsNotABoolean);
+});
 
-function assertValidateBacktickedKeysThrowsForAnUnknownInputRoot() {
+test("test_validateBacktickedKeys_throws_for_an_unknown_input_root", () => {
     // List an input whose root is neither a state key nor an instructions field.
     const question = { instructions: "Check it." };
     function validateQuestionKeys() {
@@ -56,10 +52,9 @@ function assertValidateBacktickedKeysThrowsForAnUnknownInputRoot() {
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_for_an_unknown_input_root", assertValidateBacktickedKeysThrowsForAnUnknownInputRoot);
+});
 
-function assertValidateBacktickedKeysAcceptsAnInstructionsFieldRoot() {
+test("test_validateBacktickedKeys_accepts_an_instructions_field_root", () => {
     // Write a question whose instructions object has a field named focus.
     const question = { instructions: { focus: "Look at `focus.item` closely." } };
     // List focus.item as a used input.
@@ -69,10 +64,9 @@ function assertValidateBacktickedKeysAcceptsAnInstructionsFieldRoot() {
     }
     // Check that the function does not throw.
     expect(validateQuestionKeys).not.toThrow();
-}
-test("test_validateBacktickedKeys_accepts_an_instructions_field_root", assertValidateBacktickedKeysAcceptsAnInstructionsFieldRoot);
+});
 
-function assertValidateBacktickedKeysThrowsForABacktickedKeyThatIsNotListed() {
+test("test_validateBacktickedKeys_throws_for_a_backticked_key_that_is_not_listed", () => {
     // Write a question that names `openTasks` in backticks.
     const question = { instructions: "Check `openTasks` now." };
     // List only agentReply.
@@ -82,10 +76,9 @@ function assertValidateBacktickedKeysThrowsForABacktickedKeyThatIsNotListed() {
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_for_a_backticked_key_that_is_not_listed", assertValidateBacktickedKeysThrowsForABacktickedKeyThatIsNotListed);
+});
 
-function assertValidateBacktickedKeysThrowsForAUsedInputNeverWrittenInBackticks() {
+test("test_validateBacktickedKeys_throws_for_a_used_input_never_written_in_backticks", () => {
     // Write a question with no backticks.
     const question = { instructions: "Check it." };
     // List agentReply as a used input.
@@ -95,10 +88,9 @@ function assertValidateBacktickedKeysThrowsForAUsedInputNeverWrittenInBackticks(
     }
     // Check that the function throws.
     expect(validateQuestionKeys).toThrow();
-}
-test("test_validateBacktickedKeys_throws_for_a_used_input_never_written_in_backticks", assertValidateBacktickedKeysThrowsForAUsedInputNeverWrittenInBackticks);
+});
 
-function assertValidateBacktickedKeysAcceptsAnUnusedInputNeverWritten() {
+test("test_validateBacktickedKeys_accepts_an_unused_input_never_written", () => {
     // Write a question with no backticks.
     const question = { instructions: "Check it." };
     // List agentReply as an input that is not used.
@@ -108,10 +100,9 @@ function assertValidateBacktickedKeysAcceptsAnUnusedInputNeverWritten() {
     }
     // Check that the function does not throw.
     expect(validateQuestionKeys).not.toThrow();
-}
-test("test_validateBacktickedKeys_accepts_an_unused_input_never_written", assertValidateBacktickedKeysAcceptsAnUnusedInputNeverWritten);
+});
 
-function assertValidateBacktickedKeysReadsBacktickedKeysFromCriteria() {
+test("test_validateBacktickedKeys_reads_backticked_keys_from_criteria", () => {
     // Write a question that names `userPrompt` in backticks inside its criteria only.
     const question = { instructions: "Check it.", criteria: ["Match `userPrompt` here."] };
     // List userPrompt as a used input.
@@ -121,5 +112,4 @@ function assertValidateBacktickedKeysReadsBacktickedKeysFromCriteria() {
     }
     // Check that the function does not throw.
     expect(validateQuestionKeys).not.toThrow();
-}
-test("test_validateBacktickedKeys_reads_backticked_keys_from_criteria", assertValidateBacktickedKeysReadsBacktickedKeysFromCriteria);
+});

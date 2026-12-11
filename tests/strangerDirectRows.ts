@@ -1,5 +1,4 @@
-// test-helpers
-// Direct rows: pipe crafted hook input into the bed clone scripts. No Claude turn runs here.
+// test-helpers Direct rows: pipe crafted hook input into the bed clone scripts. No Claude turn runs here.
 import { type DirectContext, type DirectResult, createContext } from "./strangerDirectSupport.ts";
 import { validateBlockBashEdits, validateNpmTestMissingFolder, validateNpmTestOtherReporter, validateNpmTestShellAndLaterRuns, validateNpmTestTypedRunner } from "./strangerDirectBashRows.ts";
 import { validateClarifyWords, validateParentModels, validateTaskListIdName } from "./strangerDirectParentRows.ts";

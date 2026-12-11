@@ -11,12 +11,12 @@ import {
     getTestWeek,
 } from "./weekFileTestHelpers.ts";
 
-function getSentences(entries: JournalEntry[]): string[] {
-    const sentences: string[] = [];
-    for (const entry of entries)
-        sentences.push(entry.sentence);
-    return sentences;
-}
+// function getSentences(entries: JournalEntry[]): string[] {
+//     const sentences: string[] = [];
+//     for (const entry of entries)
+//         sentences.push(entry.sentence);
+//     return sentences;
+// }
 
 // function test_getTestWeekReturnsTheMondayDate(): void {
 //     // call the function

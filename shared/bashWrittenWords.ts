@@ -115,7 +115,7 @@ function containsUnsureWrite(parts: PlacedPart[], writtenWords: string[]): boole
 //     return hasMovedFolder ? words : [command];
 // }
 
-// The words of a Bash command that name a file the command writes. An unsure command gives each path that it names.
+// The words of a Bash command that name a file it writes. An unsure command gives each path.
 export function listWrittenWords(command: string): string[] {
     // const parts = listCommandParts(command);
     const parts = listPlacedParts(listCommandParts(command));

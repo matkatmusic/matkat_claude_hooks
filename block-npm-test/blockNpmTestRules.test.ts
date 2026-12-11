@@ -1,7 +1,8 @@
 // #!/usr/bin/env bun
-import { describe, test } from "node:test";
+import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { HookOutcome, createProjectFolder, createProjectWithSubfolder, getCtxExecuteToolName, getDeployScript, getHookOutcome } from "./blockNpmTestRulesFixtures.ts";
+import { listOtherLanguagePlainCode, listOtherLanguageTestCode } from "./blockNpmTestRulesTestHelpers.ts";
 
 /* obsolete: the hook no longer reads package.json script text
 const SUBFOLDER_SCRIPT_RUNS = [
@@ -53,78 +54,33 @@ for (const command of ["bun run check --cwd x", "yarn run check --cwd x"]) {
 }
 */
 
-function test_assertBunTestRunnerIgnoresTestScript(command: string): void {
-    const project = createProjectWithSubfolder({ test: getDeployScript() }, { test: getDeployScript() });
-    assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
-}
-
-function registerBunTestRunnerTests(): void {
+test("test_bun_own_test_runner_does_not_read_the_test_script", { timeout: 300000 }, () => {
     for (const command of ["bun test", "bun --cwd=x test", "bun test --cwd x"]) {
-        test(`test_bun_own_test_runner_does_not_read_the_test_script: ${command}`, test_assertBunTestRunnerIgnoresTestScript.bind(null, command));
+        const project = createProjectWithSubfolder({ test: getDeployScript() }, { test: getDeployScript() });
+        assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground, command);
     }
-}
+});
 
-describe("bun own test runner", registerBunTestRunnerTests);
-
-function test_assertCtxExecuteShellSingleTestRunsInBackground(): void {
+test("test_ctx_execute_shell_single_test_command_runs_in_background", () => {
     const outcome = getHookOutcome({ language: "shell", code: "bun test" }, createProjectFolder({}), getCtxExecuteToolName());
     assert.equal(outcome, HookOutcome.RunInBackground);
-}
+});
 
-test("test_ctx_execute_shell_single_test_command_runs_in_background", test_assertCtxExecuteShellSingleTestRunsInBackground);
-
-function test_assertCtxExecuteShellMultiPartTestIsDenied(): void {
+test("test_ctx_execute_shell_multi_part_test_command_is_denied_without_a_run", () => {
     const outcome = getHookOutcome({ language: "shell", code: "bun test | tail" }, createProjectFolder({}), getCtxExecuteToolName());
     assert.equal(outcome, HookOutcome.DeniedWithoutRun);
-}
+});
 
-test("test_ctx_execute_shell_multi_part_test_command_is_denied_without_a_run", test_assertCtxExecuteShellMultiPartTestIsDenied);
-
-function listOtherLanguageTestCode(): string[][] {
-    return [
-        ["javascript", 'spawn("bun", ["test"])'],
-        ["javascript", 'execSync("npx jest")'],
-        ["javascript", 'spawn("node", ["--test"])'],
-        ["javascript", 'execSync("/usr/local/bin/bun test")'],
-        ["python", 'subprocess.run(["pytest"])'],
-        ["python", 'subprocess.run(["python", "-m", "pytest"])'],
-        ["typescript", "await $`npm run test:unit`"],
-        ["bash", "bun test"],
-    ];
-}
-
-function test_assertOtherLanguageRunnerWordIsDenied(language: string, code: string): void {
-    const outcome = getHookOutcome({ language, code }, createProjectFolder({}), getCtxExecuteToolName());
-    assert.equal(outcome, HookOutcome.DeniedWithoutRun);
-}
-
-function registerOtherLanguageTestCodeTests(): void {
+test("test_ctx_execute_other_language_with_runner_word_is_denied", () => {
     for (const [language, code] of listOtherLanguageTestCode()) {
-        test(`test_ctx_execute_other_language_with_runner_word_is_denied: ${code}`, test_assertOtherLanguageRunnerWordIsDenied.bind(null, language, code));
+        const outcome = getHookOutcome({ language, code }, createProjectFolder({}), getCtxExecuteToolName());
+        assert.equal(outcome, HookOutcome.DeniedWithoutRun, code);
     }
-}
+});
 
-describe("other language code with a runner word", registerOtherLanguageTestCodeTests);
-
-function listOtherLanguagePlainCode(): string[][] {
-    return [
-        ["javascript", "console.log(/x/.test(text))"],
-        ["javascript", 'require("./a.test.ts")'],
-        ["javascript", 'spawn("bun", ["build"])'],
-        ["python", "def test_x(): pass"],
-        ["javascript", 'run("npm run test:baseline")'],
-    ];
-}
-
-function test_assertOtherLanguagePlainCodePasses(language: string, code: string): void {
-    const outcome = getHookOutcome({ language, code }, createProjectFolder({}), getCtxExecuteToolName());
-    assert.equal(outcome, HookOutcome.Silent);
-}
-
-function registerOtherLanguagePlainCodeTests(): void {
+test("test_ctx_execute_other_language_without_runner_word_passes", () => {
     for (const [language, code] of listOtherLanguagePlainCode()) {
-        test(`test_ctx_execute_other_language_without_runner_word_passes: ${code}`, test_assertOtherLanguagePlainCodePasses.bind(null, language, code));
+        const outcome = getHookOutcome({ language, code }, createProjectFolder({}), getCtxExecuteToolName());
+        assert.equal(outcome, HookOutcome.Silent, code);
     }
-}
-
-describe("other language code without a runner word", registerOtherLanguagePlainCodeTests);
+});

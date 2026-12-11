@@ -4,18 +4,7 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { executeInBun, launchPane } from "./chatTestHelpers.ts";
 import { isChatIdle } from "./chatPane.ts";
-
-function addBackgroundWindow(sessionName: string, command: string[]): string {
-    const newWindow = spawnSync("tmux", ["new-window", "-d", "-P", "-F", "#{pane_id}", "-t", `=${sessionName}:`, ...command], { encoding: "utf8" });
-    assert.equal(newWindow.status, 0, newWindow.stderr);
-    return newWindow.stdout.trim();
-}
-
-function listAllPaneIds(): string[] {
-    const paneList = spawnSync("tmux", ["list-panes", "-a", "-F", "#{pane_id}"], { encoding: "utf8" });
-    assert.equal(paneList.status, 0, paneList.stderr);
-    return paneList.stdout.split("\n");
-}
+import { addBackgroundWindow, listAllPaneIds } from "./chatPaneTestHelpers.ts";
 
 // function test_isChatIdle_true_for_a_screen_with_an_empty_input_box(): void {
 //     // Scenario: a finished chat with an empty input box is idle. Give the screen to isChatIdle.
@@ -38,7 +27,11 @@ function listAllPaneIds(): string[] {
 //     assert.equal(isIdle, false);
 // }
 
-function test_closePaneIfOpen_closes_an_open_pane(t: TestContext): void {
+// test("test_isChatIdle_true_for_a_screen_with_an_empty_input_box", test_isChatIdle_true_for_a_screen_with_an_empty_input_box);
+// test("test_isChatIdle_false_for_a_busy_screen", test_isChatIdle_false_for_a_busy_screen);
+// test("test_isChatIdle_false_when_the_input_box_holds_text", test_isChatIdle_false_when_the_input_box_holds_text);
+
+test("test_closePaneIfOpen_closes_an_open_pane", (t: TestContext) => {
     // Scenario: an open pane is closed. Start a session. Add a second window with the pane to close.
     const { pane: keepPane, sessionName } = launchPane(t, "closeOpen", ["sleep", "60"]);
     const paneToClose = addBackgroundWindow(sessionName, ["sleep", "60"]);
@@ -51,9 +44,9 @@ function test_closePaneIfOpen_closes_an_open_pane(t: TestContext): void {
     const paneIdsAfter = listAllPaneIds();
     assert.equal(paneIdsAfter.includes(paneToClose), false);
     assert.equal(paneIdsAfter.includes(keepPane), true);
-}
+});
 
-function test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist(t: TestContext): void {
+test("test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist", (t: TestContext) => {
     // Scenario: a pane that does not exist is not an error. Start a session so tmux runs.
     launchPane(t, "closeMissing", ["sleep", "60"]);
     // Step 2: close the pane %999999 in a child process.
@@ -61,9 +54,9 @@ function test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist(t: Tes
     const close = executeInBun(code);
     // Step 3: the call returns without an error.
     assert.equal(close.status, 0, close.stderr);
-}
+});
 
-function test_selectWindowOfPane_makes_the_window_of_the_pane_active(t: TestContext): void {
+test("test_selectWindowOfPane_makes_the_window_of_the_pane_active", (t: TestContext) => {
     // Scenario: the window of the given pane becomes active. Start a session with two windows.
     const { sessionName } = launchPane(t, "selectWindow", ["sleep", "60"]);
     const secondWindowPane = addBackgroundWindow(sessionName, ["sleep", "60"]);
@@ -76,9 +69,9 @@ function test_selectWindowOfPane_makes_the_window_of_the_pane_active(t: TestCont
     // Step 3: the window of the second pane is active.
     const activeAfter = spawnSync("tmux", ["display-message", "-p", "-t", secondWindowPane, "#{window_active}"], { encoding: "utf8" });
     assert.equal(activeAfter.stdout.trim(), "1");
-}
+});
 
-function test_isWindowOfPaneActive_is_true_for_the_pane_of_the_active_window(t: TestContext): void {
+test("test_isWindowOfPaneActive_is_true_for_the_pane_of_the_active_window", (t: TestContext) => {
     // Scenario: the pane of the active window gives true.  Step 1: start a session. Its first window is active.
     const { pane } = launchPane(t, "window-active", ["sleep", "60"]);
     // Step 2: ask isWindowOfPaneActive in a child process.
@@ -87,9 +80,9 @@ function test_isWindowOfPaneActive_is_true_for_the_pane_of_the_active_window(t: 
     // Step 3: the call succeeds and the answer is true.
     assert.equal(check.status, 0, check.stderr);
     assert.equal(JSON.parse(check.stdout.trim()), true);
-}
+});
 
-function test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window(t: TestContext): void {
+test("test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window", (t: TestContext) => {
     // Scenario: the pane of a window that is not active gives false. Start a session.
     const { sessionName } = launchPane(t, "window-background", ["sleep", "60"]);
     // Step 2: add a second window in the background and get its pane.
@@ -100,13 +93,4 @@ function test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window(
     // Step 4: the call succeeds and the answer is false.
     assert.equal(check.status, 0, check.stderr);
     assert.equal(JSON.parse(check.stdout.trim()), false);
-}
-
-// test("test_isChatIdle_true_for_a_screen_with_an_empty_input_box", test_isChatIdle_true_for_a_screen_with_an_empty_input_box);
-// test("test_isChatIdle_false_for_a_busy_screen", test_isChatIdle_false_for_a_busy_screen);
-// test("test_isChatIdle_false_when_the_input_box_holds_text", test_isChatIdle_false_when_the_input_box_holds_text);
-test("test_closePaneIfOpen_closes_an_open_pane", test_closePaneIfOpen_closes_an_open_pane);
-test("test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist", test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist);
-test("test_selectWindowOfPane_makes_the_window_of_the_pane_active", test_selectWindowOfPane_makes_the_window_of_the_pane_active);
-test("test_isWindowOfPaneActive_is_true_for_the_pane_of_the_active_window", test_isWindowOfPaneActive_is_true_for_the_pane_of_the_active_window);
-test("test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window", test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window);
+});

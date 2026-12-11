@@ -38,28 +38,6 @@ import { createFilledWorkflow, createValues } from "./fixWorkflowTestHelper.ts";
 //     assert.equal(values.filesPerAgent, 4);
 // }
 
-function assertTheFilledWorkflowHoldsTheFixJobs(): void {
-    // Fill the workflow with one fix job.
-    const filled = createFilledWorkflow(createValues(["/a.ts"], 3));
-    // The job list sits in the script as a JSON value.
-    assert.ok(filled.includes(`const fixJobs = [["/a.ts","/a.ts.prompt.md"]]`));
-}
-
-function assertTheFilledWorkflowHoldsTheMaxHelpersAndFilesPerAgent(): void {
-    // Fill the workflow with 6 helpers and 2 files per agent.
-    const filled = createFilledWorkflow(createValues(["/a.ts"], 6, 2));
-    // Both numbers sit in the script.
-    assert.ok(filled.includes("const maxHelpers = 6"));
-    assert.ok(filled.includes("const filesPerAgent = 2"));
-}
-
-function assertTheFilledWorkflowHasNoPlaceholderLeft(): void {
-    // Fill the workflow.
-    const filled = createFilledWorkflow(createValues(["/a.ts"], 3));
-    // No placeholder word stays in the script.
-    assert.equal(/__[A-Z_]+__/.test(filled), false);
-}
-
 // test("test_each_fix_file_gets_a_prompt_path_next_to_it", assertEachFixFileGetsAPromptPathNextToIt);
 
 // test("test_no_fix_files_give_no_fix_jobs", assertNoFixFilesGiveNoFixJobs);
@@ -70,8 +48,24 @@ function assertTheFilledWorkflowHasNoPlaceholderLeft(): void {
 
 // test("test_the_files_per_agent_value_is_kept", assertTheFilesPerAgentValueIsKept);
 
-test("test_the_filled_workflow_holds_the_fix_jobs", assertTheFilledWorkflowHoldsTheFixJobs);
+test("test_the_filled_workflow_holds_the_fix_jobs", () => {
+    // Fill the workflow with one fix job.
+    const filled = createFilledWorkflow(createValues(["/a.ts"], 3));
+    // The job list sits in the script as a JSON value.
+    assert.ok(filled.includes(`const fixJobs = [["/a.ts","/a.ts.prompt.md"]]`));
+});
 
-test("test_the_filled_workflow_holds_the_max_helpers_and_files_per_agent", assertTheFilledWorkflowHoldsTheMaxHelpersAndFilesPerAgent);
+test("test_the_filled_workflow_holds_the_max_helpers_and_files_per_agent", () => {
+    // Fill the workflow with 6 helpers and 2 files per agent.
+    const filled = createFilledWorkflow(createValues(["/a.ts"], 6, 2));
+    // Both numbers sit in the script.
+    assert.ok(filled.includes("const maxHelpers = 6"));
+    assert.ok(filled.includes("const filesPerAgent = 2"));
+});
 
-test("test_the_filled_workflow_has_no_placeholder_left", assertTheFilledWorkflowHasNoPlaceholderLeft);
+test("test_the_filled_workflow_has_no_placeholder_left", () => {
+    // Fill the workflow.
+    const filled = createFilledWorkflow(createValues(["/a.ts"], 3));
+    // No placeholder word stays in the script.
+    assert.equal(/__[A-Z_]+__/.test(filled), false);
+});

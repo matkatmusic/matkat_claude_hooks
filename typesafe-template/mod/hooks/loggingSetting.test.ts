@@ -1,17 +1,9 @@
 import { test, expect } from 'claude-code/testing';
-import type { Engine } from 'claude-code/testing';
-import type { On } from 'claude-code';
-import { getTurnAnswer, getExampleQuestionsText, getExampleStateText, setUpStubs, findResultWrites } from './registerTestHelpers';
+import { getTurnAnswer, getExampleQuestionsText, getExampleStateText, setUpStubs } from './registerTestHelpers';
+import { findResultWrites } from './registerTestHelpersPart2';
+import { getLoggingOffText } from './loggingSettingTestHelpers';
 
-function getLoggingOffText(): string {
-    return '{"values":{"typesafe-template":{"loggingEnabled":false}}}';
-}
-
-function getLoggingOnText(): string {
-    return '{"values":{"typesafe-template":{"loggingEnabled":true}}}';
-}
-
-async function assertUserDispatchFalseTurnsLoggingOff($: Engine, on: On) {
+test('test_user_dispatch_false_turns_logging_off', async ($, on) => {
     // user-dispatch.json turns logging off for this mod.
     const { fetchCalls, existsPaths, fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), { userDispatchText: getLoggingOffText() });
     // The turn ends, so the hook runs.
@@ -21,10 +13,9 @@ async function assertUserDispatchFalseTurnsLoggingOff($: Engine, on: On) {
     expect(fetchCalls).toHaveLength(1);
     // The hook wrote no log file.
     expect(findResultWrites(fileWrites)).toHaveLength(0);
-}
-test('test_user_dispatch_false_turns_logging_off', assertUserDispatchFalseTurnsLoggingOff);
+});
 
-async function assertDispatchFalseTurnsLoggingOffWithoutUserDispatch($: Engine, on: On) {
+test('test_dispatch_false_turns_logging_off_without_user_dispatch', async ($, on) => {
     // user-dispatch.json does not exist, and dispatch.json turns logging off.
     const { fetchCalls, readPaths, fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), { dispatchText: getLoggingOffText() });
     // The turn ends, so the hook runs.
@@ -34,21 +25,19 @@ async function assertDispatchFalseTurnsLoggingOffWithoutUserDispatch($: Engine, 
     expect(fetchCalls).toHaveLength(1);
     // The hook wrote no log file.
     expect(findResultWrites(fileWrites)).toHaveLength(0);
-}
-test('test_dispatch_false_turns_logging_off_without_user_dispatch', assertDispatchFalseTurnsLoggingOffWithoutUserDispatch);
+});
 
-async function assertUserDispatchTrueWinsOverDispatchFalse($: Engine, on: On) {
+test('test_user_dispatch_true_wins_over_dispatch_false', async ($, on) => {
     // user-dispatch.json turns logging on, and dispatch.json turns it off.
-    const options = { userDispatchText: getLoggingOnText(), dispatchText: getLoggingOffText() };
+    const options = { userDispatchText: '{"values":{"typesafe-template":{"loggingEnabled":true}}}', dispatchText: getLoggingOffText() };
     const { fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), options);
     // The turn ends, so the hook runs.
     await $.turn.complete(getTurnAnswer());
     // The hook writes one log file.
     expect(findResultWrites(fileWrites)).toHaveLength(1);
-}
-test('test_user_dispatch_true_wins_over_dispatch_false', assertUserDispatchTrueWinsOverDispatchFalse);
+});
 
-async function assertUserDispatchWithoutTheModSectionUsesDispatchValue($: Engine, on: On) {
+test('test_user_dispatch_without_the_mod_section_uses_dispatch_value', async ($, on) => {
     // user-dispatch.json has values for another mod only, and dispatch.json turns logging off.
     const options = { userDispatchText: '{"values":{"other-mod":{"x":"1"}}}', dispatchText: getLoggingOffText() };
     const { fetchCalls, readPaths, fileWrites } = setUpStubs(on, getExampleQuestionsText(), getExampleStateText(), options);
@@ -60,5 +49,4 @@ async function assertUserDispatchWithoutTheModSectionUsesDispatchValue($: Engine
     expect(fetchCalls).toHaveLength(1);
     // The hook wrote no log file.
     expect(findResultWrites(fileWrites)).toHaveLength(0);
-}
-test('test_user_dispatch_without_the_mod_section_uses_dispatch_value', assertUserDispatchWithoutTheModSectionUsesDispatchValue);
+});

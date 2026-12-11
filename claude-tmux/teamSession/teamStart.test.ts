@@ -1,93 +1,70 @@
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { launchHelperChats, listHelperWindowJobs } from "./teamStart.ts";
-import { writeTeamFile, buildTeamFilePath } from "./teamFile.ts";
+import { writeTeamFile } from "./teamFile.ts";
+import { createTeamSessionWithTeamFile, executeScriptAs, executeStartClaudeTeam, removeSessionAndTeamFile } from "./teamStartTestHelpers.ts";
 
-function assertStartHelperChatsThrowsWhenAHelperChatExists(): void {
+test("test_startHelperChats_throws_when_a_helper_chat_exists", () => {
     // Scenario: the team file has a helper role chat.  Step 1: write a team file with a Planner chat.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-start-")), "team.json");
     writeTeamFile(teamFilePath, { teamName: "t", workDirectory: "/w", chats: [{ job: "Planner", chatNumber: 1, chatName: "t Planner 1", pane: "%1", model: "sonnet", status: "active" }] });
     // Step 2: start the helper chats. Check that it throws before any pane starts.
     assert.throws(launchHelperChats.bind(null,teamFilePath, "%0", { CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_JOBS: "Read-Find-orchestrator,Planner" }), /the helper chats already exist/);
-}
+});
 
 // findWindowWithFreeSlot is no longer used: fixed window groups replace it.
 
-function test_listHelperWindowJobs_returns_the_roles_of_each_window(): void {
+test("test_listHelperWindowJobs_returns_the_roles_of_each_window", () => {
     // Scenario: the settings value has two lines, one per window.  Step: list the window jobs. Check the arrays.
     assert.deepEqual(listHelperWindowJobs({ CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS: "Read-Find-orchestrator,Planner,PlanReviewer\nPlanAuditor,Build-orchestrator" }), [["Read-Find-orchestrator", "Planner", "PlanReviewer"], ["PlanAuditor", "Build-orchestrator"]]);
-}
+});
 
-function test_listHelperWindowJobs_returns_one_window_for_one_line(): void {
+test("test_listHelperWindowJobs_returns_one_window_for_one_line", () => {
     // Scenario: the settings value has one line with one role.  Step: list the window jobs. Check for one window.
     assert.deepEqual(listHelperWindowJobs({ CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_HELPER_WINDOWS: "Planner" }), [["Planner"]]);
-}
+});
 
-function executeScriptAs(scriptName: string, scriptArguments: string[], job: string) {
-    return spawnSync("bun", [`${import.meta.dirname}/${scriptName}`, ...scriptArguments], { encoding: "utf8", env: { ...process.env, CLAUDE_TMUX_TEAM_NAME: "t", CLAUDE_TMUX_TEAM_JOB: job, CLAUDE_TMUX_TEAM_CHAT_NAME: `t ${job} 1` } });
-}
-
-function assertLeadJobDirectlyThrowsForAChatThatIsNotTheDirector(): void {
+test("test_leadJobDirectly_throws_for_a_chat_that_is_not_the_director", () => {
     // Scenario: only the Director leads a job directly.  Step: run the script as a Planner. Check the message.
     const result = executeScriptAs("leadJobDirectly.ts", ["JOB"], "Planner");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /only the Director can run leadJobDirectly.ts/);
-}
+});
 
-function assertLeadJobDirectlyThrowsWithoutExactlyOneArgument(): void {
+test("test_leadJobDirectly_throws_without_exactly_one_argument", () => {
     // Scenario: the script needs the job text.  Step: run it as the Director with no argument. Check the message.
     const result = executeScriptAs("leadJobDirectly.ts", [], "Director");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: leadJobDirectly.ts/);
-}
+});
 
-function assertStartJobTeamThrowsForAChatThatIsNotTheDirector(): void {
+test("test_startJobTeam_throws_for_a_chat_that_is_not_the_director", () => {
     // Scenario: only the Director starts job teams.  Step: run the script as a Planner. Check the message.
     const result = executeScriptAs("startJobTeam.ts", ["jobA", "JOB"], "Planner");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /only the Director can run startJobTeam.ts/);
-}
+});
 
-function assertStartJobTeamThrowsWithoutExactlyTwoArguments(): void {
+test("test_startJobTeam_throws_without_exactly_two_arguments", () => {
     // Scenario: the script needs a job name and job text.  Step: run it as the Director with one argument.
     const result = executeScriptAs("startJobTeam.ts", ["jobA"], "Director");
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /usage: startJobTeam.ts/);
-}
+});
 
-function assertStartTeamHelpersThrowsForAChatThatIsNotTheDirector(): void {
+test("test_startTeamHelpers_throws_for_a_chat_that_is_not_the_director", () => {
     // Scenario: only the Director starts the helper chats.  Step 1: run the script as a Planner chat.
     const result = spawnSync("bun", [`${import.meta.dirname}/startTeamHelpers.ts`], { encoding: "utf8", env: { ...process.env, CLAUDE_TMUX_TEAM_NAME: "t", CLAUDE_TMUX_TEAM_JOB: "Planner" } });
     // Step 2: check that it fails with the message.
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /only the Director can start the helper chats/);
-}
+});
 
-function executeStartClaudeTeam(workFolder: string, teamName: string, environmentOverrides: Record<string, string>) {
-    return spawnSync("bun", [`${import.meta.dirname}/startClaudeTeam.ts`, "--team", "--name", teamName], { encoding: "utf8", cwd: workFolder, env: { ...process.env, BUN_JSC_useTailCalls: "0", ...environmentOverrides } });
-}
-
-function createTeamSessionWithTeamFile(teamName: string): { sessionId: string; teamFilePath: string } {
-    const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{session_id}", "-s", teamName, "sleep", "60"], { encoding: "utf8" });
-    assert.equal(newSession.status, 0, newSession.stderr);
-    const stateDirectory = getValues(readSettings(getDispatcherDirectory()), "claude-tmux-team")["CLAUDE_HOOKS_SESSION_STATE_DIR"];
-    const teamFilePath = buildTeamFilePath(stateDirectory, teamName);
-    writeTeamFile(teamFilePath, { teamName, workDirectory: "/w", chats: [] });
-    return { sessionId: newSession.stdout.trim(), teamFilePath };
-}
-
-function removeSessionAndTeamFile(sessionId: string, teamFilePath: string): void {
-    spawnSync("tmux", ["kill-session", "-t", sessionId]);
-    rmSync(teamFilePath, { force: true });
-}
-
-function assertStartClaudeTeamThrowsOutsideAGitRepository(): void {
+test("test_startClaudeTeam_throws_outside_a_git_repository", () => {
     // Scenario: the work folder has no git repository. The script stops before tmux.  Step 1: make a plain folder.
     const plainFolder = mkdtempSync(join(tmpdir(), "claude-team-plain-"));
     assert.notEqual(spawnSync("git", ["-C", plainFolder, "rev-parse"]).status, 0);
@@ -100,9 +77,9 @@ function assertStartClaudeTeamThrowsOutsideAGitRepository(): void {
     // Step 4: check that it fails with the message.
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /must start inside a git repository/);
-}
+});
 
-function assertStartClaudeTeamStopsWhenATeamWithADottedNameIsRunning(t: TestContext): void {
+test("test_startClaudeTeam_stops_when_a_team_with_a_dotted_name_is_running", (t) => {
     // Scenario: a team file and a session share a dotted name.  Step 1: make both.
     const teamName = `ct.dot ${process.pid}-${Date.now()}`;
     const { sessionId, teamFilePath } = createTeamSessionWithTeamFile(teamName);
@@ -113,9 +90,9 @@ function assertStartClaudeTeamStopsWhenATeamWithADottedNameIsRunning(t: TestCont
     // Step 4: check that it fails with the message.
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /already exists/);
-}
+});
 
-function assertStartClaudeTeamWritesNoSettingsFileWhenTheTeamAlreadyExists(t: TestContext): void {
+test("test_startClaudeTeam_writes_no_settings_file_when_the_team_already_exists", (t) => {
     // Scenario: an existing team makes the start fail and write no settings file.  Step 1: make both.
     const teamName = `ct.nowrite ${process.pid}-${Date.now()}`;
     const { sessionId, teamFilePath } = createTeamSessionWithTeamFile(teamName);
@@ -130,16 +107,4 @@ function assertStartClaudeTeamWritesNoSettingsFileWhenTheTeamAlreadyExists(t: Te
     assert.match(result.stderr, /already exists/);
     // Step 5: check that the project has no settings file.
     assert.equal(existsSync(join(projectFolder, ".claude", "settings.json")), false);
-}
-
-test("test_startHelperChats_throws_when_a_helper_chat_exists", assertStartHelperChatsThrowsWhenAHelperChatExists);
-test("test_listHelperWindowJobs_returns_the_roles_of_each_window", test_listHelperWindowJobs_returns_the_roles_of_each_window);
-test("test_listHelperWindowJobs_returns_one_window_for_one_line", test_listHelperWindowJobs_returns_one_window_for_one_line);
-test("test_leadJobDirectly_throws_for_a_chat_that_is_not_the_director", assertLeadJobDirectlyThrowsForAChatThatIsNotTheDirector);
-test("test_leadJobDirectly_throws_without_exactly_one_argument", assertLeadJobDirectlyThrowsWithoutExactlyOneArgument);
-test("test_startJobTeam_throws_for_a_chat_that_is_not_the_director", assertStartJobTeamThrowsForAChatThatIsNotTheDirector);
-test("test_startJobTeam_throws_without_exactly_two_arguments", assertStartJobTeamThrowsWithoutExactlyTwoArguments);
-test("test_startTeamHelpers_throws_for_a_chat_that_is_not_the_director", assertStartTeamHelpersThrowsForAChatThatIsNotTheDirector);
-test("test_startClaudeTeam_throws_outside_a_git_repository", assertStartClaudeTeamThrowsOutsideAGitRepository);
-test("test_startClaudeTeam_stops_when_a_team_with_a_dotted_name_is_running", assertStartClaudeTeamStopsWhenATeamWithADottedNameIsRunning);
-test("test_startClaudeTeam_writes_no_settings_file_when_the_team_already_exists", assertStartClaudeTeamWritesNoSettingsFileWhenTheTeamAlreadyExists);
+});

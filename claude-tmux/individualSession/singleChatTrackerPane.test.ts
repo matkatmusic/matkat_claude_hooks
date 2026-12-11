@@ -6,53 +6,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openTrackerOfPane } from "./singleChatTracker.ts";
+import { createTrackerTestSession, removeGlobalHooksOfFolder, countGlobalHookLinesOfFolder } from "./singleChatTrackerPaneTestHelpers.ts";
 
-function createTrackerTestSession(t: TestContext, caseName: string): { pane: string; sessionName: string } {
-    const sessionName = `tracker-test-${process.pid}-${caseName}`;
-    const startResult = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{pane_id}", "-s", sessionName, "sleep", "60"], { encoding: "utf8" });
-    assert.equal(startResult.status, 0);
-    function removeTrackerTestSession(): void {
-        spawnSync("tmux", ["kill-session", "-t", `=${sessionName}`]);
-    }
-    t.after(removeTrackerTestSession);
-    return { pane: startResult.stdout.trim(), sessionName };
-}
-
-function findGlobalHookLineOfFolder(folder: string): string {
-    const hookLines = spawnSync("tmux", ["show-hooks", "-g"], { encoding: "utf8" }).stdout.split("\n");
-    for (const hookLine of hookLines) {
-        const isFolderHookLine = hookLine.includes(folder);
-        if (isFolderHookLine) {
-            return hookLine;
-        }
-    }
-    return "";
-}
-
-function removeGlobalHooksOfFolder(folder: string): void {
-    while (true) {
-        const matchingLine = findGlobalHookLineOfFolder(folder);
-        if (matchingLine === "") {
-            return;
-        }
-        const index = /session-closed\[(\d+)\]/.exec(matchingLine)![1];
-        spawnSync("tmux", ["set-hook", "-gu", `session-closed[${index}]`]);
-    }
-}
-
-function countGlobalHookLinesOfFolder(folder: string): number {
-    const hookLines = spawnSync("tmux", ["show-hooks", "-g"], { encoding: "utf8" }).stdout.split("\n");
-    let matchingLineCount = 0;
-    for (const hookLine of hookLines) {
-        const isFolderHookLine = hookLine.includes(folder);
-        if (isFolderHookLine) {
-            matchingLineCount++;
-        }
-    }
-    return matchingLineCount;
-}
-
-function test_openTrackerOfPane_creates_an_empty_tracker_in_the_project_folder(t: TestContext): void {
+test("test_openTrackerOfPane_creates_an_empty_tracker_in_the_project_folder", (t: TestContext): void => {
     // Scenario: a tmux session has no tracker yet.  Step 1: make the project folder and the tmux session.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
@@ -64,9 +20,9 @@ function test_openTrackerOfPane_creates_an_empty_tracker_in_the_project_folder(t
     assert.ok(trackerPath.endsWith(".json"));
     // Step 4: check that the file holds {}.
     assert.deepEqual(JSON.parse(readFileSync(trackerPath, "utf8")), {});
-}
+});
 
-function test_openTrackerOfPane_returns_the_same_tracker_on_a_second_call(t: TestContext): void {
+test("test_openTrackerOfPane_returns_the_same_tracker_on_a_second_call", (t: TestContext): void => {
     // Scenario: the tracker of a session is already open.  Step 1: make the project folder and the tmux session.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
@@ -76,9 +32,9 @@ function test_openTrackerOfPane_returns_the_same_tracker_on_a_second_call(t: Tes
     const secondPath = openTrackerOfPane(pane, projectFolder);
     // Step 3: check that both paths are equal.
     assert.equal(secondPath, firstPath);
-}
+});
 
-function test_openTrackerOfPane_tracker_is_removed_when_the_tmux_session_ends(t: TestContext): void {
+test("test_openTrackerOfPane_tracker_is_removed_when_the_tmux_session_ends", (t: TestContext): void => {
     // Scenario: a tmux session has a tracker file.  Step 1: make the project folder and the tmux session.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
@@ -91,9 +47,9 @@ function test_openTrackerOfPane_tracker_is_removed_when_the_tmux_session_ends(t:
     spawnSync("sleep", ["1"]);
     // Step 4: check that the file is gone.
     assert.equal(existsSync(trackerPath), false);
-}
+});
 
-function test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_folder(t: TestContext): void {
+test("test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_folder", (t: TestContext): void => {
     // Scenario: two tmux sessions use the same project folder.  Step 1: make the project folder and both tmux sessions.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
@@ -104,9 +60,9 @@ function test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_fo
     openTrackerOfPane(secondSession.pane, projectFolder);
     // Step 3: check that the global hooks hold exactly one line for the project folder.
     assert.equal(countGlobalHookLinesOfFolder(projectFolder), 1);
-}
+});
 
-function test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone(t: TestContext): void {
+test("test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone", (t: TestContext): void => {
     // Scenario: the tmux session holds a tracker path, but the file is gone. Step 1: make folder and session.
     const projectFolder = mkdtempSync(join(tmpdir(), "claude-tmux-project-"));
     t.after(removeGlobalHooksOfFolder.bind(null, projectFolder));
@@ -120,10 +76,4 @@ function test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone
     assert.equal(secondPath, firstPath);
     assert.equal(existsSync(secondPath), true);
     assert.equal(readFileSync(secondPath, "utf8"), "{}\n");
-}
-
-test("test_openTrackerOfPane_creates_an_empty_tracker_in_the_project_folder", test_openTrackerOfPane_creates_an_empty_tracker_in_the_project_folder);
-test("test_openTrackerOfPane_returns_the_same_tracker_on_a_second_call", test_openTrackerOfPane_returns_the_same_tracker_on_a_second_call);
-test("test_openTrackerOfPane_tracker_is_removed_when_the_tmux_session_ends", test_openTrackerOfPane_tracker_is_removed_when_the_tmux_session_ends);
-test("test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_folder", test_openTrackerOfPane_adds_one_cleanup_hook_for_two_sessions_in_one_folder);
-test("test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone", test_openTrackerOfPane_makes_a_new_tracker_when_the_stored_file_is_gone);
+});

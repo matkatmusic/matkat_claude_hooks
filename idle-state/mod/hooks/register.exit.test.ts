@@ -12,52 +12,7 @@ import {
 } from './idleStateTestHelpers';
 import { getExitCommand, setUpExitRecording } from './registerExitTestHelpers';
 
-async function assertExitDebugOutputLineIsWrittenBeforeTimerIsSet($: Engine, on: On) {
-    // debug logging on: the hook.output debug line is written first, the timer is set after it
-    const { clock, events } = setUpExitRecording(on, getDispatchAllOnWithDebug());
-
-    await $.command.run(getExitCommand());
-    await clock.settle();
-    expect(events).toEqual(['debug-output', 'clock.after']);
-}
-
-async function assertExitSetsTimerAndSendsPromptWithDebugLoggingOff($: Engine, on: On) {
-    // debug logging off: exit sets the timer once and the timer sends the state prompt
-    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
-
-    await $.command.run(getExitCommand());
-    await clock.settle();
-    expect(events).toEqual(['clock.after']);
-    expect(recorded.submitted).toHaveLength(1);
-}
-
-async function assertExitSetsNoTimerWhenStateFileIsWritten($: Engine, on: On) {
-    // exit starts the state write, the state file is written, the second exit sets no timer
-    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
-
-    await $.classic.Stop(getStopEvent());
-    await $.command.run(getExitCommand());
-    await clock.settle();
-    await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
-    await $.turn.complete(getAnswer());
-    await clock.settle();
-    expect(recorded.commands).toEqual(['exit']);
-    expect(events).toEqual(['clock.after']);
-    expect(recorded.submitted).toHaveLength(1);
-}
-
-async function assertExitSetsNoTimerWhenEventIsDisabled($: Engine, on: On) {
-    // command.run disabled in dispatch.json: exit passes through, no timer, no prompt
-    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOff());
-
-    await $.command.run(getExitCommand());
-    await clock.settle();
-    expect(events).toEqual([]);
-    expect(recorded.submitted).toEqual([]);
-    expect(recorded.commands).toEqual(['exit']);
-}
-
-async function assertExitRunsAtOnceWhenHandoffDoneMarkerExists($: Engine, on: On) {
+test('exit runs at once when the handoff-done marker exists', async ($: Engine, on: On) => {
     // the swap script wrote the handoff-done marker for this session: exit runs, no timer, no state prompt
     getIdleState().handoffStateFilePath = undefined;
     getIdleState().stateFilePath = undefined;
@@ -71,9 +26,8 @@ async function assertExitRunsAtOnceWhenHandoffDoneMarkerExists($: Engine, on: On
     expect(recorded.commands).toEqual(['exit']);
     expect(events).toEqual([]);
     expect(recorded.submitted).toEqual([]);
-}
-
-async function assertExitWritesStateWhenNoHandoffDoneMarker($: Engine, on: On) {
+});
+test('exit writes the state file when no handoff-done marker exists', async ($: Engine, on: On) => {
     // no marker and no state file path: exit writes the idle-state file first, as before
     getIdleState().handoffStateFilePath = undefined;
     getIdleState().stateFilePath = undefined;
@@ -83,11 +37,45 @@ async function assertExitWritesStateWhenNoHandoffDoneMarker($: Engine, on: On) {
     const returned = await $.command.run(getExitCommand());
     await clock.settle();
     expect(returned).toEqual({ text: 'Writing the idle-state file before exit.' });
-}
+});
+test('with debug logging on, exit writes the hook.output debug line before it sets the timer', async ($: Engine, on: On) => {
+    // debug logging on: the hook.output debug line is written first, the timer is set after it
+    const { clock, events } = setUpExitRecording(on, getDispatchAllOnWithDebug());
 
-test('exit runs at once when the handoff-done marker exists', assertExitRunsAtOnceWhenHandoffDoneMarkerExists);
-test('exit writes the state file when no handoff-done marker exists', assertExitWritesStateWhenNoHandoffDoneMarker);
-test('with debug logging on, exit writes the hook.output debug line before it sets the timer', assertExitDebugOutputLineIsWrittenBeforeTimerIsSet);
-test('with debug logging off, exit sets the timer and sends the state prompt', assertExitSetsTimerAndSendsPromptWithDebugLoggingOff);
-test('exit sets no timer once the state file is written', assertExitSetsNoTimerWhenStateFileIsWritten);
-test('exit sets no timer when command.run is disabled', assertExitSetsNoTimerWhenEventIsDisabled);
+    await $.command.run(getExitCommand());
+    await clock.settle();
+    expect(events).toEqual(['debug-output', 'clock.after']);
+});
+test('with debug logging off, exit sets the timer and sends the state prompt', async ($: Engine, on: On) => {
+    // debug logging off: exit sets the timer once and the timer sends the state prompt
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
+
+    await $.command.run(getExitCommand());
+    await clock.settle();
+    expect(events).toEqual(['clock.after']);
+    expect(recorded.submitted).toHaveLength(1);
+});
+test('exit sets no timer once the state file is written', async ($: Engine, on: On) => {
+    // exit starts the state write, the state file is written, the second exit sets no timer
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOn());
+
+    await $.classic.Stop(getStopEvent());
+    await $.command.run(getExitCommand());
+    await clock.settle();
+    await $.turn.start({ text: recorded.submitted[0]!, turnId: 't2' });
+    await $.turn.complete(getAnswer());
+    await clock.settle();
+    expect(recorded.commands).toEqual(['exit']);
+    expect(events).toEqual(['clock.after']);
+    expect(recorded.submitted).toHaveLength(1);
+});
+test('exit sets no timer when command.run is disabled', async ($: Engine, on: On) => {
+    // command.run disabled in dispatch.json: exit passes through, no timer, no prompt
+    const { clock, recorded, events } = setUpExitRecording(on, getDispatchAllOff());
+
+    await $.command.run(getExitCommand());
+    await clock.settle();
+    expect(events).toEqual([]);
+    expect(recorded.submitted).toEqual([]);
+    expect(recorded.commands).toEqual(['exit']);
+});

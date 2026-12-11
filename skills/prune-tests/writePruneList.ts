@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { listTestsInFile, type TestRecord } from "./listTests.ts";
-import { readVerdicts, type BadRecord, type TestName, type VerdictRead, type VerdictRecord } from "./readVerdicts.ts";
+import { type BadRecord, type TestName, type VerdictRead, type VerdictRecord } from "./readVerdicts.ts";
+import { readVerdicts } from "./readVerdictsPart2.ts";
 
 export interface LineRange {
     start: number;

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { getDebtSettings, executeHook, setUpRepo, getTenDebtSource } from "./debtRatchetTestHelpers.ts";
 
-function assertMissingHelperLogMakesNoFile(): void {
+test("a subagent stop with no helper log makes no file and exits clean", () => {
     const ledgerDir = mkdtempSync(`${tmpdir()}/debt-ratchet-e2e-ledger-`);
     const rootDir = mkdtempSync(`${tmpdir()}/debt-ratchet-e2e-missing-log-`);
     const missingDir = `${rootDir}/subagents`;
@@ -20,10 +20,9 @@ function assertMissingHelperLogMakesNoFile(): void {
     assert.equal(existsSync(missingDir), false);
     rmSync(ledgerDir, { recursive: true, force: true });
     rmSync(rootDir, { recursive: true, force: true });
-}
-test("a subagent stop with no helper log makes no file and exits clean", assertMissingHelperLogMakesNoFile);
+});
 
-function assertDeletedEditedFilesAreSkipped(): void {
+test("edited files that no longer exist are skipped and do not crash the hook", () => {
     const transcriptDir = mkdtempSync(`${tmpdir()}/debt-ratchet-e2e-transcript-`);
     const transcript_path = `${transcriptDir}/transcript.jsonl`;
     const testEdit = { type: "tool_use", id: "t1", name: "Edit", input: { file_path: `${transcriptDir}/zz-scratch-repro.test.ts` } };
@@ -37,10 +36,9 @@ function assertDeletedEditedFilesAreSkipped(): void {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, "");
     rmSync(transcriptDir, { recursive: true, force: true });
-}
-test("edited files that no longer exist are skipped and do not crash the hook", assertDeletedEditedFilesAreSkipped);
+});
 
-function assertSpecFileEditedWithSourceIsNotReportedAsNoTestFile(): void {
+test("a .spec.ts file edited with its source file is not reported as no test file", () => {
     // Steps: a repo has subject.ts with enough style debt to block, and subject.spec.ts, and no subject.test.ts.
     const repo = setUpRepo(getTenDebtSource());
     rmSync(`${repo}/subject.test.ts`);
@@ -57,5 +55,4 @@ function assertSpecFileEditedWithSourceIsNotReportedAsNoTestFile(): void {
     assert.match(output, /"decision":"block"/);
     assert.doesNotMatch(output, /no test file/);
     rmSync(transcriptDir, { recursive: true, force: true });
-}
-test("a .spec.ts file edited with its source file is not reported as no test file", assertSpecFileEditedWithSourceIsNotReportedAsNoTestFile);
+});

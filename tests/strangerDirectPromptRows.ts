@@ -1,5 +1,4 @@
-// test-helpers
-// Direct rows 25, 26 and 28: nudge-task-list, plan-file-reminder, ponytail-ultra-nudge (PostToolUse only). Row 27 is now live row 62.
+// test-helpers Direct rows 25, 26 and 28: nudge-task-list, plan-file-reminder, ponytail-ultra-nudge (PostToolUse only). Row 27 is now live row 62.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { type DirectContext, type DirectResult, buildResult, formatFlag, isHookBlocked, executeHook } from "./strangerDirectSupport.ts";

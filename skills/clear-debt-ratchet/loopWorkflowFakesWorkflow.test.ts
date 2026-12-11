@@ -33,12 +33,12 @@ import { createTracker, getAnswersFolder } from "./loopWorkflowTestHelper.ts";
 //     assert.equal(result, undefined);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_workflow_returns_the_result_of_the_path_and_records_the_call", assertWorkflowReturnsTheResultOfThePathAndRecordsTheCall);
 //     test("test_workflow_of_an_answer_file_is_not_recorded", assertWorkflowOfAnAnswerFileIsNotRecorded);
 //     test("test_workflow_of_an_unknown_path_returns_nothing", assertWorkflowOfAnUnknownPathReturnsNothing);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

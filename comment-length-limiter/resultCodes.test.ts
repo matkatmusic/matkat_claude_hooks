@@ -31,25 +31,21 @@ import { ResultCodeRegistry, getResultCode, getResultCodeName } from "./resultCo
 
 // test("test_code_registers_the_name_that_resultCodeName_reads", assertCodeRegistersNameForResultCodeName);
 
-function assertCodeThrowsWhenValueIsTaken(): void {
+test("test_code_throws_when_the_value_is_already_taken", () => {
     // register a value, then register the same value again with another name
     getResultCode(9003, "TEST_FIRST_OWNER");
     const registerTakenValue = getResultCode.bind(null, 9003, "TEST_SECOND_OWNER");
     // the second registration throws
     assert.throws(registerTakenValue);
-}
+});
 
-test("test_code_throws_when_the_value_is_already_taken", assertCodeThrowsWhenValueIsTaken);
-
-function assertTakenValueKeepsFirstName(): void {
+test("test_code_keeps_the_first_name_when_the_value_is_already_taken", () => {
     // register a value, then fail to register it again
     getResultCode(9004, "TEST_KEEPS_FIRST");
     assert.throws(getResultCode.bind(null, 9004, "TEST_REPLACES_FIRST"));
     // the first name is still the one that is stored
     assert.equal(getResultCodeName(9004), "TEST_KEEPS_FIRST");
-}
-
-test("test_code_keeps_the_first_name_when_the_value_is_already_taken", assertTakenValueKeepsFirstName);
+});
 
 // function assertCodeAcceptsZero(): void {
 //     // register the value 0

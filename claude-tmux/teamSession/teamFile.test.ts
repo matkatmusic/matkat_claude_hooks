@@ -16,53 +16,46 @@ import {
     // inputBoxHoldsMessage, hasBackgroundWorkDialog,
 } from "./teamFile.ts";
 
-function assertBuildTeamFilePathEncodesTeamName() {
+test("test_buildTeamFilePath_encodes_team_name", () => {
     // Scenario: the team name becomes a safe file name.  Step: build the path for "feature X/1". Check the path.
     assert.equal(buildTeamFilePath("/s", "feature X/1"), "/s/claude-tmux-team/feature%20X%2F1.json");
-}
-test("test_buildTeamFilePath_encodes_team_name", assertBuildTeamFilePathEncodesTeamName);
+});
 
-function assertFindChatWithStatusReturnsMatchingChat() {
+test("test_findChatWithStatus_returns_matching_chat", () => {
     // Scenario: job and status both match.  Step: look for the active planner. Check that the planner chat comes back.
     assert.equal(findChatWithStatus(buildSampleTeam(), "planner", "active")?.chatName, "feature X planner 1");
-}
-test("test_findChatWithStatus_returns_matching_chat", assertFindChatWithStatusReturnsMatchingChat);
+});
 
-function assertFindChatWithStatusReturnsUndefinedForOtherStatus() {
+test("test_findChatWithStatus_returns_undefined_for_other_status", () => {
     // Scenario: the job matches but the status does not.  Step: look for the starting planner. Check for undefined.
     assert.equal(findChatWithStatus(buildSampleTeam(), "planner", "starting"), undefined);
-}
-test("test_findChatWithStatus_returns_undefined_for_other_status", assertFindChatWithStatusReturnsUndefinedForOtherStatus);
+});
 
-function assertWriteTeamFileThenReadTeamFileRoundTrips() {
+test("test_writeTeamFile_then_readTeamFile_round_trips", () => {
     // Scenario: a team written to disk comes back equal.  Steps: write into a new folder. Read it. Compare.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "sub", "t.json");
     writeTeamFile(teamFilePath, buildSampleTeam());
     assert.deepEqual(readTeamFile(teamFilePath), buildSampleTeam());
-}
-test("test_writeTeamFile_then_readTeamFile_round_trips", assertWriteTeamFileThenReadTeamFileRoundTrips);
+});
 
-function readMissingTeamFile() {
-    readTeamFile(join(tmpdir(), "no-such-team-file.json"));
-}
-
-function assertReadTeamFileThrowsWhenFileMissing() {
+test("test_readTeamFile_throws_when_file_missing", () => {
     // Scenario: no team file.  Step: read a path that does not exist. Check that it throws.
+    function readMissingTeamFile() {
+        readTeamFile(join(tmpdir(), "no-such-team-file.json"));
+    }
     assert.throws(readMissingTeamFile);
-}
-test("test_readTeamFile_throws_when_file_missing", assertReadTeamFileThrowsWhenFileMissing);
+});
 
-function assertUncreateTeamFileLockRemovesLockFolder() {
+test("test_removeTeamFileLock_removes_lock_folder", () => {
     // Scenario: unlock removes the lock folder.  Steps: lock. Check the folder exists. Unlock. Check the folder is gone.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
     createTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
     removeTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), false);
-}
-test("test_removeTeamFileLock_removes_lock_folder", assertUncreateTeamFileLockRemovesLockFolder);
+});
 
-function assertLockTeamFileTakesStaleLock() {
+test("test_createTeamFileLock_takes_stale_lock", () => {
     // Scenario: a failed script left a 60 second old lock folder.  Age the folder, lock, check.
     const teamFilePath = join(mkdtempSync(join(tmpdir(), "team-")), "t.json");
     mkdirSync(`${teamFilePath}.lock`);
@@ -70,10 +63,9 @@ function assertLockTeamFileTakesStaleLock() {
     utimesSync(`${teamFilePath}.lock`, oldSeconds, oldSeconds);
     createTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), true);
-}
-test("test_createTeamFileLock_takes_stale_lock", assertLockTeamFileTakesStaleLock);
+});
 
-function assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead() {
+test("test_createTeamFileLock_takes_a_lock_at_once_when_its_owner_process_is_dead", () => {
     // Scenario: a fresh lock folder names an ended owner.  Step: run a short child, keep its process id.
     const deadProcessId = spawnSync("sh", ["-c", "echo $$"]).stdout.toString().trim();
     // Make the lock folder with a pid file that holds the dead process id.
@@ -89,10 +81,9 @@ function assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead() {
     // Unlock. Check the lock folder is gone.
     removeTeamFileLock(teamFilePath);
     assert.equal(existsSync(`${teamFilePath}.lock`), false);
-}
-test("test_createTeamFileLock_takes_a_lock_at_once_when_its_owner_process_is_dead", assertLockTeamFileTakesLockAtOnceWhenOwnerProcessIsDead);
+});
 
-function assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter() {
+test("test_createTeamFileLock_removes_a_takeover_folder_left_by_a_dead_waiter", () => {
     // Scenario: a dead waiter left its takeover folder.  Step: run a short child, keep its process id.
     const deadProcessId = spawnSync("sh", ["-c", "echo $$"]).stdout.toString().trim();
     // Make the lock folder with a pid file that holds the dead process id.
@@ -111,5 +102,4 @@ function assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter() {
     assert.equal(readFileSync(`${teamFilePath}.lock/pid`, "utf8"), String(process.pid));
     // Unlock.
     removeTeamFileLock(teamFilePath);
-}
-test("test_createTeamFileLock_removes_a_takeover_folder_left_by_a_dead_waiter", assertLockTeamFileRemovesTakeoverFolderLeftByDeadWaiter);
+});

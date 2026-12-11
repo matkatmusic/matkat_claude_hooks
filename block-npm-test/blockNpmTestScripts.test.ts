@@ -7,12 +7,9 @@ import { tmpdir } from "node:os";
 
 
 import { buildBackgroundTestScript, removeOldLogs } from "./blockNpmTestScripts.ts";
+import { getMonitorScriptPath } from "./blockNpmTestScriptsTestHelpers.ts";
 
-function getMonitorScriptPath(): string {
-    return `${import.meta.dirname}/monitorTestRun.ts`;
-}
-
-function test_removeOldLogsDeletesOnlyOldFiles() {
+test("removeOldLogs: deletes files older than 7 days, keeps fresh ones", () => {
     const dir = mkdtempSync(`${tmpdir()}/tasktools-npm-test-`);
     writeFileSync(`${dir}/old.log`, "old");
     writeFileSync(`${dir}/fresh.log`, "fresh");
@@ -20,32 +17,26 @@ function test_removeOldLogsDeletesOnlyOldFiles() {
     utimesSync(`${dir}/old.log`, eightDaysAgo, eightDaysAgo);
     removeOldLogs(dir, Date.now(), 604800000);
     assert.deepEqual(readdirSync(dir), ["fresh.log"]);
-}
+});
 
-test("removeOldLogs: deletes files older than 7 days, keeps fresh ones", test_removeOldLogsDeletesOnlyOldFiles);
-
-function test_removeOldLogsSkipsVanishedFile() {
+test("removeOldLogs: skips a listed file that is gone", () => {
     const dir = mkdtempSync(`${tmpdir()}/tasktools-npm-test-`);
     // a link to nothing is listed but has no file, like a log renamed after the listing
     symlinkSync(`${dir}/renamed.log.done`, `${dir}/renamed.log.summary`);
     removeOldLogs(dir, Date.now(), 604800000);
     assert.deepEqual(readdirSync(dir), ["renamed.log.summary"]);
-}
+});
 
-test("removeOldLogs: skips a listed file that is gone", test_removeOldLogsSkipsVanishedFile);
-
-function test_buildBackgroundTestScriptWritesDoneFile() {
+test("buildBackgroundTestScript: writes the summary, then renames it to the done file", () => {
     const script = buildBackgroundTestScript("npm test", "/tmp/tasktools-npm-test/123.log", 3600);
     assert.match(script, /\( npm test \) > \/tmp\/tasktools-npm-test\/123\.log\.summary 2>&1/);
     assert.match(script, /echo "exit code: \$\?" >> \/tmp\/tasktools-npm-test\/123\.log\.summary/);
     assert.match(script, /mv \/tmp\/tasktools-npm-test\/123\.log\.summary \/tmp\/tasktools-npm-test\/123\.log\.done/);
     assert.match(script, /sleep 3600/);
     assert.match(script, /kill -KILL 0/);
-}
+});
 
-test("buildBackgroundTestScript: writes the summary, then renames it to the done file", test_buildBackgroundTestScriptWritesDoneFile);
-
-function test_buildBackgroundTestScriptKillsLongRun() {
+test("buildBackgroundTestScript: kills the whole run after killAfterSeconds and the monitor reports it", () => {
     const dir = mkdtempSync(`${tmpdir()}/tasktools-npm-test-`);
     const logPath = `${dir}/1.log`;
     const script = buildBackgroundTestScript("sleep 30", logPath, 1);
@@ -53,11 +44,9 @@ function test_buildBackgroundTestScriptKillsLongRun() {
     const monitor = spawnSync("bun", [getMonitorScriptPath(), logPath, "10"], { encoding: "utf8" });
     assert.match(monitor.stdout, /TEST RUN FINISHED/);
     assert.match(monitor.stdout, /killed after 1 seconds/);
-}
+});
 
-test("buildBackgroundTestScript: kills the whole run after killAfterSeconds and the monitor reports it", test_buildBackgroundTestScriptKillsLongRun);
-
-function test_buildBackgroundTestScriptLeavesNoTimerSleep() {
+test("buildBackgroundTestScript: a finished run leaves no kill-timer sleep behind", () => {
     const dir = mkdtempSync(`${tmpdir()}/tasktools-npm-test-`);
     const logPath = `${dir}/1.log`;
     // 3577 is a unique sleep length so pgrep finds only this run's timer.
@@ -67,26 +56,20 @@ function test_buildBackgroundTestScriptLeavesNoTimerSleep() {
     assert.match(monitor.stdout, /exit code: 0/);
     const leftover = spawnSync("pgrep", ["-f", "sleep 3577"], { encoding: "utf8" });
     assert.equal(leftover.stdout, "");
-}
+});
 
-test("buildBackgroundTestScript: a finished run leaves no kill-timer sleep behind", test_buildBackgroundTestScriptLeavesNoTimerSleep);
-
-function test_printDoneFileWhenRunFinished() {
+test("monitorTestRun.ts: prints the done file when the test run is finished", () => {
     const dir = mkdtempSync(`${tmpdir()}/monitor-test-run-`);
     writeFileSync(`${dir}/1.log.done`, "all passing\nexit code: 0\n");
     const run = spawnSync("bun", [getMonitorScriptPath(), `${dir}/1.log`, "5"], { encoding: "utf8" });
     assert.equal(run.status, 0);
     assert.match(run.stdout, /TEST RUN FINISHED/);
     assert.match(run.stdout, /all passing\nexit code: 0/);
-}
+});
 
-test("monitorTestRun.ts: prints the done file when the test run is finished", test_printDoneFileWhenRunFinished);
-
-function test_reportStillInProgressAfterWaitLimit() {
+test("monitorTestRun.ts: says still in progress when the wait limit passes", () => {
     const dir = mkdtempSync(`${tmpdir()}/monitor-test-run-`);
     const run = spawnSync("bun", [getMonitorScriptPath(), `${dir}/1.log`, "1"], { encoding: "utf8" });
     assert.equal(run.status, 0);
     assert.match(run.stdout, /TEST RUN STILL IN PROGRESS/);
-}
-
-test("monitorTestRun.ts: says still in progress when the wait limit passes", test_reportStillInProgressAfterWaitLimit);
+});

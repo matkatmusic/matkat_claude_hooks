@@ -41,14 +41,14 @@ import { readPrintedCommand } from "./skillBodyEmitterTestSupport.ts";
 //     assert.throws(readFromEmptyBody, /no printed command/);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_read_printed_command_returns_text_up_to_the_backtick", assertReadPrintedCommandReturnsTextUpToTheBacktick);
 //     test("test_read_printed_command_returns_the_whole_rest_of_a_line_without_backtick", assertReadPrintedCommandReturnsTheWholeRestOfALineWithoutBacktick);
 //     test("test_read_printed_command_returns_the_first_matching_line", assertReadPrintedCommandReturnsTheFirstMatchingLine);
 //     test("test_read_printed_command_throws_when_no_line_matches", assertReadPrintedCommandThrowsWhenNoLineMatches);
 //     test("test_read_printed_command_throws_for_an_empty_body", assertReadPrintedCommandThrowsForAnEmptyBody);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

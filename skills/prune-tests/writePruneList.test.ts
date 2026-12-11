@@ -48,7 +48,7 @@ test("test_bad_records_are_printed_and_saved_with_their_part_file_and_the_good_o
     const run = spawnSync("bun", [program, ".", "../prune-list.json"], { cwd: `${repoRoot}/verdicts`, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const notUsed = readFileSync(`${repoRoot}/not-used.txt`, "utf8");
-    // Step: the print holds the counts, the bad records and the path. The test names go to the file only.
+    // Step: the print holds counts, bad records and the path. Test names go to the file only.
     assert.match(run.stdout, /^proposed-0\.json \| a\.test\.ts \| zz \| /m);
     assert.match(run.stdout, /^2 tests have no answer from the agent$/m);
     assert.match(run.stdout, /^Full lists: \/.*not-used\.txt$/m);

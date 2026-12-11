@@ -3,7 +3,7 @@ import { basename, resolve } from "node:path";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
-import { formatFixPrompt } from "./formatFixPrompt.ts";
+import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
 
 function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: string): string {

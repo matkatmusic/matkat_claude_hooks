@@ -36,6 +36,10 @@ export function buildFakeClient(decide: (name: string, instructions: string) => 
     return { client: client as unknown as TypeSafeClient, requests };
 }
 
+export function getNoDecision() {
+    return { choice: "no", probability: 0.9 };
+}
+
 export function createTasksFolder(): string {
     return mkdtempSync(`${tmpdir()}/catch-up-tasks-`);
 }

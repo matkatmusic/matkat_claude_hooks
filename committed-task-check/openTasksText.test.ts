@@ -2,27 +2,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assertBlocksWithCommit, createCommitInChat, executeHook, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
-function assertInProgressTaskAlsoCountsAsOpen() {
+test("test_in_progress_task_also_counts_as_open", () => {
     // Scenario: the only open task is in progress, not pending.
     const fixture = setUpFixture("in_progress");
     writeTranscript(fixture);
     const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
     // The stop is blocked.
     assertBlocksWithCommit(executeHook(fixture), commitHash);
-}
+});
 
-function assertNoOpenTasksPasses() {
+test("test_no_open_tasks_passes", () => {
     // Scenario: a commit exists but the only task is completed.
     const fixture = setUpFixture("completed");
     writeTranscript(fixture);
     createCommitInChat(fixture, fixture.repo, "second.txt");
     // The stop prints nothing.
     assert.equal(executeHook(fixture), "");
-}
-
-test("test_in_progress_task_also_counts_as_open", assertInProgressTaskAlsoCountsAsOpen);
-
-test("test_no_open_tasks_passes", assertNoOpenTasksPasses);
+});
 
 /* obsolete: every chat now gets the same message, with no open task list and no named-task filter
 test("test_team_leader_reason_lists_only_tasks_named_in_commit_messages", () => {

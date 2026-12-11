@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { createCommit, createEntry, createFolder, createHandoff, createRepo, executeCheck } from "./proofTestHelpers.ts";
 
-function test_executeCheckExitsWithZeroForAGoodCommitProof(): void {
+test("executeCheck exits with 0 for a good commit proof", () => {
     // make a repository with a commit and a handoff file that names the commit
     const repo = createRepo();
     const handoffPath = createHandoff([createEntry(createCommit(repo, "work"))]);
@@ -11,9 +11,9 @@ function test_executeCheckExitsWithZeroForAGoodCommitProof(): void {
     const result = executeCheck(handoffPath, repo);
     // the exit status is 0
     assert.equal(result.status, 0, result.stdout + result.stderr);
-}
+});
 
-function test_executeCheckExitsWithOneForAMissingCommitProof(): void {
+test("executeCheck exits with 1 for a missing commit proof", () => {
     // make a repository and a handoff file that names a commit that does not exist
     const repo = createRepo();
     const handoffPath = createHandoff([createEntry("abcdef1")]);
@@ -21,9 +21,9 @@ function test_executeCheckExitsWithOneForAMissingCommitProof(): void {
     const result = executeCheck(handoffPath, repo);
     // the exit status is 1
     assert.equal(result.status, 1, result.stdout + result.stderr);
-}
+});
 
-function test_executeCheckStoresACorrectionRoundInTheHandoffFileForABadProof(): void {
+test("executeCheck stores a correction round in the handoff file for a bad proof", () => {
     // make a repository and a handoff file with a bad proof
     const repo = createRepo();
     const handoffPath = createHandoff([createEntry("abcdef1")]);
@@ -31,9 +31,9 @@ function test_executeCheckStoresACorrectionRoundInTheHandoffFileForABadProof(): 
     executeCheck(handoffPath, repo);
     // the handoff file holds one correction round
     assert.equal(JSON.parse(readFileSync(handoffPath, "utf8")).proofCorrectionRounds, 1);
-}
+});
 
-function test_executeCheckMarksABadEntryWhenTheFinalArgumentIsGiven(): void {
+test("executeCheck marks a bad entry when the final argument is given", () => {
     // make a repository and a handoff file with a bad proof
     const repo = createRepo();
     const handoffPath = createHandoff([createEntry("abcdef1")]);
@@ -42,7 +42,7 @@ function test_executeCheckMarksABadEntryWhenTheFinalArgumentIsGiven(): void {
     // the exit status is 0 and the entry has a notVerified text
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(typeof JSON.parse(readFileSync(handoffPath, "utf8")).journal[0].notVerified, "string");
-}
+});
 
 // function test_executeCheckAcceptsAGivenConfigFolder(): void {
 //     // make a repository, a handoff file with a good proof, and a config folder
@@ -54,8 +54,9 @@ function test_executeCheckMarksABadEntryWhenTheFinalArgumentIsGiven(): void {
 //     // the exit status is 0
 //     assert.equal(result.status, 0, result.stdout + result.stderr);
 // }
+// test("executeCheck accepts a given config folder", test_executeCheckAcceptsAGivenConfigFolder);
 
-function test_executeCheckLeavesAGoodEntryWithoutNotVerified(): void {
+test("executeCheck leaves a good entry without notVerified", () => {
     // make a repository and a handoff file with a good proof
     const repo = createRepo();
     const handoffPath = createHandoff([createEntry(createCommit(repo, "work"))]);
@@ -63,11 +64,4 @@ function test_executeCheckLeavesAGoodEntryWithoutNotVerified(): void {
     executeCheck(handoffPath, repo, ["--final"]);
     // the entry has no notVerified key
     assert.equal(JSON.parse(readFileSync(handoffPath, "utf8")).journal[0].notVerified, undefined);
-}
-
-test("executeCheck exits with 0 for a good commit proof", test_executeCheckExitsWithZeroForAGoodCommitProof);
-test("executeCheck exits with 1 for a missing commit proof", test_executeCheckExitsWithOneForAMissingCommitProof);
-test("executeCheck stores a correction round in the handoff file for a bad proof", test_executeCheckStoresACorrectionRoundInTheHandoffFileForABadProof);
-test("executeCheck marks a bad entry when the final argument is given", test_executeCheckMarksABadEntryWhenTheFinalArgumentIsGiven);
-// test("executeCheck accepts a given config folder", test_executeCheckAcceptsAGivenConfigFolder);
-test("executeCheck leaves a good entry without notVerified", test_executeCheckLeavesAGoodEntryWithoutNotVerified);
+});

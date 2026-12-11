@@ -6,11 +6,11 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createFolder, createRepo, executeGit } from "./skillBodyEmitterTestHelpers.ts";
 
-function readGitOutput(folder: string, args: string[]): string {
-    const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-}
+// function readGitOutput(folder: string, args: string[]): string {
+//     const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+//     assert.equal(result.status, 0, result.stderr);
+//     return result.stdout.trim();
+// }
 
 // function test_executeGit_runs_a_command_in_the_folder(): void {
 //     // Make an empty folder.

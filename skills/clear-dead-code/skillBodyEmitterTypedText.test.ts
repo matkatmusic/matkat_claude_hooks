@@ -1,46 +1,39 @@
 // Each test uses a new temp folder, because the emitter removes lines from files.
 import { test } from "node:test";
-import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
-import { createDeadFile, createFolder, getCleanSource, getDeadSource, spawnEmitter } from "./skillBodyEmitterFixtures.ts";
+import { assertEmptyTypedTextChangesNoFile, assertTypedTextNamesFileWithSpace, assertTypedTextNamesHomeFile } from "./skillBodyEmitterTypedTextTestHelpers.ts";
 
-function assertTypedTextNamesFileWithSpace(typedText: string): void {
-    const { folder, path } = createDeadFile("with space.ts");
-    const result = spawnEmitter(folder, typedText);
-    assert.equal(result.status, 0, String(result.stderr));
-    assert.equal(readFileSync(path, "utf8"), getCleanSource());
-}
+test("test_typed text in double quotes names the file with space.ts", { timeout: 30000 }, () => {
+    assertTypedTextNamesFileWithSpace('"with space.ts"');
+});
 
-function assertTypedTextNamesHomeFile(typedText: string): void {
-    const home = createDeadFile("plain.ts");
-    const result = spawnEmitter(createFolder(), typedText, home.folder);
-    assert.equal(result.status, 0, String(result.stderr));
-    assert.equal(readFileSync(home.path, "utf8"), getCleanSource());
-}
+test("test_typed text in single quotes names the file with space.ts", { timeout: 30000 }, () => {
+    assertTypedTextNamesFileWithSpace("'with space.ts'");
+});
 
-function assertEmptyTypedTextChangesNoFile(typedText: string): void {
-    const { folder, path } = createDeadFile("plain.ts");
-    const result = spawnEmitter(folder, typedText);
-    assert.equal(result.status, 0, String(result.stderr));
-    assert.equal(readFileSync(path, "utf8"), getDeadSource());
-    assert.equal(String(result.stdout).includes("removed"), false);
-}
+test("test_typed text with spaces and line breaks around it names the file with space.ts", { timeout: 30000 }, () => {
+    assertTypedTextNamesFileWithSpace("  with space.ts  \n\n");
+});
 
-function main(): void {
-    for (const typedText of ['"with space.ts"', "'with space.ts'", "  with space.ts  \n\n"]) {
-        const assertNamesFile = assertTypedTextNamesFileWithSpace.bind(null, typedText);
-        test(`test_typed text ${JSON.stringify(typedText)} names the file with space.ts`, { timeout: 30000 }, assertNamesFile);
-    }
-    for (const typedText of ["~/plain.ts", '"~/plain.ts"']) {
-        const assertNamesHomeFile = assertTypedTextNamesHomeFile.bind(null, typedText);
-        test(`test_typed text ${JSON.stringify(typedText)} names a file of the home folder`, { timeout: 30000 }, assertNamesHomeFile);
-    }
-    for (const typedText of ["", "\n", "   \n  \n", '""']) {
-        const assertChangesNoFile = assertEmptyTypedTextChangesNoFile.bind(null, typedText);
-        test(`test_typed text ${JSON.stringify(typedText)} changes no file`, { timeout: 30000 }, assertChangesNoFile);
-    }
-}
+test("test_typed text ~/plain.ts names a file of the home folder", { timeout: 30000 }, () => {
+    assertTypedTextNamesHomeFile("~/plain.ts");
+});
 
-if (import.meta.main) {
-    main();
-}
+test("test_typed text \"~/plain.ts\" in double quotes names a file of the home folder", { timeout: 30000 }, () => {
+    assertTypedTextNamesHomeFile('"~/plain.ts"');
+});
+
+test("test_empty typed text changes no file", { timeout: 30000 }, () => {
+    assertEmptyTypedTextChangesNoFile("");
+});
+
+test("test_typed text of one line break changes no file", { timeout: 30000 }, () => {
+    assertEmptyTypedTextChangesNoFile("\n");
+});
+
+test("test_typed text of only spaces and line breaks changes no file", { timeout: 30000 }, () => {
+    assertEmptyTypedTextChangesNoFile("   \n  \n");
+});
+
+test("test_typed text of two double quotes changes no file", { timeout: 30000 }, () => {
+    assertEmptyTypedTextChangesNoFile('""');
+});

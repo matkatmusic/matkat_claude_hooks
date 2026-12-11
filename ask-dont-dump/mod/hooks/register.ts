@@ -124,7 +124,7 @@ const validateQuestionUsesAskToolWithDebugLog: Hook<'turn.complete'> = async ($,
 export const register: Register = on => {
     on('prompt.submit', setCheckerReasonFlagOnPromptWithDebugLog).catch(logAndRethrowHookFailure);
     // on('turn.complete', validateReplyBeforeStopWithDebugLog).catch(logAndRethrowHookFailure);
-    
+
     /// trying to get agents to stop asking questions directly instead of using the AskUserQuestion tool
     on('turn.complete', validateQuestionUsesAskToolWithDebugLog).catch(logAndRethrowHookFailure);
 

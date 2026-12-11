@@ -1,31 +1,23 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { buildRepairJobs, listNewTypeErrors, removeFinishedLapFiles } from "./checkLap.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
-import { readLapState, readTypeBaseline, writeLapState, writeTypeBaseline } from "./lapState.ts";
-import { buildLapState, buildTypeError } from "./lapTestHelper.ts";
+import { readLapState, readTypeBaseline, writeTypeBaseline } from "./lapState.ts";
+import { buildTypeError } from "./lapTestHelper.ts";
+import { createLapProject } from "./checkLapStateTestHelpers.ts";
 
-// A project folder with one lap in its state file and a prompts folder.
-function createLapProject(): string {
-    const projectTop = mkdtempSync(`${tmpdir()}/check-lap-state-`);
-    writeLapState(projectTop, buildLapState({ lapCount: 1 }));
-    mkdirSync(getPromptsFolder(projectTop));
-    return projectTop;
-}
-
-function assertLastCheckWithoutProblemsRemovesTheStateFileAndThePromptsFolder(): void {
+test("test_last_check_without_problems_removes_the_state_file_and_the_prompts_folder", () => {
     // Finish a last check with no repair job.
     const projectTop = createLapProject();
     removeFinishedLapFiles(projectTop, true, 0);
     // The state is empty again and the prompts folder is gone.
     assert.equal(readLapState(projectTop).lapCount, 0);
     assert.equal(existsSync(getPromptsFolder(projectTop)), false);
-}
+});
 
-function assertLastCheckWithProblemsKeepsTheStateFile(): void {
+test("test_last_check_with_problems_keeps_the_state_file", () => {
     // Finish a last check with one repair job.
     const projectTop = createLapProject();
     removeFinishedLapFiles(projectTop, true, 1);
@@ -35,9 +27,9 @@ function assertLastCheckWithProblemsKeepsTheStateFile(): void {
     // A check that is not the last one keeps them too.
     removeFinishedLapFiles(projectTop, false, 0);
     assert.equal(readLapState(projectTop).lapCount, 1);
-}
+});
 
-function assertTypeErrorFromBeforeTheRunGivesNoRepairJob(): void {
+test("test_type_error_from_before_the_run_gives_no_repair_job", () => {
     // the baseline holds one type error
     const projectTop = createLapProject();
     writeTypeBaseline(projectTop, [buildTypeError("/repo/a.ts", 1)]);
@@ -45,9 +37,9 @@ function assertTypeErrorFromBeforeTheRunGivesNoRepairJob(): void {
     const newErrors = listNewTypeErrors([buildTypeError("/repo/a.ts", 1)], readTypeBaseline(projectTop));
     // no repair job comes out
     assert.deepEqual(buildRepairJobs(newErrors, []), []);
-}
+});
 
-function assertTypeErrorFromBeforeTheRunInANewFileGivesNoRepairJob(): void {
+test("test_type_error_from_before_the_run_in_a_new_file_gives_no_repair_job", () => {
     // the baseline holds an error of a.ts
     const projectTop = createLapProject();
     writeTypeBaseline(projectTop, [buildTypeError("/repo/a.ts", 1)]);
@@ -55,9 +47,9 @@ function assertTypeErrorFromBeforeTheRunInANewFileGivesNoRepairJob(): void {
     const newErrors = listNewTypeErrors([buildTypeError("/repo/b.ts", 9)], readTypeBaseline(projectTop));
     // no repair job comes out
     assert.deepEqual(buildRepairJobs(newErrors, []), []);
-}
+});
 
-function assertNewTypeErrorStillGivesARepairJob(): void {
+test("test_new_type_error_still_gives_a_repair_job", () => {
     // the baseline holds one error
     const projectTop = createLapProject();
     writeTypeBaseline(projectTop, [buildTypeError("/repo/a.ts", 1)]);
@@ -66,9 +58,9 @@ function assertNewTypeErrorStillGivesARepairJob(): void {
     const newErrors = listNewTypeErrors(typeErrors, readTypeBaseline(projectTop));
     // only the new one gives a repair job
     assert.deepEqual(buildRepairJobs(newErrors, []), [{ filePath: "/repo/c.ts", problems: ["line 2: new fault"] }]);
-}
+});
 
-function assertLastCheckWithoutProblemsRemovesTheTypeBaseline(): void {
+test("test_last_check_without_problems_removes_the_type_baseline", () => {
     // a project with a baseline
     const projectTop = createLapProject();
     writeTypeBaseline(projectTop, [buildTypeError("/repo/a.ts", 1)]);
@@ -76,17 +68,4 @@ function assertLastCheckWithoutProblemsRemovesTheTypeBaseline(): void {
     removeFinishedLapFiles(projectTop, true, 0);
     // the baseline is gone
     assert.throws(readTypeBaseline.bind(null, projectTop));
-}
-
-function main(): void {
-    test("test_last_check_without_problems_removes_the_state_file_and_the_prompts_folder", assertLastCheckWithoutProblemsRemovesTheStateFileAndThePromptsFolder);
-    test("test_last_check_with_problems_keeps_the_state_file", assertLastCheckWithProblemsKeepsTheStateFile);
-    test("test_type_error_from_before_the_run_gives_no_repair_job", assertTypeErrorFromBeforeTheRunGivesNoRepairJob);
-    test("test_type_error_from_before_the_run_in_a_new_file_gives_no_repair_job", assertTypeErrorFromBeforeTheRunInANewFileGivesNoRepairJob);
-    test("test_new_type_error_still_gives_a_repair_job", assertNewTypeErrorStillGivesARepairJob);
-    test("test_last_check_without_problems_removes_the_type_baseline", assertLastCheckWithoutProblemsRemovesTheTypeBaseline);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

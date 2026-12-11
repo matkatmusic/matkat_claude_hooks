@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { buildTypedLine } from "./ponytailUltraNudgeTestLines.ts";
 import { createSessionId, executeHook, getStateDir, readStateFile, removeStateDir } from "./ponytailUltraNudgeTestRun.ts";
 
-function assertStateMarkingUltraInvokedExitsWithNoOutput() {
+test("state already marks ponytail ultra invoked: exits with no output, transcript is never read", () => {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("no-such-transcript");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
@@ -14,9 +14,9 @@ function assertStateMarkingUltraInvokedExitsWithNoOutput() {
     const output = executeHook(home, { transcript_path: transcriptPath });
     rmSync(`${getStateDir()}/${sessionId}.json`);
     assert.equal(output.toString(), "");
-}
+});
 
-function assertTypedUltraCommandInTranscriptWritesStateKey() {
+test("transcript shows the typed ultra command: writes the state key", () => {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-a");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
@@ -26,9 +26,9 @@ function assertTypedUltraCommandInTranscriptWritesStateKey() {
     const state = readStateFile(sessionId);
     rmSync(`${getStateDir()}/${sessionId}.json`);
     assert.equal(state.ponytailUltraInvoked, true);
-}
+});
 
-function assertTypedUltraPromptSetsFlagWithNoNudge() {
+test("typed ultra prompt sets the flag on that same prompt, with no nudge", () => {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-b");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
@@ -39,9 +39,9 @@ function assertTypedUltraPromptSetsFlagWithNoNudge() {
     rmSync(`${getStateDir()}/${sessionId}.json`);
     assert.equal(output.toString(), "");
     assert.equal(state.ponytailUltraInvoked, true);
-}
+});
 
-function assertPostToolUseOfUltraSkillCallSetsFlagWithNoOutput() {
+test("PostToolUse of an ultra Skill call sets the flag, with no output", () => {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-c");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
@@ -56,9 +56,9 @@ function assertPostToolUseOfUltraSkillCallSetsFlagWithNoOutput() {
     rmSync(`${getStateDir()}/${sessionId}.json`);
     assert.equal(output.toString(), "");
     assert.equal(state.ponytailUltraInvoked, true);
-}
+});
 
-function assertPostToolUseOfNotUltraSkillCallDoesNotSetFlag() {
+test("PostToolUse of a Skill call with not-ultra args does not set the flag", () => {
     const home = mkdtempSync(`${tmpdir()}/ponytail-nudge-`);
     const sessionId = createSessionId("session-d");
     const transcriptPath = `${home}/${sessionId}.jsonl`;
@@ -73,11 +73,8 @@ function assertPostToolUseOfNotUltraSkillCallDoesNotSetFlag() {
     rmSync(`${getStateDir()}/${sessionId}.json`, { force: true });
     assert.equal(output.toString(), "");
     assert.equal(stateFileExists, false);
-}
+});
 
-test("state already marks ponytail ultra invoked: exits with no output, transcript is never read", assertStateMarkingUltraInvokedExitsWithNoOutput);
-test("transcript shows the typed ultra command: writes the state key", assertTypedUltraCommandInTranscriptWritesStateKey);
-test("typed ultra prompt sets the flag on that same prompt, with no nudge", assertTypedUltraPromptSetsFlagWithNoNudge);
-test("PostToolUse of an ultra Skill call sets the flag, with no output", assertPostToolUseOfUltraSkillCallSetsFlagWithNoOutput);
-test("PostToolUse of a Skill call with not-ultra args does not set the flag", assertPostToolUseOfNotUltraSkillCallDoesNotSetFlag);
-test("the shared state folder is removed after the last test", removeStateDir);
+test("the shared state folder is removed after the last test", () => {
+    removeStateDir();
+});

@@ -1,4 +1,4 @@
-import { describe, test } from "node:test";
+import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { HookOutcome, createProjectFolder, createProjectWithSubfolder, getDeployScript, getHookOutcome } from "./blockNpmTestRulesFixtures.ts";
 
@@ -48,78 +48,49 @@ for (const [command, name, script] of UNSAFE_SCRIPT_RUNS) {
 }
 */
 
-function test_assertNpmTestRunsInBackground(script: string): void {
-    const project = createProjectFolder({ test: script });
-    assert.equal(getHookOutcome({ command: "npm test" }, project), HookOutcome.RunInBackground);
-}
-
-function registerNpmTestScriptTests(): void {
+test("test_npm_test_runs_in_background_whatever_the_test_script_holds", { timeout: 120000 }, () => {
     for (const script of [getDeployScript(), "bun test | tee out.txt", "./deploy.sh", "node fake-jest.cjs"]) {
-        test(`test_npm_test_runs_in_background_whatever_the_test_script_holds: ${script}`, test_assertNpmTestRunsInBackground.bind(null, script));
+        const project = createProjectFolder({ test: script });
+        assert.equal(getHookOutcome({ command: "npm test" }, project), HookOutcome.RunInBackground);
     }
-}
+});
 
-describe("npm test scripts", registerNpmTestScriptTests);
+test("test_package_test_command_runs_in_background_without_reading_the_script", { timeout: 120000 }, () => {
+    const commands = ["npm t", "npm run test", "bun run test", "yarn test", "pnpm test", "npm run-script test", "npm run test:unit"];
+    for (const command of commands) {
+        const scripts = { test: getDeployScript(), "test:unit": getDeployScript() };
+        const project = createProjectWithSubfolder(scripts, scripts);
+        assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
+    }
+});
 
-function listPackageTestCommands(): string[] {
-    return [
-        "npm t", "npm run test", "bun run test", "yarn test", "pnpm test",
-        "npm run-script test", "npm run test:unit",
+test("test_package_test_command_with_folder_flag_runs_in_background_without_reading_the_script", { timeout: 120000 }, () => {
+    const commands = [
         "npm --prefix x test", "npm test --prefix x", "npm --prefix=x test",
         "bun --cwd x test", "bun --cwd x run test", "yarn --cwd x test",
     ];
-}
-
-function test_assertPackageTestCommandRunsInBackground(command: string): void {
-    const scripts = { test: getDeployScript(), "test:unit": getDeployScript() };
-    const project = createProjectWithSubfolder(scripts, scripts);
-    assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
-}
-
-function registerPackageTestCommandTests(): void {
-    for (const command of listPackageTestCommands()) {
-        test(`test_package_test_command_runs_in_background_without_reading_the_script: ${command}`, test_assertPackageTestCommandRunsInBackground.bind(null, command));
+    for (const command of commands) {
+        const scripts = { test: getDeployScript(), "test:unit": getDeployScript() };
+        const project = createProjectWithSubfolder(scripts, scripts);
+        assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
     }
-}
+});
 
-describe("package test commands", registerPackageTestCommandTests);
-
-function listOtherScriptNameCommands(): string[] {
-    return [
-        "bun run check",
-        "npm run check",
-        "pnpm run check",
-        "yarn run check",
-        "npm run deploy",
-        "bun run check | tail",
-        "bun --cwd x run check",
-        "npm run check --prefix x",
+test("test_other_script_name_is_not_a_test_command", { timeout: 120000 }, () => {
+    const commands = [
+        "bun run check", "npm run check", "pnpm run check", "yarn run check",
+        "npm run deploy", "bun run check | tail", "bun --cwd x run check", "npm run check --prefix x",
     ];
-}
-
-function test_assertOtherScriptNamePasses(command: string): void {
-    const scripts = { check: "bun test", deploy: getDeployScript() };
-    const project = createProjectWithSubfolder(scripts, scripts);
-    assert.equal(getHookOutcome({ command }, project), HookOutcome.Silent);
-}
-
-function registerOtherScriptNameTests(): void {
-    for (const command of listOtherScriptNameCommands()) {
-        test(`test_other_script_name_is_not_a_test_command: ${command}`, test_assertOtherScriptNamePasses.bind(null, command));
+    for (const command of commands) {
+        const scripts = { check: "bun test", deploy: getDeployScript() };
+        const project = createProjectWithSubfolder(scripts, scripts);
+        assert.equal(getHookOutcome({ command }, project), HookOutcome.Silent);
     }
-}
+});
 
-describe("other script names", registerOtherScriptNameTests);
-
-function test_assertSingleTestScriptRunsInBackground(command: string): void {
-    const project = createProjectFolder({ test: "bun test" });
-    assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
-}
-
-function registerSingleTestScriptTests(): void {
+test("test_single_test_command_script_runs_in_background", { timeout: 120000 }, () => {
     for (const command of ["npm test", "bun run test", "yarn run test"]) {
-        test(`test_single_test_command_script_runs_in_background: ${command}`, test_assertSingleTestScriptRunsInBackground.bind(null, command));
+        const project = createProjectFolder({ test: "bun test" });
+        assert.equal(getHookOutcome({ command }, project), HookOutcome.RunInBackground);
     }
-}
-
-describe("single test command scripts", registerSingleTestScriptTests);
+});

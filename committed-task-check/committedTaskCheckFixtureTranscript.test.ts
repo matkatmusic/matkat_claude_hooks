@@ -3,30 +3,30 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { appendCommitToChat, appendEditToChat, appendToolCall, createCommitInChat, executeGit, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
-interface ContentBlock {
-    type: string;
-    id: string;
-    name: string;
-    input: { command: string; file_path: string };
-    tool_use_id: string;
-    content: string;
-    is_error: boolean;
-}
+// interface ContentBlock {
+//     type: string;
+//     id: string;
+//     name: string;
+//     input: { command: string; file_path: string };
+//     tool_use_id: string;
+//     content: string;
+//     is_error: boolean;
+// }
 
-interface TranscriptLine {
-    type: string;
-    message: { content: ContentBlock[] };
-}
+// interface TranscriptLine {
+//     type: string;
+//     message: { content: ContentBlock[] };
+// }
 
-function readTranscriptLines(transcriptPath: string): TranscriptLine[] {
-    const text = readFileSync(transcriptPath, "utf8");
-    const lines: TranscriptLine[] = [];
-    for (const line of text.split("\n")) {
-        if (line !== "")
-            lines.push(JSON.parse(line));
-    }
-    return lines;
-}
+// function readTranscriptLines(transcriptPath: string): TranscriptLine[] {
+//     const text = readFileSync(transcriptPath, "utf8");
+//     const lines: TranscriptLine[] = [];
+//     for (const line of text.split("\n")) {
+//         if (line !== "")
+//             lines.push(JSON.parse(line));
+//     }
+//     return lines;
+// }
 
 // function assertRecordToolCallAppendsUseLineAndResultLine() {
 //     const fixture = setUpFixture("pending");

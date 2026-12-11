@@ -6,21 +6,21 @@ import { join } from "node:path";
 import { parseWorktreePaths } from "./skillBodyEmitter.ts";
 import { createFixture, executeEmitter, parseJsonBlock } from "./skillBodyEmitterFixture.ts";
 
-function assertParseWorktreePathsReturnsThePathOfEveryWorktreeLine(): void {
+test("parseWorktreePaths returns the path of every worktree line", () => {
     // Setup: porcelain text with two worktrees.
     const porcelainText = "worktree /a/main\nHEAD abc\nbranch refs/heads/main\n\nworktree /a/side tree\nHEAD def\ndetached\n";
     // Action and verification: both paths come back, spaces kept.
     assert.deepEqual(parseWorktreePaths(porcelainText), ["/a/main", "/a/side tree"]);
-}
+});
 
-function assertParseWorktreePathsLeavesOutTheSubmoduleGitDirectory(): void {
+test("parseWorktreePaths leaves out the git directory that a submodule reports as its main worktree", () => {
     // Setup: porcelain text from a submodule: the main entry is a path inside .git/modules.
     const porcelainText = "worktree /a/.git/modules/sub\nHEAD abc\nbranch refs/heads/main\n\nworktree /b/linked\nHEAD def\nbranch refs/heads/side\n";
     // Action and verification: only the linked worktree stays.
     assert.deepEqual(parseWorktreePaths(porcelainText), ["/b/linked"]);
-}
+});
 
-function assertJsonBlockHasExactlyTheDocumentedKeys(): void {
+test("the JSON block has exactly the documented keys", () => {
     // Setup: a normal fixture.
     const fixture = createFixture();
     // Action: run the emitter.
@@ -28,9 +28,9 @@ function assertJsonBlockHasExactlyTheDocumentedKeys(): void {
     // Verification: block keys and args keys.
     assert.deepEqual(Object.keys(block).sort(), ["args", "checkCommand", "collectFactsCommand", "openCount", "peerChats", "scriptPath"]);
     assert.deepEqual(Object.keys(block.args).sort(), ["checkCommand", "goal", "peerAnswers", "repoFolders", "researchTaskNumbers", "roadmapFile", "taskFolder", "workFolder", "factsFile"].sort());
-}
+});
 
-function assertRoadmapFileSitsInThePlansFolderAndIsNamedForTheTaskList(): void {
+test("roadmapFile sits in the plans folder of the repo and is named for the task list", () => {
     // Setup: a normal fixture.
     const fixture = createFixture();
     // Action: run the emitter.
@@ -38,9 +38,9 @@ function assertRoadmapFileSitsInThePlansFolderAndIsNamedForTheTaskList(): void {
     // Verification: the roadmap path and the check command.
     assert.equal(block.args.roadmapFile, join(fixture.repoFolder, "plans", "fakelist-roadmap.json"));
     assert.equal(block.checkCommand, `bun "${join(import.meta.dirname, "checkRoadmap.ts")}" "${block.args.roadmapFile}" "${fixture.taskFolder}"`);
-}
+});
 
-function assertFactsCommandHoldsTheArgumentsWithFullRunFalseAndTheRepoTranscriptFolder(): void {
+test("the facts command holds the arguments with fullRun false and the repo transcript folder", () => {
     // Setup: a normal fixture and one transcript folder for the repo.
     const fixture = createFixture();
     const transcriptFolderName = fixture.repoFolder.replace(/[^a-zA-Z0-9]/g, "-");
@@ -54,9 +54,9 @@ function assertFactsCommandHoldsTheArgumentsWithFullRunFalseAndTheRepoTranscript
     assert.equal(factsArguments.fullRun, false);
     assert.deepEqual(factsArguments.transcriptFolders, [join(fixture.homeFolder, ".claude", "projects", transcriptFolderName)]);
     assert.equal(factsArguments.factsFile, block.args.factsFile);
-}
+});
 
-function assertScriptPathIsACopyOfTheWorkflowFileInsideTheRepoTopLevelFolder(): void {
+test("scriptPath is a copy of the workflow file inside the repo top-level folder", () => {
     // Setup: a normal fixture whose repo folder is a temp folder.
     const fixture = createFixture();
     // Action: run the emitter.
@@ -64,9 +64,9 @@ function assertScriptPathIsACopyOfTheWorkflowFileInsideTheRepoTopLevelFolder(): 
     // Verification: the path is under the repo folder, the file exists, and its text equals the source script.
     assert.equal(block.scriptPath, join(fixture.repoFolder, ".claude_hooks", "workflows", "task-roadmap.workflow.js"));
     assert.equal(readFileSync(block.scriptPath, "utf8"), readFileSync(join(import.meta.dirname, "taskRoadmap.workflow.js"), "utf8"));
-}
+});
 
-function assertSecondRunOverwritesAnOldCopyOfTheWorkflowFile(): void {
+test("a second run overwrites an old copy of the workflow file", () => {
     // Setup: an old copy with other text.
     const fixture = createFixture();
     const copyFolder = join(fixture.repoFolder, ".claude_hooks", "workflows");
@@ -76,9 +76,9 @@ function assertSecondRunOverwritesAnOldCopyOfTheWorkflowFile(): void {
     const block = parseJsonBlock(executeEmitter(fixture, "fakelist"));
     // Verification: the copy holds the source text again.
     assert.equal(readFileSync(block.scriptPath, "utf8"), readFileSync(join(import.meta.dirname, "taskRoadmap.workflow.js"), "utf8"));
-}
+});
 
-function assertWorkFolderIsNamedForTheTaskListAndFactsFileIsInsideIt(): void {
+test("workFolder is a folder named for the task list under the task-roadmap temp folder, and factsFile is inside it", () => {
     // Setup: a normal fixture.
     const fixture = createFixture();
     // Action: run the emitter.
@@ -87,20 +87,4 @@ function assertWorkFolderIsNamedForTheTaskListAndFactsFileIsInsideIt(): void {
     assert.equal(block.args.workFolder, join(tmpdir(), "task-roadmap", "fakelist"));
     assert.equal(block.args.factsFile, join(block.args.workFolder, "facts.json"));
     assert.equal(block.collectFactsCommand.includes(JSON.stringify(block.args.factsFile)), true);
-}
-
-test("parseWorktreePaths returns the path of every worktree line", assertParseWorktreePathsReturnsThePathOfEveryWorktreeLine);
-
-test("parseWorktreePaths leaves out the git directory that a submodule reports as its main worktree", assertParseWorktreePathsLeavesOutTheSubmoduleGitDirectory);
-
-test("the JSON block has exactly the documented keys", assertJsonBlockHasExactlyTheDocumentedKeys);
-
-test("roadmapFile sits in the plans folder of the repo and is named for the task list", assertRoadmapFileSitsInThePlansFolderAndIsNamedForTheTaskList);
-
-test("the facts command holds the arguments with fullRun false and the repo transcript folder", assertFactsCommandHoldsTheArgumentsWithFullRunFalseAndTheRepoTranscriptFolder);
-
-test("scriptPath is a copy of the workflow file inside the repo top-level folder", assertScriptPathIsACopyOfTheWorkflowFileInsideTheRepoTopLevelFolder);
-
-test("a second run overwrites an old copy of the workflow file", assertSecondRunOverwritesAnOldCopyOfTheWorkflowFile);
-
-test("workFolder is a folder named for the task list under the task-roadmap temp folder, and factsFile is inside it", assertWorkFolderIsNamedForTheTaskListAndFactsFileIsInsideIt);
+});

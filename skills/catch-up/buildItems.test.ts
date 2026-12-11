@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { buildItems } from "./typesafeFiltersTestHelpers.ts";
 
-function readItemTexts(items: { text: string }[]): string[] {
-    const itemTexts: string[] = [];
-    for (const item of items)
-        itemTexts.push(item.text);
-    return itemTexts;
-}
+// function readItemTexts(items: { text: string }[]): string[] {
+//     const itemTexts: string[] = [];
+//     for (const item of items)
+//         itemTexts.push(item.text);
+//     return itemTexts;
+// }
 
 // function test_build_no_items_for_no_texts() {
 //     // Scenario: no texts give an empty list.  Build items from zero texts.
@@ -38,13 +38,13 @@ function readItemTexts(items: { text: string }[]): string[] {
 //     assert.deepEqual(readItemTexts(items), [""]);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("buildItems builds no items for no texts", test_build_no_items_for_no_texts);
 //     test("buildItems builds one item with file and session id", test_build_one_item_with_file_and_session_id);
 //     test("buildItems builds items in text order", test_build_items_in_text_order);
 //     test("buildItems builds an item for an empty text", test_build_item_for_empty_text);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

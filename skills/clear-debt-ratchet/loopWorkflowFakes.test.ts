@@ -85,7 +85,7 @@ import { createTracker } from "./loopWorkflowTestHelper.ts";
 //     assert.deepEqual(resultsByPath["/repo/.claude_hooks/clear-debt-ratchet/answers/7.workflow.js"], { typeErrorsBeforeRunCount: 0 });
 // }
 
-function registerAgentTests(): void {
+// function registerAgentTests(): void {
 //     test("test_agent_call_is_recorded", assertAgentCallIsRecorded);
 //     test("test_agent_calls_at_the_same_time_raise_max_in_flight", assertAgentCallsAtTheSameTimeRaiseMaxInFlight);
 //     test("test_sequential_agent_calls_keep_max_in_flight_at_one", assertSequentialAgentCallsKeepMaxInFlightAtOne);
@@ -95,12 +95,12 @@ function registerAgentTests(): void {
 //     test("test_program_without_answer_throws", assertProgramWithoutAnswerThrows);
 //     test("test_clear_answers_without_answer_returns_no_failure", assertClearAnswersWithoutAnswerReturnsNoFailure);
 //     test("test_record_type_baseline_without_answer_returns_zero_errors", assertRecordTypeBaselineWithoutAnswerReturnsZeroErrors);
-}
+// }
 
-function main(): void {
-    registerAgentTests();
-}
+// function main(): void {
+//     registerAgentTests();
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

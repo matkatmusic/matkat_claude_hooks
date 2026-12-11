@@ -76,35 +76,35 @@ import { getLastStdoutLine, getMainCheckout, getProgrammingDir, getScriptPath } 
 //     assert.equal(lastLine, "  indented");
 // }
 
-function registerGetMainCheckoutTests(): void {
+// function registerGetMainCheckoutTests(): void {
 //     test("test_getMainCheckout_returns_claude_hooks_folder_under_home", assert_getMainCheckout_returns_claude_hooks_folder_under_home);
 //     test("test_getMainCheckout_returns_absolute_path_without_trailing_slash", assert_getMainCheckout_returns_absolute_path_without_trailing_slash);
-}
+// }
 
-function registerGetScriptPathTests(): void {
+// function registerGetScriptPathTests(): void {
 //     test("test_getScriptPath_points_to_newWorktree_script_in_main_checkout", assert_getScriptPath_points_to_newWorktree_script_in_main_checkout);
 //     test("test_getScriptPath_points_to_existing_file", assert_getScriptPath_points_to_existing_file);
-}
+// }
 
-function registerGetProgrammingDirTests(): void {
+// function registerGetProgrammingDirTests(): void {
 //     test("test_getProgrammingDir_returns_programming_folder_under_home", assert_getProgrammingDir_returns_programming_folder_under_home);
-}
+// }
 
-function registerGetLastStdoutLineTests(): void {
+// function registerGetLastStdoutLineTests(): void {
 //     test("test_getLastStdoutLine_returns_last_line_of_many", assert_getLastStdoutLine_returns_last_line_of_many);
 //     test("test_getLastStdoutLine_returns_only_line_when_there_is_one", assert_getLastStdoutLine_returns_only_line_when_there_is_one);
 //     test("test_getLastStdoutLine_ignores_many_trailing_line_breaks", assert_getLastStdoutLine_ignores_many_trailing_line_breaks);
 //     test("test_getLastStdoutLine_returns_empty_string_for_empty_input", assert_getLastStdoutLine_returns_empty_string_for_empty_input);
 //     test("test_getLastStdoutLine_keeps_leading_spaces_of_last_line", assert_getLastStdoutLine_keeps_leading_spaces_of_last_line);
-}
+// }
 
-function main(): void {
-    describe("getMainCheckout", registerGetMainCheckoutTests);
-    describe("getScriptPath", registerGetScriptPathTests);
-    describe("getProgrammingDir", registerGetProgrammingDirTests);
-    describe("getLastStdoutLine", registerGetLastStdoutLineTests);
-}
+// function main(): void {
+//     describe("getMainCheckout", registerGetMainCheckoutTests);
+//     describe("getScriptPath", registerGetScriptPathTests);
+//     describe("getProgrammingDir", registerGetProgrammingDirTests);
+//     describe("getLastStdoutLine", registerGetLastStdoutLineTests);
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

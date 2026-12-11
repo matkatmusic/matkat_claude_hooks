@@ -1,5 +1,4 @@
-// test-helpers
-// Direct rows 16 to 20: block-bash-edits and block-npm-test, run on the bed clone with crafted input.
+// test-helpers Direct rows 16 to 20: block-bash-edits and block-npm-test, run on the bed clone with crafted input.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";

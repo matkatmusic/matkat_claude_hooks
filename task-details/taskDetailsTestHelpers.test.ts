@@ -20,11 +20,11 @@ import { containsLineStartingWith, createHomeWithTask, getTaskListId } from "./t
 //     assert.ok(!containsLineStartingWith(lines, "id:"));
 // }
 
-function main() {
+// function main() {
 //     test("test_home_holds_the_task_file", assertHomeHoldsTheTaskFile);
 //     test("test_line_prefix_is_found_only_at_line_start", assertLinePrefixIsFoundOnlyAtLineStart);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

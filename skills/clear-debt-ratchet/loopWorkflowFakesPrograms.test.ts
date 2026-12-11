@@ -67,15 +67,15 @@ import { createTracker, getAnswersFolder } from "./loopWorkflowTestHelper.ts";
 //     assert.deepEqual(Object.keys(resultsByPath), [`${getAnswersFolder()}/1.workflow.js`]);
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_program_answer_is_stored_in_the_answer_file_of_its_call_number", assertProgramAnswerIsStoredInTheAnswerFileOfItsCallNumber);
 //     test("test_program_answer_does_not_replace_an_existing_answer_file", assertProgramAnswerDoesNotReplaceAnExistingAnswerFile);
 //     test("test_failed_program_answer_is_returned_and_not_stored", assertFailedProgramAnswerIsReturnedAndNotStored);
 //     test("test_null_program_answer_is_returned_and_not_stored", assertNullProgramAnswerIsReturnedAndNotStored);
 //     test("test_clear_answers_removes_only_the_answer_files", assertClearAnswersRemovesOnlyTheAnswerFiles);
 //     test("test_failed_clear_answers_keeps_the_answer_files", assertFailedClearAnswersKeepsTheAnswerFiles);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

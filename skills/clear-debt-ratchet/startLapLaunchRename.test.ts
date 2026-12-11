@@ -18,9 +18,10 @@ import { createDebtRepo, createSettings } from "./startLapLaunchTestHelper.ts";
 //     // the report holds the action, the total, and the renames
 //     assert.deepEqual(report, { action: "rename", total: 1, renames });
 // }
+// test("test_rename_action_gives_the_renames", assertRenameActionGivesTheRenames);
 
 // A rename is a phase of its own: the next call picks the first phase with debt again.
-function assertRenameActionMovesTheNextPhaseToValues(): void {
+test("test_rename_action_keeps_the_rename_phase_as_the_next_phase", () => {
     // a repo with one file that has debt and one function to rename
     const { repo, log } = createDebtRepo();
     const renames = [{ path: `${repo}/a.ts`, functionName: "value" }];
@@ -29,7 +30,7 @@ function assertRenameActionMovesTheNextPhaseToValues(): void {
     // the next phase is values
     // assert.equal(readLapState(repo).nextPhase, LapPhase.Values);
     assert.equal(readLapState(repo).nextPhase, LapPhase.Rename);
-}
+});
 
 // Kept copy: test_long_html_file_gives_one_left_for_you_line in startLap.test.ts.
 // function assertLongHtmlFileGivesOneLeftForYouLine(): void {
@@ -42,8 +43,9 @@ function assertRenameActionMovesTheNextPhaseToValues(): void {
 //     assert.equal(lines.length, 1);
 //     assert.ok(lines[0].includes(`${repo}/page.html`), lines[0]);
 // }
+// test("test_long_html_file_gives_one_left_for_you_line", assertLongHtmlFileGivesOneLeftForYouLine);
 
-function assertLongHtmlFileIsReportedOneTime(): void {
+test("test_long_html_file_is_reported_one_time", () => {
     // a repo with a long html file, and a first lap that reported it
     const { repo, log } = createDebtRepo();
     launchLap(createSettings(repo), log, ["page.html"], ["a.ts"]);
@@ -51,27 +53,27 @@ function assertLongHtmlFileIsReportedOneTime(): void {
     const second = launchLap(createSettings(repo), log, ["page.html"], ["a.ts"]);
     // the second report holds no left for you key
     assert.equal(second.leftForYou, undefined);
-}
+});
 
-function assertSplitLapReportsNoLeftForYouLines(): void {
+test("test_split_lap_reports_no_left_for_you_lines", () => {
     // a repo with a long html file and a long ts file in the same lap
     const { repo, log } = createDebtRepo();
     // the split lap runs
     const report = launchLap(createSettings(repo), log, ["page.html", "a.ts"], []);
     // the report holds no left for you key
     assert.equal(report.leftForYou, undefined);
-}
+});
 
-function assertSameDebtGivesTheStopAction(): void {
+test("test_same_debt_gives_the_stop_action", () => {
     // lap 1 ran, and the debt is still the same
     const { repo, log } = createDebtRepo();
     launchLap(createSettings(repo), log, [], ["a.ts"]);
     // the next lap runs
     const report = launchLap(createSettings(repo), log, [], ["a.ts"]);
     assert.equal(report.action, "stop");
-}
+});
 
-function assertDoneActionKeepsTheLapCount(): void {
+test("test_done_action_keeps_the_lap_count", () => {
     // the debt is gone in the middle of lap 2
     const repo = createFolder();
     writeLapState(repo, buildLapState({ lapCount: 2, nextPhase: LapPhase.Fix }));
@@ -79,18 +81,4 @@ function assertDoneActionKeepsTheLapCount(): void {
     launchLap(createSettings(repo), { files: {}, total: 0, details: {} }, [], []);
     // the lap count stays 2
     assert.equal(readLapState(repo).lapCount, 2);
-}
-
-function main(): void {
-    // test("test_rename_action_gives_the_renames", assertRenameActionGivesTheRenames);
-    test("test_rename_action_keeps_the_rename_phase_as_the_next_phase", assertRenameActionMovesTheNextPhaseToValues);
-    // test("test_long_html_file_gives_one_left_for_you_line", assertLongHtmlFileGivesOneLeftForYouLine);
-    test("test_long_html_file_is_reported_one_time", assertLongHtmlFileIsReportedOneTime);
-    test("test_split_lap_reports_no_left_for_you_lines", assertSplitLapReportsNoLeftForYouLines);
-    test("test_same_debt_gives_the_stop_action", assertSameDebtGivesTheStopAction);
-    test("test_done_action_keeps_the_lap_count", assertDoneActionKeepsTheLapCount);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

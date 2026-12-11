@@ -6,12 +6,10 @@ import { test } from "node:test";
 import { validateStatusUnknownModel } from "./strangerDirectStatusRows.ts";
 import { createContext } from "./strangerDirectSupport.ts";
 
-function assertStatusUnknownModelPasses(): void {
+test("validateStatusUnknownModel passes on the repo's own status line", () => {
     const bed = mkdtempSync(path.join(tmpdir(), "direct-status-"));
     const context = { ...createContext(bed, bed), clone: path.resolve(import.meta.dirname, "..") };
     const result = validateStatusUnknownModel(context);
     assert.equal(result.number, 30);
     assert.equal(result.ok, true);
-}
-
-test("validateStatusUnknownModel passes on the repo's own status line", assertStatusUnknownModelPasses);
+});

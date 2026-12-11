@@ -1,5 +1,4 @@
-// test-helpers
-// Direct rows 29, 30 test status-line on the bed clone with crafted input. Row 31 is live row 64.
+// test-helpers Direct rows 29, 30 test status-line with crafted input. Row 31 is live row 64.
 import { type DirectContext, type DirectResult, buildResult, formatFlag, executeHook } from "./strangerDirectSupport.ts";
 
 function executeStatus(context: DirectContext, sessionId: string, displayName: string) {

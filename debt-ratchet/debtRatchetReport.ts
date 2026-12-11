@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { writeFileNameLayer } from "./fileNameLayer.ts";
 import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
-import { computeDebtForFiles } from "./debtComputeBatch.ts";
+import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
 import { addSameNameDebts } from "./debtRatchetSameName.ts";
 import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";

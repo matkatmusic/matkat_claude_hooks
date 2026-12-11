@@ -1,4 +1,4 @@
-// A debt entry of two tests with one name goes to the rest phase, and its helper learns the repair.
+// Two tests with one name go to the rest phase, and the helper learns the repair.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { addSameNameDebts } from "../../debt-ratchet/debtRatchetSameName.ts";

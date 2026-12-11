@@ -9,13 +9,11 @@ import { createBatch, executeValueWorkflow } from "./exportedValueWorkflowTestHe
 //     assert.deepEqual(batch, [["/a.ts", "/a.ts.prompt.md"], ["/b.ts", "/b.ts.prompt.md"]]);
 // }
 
-async function assertNoBatchesStartNoAgent(): Promise<void> {
+// test("test_each_source_gets_a_prompt_path_next_to_it", assertEachSourceGetsAPromptPathNextToIt);
+
+test("test_no_batches_start_no_agent", async () => {
     // Action: run the workflow with no batches.
     const run = await executeValueWorkflow([], 3);
     // Verification: no agent ran.
     assert.deepEqual(run.events, []);
-}
-
-// test("test_each_source_gets_a_prompt_path_next_to_it", assertEachSourceGetsAPromptPathNextToIt);
-
-test("test_no_batches_start_no_agent", assertNoBatchesStartNoAgent);
+});

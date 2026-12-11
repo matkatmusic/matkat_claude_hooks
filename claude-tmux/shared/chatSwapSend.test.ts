@@ -1,10 +1,9 @@
 import { test } from "node:test";
-import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { getSessionId,createTemporaryFolder, executeInBun, launchFakeHandoffChat } from "./chatTestHelpers.ts";
 
-function test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_writes_after_the_command(t: TestContext): void {
+test("test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_writes_after_the_command", (t) => {
     // Scenario: the chat writes a handoff file after the command.  Step 1: start a fake chat.
     const idleFolder = createTemporaryFolder();
     const handoffFilePath = `${idleFolder}/2026-01-01-0000-abcdefgh.json`;
@@ -17,6 +16,4 @@ function test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_wr
     assert.equal(JSON.parse(send.stdout.trim()), handoffFilePath);
     // Step 4: the chat received the command.
     assert.ok(readFileSync(receivedFile, "utf8").includes("/handoff-state"));
-}
-
-test("test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_writes_after_the_command", test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_writes_after_the_command);
+});

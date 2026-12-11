@@ -1,59 +1,48 @@
 // The comment join loads typescript only for a script file with a comment candidate.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { isTypescriptLoadedByJoin } from "./reflowLoadTestHelpers.ts";
 
-function getReflowModulePath(): string {
-    return join(import.meta.dirname, "reflowSource.ts");
-}
+test("test_a.css with a block comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.css", "/* a note\n  more */"), false);
+});
 
-// A fresh process, so no other test has loaded typescript already.
-function isTypescriptLoadedByJoin(fileName: string, source: string): boolean {
-    const script = `
-        const { applyReflowToSource } = require(${JSON.stringify(getReflowModulePath())});
-        applyReflowToSource(${JSON.stringify(source)}, ${JSON.stringify(fileName)});
-        console.log(Object.keys(require.cache).some((key) => key.includes("node_modules/typescript/")));
-    `;
-    const run = spawnSync(process.execPath, ["-e", script], { encoding: "utf8" });
-    assert.equal(run.status, 0, run.stderr);
-    return run.stdout.trim() === "true";
-}
+test("test_a.html with an html comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.html", "<!-- a note\n  more -->"), false);
+});
 
-function getNoLoadCases(): [string, string][] {
-    return [
-        ["a.css", "/* a note\n  more */"],
-        ["a.html", "<!-- a note\n  more -->"],
-        ["a.mmd", "%% a note"],
-        ["a.md", "// a note"],
-        ["a.ts", "const a = \"http://x\";"],
-        ["a.tsx", "const a = 1;"],
-        ["a.js", "const a = 1;"],
-        ["a.jsx", "const a = 1;"],
-        ["a.mjs", "const a = 1;"],
-        ["a.cjs", "const a = 1;"],
-    ];
-}
+test("test_a.mmd with a mermaid comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.mmd", "%% a note"), false);
+});
 
-function registerNoLoadTest(fileName: string, source: string): void {
-    function assertTypescriptIsNotLoaded(): void {
-        assert.equal(isTypescriptLoadedByJoin(fileName, source), false);
-    }
+test("test_a.md with a slash comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.md", "// a note"), false);
+});
 
-    test(`test_${fileName} with ${JSON.stringify(source)} does not load typescript`, assertTypescriptIsNotLoaded);
-}
+test("test_a.ts with a url string does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.ts", "const a = \"http://x\";"), false);
+});
 
-function assertScriptFileWithCommentLoadsTypescript(): void {
+test("test_a.tsx with no comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.tsx", "const a = 1;"), false);
+});
+
+test("test_a.js with no comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.js", "const a = 1;"), false);
+});
+
+test("test_a.jsx with no comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.jsx", "const a = 1;"), false);
+});
+
+test("test_a.mjs with no comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.mjs", "const a = 1;"), false);
+});
+
+test("test_a.cjs with no comment does not load typescript", () => {
+    assert.equal(isTypescriptLoadedByJoin("a.cjs", "const a = 1;"), false);
+});
+
+test("test_a script file with a comment candidate loads typescript", () => {
     assert.equal(isTypescriptLoadedByJoin("a.ts", "// a note"), true);
-}
-
-function main(): void {
-    for (const [fileName, source] of getNoLoadCases()) {
-        registerNoLoadTest(fileName, source);
-    }
-    test("test_a script file with a comment candidate loads typescript", assertScriptFileWithCommentLoadsTypescript);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

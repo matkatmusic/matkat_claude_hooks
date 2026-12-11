@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { clearDeadCode } from "./clearDeadCodeInText.ts";
 
-function assertKeepsEverythingElse() {
+test("keeps triple slash, block comments, directives, and prose", () => {
     const source = [
         "/// keep me",
         "/* const x = 1; */",
@@ -16,9 +16,9 @@ function assertKeepsEverythingElse() {
     const result = clearDeadCode(source, false);
     assert.equal(result.text, source);
     assert.equal(result.removed, 0);
-}
+});
 
-function assertRemovesMermaidCommentsOnly() {
+test("removes mermaid code comments and keeps notes and directives", () => {
     const source = [
         "%% A --> B",
         "%% nodeA[Label]",
@@ -32,21 +32,11 @@ function assertRemovesMermaidCommentsOnly() {
         "%% section notes about layer two\n%%{init: {\"theme\": \"dark\"}}%%\nflowchart TD",
     );
     assert.equal(result.removed, 2);
-}
+});
 
-function assertKeepsPercentLinesInNonMermaidFiles() {
+test("keeps percent lines when the file is not mermaid", () => {
     const source = "%% A --> B\nconst a = 1;";
     const result = clearDeadCode(source, false);
     assert.equal(result.text, source);
     assert.equal(result.removed, 0);
-}
-
-function main(): void {
-    test("keeps triple slash, block comments, directives, and prose", assertKeepsEverythingElse);
-    test("removes mermaid code comments and keeps notes and directives", assertRemovesMermaidCommentsOnly);
-    test("keeps percent lines when the file is not mermaid", assertKeepsPercentLinesInNonMermaidFiles);
-}
-
-if (import.meta.main) {
-    main();
-}
+});

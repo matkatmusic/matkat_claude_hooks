@@ -40,7 +40,12 @@ import { buildOldEntry, createFixture, executeCollect, writeOldRoadmap, writeTas
 //     assert.deepEqual(JSON.parse(readFileSync(fixture.roadmapFile, "utf8")), []);
 // }
 
-async function assertRunCollectReturnsTheOpenTaskFacts(): Promise<void> {
+// test("test_build_old_entry_fills_the_defaults", assertBuildOldEntryFillsTheDefaults);
+// test("test_build_old_entry_lets_overrides_win", assertBuildOldEntryLetsOverridesWin);
+// test("test_write_old_roadmap_writes_the_entries_as_json", assertWriteOldRoadmapWritesTheEntriesAsJson);
+// test("test_write_old_roadmap_writes_an_empty_list", assertWriteOldRoadmapWritesAnEmptyList);
+
+test("test_run_collect_returns_the_open_task_facts", async () => {
     // Setup: task 7 is open and task 8 is completed.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -50,9 +55,9 @@ async function assertRunCollectReturnsTheOpenTaskFacts(): Promise<void> {
     // Verification: only task 7 is listed as open.
     assert.equal(facts.openTasks.length, 1);
     assert.equal(facts.openTasks[0]!.taskNumber, 7);
-}
+});
 
-async function assertRunCollectWritesTheFactsFile(): Promise<void> {
+test("test_run_collect_writes_the_facts_file", async () => {
     // Setup: task 7 is open.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -60,9 +65,9 @@ async function assertRunCollectWritesTheFactsFile(): Promise<void> {
     await executeCollect(fixture);
     // Verification: the facts file exists.
     assert.ok(existsSync(fixture.factsFile));
-}
+});
 
-async function assertRunCollectReturnsNoOpenTasksForAnEmptyTaskFolder(): Promise<void> {
+test("test_run_collect_returns_no_open_tasks_for_an_empty_task_folder", async () => {
     // Setup: a fixture with no task files.
     const fixture = createFixture();
     // Action: collect the facts.
@@ -70,9 +75,9 @@ async function assertRunCollectReturnsNoOpenTasksForAnEmptyTaskFolder(): Promise
     // Verification: no task is open and none closed.
     assert.deepEqual(facts.openTasks, []);
     assert.deepEqual(facts.closedSinceLastRun, []);
-}
+});
 
-async function assertRunCollectFullRunNeedsResearchForEveryTask(): Promise<void> {
+test("test_run_collect_full_run_needs_research_for_every_task", async () => {
     // Setup: task 7 has a current old entry.
     const fixture = createFixture();
     writeTaskFile(fixture, 7, "pending");
@@ -81,13 +86,4 @@ async function assertRunCollectFullRunNeedsResearchForEveryTask(): Promise<void>
     const facts = await executeCollect(fixture, true);
     // Verification: research is needed.
     assert.equal(facts.openTasks[0]!.needsResearch, true);
-}
-
-// test("test_build_old_entry_fills_the_defaults", assertBuildOldEntryFillsTheDefaults);
-// test("test_build_old_entry_lets_overrides_win", assertBuildOldEntryLetsOverridesWin);
-// test("test_write_old_roadmap_writes_the_entries_as_json", assertWriteOldRoadmapWritesTheEntriesAsJson);
-// test("test_write_old_roadmap_writes_an_empty_list", assertWriteOldRoadmapWritesAnEmptyList);
-test("test_run_collect_returns_the_open_task_facts", assertRunCollectReturnsTheOpenTaskFacts);
-test("test_run_collect_writes_the_facts_file", assertRunCollectWritesTheFactsFile);
-test("test_run_collect_returns_no_open_tasks_for_an_empty_task_folder", assertRunCollectReturnsNoOpenTasksForAnEmptyTaskFolder);
-test("test_run_collect_full_run_needs_research_for_every_task", assertRunCollectFullRunNeedsResearchForEveryTask);
+});

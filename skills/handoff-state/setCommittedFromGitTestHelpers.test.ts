@@ -5,14 +5,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRepo, executeGit, writeAndCommitFile } from "./setCommittedFromGitTestHelpers.ts";
 
-function createEmptyFolder(): string {
-    return mkdtempSync(`${tmpdir()}/handoff-state-helpers-test-`);
-}
+// function createEmptyFolder(): string {
+//     return mkdtempSync(`${tmpdir()}/handoff-state-helpers-test-`);
+// }
 
-function readGitOutput(folder: string, args: string[]): string {
-    const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
-    return result.stdout;
-}
+// function readGitOutput(folder: string, args: string[]): string {
+//     const result = spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+//     return result.stdout;
+// }
 
 // function assertExecuteGitRunsTheCommandInTheFolder(): void {
 //     // an empty folder with no repository
@@ -92,7 +92,7 @@ function readGitOutput(folder: string, args: string[]): string {
 //     assert.equal(readGitOutput(repo, ["ls-files"]), "sub/d.ts\n");
 // }
 
-function main(): void {
+// function main(): void {
 //     test("test_executeGit_runs_the_command_in_the_folder", assertExecuteGitRunsTheCommandInTheFolder);
 //     test("test_executeGit_throws_with_the_command_when_git_fails", assertExecuteGitThrowsWithTheCommandWhenGitFails);
 //     test("test_createRepo_makes_a_git_folder_in_an_existing_folder", assertCreateRepoMakesGitFolderInAnExistingFolder);
@@ -101,8 +101,8 @@ function main(): void {
 //     test("test_writeAndCommitFile_leaves_a_clean_tree", assertWriteAndCommitFileLeavesACleanTree);
 //     test("test_writeAndCommitFile_names_the_commit_after_the_file", assertWriteAndCommitFileNamesTheCommitAfterTheFile);
 //     test("test_writeAndCommitFile_commits_one_file_in_a_subfolder_repository", assertWriteAndCommitFileCommitsOneFileInASubfolder);
-}
+// }
 
-if (import.meta.main) {
-    main();
-}
+// if (import.meta.main) {
+//     main();
+// }

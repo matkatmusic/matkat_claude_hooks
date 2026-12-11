@@ -39,3 +39,32 @@ export function getLastStdoutLine(stdout: string): string {
     const stdoutLines = trimmedStdout.split("\n");
     return stdoutLines.at(-1) as string;
 }
+
+class ClaudeHooksRun {
+    private static instance: ClaudeHooksRun | undefined;
+    public readonly branchName = `worktree-script-test-${process.pid}`;
+    public readonly worktreeDir = `${getProgrammingDir()}/claude_hooks-worktrees/${this.branchName}`;
+    public readonly submodulePaths = ["tests/external/tmux_lib", "typesafe-template/mod/typesafe-checks"];
+    public readonly scriptRun: ReturnType<typeof spawnSync>;
+
+    private constructor() {
+        this.scriptRun = spawnSync(getScriptPath(), [getMainCheckout(), this.branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
+        process.once("exit", removeClaudeHooksWorktree);
+    }
+
+    public static getInstance(): ClaudeHooksRun {
+        if (!ClaudeHooksRun.instance)
+            ClaudeHooksRun.instance = new ClaudeHooksRun();
+        return ClaudeHooksRun.instance;
+    }
+}
+
+function removeClaudeHooksWorktree(): void {
+    const claudeHooksRun = ClaudeHooksRun.getInstance();
+    spawnSync("git", ["-C", getMainCheckout(), "worktree", "remove", "--force", claudeHooksRun.worktreeDir]);
+    spawnSync("git", ["-C", getMainCheckout(), "branch", "-D", claudeHooksRun.branchName]);
+}
+
+export function getClaudeHooksRun(): ClaudeHooksRun {
+    return ClaudeHooksRun.getInstance();
+}

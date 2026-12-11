@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { type SpawnSyncReturns } from "node:child_process";
+// import { type SpawnSyncReturns } from "node:child_process";
 import { listLeftForYouLines, readCommentLineCount, renameTexts } from "./renameDebtTestHelper.ts";
 
-function createRunWithOutput(stdout: string): SpawnSyncReturns<string> {
-    return { stdout } as SpawnSyncReturns<string>;
-}
+// function createRunWithOutput(stdout: string): SpawnSyncReturns<string> {
+//     return { stdout } as SpawnSyncReturns<string>;
+// }
 
 // readCommentLineCount
 
@@ -37,12 +37,12 @@ function createRunWithOutput(stdout: string): SpawnSyncReturns<string> {
 //     assert.throws(readCommentLineCount.bind(null, run), TypeError);
 // }
 
-function assertReadCommentLineCountReadsTheCountOfARealRun(): void {
+test("test_read_comment_line_count_reads_the_count_of_a_real_run", () => {
     // Run the rename with a markdown file that names a-b.ts.
     const { run } = renameTexts({ "README.md": `run ./a-b.ts\n` });
     // The markdown line is counted.
     assert.equal(readCommentLineCount(run), 1);
-}
+});
 
 // listLeftForYouLines
 
@@ -74,12 +74,12 @@ function assertReadCommentLineCountReadsTheCountOfARealRun(): void {
 //     assert.deepEqual(listLeftForYouLines(run), []);
 // }
 
-function assertListLeftForYouLinesListsTheLineOfARealRun(): void {
+test("test_list_left_for_you_lines_lists_the_line_of_a_real_run", () => {
     // Run the rename with a live line that names no renamed file.
     const { run } = renameTexts({ "user.ts": `const path = "./nowhere/a-b.ts";\n` });
     // One line is left for the user.
     assert.equal(listLeftForYouLines(run).length, 1);
-}
+});
 
 // test("test_read_comment_line_count_reads_a_single_digit", assertReadCommentLineCountReadsASingleDigit);
 
@@ -89,8 +89,6 @@ function assertListLeftForYouLinesListsTheLineOfARealRun(): void {
 
 // test("test_read_comment_line_count_throws_when_the_line_is_missing", assertReadCommentLineCountThrowsWhenTheLineIsMissing);
 
-test("test_read_comment_line_count_reads_the_count_of_a_real_run", assertReadCommentLineCountReadsTheCountOfARealRun);
-
 // test("test_list_left_for_you_lines_keeps_only_those_lines_in_order", assertListLeftForYouLinesKeepsOnlyThoseLinesInOrder);
 
 // test("test_list_left_for_you_lines_gives_no_lines_when_none_match", assertListLeftForYouLinesGivesNoLinesWhenNoneMatch);
@@ -98,5 +96,3 @@ test("test_read_comment_line_count_reads_the_count_of_a_real_run", assertReadCom
 // test("test_list_left_for_you_lines_gives_no_lines_for_empty_output", assertListLeftForYouLinesGivesNoLinesForEmptyOutput);
 
 // test("test_list_left_for_you_lines_skips_a_line_that_does_not_start_with_the_text", assertListLeftForYouLinesSkipsALineThatDoesNotStartWithTheText);
-
-test("test_list_left_for_you_lines_lists_the_line_of_a_real_run", assertListLeftForYouLinesListsTheLineOfARealRun);

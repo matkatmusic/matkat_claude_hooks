@@ -85,7 +85,7 @@ function listUnknownFolderWords(command: string, parts: PlacedPart[]): string[] 
     return words;
 }
 
-// With a cd or -C folder, each path is read in the folder of its part. Without one, the whole command is read.
+// With a cd or -C folder, each part is read in its folder. Else the whole command.
 function listKnownFolderWords(command: string, parts: PlacedPart[]): string[] {
     const folders = new Set<string>();
     const words: string[] = [];
