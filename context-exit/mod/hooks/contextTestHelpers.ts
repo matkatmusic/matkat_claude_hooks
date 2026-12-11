@@ -1,3 +1,4 @@
+// test-helpers
 type OnRegistrar = (eventName: string, handler: (...handlerArguments: never[]) => unknown) => void;
 interface Toast { text: string; timeoutMs?: number }
 interface ContextState { percent: number }

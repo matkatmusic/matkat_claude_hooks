@@ -1,3 +1,4 @@
+// test-helpers
 import { type TestContext } from "node:test";
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";

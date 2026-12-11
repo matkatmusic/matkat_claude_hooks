@@ -1,3 +1,4 @@
+// test-helpers
 export function getKeywords(): string[] {
     return ['question or choice', 'work is not finished/started', 'a bug report', 'statement of fact about the git repository', 'a named task (e.g. #12)', 'functionality that is missing from the codebase', 'a list of open items'];
 }

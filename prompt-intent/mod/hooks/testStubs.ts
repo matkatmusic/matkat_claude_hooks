@@ -1,3 +1,4 @@
+// test-helpers
 import type { EngineInterface, ModelCompleteInput, ModelCompleteResult, On, PromptSubmitInput } from 'claude-code';
 
 interface StubsSeen { context: readonly string[] | undefined; text: string | undefined; modelCalls: number }

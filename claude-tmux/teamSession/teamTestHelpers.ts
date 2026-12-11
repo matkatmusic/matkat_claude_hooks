@@ -1,3 +1,4 @@
+// test-helpers
 import type { Team, TeamChat } from "./teamFile.ts";
 import { listReplacedNoticeChats } from "./teamNotices.ts";
 

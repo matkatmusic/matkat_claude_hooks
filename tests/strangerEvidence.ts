@@ -1,3 +1,4 @@
+// test-helpers
 import { type JsonRecord, type Row, type Session } from "./strangerConstants.ts";
 import { findSnippet, formatOneLine } from "./strangerHelpers.ts";
 import { getSessionModel } from "./strangerTurn.ts";

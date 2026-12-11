@@ -1,3 +1,4 @@
+// test-helpers
 import { getIdleState } from './idleStateShared';
 import { writeStateFileAndExit } from './stateWriting';
 import { getStateObject, getAssistantMessage, getUserMessage } from './idleStateTestHelpers';

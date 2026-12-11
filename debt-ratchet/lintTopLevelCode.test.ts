@@ -61,8 +61,10 @@ function test_assert_other_top_level_if_is_flagged(): void {
 }
 
 function test_assert_test_file_top_level_test_call_is_not_flagged(): void {
-    // Scenario: test() and describe() calls are allowed at the top level of a test file.
-    const source = "test('a', () => {});\ndescribe('b', () => {});\n";
+    // Scenario: test() calls are allowed at the top level of a test file.
+    // describe() is off by user order of 2026-12-10, see lintTestFileForm.test.ts.
+    // const source = "test('a', () => {});\ndescribe('b', () => {});\n";
+    const source = "test('a', () => {});\n";
     const messages = scanSourceText("subject.test.ts", source);
     assert.equal(listMessagesWithText(messages, getTopLevelCodeText()).length, 0);
 }
@@ -82,7 +84,9 @@ function test_assert_test_call_in_plain_file_is_flagged(): void {
 function test_assert_test_file_other_top_level_call_is_flagged(): void {
     // Scenario: a top-level call other than test() or describe() in a test file gets one message.
     const messages = scanSourceText("subject.test.ts", "console.log('a');\n");
-    assert.equal(listMessagesWithText(messages, getTopLevelCodeText()).length, 1);
+    // A test file has its own message since 2026-12-10.
+    // assert.equal(listMessagesWithText(messages, getTopLevelCodeText()).length, 1);
+    assert.equal(listMessagesWithText(messages, "A test file holds only").length, 1);
 }
 
 test("test_top_level_call_is_flagged", test_assert_top_level_call_is_flagged);

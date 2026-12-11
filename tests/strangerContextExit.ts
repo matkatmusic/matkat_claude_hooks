@@ -1,3 +1,4 @@
+// test-helpers
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { getContextLevelSpacing, getFillerFileCount, type Row, type Session, getToastBoxPattern } from "./strangerConstants.ts";

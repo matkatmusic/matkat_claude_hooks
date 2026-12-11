@@ -1,3 +1,4 @@
+// test-helpers
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
@@ -94,7 +95,9 @@ export function setUpRepo(headSource: string): string {
     spawnSync("git", ["config", "user.name", "test"], { cwd: dir });
     writeFileSync(`${dir}/eslint.config.js`, getEslintConfig());
     writeFileSync(`${dir}/subject.ts`, headSource);
-    writeFileSync(`${dir}/subject.test.ts`, "export function getCheck(): number {\n  return 1;\n}\n");
+    // A test file holds only imports and test() calls since 2026-12-10.
+    // writeFileSync(`${dir}/subject.test.ts`, "export function getCheck(): number {\n  return 1;\n}\n");
+    writeFileSync(`${dir}/subject.test.ts`, "import { test } from \"node:test\";\n\ntest(\"a\", () => {});\n");
     spawnSync("git", ["add", "-A"], { cwd: dir });
     spawnSync("git", ["commit", "-m", "initial"], { cwd: dir });
     return dir;

@@ -1,3 +1,4 @@
+// test-helpers
 // The fixtures that the emitter tests share.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";

@@ -1,3 +1,4 @@
+// test-helpers
 import type { EngineInterface, On, ProcessRunInit } from 'claude-code';
 
 interface ProcessRunRecord { argv: readonly string[]; stdin: string }

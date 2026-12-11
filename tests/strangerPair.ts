@@ -1,3 +1,4 @@
+// test-helpers
 import { rmSync } from "node:fs";
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";

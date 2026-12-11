@@ -1,3 +1,4 @@
+// test-helpers
 import { strict as assert } from "node:assert";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

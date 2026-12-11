@@ -144,7 +144,12 @@ const ALLOWED_TOP_LEVEL_NODE_TYPES = [
   'FunctionDeclaration', 'TSDeclareFunction', 'ClassDeclaration', 'VariableDeclaration',
 ];
 const MAIN_GUARD_SELECTOR = 'IfStatement[test.type="MemberExpression"][test.object.type="MetaProperty"][test.property.name="main"]:not([alternate])';
-const TEST_CALL_SELECTOR = 'ExpressionStatement[expression.type="CallExpression"][expression.callee.name=/^(test|describe)$/]';
+// const TEST_CALL_SELECTOR = 'ExpressionStatement[expression.type="CallExpression"][expression.callee.name=/^(test|describe)$/]';
+const TEST_CALL_SELECTOR = 'ExpressionStatement[expression.type="CallExpression"][expression.callee.name="test"]';
+const TEST_WITHOUT_INLINE_FUNCTION_SELECTOR = 'Program > ExpressionStatement > CallExpression[callee.name="test"] > :not(ArrowFunctionExpression, FunctionExpression):last-child';
+const NAMED_FUNCTION_MESSAGE = 'Pass a named function, not an inline one.';
+export const TEST_FILE_FORM_MESSAGE = 'A test file holds only imports and test("name", () => { ... }) calls. Write code that one test uses inside that test(...) call. Move only code that two or more tests share to a helper file whose first line is // test-helpers.';
+export const TEST_BODY_MESSAGE = 'Write the test body inside test("name", () => { ... }). Do not pass a named function.';
 const AWAIT_IMPORT_SELECTOR = 'ExpressionStatement[expression.type="AwaitExpression"][expression.argument.type="ImportExpression"]';
 const HOOK_DECLARATION_EXEMPTION = ':not([declarations.0.id.typeAnnotation.typeAnnotation.typeName.name=/^(Hook|Register)$/])';
 const GLOBAL_VARIABLE_MESSAGE = 'No global variables: move the value into a function, or into a static member of a class that has a private constructor and a getInstance() method.';
@@ -177,7 +182,24 @@ function buildRestrictedSyntaxConfig(files, ignores, topLevelSelectors) {
   };
 }
 
-const SHEBANG_MAIN_MESSAGE = 'A file with a #! first line needs a main() function.';
+// In a test file, the function of test() is written inside the call.
+function buildTestFileSelectors() {
+  const selectors = [];
+  for (const entry of BASE_SELECTORS) {
+    const isNamedFunctionRule = entry.message === NAMED_FUNCTION_MESSAGE;
+    if (isNamedFunctionRule)
+      selectors.push({ selector: 'CallExpression[callee.name!="test"] > .arguments[type=/^(ArrowFunctionExpression|FunctionExpression)$/]', message: NAMED_FUNCTION_MESSAGE });
+    else
+      selectors.push(entry);
+  }
+  const [globalVariableSelector] = buildTopLevelSelectors([], '');
+  selectors.push(globalVariableSelector);
+  selectors.push({ selector: TEST_WITHOUT_INLINE_FUNCTION_SELECTOR, message: TEST_BODY_MESSAGE });
+  selectors.push({ selector: `Program > :not(ImportDeclaration,${TEST_CALL_SELECTOR}, ${AWAIT_IMPORT_SELECTOR})`, message: TEST_FILE_FORM_MESSAGE });
+  return selectors;
+}
+
+const SHEBANG_MAIN_MESSAGE ='A file with a #! first line needs a main() function.';
 const FIRST_LINE_START = { line: 1, column: 0 };
 const FIRST_LINE_SHEBANG_END = { line: 1, column: 2 };
 
@@ -208,6 +230,7 @@ export default [
   {
     basePath: '/',
     files: ['**/*.ts'],
+    ignores: TEST_FILES,
     plugins: { local: { rules: { 'shebang-requires-main': shebangRequiresMainRule } } },
     rules: { 'local/shebang-requires-main': 'error' },
   },
@@ -237,6 +260,7 @@ export default [
     },
   },
   buildRestrictedSyntaxConfig(['**/*.ts'], [...TEST_FILES, ...REGISTER_FILES], buildTopLevelSelectors([], '')),
-  buildRestrictedSyntaxConfig(TEST_FILES, [], buildTopLevelSelectors([TEST_CALL_SELECTOR, AWAIT_IMPORT_SELECTOR], '')),
+  // buildRestrictedSyntaxConfig(TEST_FILES, [], buildTopLevelSelectors([TEST_CALL_SELECTOR, AWAIT_IMPORT_SELECTOR], '')),
+  { basePath: '/', files: TEST_FILES, rules: { 'no-restricted-syntax': ['error', ...buildTestFileSelectors()] } },
   buildRestrictedSyntaxConfig(REGISTER_FILES, [], buildTopLevelSelectors([], HOOK_DECLARATION_EXEMPTION)),
 ];

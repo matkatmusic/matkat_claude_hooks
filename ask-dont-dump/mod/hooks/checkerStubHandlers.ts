@@ -1,3 +1,4 @@
+// test-helpers
 import type { Hook, On, SessionMessage } from 'claude-code';
 import { findKeywordIndex, formatStubAnswer } from './checkerStubAnswers';
 

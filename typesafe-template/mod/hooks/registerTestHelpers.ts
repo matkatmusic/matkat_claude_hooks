@@ -1,3 +1,4 @@
+// test-helpers
 import type { EngineInterface, HttpInit, On } from 'claude-code';
 
 export function getQuestionsText() {

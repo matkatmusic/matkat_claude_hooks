@@ -1,3 +1,4 @@
+// test-helpers
 import type { On } from 'claude-code';
 import { mock } from 'claude-code/testing';
 import {

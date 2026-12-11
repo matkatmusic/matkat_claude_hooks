@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname } from "node:path";
 import { spawnSync } from "node:child_process";
-import { listTestFileCandidates, type FileDebt } from "./debtCompute.ts";
+import { isTestHelperFile, listTestFileCandidates, type FileDebt } from "./debtCompute.ts";
 import { getEslintBin, getEslintConfig, listEslintMessages, listMisnamedFunctionNames, type EslintMessage } from "./debtEslint.ts";
 
 interface EslintFileResult { lines: number[]; misnamedFunctionNames: string[]; eslintMessages: EslintMessage[] }
@@ -94,11 +94,13 @@ function readFileTextsInRepos(realFilePaths: string[], repoRoots: (string | unde
     return fileTextsByFile;
 }
 
-function readEslintResultsAfterFix(realFilePaths: string[], repoRoots: (string | undefined)[]): Record<string, EslintFileResult> {
+function readEslintResultsAfterFix(realFilePaths: string[], repoRoots: (string | undefined)[], shouldFix: boolean): Record<string, EslintFileResult> {
     const realFilesByRepoRoot = collectFilesByRepoRoot(realFilePaths, repoRoots);
     const groupRoots = Object.keys(realFilesByRepoRoot);
-    for (let g = 0; g < groupRoots.length; g++)
-        applyEslintFixToFiles(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]);
+    for (let g = 0; g < groupRoots.length; g++) {
+        if (shouldFix)
+            applyEslintFixToFiles(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]);
+    }
     const resultsByFile: Record<string, EslintFileResult> = {};
     for (let g = 0; g < groupRoots.length; g++)
         Object.assign(resultsByFile, readEslintResultsByFile(realFilesByRepoRoot[groupRoots[g]], groupRoots[g]));
@@ -121,7 +123,8 @@ function isTestFileMissing(realFilePath: string, hasTestFile: boolean): boolean 
     const isTsFile = realFilePath.endsWith(".ts");
     const isTestSuffixFile = realFilePath.endsWith(".test.ts");
     const isSpecSuffixFile = realFilePath.endsWith(".spec.ts");
-    return isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile;
+    const isHelperFile = isTestHelperFile(realFilePath);
+    return isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile && !isHelperFile;
 }
 
 function computeDebtForRealFile(filePath: string, realFilePath: string, repoRoot: string | undefined, beforeFix: string, eslintResult: EslintFileResult | undefined): FileDebt | undefined {
@@ -138,11 +141,11 @@ function computeDebtForRealFile(filePath: string, realFilePath: string, repoRoot
 }
 
 // Same result as computeDebt, but one --fix run and one json run per repo root.
-export function computeDebtForFiles(filePaths: string[]): (FileDebt | undefined)[] {
+export function computeDebtForFiles(filePaths: string[], shouldFix = true): (FileDebt | undefined)[] {
     const realFilePaths = listRealFilePaths(filePaths);
     const repoRoots = listRepoRoots(realFilePaths);
     const beforeFixByFile = readFileTextsInRepos(realFilePaths, repoRoots);
-    const resultsByFile = readEslintResultsAfterFix(realFilePaths, repoRoots);
+    const resultsByFile = readEslintResultsAfterFix(realFilePaths, repoRoots, shouldFix);
     const debts: (FileDebt | undefined)[] = [];
     for (let i = 0; i < filePaths.length; i++)
         debts.push(computeDebtForRealFile(filePaths[i], realFilePaths[i], repoRoots[i], beforeFixByFile[realFilePaths[i]], resultsByFile[realFilePaths[i]]));

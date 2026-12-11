@@ -1,3 +1,4 @@
+// test-helpers
 import { spawnSync } from "node:child_process";
 import { mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";

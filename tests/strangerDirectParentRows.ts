@@ -1,3 +1,4 @@
+// test-helpers
 // Direct rows 21, 23 and 24: block-parent-edits, check-task-list-id, clarify-ambiguous. Row 22 is now live row 61.
 import path from "node:path";
 import { type DirectContext, type DirectResult, buildResult, formatFlag, isHookDenied, readDenyReason, executeHook, writeJsonLines } from "./strangerDirectSupport.ts";

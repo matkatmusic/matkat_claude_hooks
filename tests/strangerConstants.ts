@@ -1,3 +1,4 @@
+// test-helpers
 import path from "node:path";
 
 // Transcript records are parsed JSON of changing shape: same type JSON.parse returns

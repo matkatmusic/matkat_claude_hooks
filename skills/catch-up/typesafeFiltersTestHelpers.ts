@@ -1,3 +1,4 @@
+// test-helpers
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import type { TypeSafeClient } from "@typesafe-ai/sdk";

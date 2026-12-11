@@ -39,7 +39,7 @@ function applyEslintFix(realFilePath: string, repoRoot: string): boolean {
     return beforeFix !== afterFix;
 }
 
-function countFileLines(realFilePath: string): number {
+export function countFileLines(realFilePath: string): number {
     const text = readFileSync(realFilePath, "utf8");
     return text.trimEnd().split("\n").length;
 }
@@ -55,12 +55,19 @@ function existsTestFile(realFilePath: string, repoRoot: string): boolean {
     return hasTestFile;
 }
 
+// A file of test helper code says so on its first line, and needs no test file.
+export function isTestHelperFile(realFilePath: string): boolean {
+    const firstLine = readFileSync(realFilePath, "utf8").split("\n")[0].trimEnd();
+    return firstLine === "// test-helpers";
+}
+
 function isMissingTest(realFilePath: string, hasTestFile: boolean): boolean {
     const isDeclarationFile = realFilePath.endsWith(".d.ts");
     const isTsFile = realFilePath.endsWith(".ts");
     const isTestSuffixFile = realFilePath.endsWith(".test.ts");
     const isSpecSuffixFile = realFilePath.endsWith(".spec.ts");
-    return isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile;
+    const isHelperFile = isTestHelperFile(realFilePath);
+    return isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile && !isHelperFile;
 }
 
 export function computeDebt(filePath: string): FileDebt | undefined {

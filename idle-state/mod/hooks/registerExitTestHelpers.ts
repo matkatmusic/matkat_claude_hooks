@@ -1,3 +1,4 @@
+// test-helpers
 import { mock } from 'claude-code/testing';
 import type { EngineInterface, On } from 'claude-code';
 import {

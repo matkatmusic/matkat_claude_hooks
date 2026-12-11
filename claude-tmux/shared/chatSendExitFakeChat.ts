@@ -1,3 +1,4 @@
+// test-helpers
 function getFakeExitChatArgumentsCode(): string {
     return `
 const fs = require("node:fs");

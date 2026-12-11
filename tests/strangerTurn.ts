@@ -1,3 +1,4 @@
+// test-helpers
 import path from "node:path";
 import { tmux_lib } from "./external/tmux_lib/tmuxLib.ts";
 import { getBusyPattern, getHookFlushSeconds, type JsonRecord, getPromptWaitSeconds, getSettleSeconds, type Session, getTurnTimeoutSeconds } from "./strangerConstants.ts";

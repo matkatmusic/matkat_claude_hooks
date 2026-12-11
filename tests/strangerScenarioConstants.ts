@@ -1,3 +1,4 @@
+// test-helpers
 export function getTaskListIdMessage(): string {
     return "CLAUDE_CODE_TASK_LIST_ID is not set";
 }

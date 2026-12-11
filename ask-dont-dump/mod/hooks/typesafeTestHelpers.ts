@@ -1,3 +1,4 @@
+// test-helpers
 import { getDispatchText, setUpCheckerStubs, type TypesafeStubs } from './checkerTestHelpers';
 
 function getUseTypesafeText() {

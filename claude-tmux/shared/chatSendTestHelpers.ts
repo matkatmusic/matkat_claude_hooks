@@ -1,3 +1,4 @@
+// test-helpers
 import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";

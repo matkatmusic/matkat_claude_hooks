@@ -1,3 +1,4 @@
+// test-helpers
 import type { HookRow } from "./strangerConstants.ts";
 
 // (row, hook, prompt, text the hook must produce, hook event or null for a tool error)

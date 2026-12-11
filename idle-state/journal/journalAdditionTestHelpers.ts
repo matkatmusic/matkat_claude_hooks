@@ -1,3 +1,4 @@
+// test-helpers
 import { strict as assert } from "node:assert";
 import { addToJournal } from "./addToJournal.ts";
 import { EntryKind } from "./journalEntry.ts";

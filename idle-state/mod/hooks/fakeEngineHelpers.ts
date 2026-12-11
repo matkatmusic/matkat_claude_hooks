@@ -1,3 +1,4 @@
+// test-helpers
 import type { EngineInterface } from 'claude-code';
 import { createFakeProcess } from './fakeProcessHelpers';
 

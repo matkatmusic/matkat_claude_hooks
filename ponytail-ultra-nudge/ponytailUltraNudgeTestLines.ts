@@ -1,3 +1,4 @@
+// test-helpers
 export function buildTypedLine(commandName: string, args: string): string {
     const typedPrompt = {
         type: "user",

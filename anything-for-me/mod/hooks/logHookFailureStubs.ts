@@ -1,3 +1,4 @@
+// test-helpers
 import type { EngineInterface, HookFailure } from 'claude-code';
 
 interface FakeEngineOptions { files?: Record<string, string>; exitCode?: number }

@@ -1,3 +1,4 @@
+// test-helpers
 import type { Hook, On } from 'claude-code';
 import type { Engine } from 'claude-code/testing';
 

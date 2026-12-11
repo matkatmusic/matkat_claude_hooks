@@ -1,3 +1,4 @@
+// test-helpers
 import type { FsEntry, Hook, On } from 'claude-code';
 import type { Engine } from 'claude-code/testing';
 import { createCheckerStubRecords, registerModelStubs, registerRecordingStubs, registerSessionStubs, type FileStubInputs } from './checkerStubHandlers';

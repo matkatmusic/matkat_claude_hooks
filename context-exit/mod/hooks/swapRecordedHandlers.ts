@@ -1,3 +1,4 @@
+// test-helpers
 import type { On } from 'claude-code';
 import type { Engine } from 'claude-code/testing';
 import { registerSwapWatch } from './swapTestHelpers';
