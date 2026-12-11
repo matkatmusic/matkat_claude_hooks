@@ -1,4 +1,5 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
+import { CalledProcessError } from "../../tests/external/tmux_lib/tmuxLibInternalErrors.ts";
 import { isBackgroundWorkDialogOpen, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
 
 export function waitForChatReady(pane: string, chatName: string): void {
@@ -55,10 +56,24 @@ export function waitForIdleChat(pane: string, chatName: string, waitSeconds: num
     }
 }
 
+// The tmux server ends with its last session, so no server means no pane.
+export function listPaneLines(format: string): string[] {
+    const listCommand = ["tmux", "list-panes", "-a", "-F", format];
+    const result = tmux_lib.run(listCommand, { capture_output: true, text: true, check: false });
+    const isServerGone = result.stderr.startsWith("no server running on ");
+    if (isServerGone)
+        return [];
+    const hasFailed = result.returncode !== 0;
+    if (hasFailed)
+        throw new CalledProcessError(result.returncode, listCommand, result.stdout, result.stderr);
+    return result.stdout.split("\n");
+}
+
 // The foreground process of a pane: the chat, else the shell. Empty if closed.
 export function getForegroundProcessIdOfPane(pane: string): string {
-    const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_pid}"], { capture_output: true, text: true, check: true });
-    for (const paneLine of paneListResult.stdout.split("\n")) {
+    // const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id} #{pane_pid}"], { capture_output: true, text: true, check: true });
+    // for (const paneLine of paneListResult.stdout.split("\n")) {
+    for (const paneLine of listPaneLines("#{pane_id} #{pane_pid}")) {
         const [listedPane, panePid] = paneLine.split(" ");
         if (listedPane === pane)
             return tmux_lib.run(["ps", "-o", "tpgid=", "-p", panePid], { capture_output: true, text: true, check: false }).stdout.trim();

@@ -1,6 +1,6 @@
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { isBackgroundWorkDialogOpen, isDialogOpen, isMessageInInputBox } from "./chatScreen.ts";
-import { isChatProcessEnded } from "./chatPane.ts";
+import { isChatProcessEnded, listPaneLines } from "./chatPane.ts";
 
 function waitForNoOpenDialog(pane: string, chatName: string, dialogWaitSeconds: number): void {
     let dialogIsOpen = true;
@@ -69,8 +69,9 @@ export function sendTextToChat(pane: string, chatName: string, text: string, dia
 }
 
 function isPaneOpen(pane: string): boolean {
-    const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}"], { capture_output: true, text: true, check: true });
-    return paneListResult.stdout.split("\n").includes(pane);
+    // const paneListResult = tmux_lib.run(["tmux", "list-panes", "-a", "-F", "#{pane_id}"], { capture_output: true, text: true, check: true });
+    // return paneListResult.stdout.split("\n").includes(pane);
+    return listPaneLines("#{pane_id}").includes(pane);
 }
 
 function sendExitCommandToPane(pane: string): void {
