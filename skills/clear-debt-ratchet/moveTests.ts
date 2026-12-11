@@ -1,17 +1,17 @@
 // After a cut, moves the tests of the moved functions to the test file of the new file.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 import { countFileLines, listTestFileCandidates } from "../../debt-ratchet/debtCompute.ts";
 import { findCommentStart } from "./findSplitLine.ts";
 import { createSource, listDeclaredNames } from "./formatNewFileText.ts";
 import { buildSplitTexts } from "./moveToNewFile.ts";
-import { isSetupNeeded, listTestsToMove } from "./testBlocks.ts";
+import { isSetupNeeded, isTestBlock, listTestsToMove } from "./testBlocks.ts";
 
-function readSource(filePath: string): ts.SourceFile {
+export function readSource(filePath: string): ts.SourceFile {
     return createSource(filePath, readFileSync(filePath, "utf8"));
 }
 
-function getTestFileOf(repoRoot: string, filePath: string): string | undefined {
+export function getTestFileOf(repoRoot: string, filePath: string): string | undefined {
     for (const candidate of listTestFileCandidates(filePath, repoRoot)) {
         const isOnDisk = existsSync(candidate);
         if (isOnDisk)
@@ -49,7 +49,7 @@ function getFunctionNames(filePath: string): string[] {
     return names;
 }
 
-// The tests to move go to the end of the file, so one "Move to file" action takes them all.
+// Tests to move go to the file end, so one "Move to file" action takes them all.
 function formatTestsLast(testSource: ts.SourceFile, testsToMove: ts.Statement[]): { text: string; splitLine: number } {
     let keptText = testSource.text;
     const movedTexts: string[] = [];
@@ -62,19 +62,58 @@ function formatTestsLast(testSource: ts.SourceFile, testsToMove: ts.Statement[])
     return { text: `${head}\n\n${movedTexts.join("\n\n")}\n`, splitLine: head.split("\n").length + 2 };
 }
 
-// False: the new test file cannot work alone, and no file changes.
-function moveTestBlocks(repoRoot: string, testsToMove: ts.Statement[], testFile: string, newTestFile: string): boolean {
-    const testSource = testsToMove[0].getSourceFile();
+// True: the file holds more than imports and tests, for example a helper or a comment.
+function containsOtherText(testSource: ts.SourceFile): boolean {
+    let text = testSource.text;
+    for (const statement of [...testSource.statements].reverse()) {
+        const isImport = ts.isImportDeclaration(statement);
+        if (isImport) {
+            text = `${text.slice(0, statement.getStart())}${text.slice(statement.end)}`;
+            continue;
+        }
+        const isTest = isTestBlock(statement);
+        if (isTest)
+            text = `${text.slice(0, findCommentStart(testSource, statement))}${text.slice(statement.end)}`;
+    }
+    return text.replace(/^#!.*/, "").trim() !== "";
+}
+
+// A test file with no test left after the move is removed.
+function isEveryTestMoved(testSource: ts.SourceFile, testsToMove: ts.Statement[]): boolean {
+    let testCount = 0;
+    for (const statement of testSource.statements) {
+        const isTest = isTestBlock(statement);
+        if (isTest)
+            testCount++;
+    }
+    return testCount === testsToMove.length;
+}
+
+// False: the tests need the old file, or it would keep only other text.
+function isMovePossible(testSource: ts.SourceFile, testsToMove: ts.Statement[], newTestFile: string): boolean {
     const isNameUsed = existsSync(newTestFile);
     if (isNameUsed)
         return false;
     const isBoundToOldFile = isSetupNeeded(testSource, testsToMove);
     if (isBoundToOldFile)
         return false;
+    const isEmptied = isEveryTestMoved(testSource, testsToMove);
+    return !isEmptied || !containsOtherText(testSource);
+}
+
+// False: the move cannot be done, and no file changes.
+export function moveTestBlocks(repoRoot: string, testsToMove: ts.Statement[], testFile: string, newTestFile: string): boolean {
+    const testSource = testsToMove[0].getSourceFile();
+    const isPossible = isMovePossible(testSource, testsToMove, newTestFile);
+    if (!isPossible)
+        return false;
+    const isEmptied = isEveryTestMoved(testSource, testsToMove);
     const { text, splitLine } = formatTestsLast(testSource, testsToMove);
     writeFileSync(testFile, text);
     for (const [path, newText] of buildSplitTexts(repoRoot, testFile, splitLine, newTestFile)!)
         writeFileSync(path, newText);
+    if (isEmptied)
+        rmSync(testFile);
     return true;
 }
 

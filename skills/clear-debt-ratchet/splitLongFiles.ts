@@ -1,15 +1,16 @@
 #!/usr/bin/env bun
-// Cuts the long files of a split lap with no helper. The files that it cannot cut go to a helper.
-// No type check here: checkLap runs one time after the split lap and sends the new type errors to a helper.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+// Cuts long files with no helper. Files it cannot cut go to a helper. checkLap does the type check.
+import { readFileSync, writeFileSync } from "node:fs";
 import { countFileLines } from "../../debt-ratchet/debtCompute.ts";
 // import { listNewTypeErrors } from "./checkLap.ts";
+import { findFreePartPath } from "./findFreePartPath.ts";
 import { findSplitLine } from "./findSplitLine.ts";
 import { createSource } from "./formatNewFileText.ts";
 import { isNeverSplitFile } from "./lapAction.ts";
 // import { formatTypeErrorKey, readLapState, readTypeBaseline, writeLapState } from "./lapState.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 import { moveTests } from "./moveTests.ts";
+import { addTestSplits } from "./splitLongTestFiles.ts";
 import { buildSplitTexts } from "./moveToNewFile.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 // import { executeTypeChecks, listTsconfigPaths } from "./typeChecks.ts";
@@ -26,14 +27,14 @@ function isSkippedFile(filePath: string): boolean {
     return /\.(test|spec)\.ts$/.test(filePath);
 }
 
-// "a.ts" and "aPart2.ts" both give the next free "aPartN.ts".
-function findFreePartPath(filePath: string): string {
-    const stem = filePath.slice(0, -".ts".length).replace(/Part\d+$/, "");
-    let partNumber = 2;
-    while (existsSync(`${stem}Part${partNumber}.ts`))
-        partNumber++;
-    return `${stem}Part${partNumber}.ts`;
-}
+// Moved to findFreePartPath.ts.
+// function findFreePartPath(filePath: string): string {
+//     const stem = filePath.slice(0, -".ts".length).replace(/Part\d+$/, "");
+//     let partNumber = 2;
+//     while (existsSync(`${stem}Part${partNumber}.ts`))
+//         partNumber++;
+//     return `${stem}Part${partNumber}.ts`;
+// }
 
 function writeSplitTexts(texts: Map<string, string>): void {
     for (const [path, text] of texts)
@@ -118,8 +119,9 @@ export function splitLongFiles(repoRoot: string, filePaths: string[], maxFileLin
         addCut(report, queue, [filePath, newPath], maxFileLines);
         report.leftFiles.push(...moveTests(repoRoot, filePath, newPath, maxFileLines));
     }
-    // two helpers must not get the same file
-    return { ...report, leftFiles: [...new Set(report.leftFiles)] };
+    // return { ...report, leftFiles: [...new Set(report.leftFiles)] };
+    // after the last cut, so a test part takes no name that a source part needs
+    return addTestSplits(repoRoot, report, [...filePaths, ...report.newFiles], maxFileLines);
 }
 
 // Only a file that goes to a helper uses its one split try.

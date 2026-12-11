@@ -4,7 +4,7 @@ import { isDeclaration } from "./findSplitLine.ts";
 import { listDeclaredNames } from "./formatNewFileText.ts";
 
 // One test is one test, it or describe block of the top level.
-function isTestBlock(statement: ts.Statement): boolean {
+export function isTestBlock(statement: ts.Statement): boolean {
     const blockStart = /^(test|it|describe)\b/;
     const isCall = ts.isExpressionStatement(statement);
     const hasBlockName = blockStart.test(statement.getText());

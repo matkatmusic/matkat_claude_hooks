@@ -1,6 +1,7 @@
 // The new file of a cut: the imports of the TypeScript action, then the moved text as it was.
 import ts from "typescript";
 import { findMovedEnd } from "./findSplitLine.ts";
+import { formatNewImports } from "./formatNewImports.ts";
 
 export function createSource(filePath: string, text: string): ts.SourceFile {
     return ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, true);
@@ -24,20 +25,36 @@ function isExported(statement: ts.Statement): boolean {
     return (ts.getCombinedModifierFlags(statement as unknown as ts.Declaration) & ts.ModifierFlags.Export) !== 0;
 }
 
+// // The import lines came from the action as text.
+// function readNewFileFacts(newFile: ts.SourceFile): { imports: string; exportedNames: Set<string> } {
+//     const importTexts: string[] = [];
+//     const exportedNames = new Set<string>();
+//     for (const statement of newFile.statements) {
+//         const isImport = ts.isImportDeclaration(statement);
+//         if (isImport)
+//             importTexts.push(statement.getText());
+//         const hasExport = isExported(statement);
+//         if (hasExport)
+//             for (const name of listDeclaredNames(statement))
+//                 exportedNames.add(name);
+//     }
+//     return { imports: importTexts.join("\n"), exportedNames };
+// }
+
 // The action gives the imports of the new file, and which moved names need an export.
-function readNewFileFacts(newFile: ts.SourceFile): { imports: string; exportedNames: Set<string> } {
-    const importTexts: string[] = [];
+function readNewFileFacts(newFile: ts.SourceFile): { imports: ts.ImportDeclaration[]; exportedNames: Set<string> } {
+    const imports: ts.ImportDeclaration[] = [];
     const exportedNames = new Set<string>();
     for (const statement of newFile.statements) {
         const isImport = ts.isImportDeclaration(statement);
         if (isImport)
-            importTexts.push(statement.getText());
+            imports.push(statement);
         const hasExport = isExported(statement);
         if (hasExport)
             for (const name of listDeclaredNames(statement))
                 exportedNames.add(name);
     }
-    return { imports: importTexts.join("\n"), exportedNames };
+    return { imports, exportedNames };
 }
 
 function isMissingExport(statement: ts.Statement, exportedNames: Set<string>): boolean {
@@ -52,7 +69,7 @@ function isMissingExport(statement: ts.Statement, exportedNames: Set<string>): b
     return false;
 }
 
-// The text from the cut to the start block or the end of the file, as it was, plus the needed export words.
+// The text from the cut to the start block or file end, unchanged, plus the needed export words.
 function formatMovedText(sourceFile: ts.SourceFile, cutPosition: number, exportedNames: Set<string>): string {
     let text = sourceFile.text.slice(0, findMovedEnd(sourceFile));
     for (const statement of [...sourceFile.statements].reverse()) {
@@ -95,5 +112,7 @@ export function formatOldFileText(sourceFile: ts.SourceFile, cutPosition: number
 export function formatNewFileText(sourceFile: ts.SourceFile, cutPosition: number, actionFile: ts.SourceFile): string {
     const { imports, exportedNames } = readNewFileFacts(actionFile);
     const movedText = formatMovedText(sourceFile, cutPosition, exportedNames);
-    return imports === "" ? movedText : `${imports}\n\n${movedText}`;
+    // return imports === "" ? movedText : `${imports}\n\n${movedText}`;
+    const importText = formatNewImports(sourceFile, imports).join("\n");
+    return importText === "" ? movedText : `${importText}\n\n${movedText}`;
 }
