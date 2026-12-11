@@ -54,8 +54,12 @@ function buildFixPrompt(promptPaths) {
     const lines = []
     if (promptPaths.length > 1)
         lines.push('Do the files below one at a time, in this order. The rules of each prompt file apply only to its own file.')
-    for (const promptPath of promptPaths)
-        lines.push(`Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`)
+    // for (const promptPath of promptPaths)
+    //     lines.push(`Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`)
+    lines.push('For each of the following paths, do the following:')
+    lines.push("Invoke the skill '/read-file <path>' if the skill exists and follow the instructions. The skill name can have a plugin prefix, as in taskTools:read-file. If the skill does not exist, read <path> instead with the Read tool and follow its instructions.")
+    lines.push('Paths:')
+    lines.push(...promptPaths)
     return lines.join('\n')
 }
 const filesWithoutReport = []

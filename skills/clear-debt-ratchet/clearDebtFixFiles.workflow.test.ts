@@ -3,14 +3,24 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { buildFixWorkflow } from "./writeFixWorkflow.ts";
 import { createFilledWorkflow, createValues, executeWorkflow } from "./fixWorkflowTestHelper.ts";
-async function assertPromptQuotesReadFilePath(): Promise<void> {
-    // Setup: one file whose path holds a space.
-    const run = await executeWorkflow(createValues(["/a b.ts"], 1));
-    // Verification: the one-line prompt holds the skill call and the quoted path.
-    assert.ok(run.prompts[0].includes(`/read-file "/a b.ts.prompt.md"`));
-    assert.equal(run.prompts[0].includes("\n"), false);
-}
-test("each agent prompt gives the read-file skill its prompt path in double quotes", assertPromptQuotesReadFilePath);
+// async function assertPromptQuotesReadFilePath(): Promise<void> {
+//     // Setup: one file whose path holds a space.
+//     const run = await executeWorkflow(createValues(["/a b.ts"], 1));
+//     // Verification: the one-line prompt holds the skill call and the quoted path.
+//     assert.ok(run.prompts[0].includes(`/read-file "/a b.ts.prompt.md"`));
+//     assert.equal(run.prompts[0].includes("\n"), false);
+// }
+// test("each agent prompt gives the read-file skill its prompt path in double quotes", assertPromptQuotesReadFilePath);
+test("the prompt gives the read instruction one time and lists each of 3 paths one time, in order", async () => {
+    // Setup: 3 files for one agent.  Action: run the workflow.
+    const run = await executeWorkflow(createValues(["/a b.ts", "/c.ts", "/d.ts"], 1, 3));
+    // Verification: the read instruction is there one time.
+    assert.equal(run.prompts[0].split("/read-file <path>").length - 1, 1);
+    // Verification: the plugin prefix note is there one time.
+    assert.equal(run.prompts[0].split("taskTools:read-file").length - 1, 1);
+    // Verification: the list after "Paths:" holds each prompt path one time, in order.
+    assert.deepEqual(run.prompts[0].split("\nPaths:\n")[1]?.split("\n"), ["/a b.ts.prompt.md", "/c.ts.prompt.md", "/d.ts.prompt.md"]);
+});
 function getSevenFiles(): string[] {
     return ["/a1.ts", "/a2.ts", "/a3.ts", "/a4.ts", "/a5.ts", "/a6.ts", "/a7.ts"];
 }
@@ -56,9 +66,10 @@ test("a file whose agent gave no report is listed in filesWithoutReport", assert
 function listPromptPathsByAgent(prompts: string[]): string[][] {
     const groups: string[][] = [];
     for (const prompt of prompts) {
-        const group: string[] = [];
-        for (const match of prompt.matchAll(/\/read-file "([^"]+)"/g))
-            group.push(match[1]);
+        // const group: string[] = [];
+        // for (const match of prompt.matchAll(/\/read-file "([^"]+)"/g))
+        //     group.push(match[1]);
+        const group = prompt.split("\nPaths:\n")[1]?.split("\n") ?? [];
         groups.push(group);
     }
     return groups;
