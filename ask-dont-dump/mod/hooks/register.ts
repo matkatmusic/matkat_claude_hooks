@@ -114,12 +114,19 @@ const validateQuestionUsesAskTool: Hook<'turn.complete'> = async ($, e, next) =>
     return next(e);
 };
 
+const validateQuestionUsesAskToolWithDebugLog: Hook<'turn.complete'> = async ($, e, next) => {
+    const debugLog = await wrapNextForDebugLog($, 'validateQuestionUsesAskTool', 'turn.complete', e, next);
+    const returned = await validateQuestionUsesAskTool($, e, debugLog.next);
+    await debugLog.finish(returned);
+    return returned;
+};
+
 export const register: Register = on => {
     on('prompt.submit', setCheckerReasonFlagOnPromptWithDebugLog).catch(logAndRethrowHookFailure);
     // on('turn.complete', validateReplyBeforeStopWithDebugLog).catch(logAndRethrowHookFailure);
     
     /// trying to get agents to stop asking questions directly instead of using the AskUserQuestion tool
-    on('turn.complete', validateQuestionUsesAskTool).catch(logAndRethrowHookFailure);
+    on('turn.complete', validateQuestionUsesAskToolWithDebugLog).catch(logAndRethrowHookFailure);
 
     /// not needed when using validateQuestionUsesAskTool
     // on('session.end', removeNudgeFileOnSessionEndWithDebugLog).catch(logAndRethrowHookFailure);

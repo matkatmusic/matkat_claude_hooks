@@ -83,3 +83,23 @@ async function assertReplyThatAnswersNudgeIsSkipped($: Engine, on: On) {
 }
 
 test('test_reply_that_answers_the_nudge_is_skipped', assertReplyThatAnswersNudgeIsSkipped);
+
+async function assertReplyWithQuestionSubmitsOnePromptFromOneModelCall($: Engine, on: On) {
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ['yes']);
+    await executeTurnAndWait($, 'Do you want the blue one?');
+    expect(modelCalls.count).toBe(1);
+    expect(submittedTexts).toHaveLength(1);
+}
+
+test('test_reply_with_a_question_submits_one_prompt_from_one_model_call', assertReplyWithQuestionSubmitsOnePromptFromOneModelCall);
+
+async function assertCheckedReplyWritesHookInputAndOutputToDebugLog($: Engine, on: On) {
+    const debugOnText = getDispatchText().replace('"debugLoggingEnabled": false', '"debugLoggingEnabled": true');
+    const { processCalls } = setUpCheckerStubs(on, ['no'], debugOnText);
+    on('clock.now', getFixedClockTime);
+    await executeTurnAndWait($);
+    // Four debug lines: hook input, model request, model reply, hook output.
+    expect(processCalls).toHaveLength(4);
+}
+
+test('test_checked_reply_writes_hook_input_and_output_to_the_debug_log', assertCheckedReplyWritesHookInputAndOutputToDebugLog);
