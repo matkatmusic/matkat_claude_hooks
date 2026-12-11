@@ -51,10 +51,45 @@ test('test_reply_that_answers_the_nudge_is_skipped', async ($: Engine, on: On) =
 });
 
 test('test_reply_with_a_question_submits_one_prompt_from_one_model_call', async ($: Engine, on: On) => {
-    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ['yes']);
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ['yes\nDo you want the blue one?']);
     await executeTurnAndWait($, 'Do you want the blue one?');
     expect(modelCalls.count).toBe(1);
     expect(submittedTexts).toHaveLength(1);
+});
+
+test('test_yes_with_a_line_submits_text_ending_with_the_triggering_phrase', async ($: Engine, on: On) => {
+    const { submittedTexts } = setUpCheckerStubs(on, ['yes\nDo you want the blue one?']);
+    await executeTurnAndWait($, 'Do you want the blue one?');
+    expect(submittedTexts).toHaveLength(1);
+    expect(submittedTexts[0]).toMatch(/triggering phrase: Do you want the blue one\?$/);
+});
+
+test('test_upper_case_yes_and_spaces_around_the_line_give_the_trimmed_line', async ($: Engine, on: On) => {
+    const { submittedTexts } = setUpCheckerStubs(on, ['Yes\n   Pick A or B?   ']);
+    await executeTurnAndWait($, 'Pick A or B?');
+    expect(submittedTexts).toHaveLength(1);
+    expect(submittedTexts[0]).toMatch(/triggering phrase: Pick A or B\?$/);
+});
+
+test('test_lines_after_the_first_line_after_yes_are_not_submitted', async ($: Engine, on: On) => {
+    const { submittedTexts } = setUpCheckerStubs(on, ['yes\n\nFirst line?\nSecond line?']);
+    await executeTurnAndWait($, 'First line? Second line?');
+    expect(submittedTexts).toHaveLength(1);
+    expect(submittedTexts[0]).toMatch(/triggering phrase: First line\?$/);
+});
+
+test('test_yes_with_no_line_throws_that_the_checker_gave_no_line_and_submits_no_prompt', async ($: Engine, on: On) => {
+    const { submittedTexts, fileWrites } = setUpCheckerStubs(on, ['yes']);
+    on('clock.now', getFixedClockTime);
+    await executeTurnAndWait($, 'Do you want the blue one?');
+    expect(submittedTexts).toHaveLength(0);
+    let failureLogText = '';
+    for (const write of fileWrites) {
+        const isFailureLog = write.path === '/work/p/.claude_hooks/logs/2026-01-02/ask-dont-dump.log';
+        if (isFailureLog)
+            failureLogText = write.text;
+    }
+    expect(failureLogText).toContain('the checker gave no line');
 });
 
 test('test_checked_reply_writes_hook_input_and_output_to_the_debug_log', async ($: Engine, on: On) => {

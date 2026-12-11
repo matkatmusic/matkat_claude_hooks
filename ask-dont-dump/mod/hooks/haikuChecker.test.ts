@@ -3,7 +3,7 @@ import { test, expect, type Engine } from 'claude-code/testing';
 import { getDispatchText, getNudgePath,executeTurnAndWait, readNudgeFile, setUpCheckerStubs } from './checkerTestHelpers';
 
 test('test_question_or_choice_yes_submits_one_prompt', async ($: Engine, on: On) => {
-    const { submittedTexts } = setUpCheckerStubs(on, ['yes', 'no', 'no']);
+    const { submittedTexts } = setUpCheckerStubs(on, ['yes\ndone', 'no', 'no']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 });
@@ -21,7 +21,7 @@ test('test_bug_report_yes_submits_one_prompt', async ($: Engine, on: On) => {
 });
 
 test('test_three_yes_answers_submit_one_combined_prompt', async ($: Engine, on: On) => {
-    const { submittedTexts } = setUpCheckerStubs(on, ['yes', 'yes', 'yes']);
+    const { submittedTexts } = setUpCheckerStubs(on, ['yes\ndone', 'yes', 'yes']);
     await executeTurnAndWait($);
     expect(submittedTexts).toHaveLength(1);
 });

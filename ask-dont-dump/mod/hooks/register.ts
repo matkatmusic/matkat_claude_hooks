@@ -100,17 +100,28 @@ const removeNudgeFileOnSessionEndWithDebugLog: Hook<'session.end'> = async ($, e
     return returned;
 };
 
+function getTriggeringPhraseFromCheckerReply(replyText: string): string {
+    for (const replyLine of replyText.split('\n').slice(1)) {
+        const trimmedLine = replyLine.trim();
+        if (trimmedLine !== '')
+            return trimmedLine;
+    }
+    throw new Error('ask-dont-dump: the checker gave no line');
+}
+
 const validateQuestionUsesAskTool: Hook<'turn.complete'> = async ($, e, next) => {
     const isCheckable = await isReplyCheckable($, e);
     if (!isCheckable)
         return next(e);
-    const prompt = `Read the agent's message. If the agent asked the user a question or choice, answer yes. If not, answer no.\n\nThe message:\n${e.answer}`;
+    // const prompt = `Read the agent's message. If the agent asked the user a question or choice, answer yes. If not, answer no.\n\nThe message:\n${e.answer}`;
+    const prompt = `Read the agent's message. If the agent asked the user a question or choice, answer yes on line 1. Then on line 2, copy the exact line of the message that holds the question or the choices. If not, answer no and nothing else.\n\nThe message:\n${e.answer}`;
     const reply = await getModelReplyWithDebugLog($, { model: 'claude-haiku-5-5', prompt, timeoutMs: 30 * 1000 });
     if (!reply.isAnswered)
         throw new Error(`ask-dont-dump: the checker gave no answer: ${reply.reason}`);
     const isQuestionAsked = reply.text.toLowerCase().startsWith('yes');
+    // if (isQuestionAsked) void $.prompt.submit({ text: 'You asked a question in your reply. Ask it again with the AskUserQuestion tool.' });
     if (isQuestionAsked)
-        void $.prompt.submit({ text: 'You asked a question in your reply. Ask it again with the AskUserQuestion tool.' });
+        void $.prompt.submit({ text: `You asked a question or offered choices in your reply. Ask it again with the AskUserQuestion tool. triggering phrase: ${getTriggeringPhraseFromCheckerReply(reply.text)}` });
     return next(e);
 };
 
