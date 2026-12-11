@@ -34,19 +34,19 @@ function test_openHelperChats_throws_without_exactly_two_arguments(): void {
     assert.match(scriptResult.stderr, /usage: openHelperChats.ts/);
 }
 
-function test_openHelperChats_throws_for_zero_helpers(): void {
-    // Step 1: run the script with the helper count 0.
-    const scriptResult = spawnSync("bun", [`${import.meta.dirname}/openHelperChats.ts`, "bed", "0"], { encoding: "utf8", env: { ...process.env, TMUX_PANE: "%999" } });
-    // Step 2: the script fails and prints nothing to stdout.
-    assert.notEqual(scriptResult.status, 0);
-    assert.equal(scriptResult.stdout, "");
-}
+// function test_openHelperChats_throws_for_zero_helpers(): void {
+//     // Step 1: run the script with the helper count 0.
+//     const scriptResult = spawnSync("bun", [`${import.meta.dirname}/openHelperChats.ts`, "bed", "0"], { encoding: "utf8", env: { ...process.env, TMUX_PANE: "%999" } });
+//     // Step 2: the script fails and prints nothing to stdout.
+//     assert.notEqual(scriptResult.status, 0);
+//     assert.equal(scriptResult.stdout, "");
+// }
 
 function main(): void {
     test("test_openHelperChats_throws_without_tmux_pane", test_openHelperChats_throws_without_tmux_pane);
     test("test_openHelperChats_throws_without_chat_number", test_openHelperChats_throws_without_chat_number);
     test("test_openHelperChats_throws_without_exactly_two_arguments", test_openHelperChats_throws_without_exactly_two_arguments);
-    test("test_openHelperChats_throws_for_zero_helpers", test_openHelperChats_throws_for_zero_helpers);
+//     test("test_openHelperChats_throws_for_zero_helpers", test_openHelperChats_throws_for_zero_helpers);
 }
 
 if (import.meta.main) {

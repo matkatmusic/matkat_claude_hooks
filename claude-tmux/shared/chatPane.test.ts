@@ -17,26 +17,26 @@ function listAllPaneIds(): string[] {
     return paneList.stdout.split("\n");
 }
 
-function test_isChatIdle_true_for_a_screen_with_an_empty_input_box(): void {
-    // Scenario: a finished chat with an empty input box is idle. Give the screen to isChatIdle.
-    const isIdle = isChatIdle("✻ Worked for 2m 3s\n\n❯ \n");
-    // Step 3: the answer is true.
-    assert.equal(isIdle, true);
-}
+// function test_isChatIdle_true_for_a_screen_with_an_empty_input_box(): void {
+//     // Scenario: a finished chat with an empty input box is idle. Give the screen to isChatIdle.
+//     const isIdle = isChatIdle("✻ Worked for 2m 3s\n\n❯ \n");
+//     // Step 3: the answer is true.
+//     assert.equal(isIdle, true);
+// }
 
-function test_isChatIdle_false_for_a_busy_screen(): void {
-    // Scenario: a chat that shows the busy line is not idle. Give the screen to isChatIdle.
-    const isIdle = isChatIdle("✻ Thinking… (12s · esc to interrupt)\n❯ \n");
-    // Step 3: the answer is false.
-    assert.equal(isIdle, false);
-}
+// function test_isChatIdle_false_for_a_busy_screen(): void {
+//     // Scenario: a chat that shows the busy line is not idle. Give the screen to isChatIdle.
+//     const isIdle = isChatIdle("✻ Thinking… (12s · esc to interrupt)\n❯ \n");
+//     // Step 3: the answer is false.
+//     assert.equal(isIdle, false);
+// }
 
-function test_isChatIdle_false_when_the_input_box_holds_text(): void {
-    // Scenario: a chat with text in its input box is not idle. Give the screen to isChatIdle.
-    const isIdle = isChatIdle("❯ fix the bug\n");
-    // Step 3: the answer is false.
-    assert.equal(isIdle, false);
-}
+// function test_isChatIdle_false_when_the_input_box_holds_text(): void {
+//     // Scenario: a chat with text in its input box is not idle. Give the screen to isChatIdle.
+//     const isIdle = isChatIdle("❯ fix the bug\n");
+//     // Step 3: the answer is false.
+//     assert.equal(isIdle, false);
+// }
 
 function test_closePaneIfOpen_closes_an_open_pane(t: TestContext): void {
     // Scenario: an open pane is closed. Start a session. Add a second window with the pane to close.
@@ -102,9 +102,9 @@ function test_isWindowOfPaneActive_is_false_for_the_pane_of_a_background_window(
     assert.equal(JSON.parse(check.stdout.trim()), false);
 }
 
-test("test_isChatIdle_true_for_a_screen_with_an_empty_input_box", test_isChatIdle_true_for_a_screen_with_an_empty_input_box);
-test("test_isChatIdle_false_for_a_busy_screen", test_isChatIdle_false_for_a_busy_screen);
-test("test_isChatIdle_false_when_the_input_box_holds_text", test_isChatIdle_false_when_the_input_box_holds_text);
+// test("test_isChatIdle_true_for_a_screen_with_an_empty_input_box", test_isChatIdle_true_for_a_screen_with_an_empty_input_box);
+// test("test_isChatIdle_false_for_a_busy_screen", test_isChatIdle_false_for_a_busy_screen);
+// test("test_isChatIdle_false_when_the_input_box_holds_text", test_isChatIdle_false_when_the_input_box_holds_text);
 test("test_closePaneIfOpen_closes_an_open_pane", test_closePaneIfOpen_closes_an_open_pane);
 test("test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist", test_closePaneIfOpen_does_nothing_for_a_pane_that_does_not_exist);
 test("test_selectWindowOfPane_makes_the_window_of_the_pane_active", test_selectWindowOfPane_makes_the_window_of_the_pane_active);

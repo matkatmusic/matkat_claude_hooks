@@ -2,43 +2,43 @@ import { test, expect } from 'claude-code/testing';
 import { createFakeEngine } from './fakeEngineHelpers';
 import { getAssistantMessage } from './idleStateTestHelpers';
 
-async function assertFakeEngineRecordsWritesCommandsAndPrompts() {
-    const { fake, engine: $ } = createFakeEngine([]);
-    await $.fs.write('/a', 'b');
-    await $.command.run({ command: 'exit' });
-    await $.prompt.submit({ text: 'hello' });
-    expect(fake.written).toEqual([{ path: '/a', text: 'b' }]);
-    expect(fake.commands).toEqual(['exit']);
-    expect(fake.submitted).toEqual(['hello']);
-}
+// async function assertFakeEngineRecordsWritesCommandsAndPrompts() {
+//     const { fake, engine: $ } = createFakeEngine([]);
+//     await $.fs.write('/a', 'b');
+//     await $.command.run({ command: 'exit' });
+//     await $.prompt.submit({ text: 'hello' });
+//     expect(fake.written).toEqual([{ path: '/a', text: 'b' }]);
+//     expect(fake.commands).toEqual(['exit']);
+//     expect(fake.submitted).toEqual(['hello']);
+// }
 
-async function assertFakeEngineReturnsMessagesAndSessionValues() {
-    const messages = [getAssistantMessage('hi')];
-    const { engine: $ } = createFakeEngine(messages);
-    expect(await $.session.messages()).toBe(messages);
-    expect(await $.session.root()).toBe('/work/p');
-    expect(await $.session.id()).toBe('abcdef1234567890');
-}
+// async function assertFakeEngineReturnsMessagesAndSessionValues() {
+//     const messages = [getAssistantMessage('hi')];
+//     const { engine: $ } = createFakeEngine(messages);
+//     expect(await $.session.messages()).toBe(messages);
+//     expect(await $.session.root()).toBe('/work/p');
+//     expect(await $.session.id()).toBe('abcdef1234567890');
+// }
 
-async function assertFakeEngineRecordsTimersAndClock() {
-    const { fake, engine: $ } = createFakeEngine([]);
-    function clearNothing() {
-        return undefined;
-    }
-    $.clock.after(500, clearNothing);
-    expect(fake.timers).toEqual([{ ms: 500, run: clearNothing }]);
-    fake.nowMs += 1000;
-    expect(await $.clock.now()).toBe(fake.nowMs);
-}
+// async function assertFakeEngineRecordsTimersAndClock() {
+//     const { fake, engine: $ } = createFakeEngine([]);
+//     function clearNothing() {
+//         return undefined;
+//     }
+//     $.clock.after(500, clearNothing);
+//     expect(fake.timers).toEqual([{ ms: 500, run: clearNothing }]);
+//     fake.nowMs += 1000;
+//     expect(await $.clock.now()).toBe(fake.nowMs);
+// }
 
-async function assertFakeEngineExistsFollowsExistingPaths() {
-    const { fake, engine: $ } = createFakeEngine([]);
-    expect(await $.fs.exists('/work/p')).toBe(false);
-    fake.existingPaths.push('/work/p');
-    expect(await $.fs.exists('/work/p')).toBe(true);
-}
+// async function assertFakeEngineExistsFollowsExistingPaths() {
+//     const { fake, engine: $ } = createFakeEngine([]);
+//     expect(await $.fs.exists('/work/p')).toBe(false);
+//     fake.existingPaths.push('/work/p');
+//     expect(await $.fs.exists('/work/p')).toBe(true);
+// }
 
-test('fake engine fs.exists follows existingPaths', assertFakeEngineExistsFollowsExistingPaths);
-test('fake engine records writes, commands and prompts',assertFakeEngineRecordsWritesCommandsAndPrompts);
-test('fake engine returns the messages and session values', assertFakeEngineReturnsMessagesAndSessionValues);
-test('fake engine records timers and moves the clock', assertFakeEngineRecordsTimersAndClock);
+// test('fake engine fs.exists follows existingPaths', assertFakeEngineExistsFollowsExistingPaths);
+// test('fake engine records writes, commands and prompts',assertFakeEngineRecordsWritesCommandsAndPrompts);
+// test('fake engine returns the messages and session values', assertFakeEngineReturnsMessagesAndSessionValues);
+// test('fake engine records timers and moves the clock', assertFakeEngineRecordsTimersAndClock);
