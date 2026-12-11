@@ -1,6 +1,6 @@
 import { basename } from "node:path";
-import { countFlagWords, countSkippedWords, removeLeadingWords } from "./blockNpmTestLeadingWords.ts";
-import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
+import { countFlagWords, countSkippedWords, removeLeadingWords } from "../shared/blockNpmTestLeadingWords.ts";
+import { splitSimpleCommands } from "../shared/blockNpmTestSplit.ts";
 
 // function isShellScriptCommand(words: string[]): boolean {
 //     const shells = new Set(["bash", "sh", "zsh"]);

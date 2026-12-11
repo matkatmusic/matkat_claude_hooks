@@ -1,0 +1,26 @@
+import { test } from "node:test";
+import { assertWrittenFiles } from "./debtFilesTestHelpers.ts";
+
+test("test_a_redirect_writes_only_its_target", () => assertWrittenFiles("bun a.ts > b.ts", ["b.ts"]));
+test("test_a_redirect_to_a_log_file_writes_no_checked_file", () => assertWrittenFiles("bun a.ts > log.txt", []));
+test("test_an_append_writes_its_target", () => assertWrittenFiles("bun a.ts >> b.ts", ["b.ts"]));
+test("test_a_stderr_redirect_writes_its_target", () => assertWrittenFiles("bun a.ts 2> b.ts", ["b.ts"]));
+test("test_an_all_output_redirect_writes_its_target", () => assertWrittenFiles("bun a.ts &> b.ts", ["b.ts"]));
+test("test_a_clobber_redirect_writes_its_target", () => assertWrittenFiles("bun a.ts >| b.ts", ["b.ts"]));
+test("test_an_ampersand_last_redirect_writes_its_target", () => assertWrittenFiles("bun a.ts >&b.ts", ["b.ts"]));
+test("test_a_log_file_name_that_starts_with_a_digit_writes_no_checked_file", () => assertWrittenFiles("bun a.ts >&2024.log", []));
+test("test_stderr_to_stdout_writes_nothing", () => assertWrittenFiles("bun a.ts 2>&1", []));
+test("test_stdout_to_stderr_writes_nothing", () => assertWrittenFiles("bun a.ts >&2", []));
+test("test_stdout_to_stderr_with_a_space_writes_nothing", () => assertWrittenFiles("bun a.ts >& 2", []));
+test("test_a_moved_file_descriptor_writes_nothing", () => assertWrittenFiles("bun a.ts >&2-", []));
+test("test_a_variable_file_descriptor_writes_nothing", () => assertWrittenFiles("bun a.ts >&$fd", []));
+test("test_a_closed_file_descriptor_writes_nothing", () => assertWrittenFiles("bun a.ts 2>&-", []));
+test("test_a_quoted_redirect_sign_writes_nothing", () => assertWrittenFiles("rg \"a > b\" a.ts", []));
+test("test_an_arrow_in_inline_code_writes_nothing", () => assertWrittenFiles("bun -e \"() => 1\" a.ts", []));
+test("test_a_redirect_in_a_comment_writes_nothing", () => assertWrittenFiles("echo hi # > a.ts", []));
+test("test_a_quote_mark_in_a_comment_does_not_hide_the_next_line", () => assertWrittenFiles("echo hi # don't fix\necho > a.ts", ["a.ts"]));
+test("test_a_number_sign_inside_a_word_is_no_comment", () => assertWrittenFiles("echo x#y > b.ts", ["b.ts"]));
+test("test_a_command_after_a_heredoc_is_still_read", () => assertWrittenFiles("cat > a.ts <<'EOF'\nit's > c.ts\nEOF\nsd x y b.ts", ["a.ts", "b.ts"]));
+test("test_sudo_is_a_wrapper_word", () => assertWrittenFiles("sudo sed -i '' s/x/y/ a.ts", ["a.ts"]));
+test("test_bun_x_is_a_wrapper_word", () => assertWrittenFiles("bun x eslint --fix a.ts", ["a.ts"]));
+test("test_a_package_runner_before_the_command_is_skipped", () => assertWrittenFiles("bunx --bun eslint --fix a.ts; npx prettier --write b.ts", ["a.ts", "b.ts"]));

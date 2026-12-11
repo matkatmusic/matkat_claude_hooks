@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { countSkippedWords } from "./blockNpmTestLeadingWords.ts";
+import { countSkippedWords } from "../shared/blockNpmTestLeadingWords.ts";
 
 function test_countSkippedWordsTimeoutSkipsTimeLimit() {
     // timeout with a time limit

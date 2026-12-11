@@ -55,7 +55,7 @@ In `ctx_execute` code of a language that is not shell, a test command word block
 ### Steps
 
 1. The hook blocks test commands in every folder. A folder does not need a `package.json`.
-2. `blockNpmTestSplit.ts` cuts the Bash line into simple commands. `blockNpmTestFind.ts` finds the test commands.
+2. `shared/blockNpmTestSplit.ts` cuts the Bash line into simple commands. `blockNpmTestFind.ts` finds the test commands.
 3. `blockNpmTest.ts` decides if the command is safe: it must be one single test command.
 4. The hook makes the log folder and removes old logs.
 5. `blockNpmTestScripts.ts` builds a shell script. The script runs the typed command with `bash` and writes `<log>.done` when the run ends. A timer kills the run if it takes too long. One command makes one log. A missing folder shows as an error in the log.

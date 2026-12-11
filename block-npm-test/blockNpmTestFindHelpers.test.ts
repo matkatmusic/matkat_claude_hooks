@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { homedir } from "node:os";
-import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
+import { splitSimpleCommands } from "../shared/blockNpmTestSplit.ts";
 import { buildTestRun } from "./blockNpmTestFindHelpers.ts";
 
 function buildRunWithWordsAt(command: string, index: number) {

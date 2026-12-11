@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync } from "node:fs";
-import { splitSimpleCommands } from "../block-npm-test/blockNpmTestSplit.ts";
+import { splitSimpleCommands } from "../shared/blockNpmTestSplit.ts";
 import { containsGitMessageCommand, findMessageFiles } from "./gitMessageCommand.ts";
 
 

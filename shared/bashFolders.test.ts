@@ -1,0 +1,30 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { assertWrittenFiles } from "./debtFilesTestHelpers.ts";
+import { listWrittenWords } from "./bashWrittenWords.ts";
+
+test("test_a_write_after_cd_is_in_that_folder", () => assertWrittenFiles("cd dir && echo > a.ts", ["dir/a.ts"]));
+test("test_a_redirect_after_cd_gives_only_its_target", () => assert.deepEqual(listWrittenWords("cd x && bun a.ts > log.txt"), ["x/log.txt"]));
+test("test_a_tee_after_cd_gives_only_its_target", () => assert.deepEqual(listWrittenWords("cd x && bun a.ts 2>&1 | tee log.txt"), ["x/log.txt"]));
+test("test_git_with_a_folder_flag_writes_in_that_folder", () => assertWrittenFiles("git -C dir checkout a.ts", ["dir/a.ts"]));
+test("test_git_staged_restore_with_a_folder_flag_writes_nothing", () => assertWrittenFiles("git -C dir restore --staged a.ts", []));
+test("test_a_redirect_ignores_the_git_folder_flag", () => assertWrittenFiles("git -C dir show HEAD:b.ts > a.ts", ["a.ts"]));
+test("test_unsure_git_folder_flag_with_a_variable_counts_every_path", () => assertWrittenFiles("git -C \"$d\" checkout a.ts", ["a.ts"]));
+test("test_unsure_cd_to_a_variable_counts_every_path", () => assertWrittenFiles("cd \"$d\" && echo > b.ts; cat a.ts", ["b.ts", "a.ts"]));
+test("test_unsure_cd_to_a_command_result_counts_every_path", () => assertWrittenFiles("cd $(git rev-parse --show-toplevel) && bun a.ts > b.ts", ["a.ts", "b.ts"]));
+test("test_unsure_cd_to_a_backtick_result_counts_every_path", () => assertWrittenFiles("cd `pwd` && bun a.ts > b.ts", ["a.ts", "b.ts"]));
+test("test_a_second_cd_starts_at_the_first_folder", () => assertWrittenFiles("cd dir && cd sub && echo > a.ts", ["dir/sub/a.ts"]));
+test("test_two_cd_commands_end_in_the_last_folder", () => assertWrittenFiles("cd dir; cd ../other && echo > a.ts", ["other/a.ts"]));
+test("test_cd_dash_goes_back_to_the_folder_before", () => assertWrittenFiles("cd dir && cd - && echo > a.ts", ["a.ts"]));
+test("test_unsure_cd_dash_without_a_folder_before_counts_every_path", () => assertWrittenFiles("cd - && echo > b.ts; cat a.ts", ["b.ts", "a.ts"]));
+test("test_cd_dot_dot_goes_up_one_folder", () => assertWrittenFiles("cd dir/sub && cd .. && echo > a.ts", ["dir/a.ts"]));
+test("test_cd_in_a_subshell_does_not_move_the_next_command", () => assertWrittenFiles("(cd dir && echo > a.ts); echo > b.ts", ["dir/a.ts", "b.ts"]));
+test("test_cd_in_backticks_does_not_move_the_next_command", () => assertWrittenFiles("echo `cd dir && pwd` > a.ts", ["a.ts"]));
+// A cd inside a case is unsure now: bashFoldersUnsure.test.ts
+// test("test_a_close_paren_without_an_open_paren_keeps_the_folder", () => assertWrittenFiles("case x in x) cd dir;; esac; echo > a.ts", ["dir/a.ts"]));
+test("test_a_close_paren_without_an_open_paren_keeps_the_folder", () => assertWrittenFiles("cd dir && case x in x) echo > a.ts;; esac", ["dir/a.ts"]));
+test("test_an_absolute_path_after_cd_stays_as_it_is", () => assert.deepEqual(listWrittenWords("cd dir && echo > /tmp/x.ts"), ["/tmp/x.ts"]));
+test("test_cd_to_an_absolute_folder_replaces_the_folder_before", () => assert.deepEqual(listWrittenWords("cd dir && cd /p && echo > a.ts"), ["/p/a.ts"]));
+test("test_cd_to_a_home_folder_reads_home",() => assert.deepEqual(listWrittenWords("cd ~/p && echo > a.ts"), [`${process.env.HOME}/p/a.ts`]));
+test("test_egrep_output_flag_writes_nothing", () => assertWrittenFiles("egrep -o x a.ts", []));
+test("test_fgrep_output_flag_writes_nothing", () => assertWrittenFiles("fgrep -o x a.ts", []));

@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import { assertWrittenFiles } from "./debtFilesTestHelpers.ts";
+
+test("test_unsure_cd_before_or_counts_every_path", () => assertWrittenFiles("cd dir || echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_before_a_pipe_counts_every_path", () => assertWrittenFiles("cd dir | tee a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_after_a_pipe_counts_every_path", () => assertWrittenFiles("true | cd dir; echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_the_background_counts_every_path", () => assertWrittenFiles("cd dir & echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_chain_in_the_background_counts_every_path", () => assertWrittenFiles("cd dir && cat b.ts & echo > a.ts", ["b.ts", "a.ts", "dir/b.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_an_if_counts_every_path", () => assertWrittenFiles("if false; then cd dir; fi; echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_a_loop_counts_every_path", () => assertWrittenFiles("for d in x; do cd dir; done; echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_a_case_counts_every_path", () => assertWrittenFiles("case x in x) cd dir;; esac; echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_a_function_counts_every_path", () => assertWrittenFiles("f() { cd dir; }; echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_in_braces_counts_every_path", () => assertWrittenFiles("{ cd dir; echo > a.ts; }", ["a.ts", "dir/a.ts"]));
+test("test_unsure_cd_after_a_not_sign_counts_every_path", () => assertWrittenFiles("! cd dir && echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_popd_counts_every_path", () => assertWrittenFiles("cd dir && popd && echo > a.ts", ["a.ts", "dir/a.ts"]));
+test("test_unsure_pushd_counts_every_path", () => assertWrittenFiles("pushd dir && cp a.ts b.ts", ["a.ts", "b.ts", "dir/a.ts", "dir/b.ts"]));
+test("test_unsure_env_with_a_folder_counts_every_path", () => assertWrittenFiles("env -C dir cp a.ts b.ts", ["a.ts", "b.ts", "dir/a.ts", "dir/b.ts"]));
+test("test_git_reads_a_folder_after_a_setting", () => assertWrittenFiles("git -c k=v -C dir checkout a.ts", ["dir/a.ts"]));
+test("test_git_reads_a_folder_after_a_flag", () => assertWrittenFiles("git --no-pager -C dir checkout a.ts", ["dir/a.ts"]));
+test("test_git_reads_a_write_after_a_flag", () => assertWrittenFiles("git --no-pager checkout a.ts", ["a.ts"]));
+test("test_unsure_git_work_tree_counts_every_path", () => assertWrittenFiles("cat b.ts; git --work-tree dir checkout a.ts", ["b.ts", "a.ts"]));
+test("test_unsure_write_after_a_literal_cd_is_read_in_that_folder", () => assertWrittenFiles("cd dir && cp a.ts sub/", ["dir/a.ts"]));
+test("test_unsure_bash_c_after_a_literal_cd_is_read_in_that_folder", () => assertWrittenFiles("cd dir && bash -c 'echo > a.ts'", ["dir/a.ts"]));
+test("test_unsure_cd_inside_bash_c_counts_every_path", () => assertWrittenFiles("bash -c 'cd dir && echo > a.ts'", ["a.ts", "dir/a.ts"]));
+test("test_a_loop_after_a_literal_cd_stays_in_that_folder", () => assertWrittenFiles("cd dir && for f in x; do echo > a.ts; done", ["dir/a.ts"]));
+test("test_a_pipe_after_a_literal_cd_stays_in_that_folder", () => assertWrittenFiles("cd dir && cat b.ts | tee a.ts", ["dir/a.ts"]));
+test("test_a_cd_after_a_background_command_is_exact", () => assertWrittenFiles("sleep 1 & cd dir && echo > a.ts", ["dir/a.ts"]));
+test("test_a_cd_after_a_closed_block_is_exact", () => assertWrittenFiles("if true; then :; fi; cd dir && echo > a.ts", ["dir/a.ts"]));

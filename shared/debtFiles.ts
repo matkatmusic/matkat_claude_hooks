@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { listWrittenWords } from "./bashWrittenWords.ts";
 
-
-function getBashWritePattern(): RegExp {
-    return /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
-}
+// The write-sign pattern is replaced by the command reader in bashWrittenWords.ts.
+// function getBashWritePattern(): RegExp {
+//     return /(>|\btee\b|\bsd\b|\bsed\s+-i|\bcp\b|\bmv\b)/;
+// }
 
 function getDebtCheckedPathPattern(): RegExp {
     return /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
@@ -23,12 +24,15 @@ function findExistingResolvedPaths(rawPaths: string[], cwd: string): string[] {
     return paths;
 }
 
-// Existing .ts, .html and .css paths named in a Bash command that looks like it writes files.
+// Existing .ts, .html and .css paths that a Bash command writes.
 export function findBashWrittenDebtCheckedPaths(command: string, cwd: string): string[] {
-    const looksLikeWrite = getBashWritePattern().test(command);
-    if (!looksLikeWrite)
-        return [];
-    const matches = command.match(getDebtCheckedPathPattern());
+    // const looksLikeWrite = getBashWritePattern().test(command);
+    // if (!looksLikeWrite)
+    //     return [];
+    // const matches = command.match(getDebtCheckedPathPattern());
+    const writtenWords = listWrittenWords(command);
+    const writtenText = writtenWords.join(" ");
+    const matches = writtenText.match(getDebtCheckedPathPattern());
     const hasMatches = matches !== null;
     if (!hasMatches)
         return [];

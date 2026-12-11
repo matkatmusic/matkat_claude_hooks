@@ -1,3 +1,4 @@
+// test-helpers
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
 import { HookOutcome, createProjectFolder, getHookOutcome } from "./blockNpmTestRulesFixtures.ts";

@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { removeLeadingWords } from "./blockNpmTestLeadingWords.ts";
+import { removeLeadingWords } from "../shared/blockNpmTestLeadingWords.ts";
 import { matchRunnerWords } from "./blockNpmTestRunnerWords.ts";
 
 function removeLeadingFlags(words: string[]): string[] {

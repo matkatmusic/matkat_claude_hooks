@@ -4,7 +4,9 @@ export function removeHeredocs(command: string): string {
     const kept: string[] = [];
     for (let i = 0; i < lines.length; i++) {
         kept.push(lines[i]);
-        const tag = lines[i].match(/<<(-?)\s*(['"]?)(\w+)\2/);
+        // a <<< here-string is not a heredoc
+        // const tag = lines[i].match(/<<(-?)\s*(['"]?)(\w+)\2/);
+        const tag = lines[i].match(/(?<!<)<<(-?)(?!<)\s*(['"]?)(\w+)\2/);
         if (!tag)
             continue;
         const stripsLeadingTabs = tag[1] === "-";

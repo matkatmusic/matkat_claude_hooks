@@ -1,4 +1,4 @@
-import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
+import { splitSimpleCommands } from "../shared/blockNpmTestSplit.ts";
 import { buildTestRun, type TestRun } from "./blockNpmTestFindHelpers.ts";
 import { isRunner } from "./blockNpmTestIsRunner.ts";
 import { parseShellScripts } from "./blockNpmTestShellScripts.ts";

@@ -1,3 +1,4 @@
+// test-helpers
 import { strict as assert } from "node:assert";
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { execSync, spawnSync } from "node:child_process";

@@ -1,0 +1,26 @@
+import { test } from "node:test";
+import { assertWrittenFiles } from "./debtFilesTestHelpers.ts";
+
+test("test_tee_writes_only_its_file_arguments", () => assertWrittenFiles("bun a.ts 2>&1 | tee b.ts", ["b.ts"]));
+test("test_tee_to_a_log_file_writes_no_checked_file", () => assertWrittenFiles("bun a.ts 2>&1 | tee log.txt", []));
+test("test_tee_to_dev_null_writes_nothing", () => assertWrittenFiles("bun a.ts | tee /dev/null", []));
+test("test_cp_as_a_search_word_writes_nothing", () => assertWrittenFiles("rg cp a.ts", []));
+test("test_sd_in_a_file_name_writes_nothing", () => assertWrittenFiles("cat sd-card.ts", []));
+test("test_cp_writes_only_the_last_path", () => assertWrittenFiles("cp a.ts b.ts 2>/dev/null", ["b.ts"]));
+test("test_mv_writes_only_the_last_path", () => assertWrittenFiles("mv a.ts b.ts", ["b.ts"]));
+test("test_sd_writes_its_path_arguments", () => assertWrittenFiles("sd old new a.ts", ["a.ts"]));
+test("test_sd_does_not_count_the_find_and_replace_words", () => assertWrittenFiles("sd a.ts sd-card.ts b.ts", ["b.ts"]));
+test("test_sd_does_not_count_the_find_and_replace_words_after_a_flag", () => assertWrittenFiles("sd -s a.ts sd-card.ts b.ts", ["b.ts"]));
+test("test_sed_in_place_writes_its_path_arguments", () => assertWrittenFiles("sed -E -i '' 's/x/y/' a.ts", ["a.ts"]));
+test("test_gsed_in_place_writes_its_path_arguments", () => assertWrittenFiles("gsed -i 's/x/y/' a.ts", ["a.ts"]));
+test("test_sed_that_only_prints_writes_nothing", () => assertWrittenFiles("sed -n 1,5p a.ts", []));
+test("test_eslint_fix_writes_its_path_arguments", () => assertWrittenFiles("eslint --fix a.ts 2>&1", ["a.ts"]));
+test("test_eslint_without_fix_writes_nothing", () => assertWrittenFiles("eslint a.ts 2>&1", []));
+test("test_prettier_write_writes_its_path_arguments", () => assertWrittenFiles("prettier --write a.ts", ["a.ts"]));
+test("test_git_checkout_writes_its_path_arguments", () => assertWrittenFiles("git checkout a.ts 2>&1", ["a.ts"]));
+test("test_git_restore_writes_its_path_arguments", () => assertWrittenFiles("git restore a.ts", ["a.ts"]));
+test("test_git_restore_staged_writes_nothing", () => assertWrittenFiles("git restore --staged a.ts", []));
+test("test_git_restore_short_staged_flag_writes_nothing", () => assertWrittenFiles("git restore -S a.ts", []));
+test("test_git_restore_staged_and_worktree_writes_the_file", () => assertWrittenFiles("git restore --staged --worktree a.ts", ["a.ts"]));
+test("test_git_mv_writes_only_the_last_path", () => assertWrittenFiles("git mv a.ts b.ts", ["b.ts"]));
+test("test_git_diff_writes_nothing", () => assertWrittenFiles("git diff a.ts > log.txt", []));

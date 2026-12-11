@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { splitSimpleCommands } from "./blockNpmTestSplit.ts";
 
-import { isNodeProject } from "./blockNpmTestScripts.ts";
+import { isNodeProject } from "../block-npm-test/blockNpmTestScripts.ts";
 
 function test_isNodeProjectInCwd() {
     const dir = mkdtempSync(`${tmpdir()}/node-project-`);
@@ -46,3 +46,7 @@ function test_splitSimpleCommandsAtUnquotedSeparators() {
 }
 
 test("splitSimpleCommands splits at unquoted separators only", test_splitSimpleCommandsAtUnquotedSeparators);
+
+test("splitSimpleCommands keeps the lines after a <<< here-string", () => {
+    assert.deepEqual(splitSimpleCommands('grep x <<< "y"\nnpm test'), [["grep", "x", "<<<", "y"], ["npm", "test"]]);
+});

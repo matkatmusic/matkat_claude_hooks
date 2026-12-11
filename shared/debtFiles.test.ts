@@ -49,17 +49,20 @@ function assertFindSkipsATsPathThatDoesNotExist(): void {
 
 function assertFindReturnsEveryExistingTsPathInOrder(): void {
     const { cwd } = createFixture();
-    assert.deepEqual(findBashWrittenDebtCheckedPaths("cp a.ts b.ts", cwd), [join(cwd, "a.ts"), join(cwd, "b.ts")]);
+    // assert.deepEqual(findBashWrittenDebtCheckedPaths("cp a.ts b.ts", cwd), [join(cwd, "a.ts"), join(cwd, "b.ts")]);
+    assert.deepEqual(findBashWrittenDebtCheckedPaths("tee a.ts b.ts", cwd), [join(cwd, "a.ts"), join(cwd, "b.ts")]);
 }
 
 function assertFindExpandsALeadingTildeToHome(): void {
     const { home, cwd } = createFixture();
-    assert.deepEqual(findBashWrittenDebtCheckedPaths("cp a.ts ~/h.ts", cwd), [join(cwd, "a.ts"), join(home, "h.ts")]);
+    // assert.deepEqual(findBashWrittenDebtCheckedPaths("cp a.ts ~/h.ts", cwd), [join(cwd, "a.ts"), join(home, "h.ts")]);
+    assert.deepEqual(findBashWrittenDebtCheckedPaths("cp a.ts ~/h.ts", cwd), [join(home, "h.ts")]);
 }
 
 function assertFindExpandsALeadingDollarHomeToHome(): void {
     const { home, cwd } = createFixture();
-    assert.deepEqual(findBashWrittenDebtCheckedPaths("mv a.ts $HOME/h.ts", cwd), [join(cwd, "a.ts"), join(home, "h.ts")]);
+    // assert.deepEqual(findBashWrittenDebtCheckedPaths("mv a.ts $HOME/h.ts", cwd), [join(cwd, "a.ts"), join(home, "h.ts")]);
+    assert.deepEqual(findBashWrittenDebtCheckedPaths("mv a.ts $HOME/h.ts", cwd), [join(home, "h.ts")]);
 }
 
 function assertFindReadsHomeAtCallTime(): void {
