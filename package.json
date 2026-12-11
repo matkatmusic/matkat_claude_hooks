@@ -12,7 +12,8 @@
   },
   "type": "module",
   "scripts": {
-    "test": "bun test --parallel --timeout=120000 --path-ignore-patterns 'tests/**' --path-ignore-patterns 'context-exit/**' --path-ignore-patterns 'ask-dont-dump/**' --path-ignore-patterns 'anything-for-me/**' --path-ignore-patterns 'prompt-intent/**' --path-ignore-patterns 'tmux-helper/**' --path-ignore-patterns 'typesafe-template/mod/hooks/**' --path-ignore-patterns 'idle-state/mod/**' --path-ignore-patterns 'idle-state/idleStateReader.test.ts' && bun run test:mods",
+    "test:rest": "bun test --parallel --timeout=120000 --path-ignore-patterns 'tests/external/**' --path-ignore-patterns 'tests/runStranger.test.ts' --path-ignore-patterns 'tests/stranger*.test.ts' --path-ignore-patterns 'tests/logHookFailure*.test.ts' --path-ignore-patterns 'skills/prune-tests/**' --path-ignore-patterns 'typesafe-template/mod/typesafe-checks/**' .spec.ts ask-dont-dump/auditor/ tests/ idle-state/idleStateReader.test.ts",
+    "test": "bun run test:rest && bun test --parallel --timeout=120000 --path-ignore-patterns 'tests/**' --path-ignore-patterns 'context-exit/**' --path-ignore-patterns 'ask-dont-dump/**' --path-ignore-patterns 'anything-for-me/**' --path-ignore-patterns 'prompt-intent/**' --path-ignore-patterns 'tmux-helper/**' --path-ignore-patterns 'typesafe-template/mod/hooks/**' --path-ignore-patterns 'idle-state/mod/**' --path-ignore-patterns 'idle-state/idleStateReader.test.ts' && bun test ./tests/logHookFailure*.test.ts && bun run test:mods",
     "test:mods": "~/.local/bin/claude plugin test idle-state/mod && ~/.local/bin/claude plugin test context-exit/mod && ~/.local/bin/claude plugin test ask-dont-dump/mod && ~/.local/bin/claude plugin test anything-for-me/mod && ~/.local/bin/claude plugin test prompt-intent/mod && ~/.local/bin/claude plugin test tmux-helper/mod &&~/.local/bin/claude plugin test typesafe-template/mod"
   }
 }
