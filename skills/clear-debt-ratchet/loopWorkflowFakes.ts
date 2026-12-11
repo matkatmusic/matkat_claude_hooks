@@ -1,5 +1,4 @@
-// test-helpers
-// The fake agent, workflow and parallel functions that the loop workflow test helper hands to the workflow.
+// test-helpers The fake agent, workflow and parallel functions that the loop workflow test helper hands to the workflow.
 import type { AgentOptions, LoopRun } from "./loopWorkflowTestHelper.ts";
 
 export interface LoopTracker extends Omit<LoopRun, "report"> {
@@ -63,6 +62,9 @@ function getDefaultAnswer(label: string): unknown {
     const isBaseline = label === "program:recordTypeBaseline";
     if (isBaseline)
         return { typeErrorsBeforeRunCount: 0 };
+    const isClose = label === "program:closeTmuxFolders";
+    if (isClose)
+        return {};
     const isProgram = label.startsWith("program:");
     if (isProgram)
         throw new Error(`The test gave no answer for ${label}`);

@@ -5,6 +5,9 @@ export function listLoopSteps(scriptPath: string): string[] {
         `Call the Workflow tool with only \`${JSON.stringify({ scriptPath })}\`. This skill is the opt-in of the user. Launch the workflow at once.
 Do not start this workflow again with resumeFromRunId. After a failure, call /clear-debt-ratchet again.
 Each skill call writes the script file new. A direct Workflow call with an old script path runs old code.`,
-        `Wait until the workflow ends. Then tell the user the report that it returns.`,
+        // `Wait until the workflow ends. Then tell the user the report that it returns.`,
+        `Wait until the workflow ends. Then tell the user the report that it returns.
+The loop clears the debt of the whole project, submodules included. Its test step also runs the tests of each changed submodule.
+Tell the user each name in submodulesWithoutTestCommand: the loop did not test that submodule.`,
     ];
 }

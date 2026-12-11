@@ -1,5 +1,4 @@
-// test-helpers
-// Runs the filled loop workflow with fake agent, workflow and parallel functions.
+// test-helpers Runs the filled loop workflow with fake agent, workflow and parallel functions.
 import { buildLoopWorkflow, readLoopTemplate } from "./writeLoopWorkflow.ts";
 import { executeFakeAgent, executeFakeWorkflow, executeInParallel, getAnswersFolder, type LoopTracker } from "./loopWorkflowFakes.ts";
 
@@ -23,6 +22,7 @@ export interface LoopReport {
     hasNoTestRun: boolean;
     deadAgent: string | null;
     failedProgram: { name: string; error: string } | null;
+    submodulesWithoutTestCommand: string[];
 }
 
 export interface LoopRun {
@@ -53,8 +53,8 @@ function getAsyncFunctionConstructor(): FunctionConstructor {
 
 function logNothing(): void {}
 
-export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2): Promise<LoopRun> {
-    const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo" });
+export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2, onlyPhase = ""): Promise<LoopRun> {
+    const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo", onlyPhase });
     const body = filled.replace("export const meta", "const meta");
     const tracker: LoopTracker = { calls: [], promptsByLabel: {}, optionsByLabel: {}, inFlight: 0, maxInFlight: 0 };
     const AsyncFunction = getAsyncFunctionConstructor();
@@ -73,7 +73,7 @@ export function createTracker(): LoopTracker {
 }
 
 export function createLap(action: string, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
-    return { action, total: 3, leftForYouCount: 0, reason: "", filesWithDebtCount: 0, debtLogPath: "/logs/repo.json", lapCount: 1, ...extraFields };
+    return { action, total: 3, leftForYouCount: 0, reason: "", filesWithDebtCount: 0, debtLogPath: "/logs/repo.json", lapCount: 1, testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
 }
 
 export { createFailingTest, createRecord, createRecordFromGroups, createTestChunk, createTestJob } from "./loopRecordTestHelper.ts";

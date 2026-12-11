@@ -129,7 +129,7 @@ flowchart TD
   Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N --> B_FIRST_DEBT_LIST_PASS
   Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y --> B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR
   B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR --> B_NEW_1
-  B_START["#96;/clear-debt-ratchet <max agents> <max files>#96; invoked by user"]
+  B_START["#96;/clear-debt-ratchet <max agents> <max files>#96; invoked by user<br/>the loop clears the debt of the whole project, submodules included"]
   B_CLEAR_OLD_ANSWERS["clear the old answer files of the last run"]
   B_RECORD_TYPE_ERRORS["record the type errors from before the run"]
   B_START --> Q_PHASE_WORD_CHECK
@@ -166,7 +166,7 @@ flowchart TD
   Q_CHOICE_REPAIR_ROUNDS_CHECK_N --> B_REPAIR_NEW_PROBLEMS
   B_REPAIR_NEW_PROBLEMS --> Q_NEW_PROBLEM_CHECK
   Q_CHOICE_REPAIR_ROUNDS_CHECK_Y --> B_STOP_PROBLEMS_LEFT
-  B_STOP_PROBLEMS_LEFT --> B_NEW_3
+  B_STOP_PROBLEMS_LEFT --> B_CLOSE_TMUX_FOLDERS
   Q_CHOICE_ANY_DEBT_CHECK_N --> B_NEW_1
   Q_NEW_1{{"did full suite pass?"}}
   Q_CHOICE_NEW_1_Y["Yes"]
@@ -193,9 +193,11 @@ flowchart TD
   B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR --> B_FINAL_CHECK
   Q_CHOICE_NEW_1_Y --> B_FINAL_CHECK
   B_FINAL_CHECK["last step: run the same type check and load check one more time<br/>with the same 2 repair rounds and the same stop"]
-  B_FINAL_CHECK --> B_NEW_3
+  B_FINAL_CHECK --> B_CLOSE_TMUX_FOLDERS
+  B_CLOSE_TMUX_FOLDERS["each end of the run: a program closes the private tmux servers that the test steps of this run or of a stopped earlier run in the same repo left, and removes their folders<br/>a run that stops while it clears old answers or records the type errors runs no close step<br/>a run that the user stops by hand leaves them until the next run in the same repo"]
+  B_CLOSE_TMUX_FOLDERS --> B_NEW_3
   B_RUN_END_BY_FAILURE["at any step: a program fails, or an agent dies that runs a program, the tests or the rename tool, or that picks file names<br/>the run ends, with no last step<br/>(an agent that edits files can die: the run goes on and the report names the files)"]
-  B_RUN_END_BY_FAILURE --> B_NEW_3
+  B_RUN_END_BY_FAILURE --> B_CLOSE_TMUX_FOLDERS
   B_FIX_ALL_FAILING_TESTS_LOOP --> B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS
   classDef information fill:#ffffff,stroke:#000000
   classDef Decision fill:#ffff00,stroke:#000000
@@ -205,7 +207,7 @@ flowchart TD
   classDef Action fill:#fc00ff,stroke:#000000
   classDef Question fill:#79d4fb,stroke:#000000
   classDef Answer fill:#5df9b5,stroke:#000000
-class B_SPLIT_LONG_FILES,B_REGENERATE_DEBT_RATCHET_LOG,B_GET_ALL_FILES,B_GLOBAL_VARIABLE_PURGE_LOOP,B_NEXT_DEBT_LIST_CHECK,B_TYPESCRIPT_AUTORENAME_TOOL_USE,B_FIRST_DEBT_LIST_PASS,B_START,B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES,B_NEW_1,B_FIX_ALL_FAILING_TESTS_LOOP,B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS,B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR,B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR,B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS,B_CLEAR_OLD_ANSWERS,B_RECORD_TYPE_ERRORS,B_ADD_LEFT_FOR_YOU_LINE,B_REPAIR_NEW_PROBLEMS,B_STOP_PROBLEMS_LEFT,B_RENAME_BAD_FILE_NAMES,B_PICK_FILE_NAMES,B_PICK_FUNCTION_NAMES,B_FINAL_CHECK,B_RUN_END_BY_FAILURE,B_SPLIT_BY_PROGRAM,B_FIX_TEST_FORM,B_SHOW_PHASE_LINE,B_GIVE_UP_FAILED_RENAME Action
+class B_SPLIT_LONG_FILES,B_REGENERATE_DEBT_RATCHET_LOG,B_GET_ALL_FILES,B_GLOBAL_VARIABLE_PURGE_LOOP,B_NEXT_DEBT_LIST_CHECK,B_TYPESCRIPT_AUTORENAME_TOOL_USE,B_FIRST_DEBT_LIST_PASS,B_START,B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES,B_NEW_1,B_FIX_ALL_FAILING_TESTS_LOOP,B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS,B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR,B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR,B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS,B_CLEAR_OLD_ANSWERS,B_RECORD_TYPE_ERRORS,B_ADD_LEFT_FOR_YOU_LINE,B_REPAIR_NEW_PROBLEMS,B_STOP_PROBLEMS_LEFT,B_RENAME_BAD_FILE_NAMES,B_PICK_FILE_NAMES,B_PICK_FUNCTION_NAMES,B_FINAL_CHECK,B_CLOSE_TMUX_FOLDERS,B_RUN_END_BY_FAILURE,B_SPLIT_BY_PROGRAM,B_FIX_TEST_FORM,B_SHOW_PHASE_LINE,B_GIVE_UP_FAILED_RENAME Action
 class Q_PROGRAM_CUT_CHECK,Q_PAGE_OR_STYLE_FILE_CHECK,Q_SPLIT_TRY_CHECK,Q_NEW_PROBLEM_CHECK,Q_REPAIR_ROUNDS_CHECK,Q_LONGER_THAN_150_LINES_CHECK,Q_FUNCTION_RENAMING_CHECK,Q_GLOBAL_VARIABLE_USAGE_CHECK,Q_ANY_DEBT_CHECK,Q_NEW_1,Q_SAME_DEBT_AS_LAST_LAP_CHECK,Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK,Q_MAX_LAPS_CHECK,Q_BAD_FILE_NAME_CHECK,Q_SAME_NEW_NAME_CHECK,Q_LAST_PHASE_CHECK,Q_LAP_START_LIMIT_CHECK,Q_FAILING_TEST_NAME_CHECK,Q_TEST_FORM_CHECK,Q_PHASE_WORD_CHECK,Q_PHASE_BLOCKED_CHECK,Q_RENAME_FAILED_CHECK Decision
 class Q_CHOICE_PROGRAM_CUT_CHECK_Y,Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N,Q_CHOICE_FUNCTION_RENAMING_CHECK_Y,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y,Q_CHOICE_ANY_DEBT_CHECK_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y,Q_CHOICE_MAX_LAPS_CHECK_Y,Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_Y,Q_CHOICE_SPLIT_TRY_CHECK_Y,Q_CHOICE_NEW_PROBLEM_CHECK_Y,Q_CHOICE_REPAIR_ROUNDS_CHECK_Y,Q_CHOICE_BAD_FILE_NAME_CHECK_Y,Q_CHOICE_SAME_NEW_NAME_CHECK_Y,Q_CHOICE_LAP_START_LIMIT_CHECK_Y,Q_CHOICE_FAILING_TEST_NAME_CHECK_Y,Q_CHOICE_TEST_FORM_CHECK_Y,Q_CHOICE_PHASE_WORD_CHECK_Y,Q_CHOICE_PHASE_BLOCKED_CHECK_Y,Q_CHOICE_RENAME_FAILED_CHECK_Y Yes-path
 class Q_CHOICE_PROGRAM_CUT_CHECK_N,Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N,Q_CHOICE_FUNCTION_RENAMING_CHECK_N,Q_CHOICE_ANY_DEBT_CHECK_N,Q_CHOICE_NEW_1_N,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N,Q_CHOICE_MAX_LAPS_CHECK_N,Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_N,Q_CHOICE_SPLIT_TRY_CHECK_N,Q_CHOICE_NEW_PROBLEM_CHECK_N,Q_CHOICE_REPAIR_ROUNDS_CHECK_N,Q_CHOICE_BAD_FILE_NAME_CHECK_N,Q_CHOICE_SAME_NEW_NAME_CHECK_N,Q_CHOICE_LAP_START_LIMIT_CHECK_N,Q_CHOICE_FAILING_TEST_NAME_CHECK_N,Q_CHOICE_TEST_FORM_CHECK_N,Q_CHOICE_PHASE_WORD_CHECK_N,Q_CHOICE_PHASE_BLOCKED_CHECK_N,Q_CHOICE_RENAME_FAILED_CHECK_N No-path
@@ -226,7 +228,7 @@ class B_DEBT_LOG_REMAINING_ITEMS_INFO,B_NEW_3 information
   Q_CHOICE_MAX_LAPS_CHECK_N --> B_REGENERATE_DEBT_RATCHET_LOG
   Q_CHOICE_MAX_LAPS_CHECK_Y --> B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS
   B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS --> B_FINAL_CHECK
-  B_NEW_1["run full suite"]
+  B_NEW_1["test step: run the full suite<br/>then run the tests of each submodule that changed, with its own test command, on a private tmux server<br/>the last command closes that server and removes its folder<br/>each lap first closes the servers that earlier laps, or a stopped earlier run in the same repo, left, and removes their folders<br/>a changed submodule with no test command is named in the report as not tested<br/>no test command = no #quot;test#quot; script, an empty one, or the npm default #quot;no test specified#quot;<br/>a failing submodule test goes to the same repair as other failing tests"]
   B_FIX_ALL_FAILING_TESTS_LOOP["#96;#96;#96;<br/>group the failing tests by test file<br/>file list of a test file = the test file + the files it imports directly<br/>groups = test files linked by a shared file, also through a third test file<br/>N = number of test files of a group<br/>chunks of a group = ceil( N / 4 ) chunks of equal size, at most 4 test files, larger chunks first<br/>in parallel, at most #lt;max helpers#gt; groups at a time:<br/>    for( chunk in chunks of the group, one after the other ) {<br/>        one agent for all test files of the chunk:<br/>            check and ensure the failing tests of each file are correctly written.<br/>            if they are not correctly written: fix the tests<br/>            else: fix the code used by the tests<br/>            the agent edits only the files of the file lists of the chunk<br/>    }<br/>#96;#96;#96;"]
   B_NEW_3["All done! show report to user"]
   B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS["Failing Test fixes may have introduced style debt.<br/>re-run the #96;clear-debt-ratchet#96; loop"]

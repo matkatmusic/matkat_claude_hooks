@@ -6,6 +6,7 @@ import { parsePhaseWord, type DebtPhase } from "./debtPhases.ts";
 import { LapActionName } from "./lapAction.ts";
 import { readDebtOrder, readDebtPaths } from "./orderDebtFixes.ts";
 import { launchLap } from "./startLapLaunch.ts";
+import { listLapTestFields } from "./submoduleTests.ts";
 
 // The output is captured, so only the JSON object reaches stdout.
 function executeProgram(programPath: string): string {
@@ -63,7 +64,8 @@ function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: s
     if (hasLapLines)
         leftForYou.push(...(report.leftForYou as string[]));
     // Every action carries the lines: step 1 of the skill shows them before it reads the action.
-    console.log(JSON.stringify({ ...report, leftForYou }));
+    // console.log(JSON.stringify({ ...report, leftForYou }));
+    console.log(JSON.stringify({ ...report, ...listLapTestFields(report.action, repoRoot), leftForYou }));
 }
 
 function main(): void {
