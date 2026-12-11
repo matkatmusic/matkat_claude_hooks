@@ -79,9 +79,9 @@ function assertRenameActionGivesTheRenames(): void {
     const { repo, log } = createDebtRepo();
     const renames = [{ path: `${repo}/a.ts`, functionName: "value" }];
     const report = launchLap(createSettings(repo), { ...log, exportedFunctionsToRename: renames }, [], ["a.ts"]);
-    // the report holds the renames only, and the next phase is values
+    // the report holds the renames only, and the next call picks the first phase with debt again
     assert.deepEqual(report, { action: "rename", total: 1, renames });
-    assert.deepEqual([readLapState(repo).nextPhase, readLapState(repo).loadableFiles], [LapPhase.Values, [`${repo}/a.ts`]]);
+    assert.deepEqual([readLapState(repo).nextPhase, readLapState(repo).loadableFiles], [LapPhase.Rename, [`${repo}/a.ts`]]);
 }
 
 function assertValuesActionStoresTheLoadableFiles(): void {

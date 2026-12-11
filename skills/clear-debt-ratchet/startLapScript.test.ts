@@ -25,9 +25,10 @@ function assertFileStillLongAfterItsSplitLapGivesOneLeftForYouLine(): void {
     const second = executeStartLap(repo);
     const third = executeStartLap(repo);
     rmSync(readDebtPaths(repo).logPath, { force: true });
-    // split one time, then the fix lap with one line, then no new line
+    // split one time, then the end with one line (a given-up file blocks no phase), then no new line
     assert.deepEqual([first.action, first.leftForYou], ["split", []]);
-    assert.equal(second.action, "fix");
+    // assert.equal(second.action, "fix");
+    assert.equal(second.action, "done");
     assert.equal(second.leftForYou.length, 1);
     assert.ok(second.leftForYou[0].startsWith(`left for you: ${repo}/long.ts is still longer than `), second.leftForYou[0]);
     assert.deepEqual(third.leftForYou, []);

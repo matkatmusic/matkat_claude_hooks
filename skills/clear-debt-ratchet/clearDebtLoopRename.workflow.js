@@ -73,5 +73,13 @@ async function executeRenames(renames) {
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)
-    return true
+    if (run.failedRenames.length === 0)
+        return true
+    // A failed rename counts as given up: the loop goes on, and the file is left for the user.
+    // Only the paths go on the command line: a long error text can break it.
+    const failedPaths = []
+    for (const failedRename of run.failedRenames)
+        failedPaths.push(failedRename.path)
+    const record = await executeProgram('program:failedRenames', 'Rename', `failedRenames.ts" ${formatShellText(JSON.stringify(failedPaths))}`)
+    return record !== null
 }

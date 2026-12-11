@@ -22,13 +22,13 @@ function isSkippedPath(path: string): boolean {
     return false;
 }
 
-export function applyReflowToFile(path: string): Reflow[] {
+export function applyReflowToFile(path: string, shouldWrite = true): Reflow[] {
     const isSkipped = isSkippedPath(path);
     if (isSkipped)
         return [];
     const source = readFileSync(path, "utf8");
     const { text, runs } = applyReflowToSource(source, path);
-    const needsWrite = runs.length > 0 && text !== source;
+    const needsWrite = shouldWrite && runs.length > 0 && text !== source;
     if (needsWrite) {
         assertJoinKeepsParse(path, source, text);
         writeFileSync(path, text);

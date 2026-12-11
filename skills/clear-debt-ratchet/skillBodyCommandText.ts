@@ -1,4 +1,6 @@
 // The command text gives the number of helpers and the number of files per agent.
+import { parsePhaseWord, type DebtPhase } from "./debtPhases.ts";
+
 function getDefaultMaxHelpers(): number {
     return 4;
 }
@@ -20,9 +22,13 @@ function parseFilesPerAgent(secondWord: string | undefined): number {
     return Number(filesPerAgentText);
 }
 
-export function parseCommandText(commandText: string): { maxHelpers: number; filesPerAgent: number } {
-    const [firstWord, secondWord] = commandText.trim().split(/\s+/);
+// A phase word can come first: /clear-debt-ratchet [phase word] [max helpers] [files per helper].
+export function parseCommandText(commandText: string): { maxHelpers: number; filesPerAgent: number; onlyPhase: DebtPhase | undefined } {
+    const words = commandText.trim().split(/\s+/);
+    const isPhaseFirst = /^[a-z]/i.test(words[0]);
+    const onlyPhase = isPhaseFirst ? parsePhaseWord(words.shift()!) : undefined;
+    const [firstWord = "", secondWord] = words;
     const maxHelpers = parseMaxHelpers(firstWord);
     const filesPerAgent = parseFilesPerAgent(secondWord);
-    return { maxHelpers, filesPerAgent };
+    return { maxHelpers, filesPerAgent, onlyPhase };
 }

@@ -4,6 +4,7 @@ import { writeFileNameLayer } from "./fileNameLayer.ts";
 import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
 import { computeDebtForFiles } from "./debtComputeBatch.ts";
+import { addSameNameDebts } from "./debtRatchetSameName.ts";
 import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";
 import { listOverCapLines } from "../comment-length-limiter/reflowReport.ts";
@@ -51,8 +52,8 @@ function buildDebtLine(filePath: string, printedLines: number[]): string {
     return `${filePath}: lines ${printedLines.join(",")}  show: nl -ba '${filePath}' | sed -n '${sedAddresses.join(";")}'`;
 }
 
-function addFileDebt(report: RepoDebtReport, filePath: string, debt: FileDebt, maxFileLines: number): void {
-    const runs = applyReflowToFile(filePath);
+function addFileDebt(report: RepoDebtReport, filePath: string, debt: FileDebt, maxFileLines: number, shouldFix: boolean): void {
+    const runs = applyReflowToFile(filePath, shouldFix);
     const longCommentLines = listOverCapLines({ path: filePath, runs }).lines;
     const fileDebtCount = debt.current + longCommentLines.length;
     report.fileDebtCounts[filePath] = fileDebtCount;
@@ -65,18 +66,25 @@ function addFileDebt(report: RepoDebtReport, filePath: string, debt: FileDebt, m
         report.debtLines.push(buildDebtLine(debt.file, [...debt.lines, ...longCommentLines]));
 }
 
-function collectRepoDebt(files: string[], maxFileLines: number): RepoDebtReport {
-    const report: RepoDebtReport = { overLimitFiles: [], debtLines: [], fileDebtCounts: {}, details: {}, exportedFunctionsToRename: [] };
+function computeRepoDebts(repoRoot: string, files: string[], shouldFix: boolean): (FileDebt | undefined)[] {
     for (let i = 0; i < files.length; i++)
-        applyReflowToFile(files[i]);
-    const debts = computeDebtForFiles(files);
+        applyReflowToFile(files[i], shouldFix);
+    const debts = computeDebtForFiles(files, shouldFix);
+    addSameNameDebts(repoRoot, files, debts);
+    return debts;
+}
+
+// shouldFix false: no file of the repo changes.
+function collectRepoDebt(repoRoot: string, files: string[], maxFileLines: number, shouldFix: boolean): RepoDebtReport {
+    const report: RepoDebtReport = { overLimitFiles: [], debtLines: [], fileDebtCounts: {}, details: {}, exportedFunctionsToRename: [] };
+    const debts = computeRepoDebts(repoRoot, files, shouldFix);
     for (let i = 0; i < files.length; i++) {
         const debt = debts[i];
         if (debt === undefined)
             continue;
         for (const functionName of listExportedNames(files[i], debt.misnamedFunctionNames!))
             report.exportedFunctionsToRename.push({ path: files[i], functionName });
-        addFileDebt(report, files[i], debt, maxFileLines);
+        addFileDebt(report, files[i], debt, maxFileLines, shouldFix);
     }
     return report;
 }
@@ -113,7 +121,7 @@ async function main(): Promise<void> {
     if (hasBadFileNames)
         process.exit(0);
     const maxFileLines = Number(getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
-    const report = collectRepoDebt(files, maxFileLines);
+    const report = collectRepoDebt(repoRoot, files, maxFileLines, process.argv[2] !== "--read-only");
     const ledger = buildLedger(report.fileDebtCounts);
     const logPath = writeDebtLog(repoRoot, ledger, report);
     printDebtReport(ledger.total, report, maxFileLines, logPath);

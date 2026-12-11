@@ -1,3 +1,4 @@
+// test-helpers
 // Shared by the test files of the rename script.
 import { strict as assert } from "node:assert";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";

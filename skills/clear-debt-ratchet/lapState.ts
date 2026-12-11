@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname } from "node:path";
 import { getFixWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 import { LapPhase } from "./lapAction.ts";
+import { DebtPhase } from "./debtPhases.ts";
 import type { TypeCheckError } from "./typeChecks.ts";
 
 export interface LapState {
@@ -15,10 +16,15 @@ export interface LapState {
     reportedSplitFiles: string[];
     lastFailingTests: string[] | undefined;
     loadableFiles: string[];
+    // Each phase has its own lap limit. A return to a phase goes on from its count.
+    phaseLapCounts: Partial<Record<DebtPhase, number>>;
+    // A file with a function that cannot be renamed gets no more work and is reported one time.
+    failedRenameFiles: string[];
+    reportedRenameFiles: string[];
 }
 
 export function createEmptyLapState(): LapState {
-    return { lapCount: 0, nextPhase: LapPhase.Rename, lastLapDebtLines: undefined, triedSplitFiles: [], reportedSplitFiles: [], lastFailingTests: undefined, loadableFiles: [] };
+    return { lapCount: 0, nextPhase: LapPhase.Rename, lastLapDebtLines: undefined, triedSplitFiles: [], reportedSplitFiles: [], lastFailingTests: undefined, loadableFiles: [], phaseLapCounts: {}, failedRenameFiles: [], reportedRenameFiles: [] };
 }
 
 function getLapStatePath(projectTop: string): string {
@@ -28,8 +34,10 @@ function getLapStatePath(projectTop: string): string {
 export function readLapState(projectTop: string): LapState {
     const statePath = getLapStatePath(projectTop);
     const hasState = existsSync(statePath);
-    if (!hasState)
-        return createEmptyLapState();
+    if (!hasState) {
+        const { splitFiles, renameFiles } = readGivenUpFiles(projectTop);
+        return { ...createEmptyLapState(), triedSplitFiles: splitFiles, failedRenameFiles: renameFiles };
+    }
     return JSON.parse(readFileSync(statePath, "utf8")) as LapState;
 }
 
@@ -61,7 +69,49 @@ export function readTypeBaseline(projectTop: string): string[] {
     return JSON.parse(readFileSync(getTypeBaselinePath(projectTop), "utf8")) as string[];
 }
 
+interface GivenUpFiles {
+    splitFiles: string[];
+    renameFiles: string[];
+}
+
+// The long files that had their split try, and the files that cannot be renamed. The lists stay after a run.
+function getGivenUpPath(projectTop: string): string {
+    return `${dirname(getFixWorkflowCopyPath(projectTop))}/givenUp.json`;
+}
+
+function readGivenUpFiles(projectTop: string): GivenUpFiles {
+    const givenUpPath = getGivenUpPath(projectTop);
+    const hasList = existsSync(givenUpPath);
+    return hasList ? JSON.parse(readFileSync(givenUpPath, "utf8")) as GivenUpFiles : { splitFiles: [], renameFiles: [] };
+}
+
+function writeGivenUpLists(projectTop: string, givenUpFiles: GivenUpFiles): void {
+    const givenUpPath = getGivenUpPath(projectTop);
+    mkdirSync(dirname(givenUpPath), { recursive: true });
+    writeFileSync(givenUpPath, JSON.stringify(givenUpFiles));
+}
+
+function writeGivenUpFiles(projectTop: string): void {
+    const { triedSplitFiles, failedRenameFiles } = readLapState(projectTop);
+    writeGivenUpLists(projectTop, { splitFiles: triedSplitFiles, renameFiles: failedRenameFiles });
+}
+
+// A full run clears both lists. A split or names command clears its own list. The other commands keep both.
+export function removeGivenUpFiles(projectTop: string, onlyPhase?: DebtPhase): void {
+    const isFullRun = onlyPhase === undefined;
+    if (isFullRun) {
+        rmSync(getGivenUpPath(projectTop), { force: true });
+        return;
+    }
+    const givenUpFiles = readGivenUpFiles(projectTop);
+    if (onlyPhase === DebtPhase.Split)
+        writeGivenUpLists(projectTop, { ...givenUpFiles, splitFiles: [] });
+    if (onlyPhase === DebtPhase.Names)
+        writeGivenUpLists(projectTop, { ...givenUpFiles, renameFiles: [] });
+}
+
 export function removeLapState(projectTop: string): void {
+    writeGivenUpFiles(projectTop);
     rmSync(getLapStatePath(projectTop), { force: true });
     rmSync(getTypeBaselinePath(projectTop), { force: true });
 }

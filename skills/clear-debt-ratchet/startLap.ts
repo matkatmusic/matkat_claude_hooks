@@ -2,6 +2,7 @@
 // Starts one lap of /clear-debt-ratchet and prints what the lap has to do as one JSON object.
 import { spawnSync } from "node:child_process";
 import { listFileNameGroups, validateFileNamesAreRenamed, type FileNameGroupLine } from "./fileNameGroupLines.ts";
+import { parsePhaseWord, type DebtPhase } from "./debtPhases.ts";
 import { LapActionName } from "./lapAction.ts";
 import { readDebtOrder, readDebtPaths } from "./orderDebtFixes.ts";
 import { launchLap } from "./startLapLaunch.ts";
@@ -55,9 +56,9 @@ function parsePositiveNumber(text: string, meaning: string): number {
     return Number(text);
 }
 
-function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: string, order: ReturnType<typeof readDebtOrder>, leftForYou: string[]): void {
+function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: string, order: ReturnType<typeof readDebtOrder>, leftForYou: string[], onlyPhase: DebtPhase | undefined): void {
     const { logPath, maxFileLines, log, splitFiles, fixFiles } = order;
-    const report = launchLap({ maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines }, log, splitFiles, fixFiles);
+    const report = launchLap({ maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines, onlyPhase }, log, splitFiles, fixFiles);
     const hasLapLines = "leftForYou" in report;
     if (hasLapLines)
         leftForYou.push(...(report.leftForYou as string[]));
@@ -68,6 +69,8 @@ function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: s
 function main(): void {
     const maxHelpers = parsePositiveNumber(String(process.argv[2]), "the max number of helpers");
     const filesPerAgent = parsePositiveNumber(process.argv[3] ?? "1", "the number of files per agent");
+    const phaseWord = process.argv[4];
+    const onlyPhase = phaseWord === undefined ? undefined : parsePhaseWord(phaseWord);
     const { repoRoot } = readDebtPaths(process.cwd());
     const { order, leftForYou, fileNameGroups } = readFreshDebtOrder();
     const hasFileNameGroups = fileNameGroups.length > 0;
@@ -75,7 +78,7 @@ function main(): void {
         console.log(JSON.stringify({ action: LapActionName.NameFiles, total: order.log.total, fileNameGroups, leftForYou }));
         return;
     }
-    printLaunchedLap(maxHelpers, filesPerAgent, repoRoot, order, leftForYou);
+    printLaunchedLap(maxHelpers, filesPerAgent, repoRoot, order, leftForYou, onlyPhase);
 }
 
 if (import.meta.main) {

@@ -9,10 +9,11 @@ export interface LoopWorkflowValues {
     filesPerAgent: number;
     skillFolder: string;
     repoRoot: string;
+    onlyPhase?: string;
 }
 
 export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValues): string {
-    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __MAX_LAP_COUNT__: getMaxLapCount(), __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot) };
+    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __MAX_LAP_COUNT__: getMaxLapCount(), __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot), __ONLY_PHASE__: values.onlyPhase ?? "" };
     function formatPlaceholderValue(placeholder: string): string {
         const hasValue = placeholder in valuesByPlaceholder;
         if (!hasValue)
@@ -28,10 +29,10 @@ export function readLoopTemplate(): string {
     return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSteps.workflow.js`, "utf8");
 }
 
-export function writeLoopWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string): string {
+export function writeLoopWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, onlyPhase?: string): string {
     const template = readLoopTemplate();
     const scriptPath = getLoopWorkflowCopyPath(projectTop);
     mkdirSync(dirname(scriptPath), { recursive: true });
-    writeFileSync(scriptPath, buildLoopWorkflow(template, { maxHelpers, filesPerAgent, skillFolder: import.meta.dirname, repoRoot: projectTop }));
+    writeFileSync(scriptPath, buildLoopWorkflow(template, { maxHelpers, filesPerAgent, skillFolder: import.meta.dirname, repoRoot: projectTop, onlyPhase }));
     return scriptPath;
 }

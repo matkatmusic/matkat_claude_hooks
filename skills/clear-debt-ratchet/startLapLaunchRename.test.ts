@@ -19,6 +19,7 @@ import { createDebtRepo, createSettings } from "./startLapLaunchTestHelper.ts";
 //     assert.deepEqual(report, { action: "rename", total: 1, renames });
 // }
 
+// A rename is a phase of its own: the next call picks the first phase with debt again.
 function assertRenameActionMovesTheNextPhaseToValues(): void {
     // a repo with one file that has debt and one function to rename
     const { repo, log } = createDebtRepo();
@@ -26,7 +27,8 @@ function assertRenameActionMovesTheNextPhaseToValues(): void {
     // the rename lap runs
     launchLap(createSettings(repo), { ...log, exportedFunctionsToRename: renames }, [], ["a.ts"]);
     // the next phase is values
-    assert.equal(readLapState(repo).nextPhase, LapPhase.Values);
+    // assert.equal(readLapState(repo).nextPhase, LapPhase.Values);
+    assert.equal(readLapState(repo).nextPhase, LapPhase.Rename);
 }
 
 // Kept copy: test_long_html_file_gives_one_left_for_you_line in startLap.test.ts.
@@ -81,7 +83,7 @@ function assertDoneActionKeepsTheLapCount(): void {
 
 function main(): void {
     // test("test_rename_action_gives_the_renames", assertRenameActionGivesTheRenames);
-    test("test_rename_action_moves_the_next_phase_to_values", assertRenameActionMovesTheNextPhaseToValues);
+    test("test_rename_action_keeps_the_rename_phase_as_the_next_phase", assertRenameActionMovesTheNextPhaseToValues);
     // test("test_long_html_file_gives_one_left_for_you_line", assertLongHtmlFileGivesOneLeftForYouLine);
     test("test_long_html_file_is_reported_one_time", assertLongHtmlFileIsReportedOneTime);
     test("test_split_lap_reports_no_left_for_you_lines", assertSplitLapReportsNoLeftForYouLines);

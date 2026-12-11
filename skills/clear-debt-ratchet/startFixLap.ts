@@ -2,6 +2,7 @@
 import { resolve } from "node:path";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { collectFixFacts } from "./buildFixPrompt.ts";
+import type { DebtPhase } from "./debtPhases.ts";
 import { listExportedValueJobs, splitJobsIntoBatches, type ExportedValueJob } from "./exportedValueJobs.ts";
 import { buildImporterMap } from "./importerMap.ts";
 import { LapActionName } from "./lapAction.ts";
@@ -17,6 +18,7 @@ export interface LapSettings {
     repoRoot: string;
     logPath: string;
     maxFileLines: number;
+    onlyPhase?: DebtPhase;
 }
 
 export function buildValueBatches(repoRoot: string, log: DebtLog, factsByPath: Map<string, SourceFacts>): ExportedValueJob[][] {

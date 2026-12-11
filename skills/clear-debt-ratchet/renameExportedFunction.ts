@@ -41,7 +41,7 @@ function listTypescriptFiles(repoRoot: string): string[] {
     return filePaths;
 }
 
-function createRepoLanguageService(typescript: typeof ts, options: ts.CompilerOptions, repoRoot: string): ts.LanguageService {
+export function createRepoLanguageService(typescript: typeof ts, options: ts.CompilerOptions, repoRoot: string): ts.LanguageService {
     const filePaths = listTypescriptFiles(repoRoot);
     return typescript.createLanguageService({
         getScriptFileNames: () => filePaths,

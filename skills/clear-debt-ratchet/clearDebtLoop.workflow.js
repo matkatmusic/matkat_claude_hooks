@@ -7,6 +7,8 @@ export const meta = {
 // The loop is debt-clearing-loop.mmd. The programs hold the decisions, this script only routes.
 const maxHelpers = __MAX_HELPERS__
 const filesPerAgent = __FILES_PER_AGENT__
+// The phase word of a phase command, or '' for all phases.
+const onlyPhase = __ONLY_PHASE__
 const skillFolder = __SKILL_FOLDER__
 const repoRoot = __REPO_ROOT__
 const maxLapCount = __MAX_LAP_COUNT__

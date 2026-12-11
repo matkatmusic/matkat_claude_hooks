@@ -1,3 +1,4 @@
+// test-helpers
 // Fixtures for the call tracer tests: they load a source file and find nodes in it.
 import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -19,8 +19,15 @@ async function executeLapWork(lap) {
     // The names are applied before the first check: the next lap starts from the renamed files.
     if (lap.action === 'nameFiles')
         return executeFileNames(lap.fileNameGroups)
-    if (lap.action === 'split')
-        await executePool(lap.splitFiles, executeSplitJob.bind(null, lap.maxFileLines))
+    // A program cuts first. An agent gets only a file that the program cannot cut.
+    // if (lap.action === 'split')
+    //     await executePool(lap.splitFiles, executeSplitJob.bind(null, lap.maxFileLines))
+    if (lap.action === 'split') {
+        const split = await executeProgram('program:splitLongFiles', 'Split', `splitLongFiles.ts" ${lap.maxFileLines} ${formatShellText(JSON.stringify(lap.splitFiles))}`)
+        if (split === null)
+            return false
+        await executePool(split.leftFiles, executeSplitJob.bind(null, lap.maxFileLines))
+    }
     if (lap.action === 'rename') {
         const hasRun = await executeRenames(lap.renames)
         if (!hasRun)
@@ -91,7 +98,8 @@ async function executeLoop() {
     let jumpCount = 0
     let isAfterJump = false
     while (true) {
-        const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}`)
+        const phaseArgument = onlyPhase && ` ${onlyPhase}`
+        const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}${phaseArgument}`)
         if (lap === null)
             return false
         report.leftForYouCount += lap.leftForYouCount
@@ -114,8 +122,9 @@ async function executeLoop() {
             return true
         if (nextStep === 'end')
             return false
-        if (lap.lapCount + jumpCount >= maxLapCount) {
-            Object.assign(report, { action: 'limit', reason: `the loop already started ${maxLapCount} laps` })
+        // startLap limits the laps of each phase. This limits the jumps that start no lap.
+        if (jumpCount >= maxLapCount) {
+            Object.assign(report, { action: 'limit', reason: `the test step already went back ${maxLapCount} times with no new lap` })
             return true
         }
         // jumpCount = jumpCount + 1

@@ -13,25 +13,27 @@ function createRedRuns(...testNames: string[]): Record<string, unknown[]> {
     return answers;
 }
 
-async function assertAJumpThatStartsALapIsNotCounted(): Promise<void> {
-    const answers = createRedRuns("a", "b", "c");
-    answers["program:startLap"] = [createLap("done", { lapCount: 8 }), createLap("fix", { lapCount: 9 }), createLap("done", { lapCount: 9 }), createLap("done", { lapCount: 9 })];
+test("test_a_jump_that_starts_a_lap_is_not_counted", async () => {
+    const answers = createRedRuns("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
+    answers["program:startLap"] = [createLap("done"), createLap("fix")];
+    for (let i = 0; i < 11; i++)
+        answers["program:startLap"].push(createLap("done", { lapCount: 30 }));
     answers["program:checkLap"] = [createCheck()];
     const run = await executeLoopWorkflow(answers);
-    // the second red run is at lap 9 with count 0, so one more jump follows
-    assert.equal(run.calls.at(-2), "test-repair:/repo/c.test.ts");
+    // 12 red runs: the first jump starts a lap, so the 10 jumps with no new lap end at the 12th run
+    assert.equal(run.calls.at(-2), "test-repair:/repo/11.test.ts");
     assert.equal(run.report.action, "limit");
-}
-test("test_a_jump_that_starts_a_lap_is_not_counted", assertAJumpThatStartsALapIsNotCounted);
+});
 
-async function assertTwoJumpsThatStartNoLapAreBothCounted(): Promise<void> {
-    const answers = createRedRuns("a", "b", "c");
-    answers["program:startLap"] = [createLap("stop", { lapCount: 8 }), createLap("stop", { lapCount: 8 }), createLap("stop", { lapCount: 8 })];
+test("test_ten_jumps_that_start_no_lap_end_the_loop", async () => {
+    const answers = createRedRuns("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+    answers["program:startLap"] = [];
+    for (let i = 0; i < 11; i++)
+        answers["program:startLap"].push(createLap("stop", { lapCount: 8 }));
     const run = await executeLoopWorkflow(answers);
-    assert.equal(run.calls.at(-2), "test-repair:/repo/c.test.ts");
+    assert.equal(run.calls.at(-2), "test-repair:/repo/10.test.ts");
     assert.equal(run.report.action, "limit");
-}
-test("test_two_jumps_that_start_no_lap_are_both_counted", assertTwoJumpsThatStartNoLapAreBothCounted);
+});
 
 async function assertLimitAfterATestRunHasATestRun(): Promise<void> {
     const answers = createRedRuns("a");

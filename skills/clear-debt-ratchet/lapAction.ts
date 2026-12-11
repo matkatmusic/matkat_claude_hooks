@@ -1,6 +1,8 @@
-// Picks the one action of a lap call. A lap has the phases rename, values and fix.
+// Picks the one action of a lap call. A lap works on the first debt phase that has debt.
 import type { LapState } from "./lapState.ts";
 import { listDebtMessages } from "./debtLines.ts";
+import { isNeverSplitFile, listUnreportedSkippedFiles, listUntriedSplitFiles } from "./longFileLists.ts";
+import { DebtPhase, formatEarlierPhaseReason, formatNoProgressReason, isEarlierPhase, listPhaseLines, selectDebtPhase } from "./debtPhases.ts";
 
 
 export enum LapPhase {
@@ -26,14 +28,17 @@ export interface LapFacts {
     debtLines: string[];
     hasRenames: boolean;
     hasValueJobs: boolean;
+    testFormLines: string[];
+    renameLines: string[];
+    hasRestWork: boolean;
 }
 
 export interface LapChoice {
     action: LapActionName;
     reason: string;
     isLapStart: boolean;
+    phase?: DebtPhase;
 }
-
 
 export function getMaxLapCount(): number {
     return 10;
@@ -51,41 +56,8 @@ function isSameList(first: string[], second: string[]): boolean {
 //     return { action: LapActionName.Split, reason: "", isLapStart: false };
 // }
 
-// User decision: a split helper never cuts a page or a style sheet, because readers see the change.
-export function isNeverSplitFile(filePath: string): boolean {
-    const isHtml = filePath.endsWith(".html");
-    if (isHtml)
-        return true;
-    return filePath.endsWith(".css");
-}
-
-export function listUntriedSplitFiles(splitFiles: string[], state: LapState): string[] {
-    const untriedSplitFiles: string[] = [];
-    for (const splitFile of splitFiles) {
-        const isNeverSplit = isNeverSplitFile(splitFile);
-        if (isNeverSplit)
-            continue;
-        const isTried = state.triedSplitFiles.includes(splitFile);
-        if (!isTried)
-            untriedSplitFiles.push(splitFile);
-    }
-    return untriedSplitFiles;
-}
-
-// Long files that get no more split lap and have no "left for you" line yet.
-export function listUnreportedSkippedFiles(splitFiles: string[], state: LapState): string[] {
-    const skippedFiles: string[] = [];
-    for (const splitFile of splitFiles) {
-        const isTried = state.triedSplitFiles.includes(splitFile);
-        const isSkipped = isTried || isNeverSplitFile(splitFile);
-        if (!isSkipped)
-            continue;
-        const isReported = state.reportedSplitFiles.includes(splitFile);
-        if (!isReported)
-            skippedFiles.push(splitFile);
-    }
-    return skippedFiles;
-}
+// The long file lists moved to longFileLists.ts. Other files still import them from here.
+export { isNeverSplitFile, listUnreportedSkippedFiles, listUntriedSplitFiles };
 
 function selectValuesOrFixAction(facts: LapFacts, isLapStart: boolean): LapChoice {
     if (facts.hasValueJobs)
@@ -104,33 +76,63 @@ function isSameDebtAsLastLap(lastDebtLines: string[], debtLines: string[]): bool
     return false;
 }
 
-function selectLapStartAction(facts: LapFacts, state: LapState): LapChoice {
-    const maxLapCount = getMaxLapCount();
-    if (state.lapCount >= maxLapCount)
-        return { action: LapActionName.Limit, reason: `the loop already started ${maxLapCount} laps`, isLapStart: false };
-    if (state.lastLapDebtLines !== undefined) {
-        const isSameDebt = isSameDebtAsLastLap(state.lastLapDebtLines, facts.debtLines);
-        if (isSameDebt)
-            return { action: LapActionName.Stop, reason: "the debt list is the same as at the start of the last lap", isLapStart: false };
-    }
-    if (facts.hasRenames)
-        return { action: LapActionName.Rename, reason: "", isLapStart: true };
-    return selectValuesOrFixAction(facts, true);
+function selectPhaseAction(phase: DebtPhase, facts: LapFacts): LapChoice {
+    if (phase === DebtPhase.Names)
+        return { action: LapActionName.Rename, reason: "", isLapStart: true, phase };
+    if (phase === DebtPhase.Rest)
+        return { ...selectValuesOrFixAction(facts, true), phase };
+    return { action: LapActionName.Fix, reason: "", isLapStart: true, phase };
 }
 
+function selectLapStartAction(phase: DebtPhase, facts: LapFacts, state: LapState): LapChoice {
+    const maxLapCount = getMaxLapCount();
+    const phaseLapCount = state.phaseLapCounts[phase] ?? 0;
+    if (phaseLapCount >= maxLapCount)
+        return { action: LapActionName.Limit, reason: `the ${phase} phase already started ${maxLapCount} laps`, isLapStart: false, phase };
+    if (state.lastLapDebtLines !== undefined) {
+        const phaseLines = listPhaseLines(phase, facts);
+        const isSameDebt = isSameDebtAsLastLap(state.lastLapDebtLines, phaseLines);
+        if (isSameDebt)
+            return { action: LapActionName.Stop, reason: formatNoProgressReason(phase, phaseLines), isLapStart: false, phase };
+    }
+    return selectPhaseAction(phase, facts);
+}
 
+// A phase command ends when its phase is not the first phase with debt.
+function selectOtherPhaseEnd(phase: DebtPhase, onlyPhase: DebtPhase, facts: LapFacts, untriedSplitFiles: string[]): LapChoice {
+    const isEarlier = isEarlierPhase(phase, onlyPhase);
+    if (isEarlier)
+        return { action: LapActionName.Stop, reason: formatEarlierPhaseReason(phase, facts, untriedSplitFiles), isLapStart: false, phase };
+    return { action: LapActionName.Done, reason: `the ${onlyPhase} phase has no debt`, isLapStart: false };
+}
 
-export function selectLapAction(facts: LapFacts, state: LapState): LapChoice {
+function selectLoopEnd(facts: LapFacts, untriedSplitFiles: string[], onlyPhase: DebtPhase | undefined): LapChoice | undefined {
+    const phase = selectDebtPhase(facts, untriedSplitFiles);
     if (facts.total === 0)
         return { action: LapActionName.Done, reason: "", isLapStart: false };
+    if (phase === undefined)
+        return { action: LapActionName.Done, reason: "only the files that are left for you have debt", isLapStart: false };
+    if (onlyPhase !== undefined) {
+        if (phase !== onlyPhase)
+            return selectOtherPhaseEnd(phase, onlyPhase, facts, untriedSplitFiles);
+    }
+    return undefined;
+}
+
+export function selectLapAction(facts: LapFacts, state: LapState, onlyPhase?: DebtPhase): LapChoice {
     // if (facts.splitFiles.length > 0)
     //     return selectSplitLapAction(facts.splitFiles, state);
     const untriedSplitFiles = listUntriedSplitFiles(facts.splitFiles, state);
-    if (untriedSplitFiles.length > 0)
-        return { action: LapActionName.Split, reason: "", isLapStart: false };
-    if (state.nextPhase === LapPhase.Rename)
-        return selectLapStartAction(facts, state);
-    if (state.nextPhase === LapPhase.Values)
-        return selectValuesOrFixAction(facts, false);
-    return { action: LapActionName.Fix, reason: "", isLapStart: false };
+    const loopEnd = selectLoopEnd(facts, untriedSplitFiles, onlyPhase);
+    if (loopEnd !== undefined)
+        return loopEnd;
+    const phase = selectDebtPhase(facts, untriedSplitFiles)!;
+    if (phase === DebtPhase.Split)
+        return { action: LapActionName.Split, reason: "", isLapStart: false, phase };
+    // The values lap of the rest phase is done: its fix lap is next.
+    if (phase === DebtPhase.Rest) {
+        if (state.nextPhase === LapPhase.Fix)
+            return { action: LapActionName.Fix, reason: "", isLapStart: false, phase };
+    }
+    return selectLapStartAction(phase, facts, state);
 }

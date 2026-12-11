@@ -1,6 +1,8 @@
 // Picks the action of one lap of /clear-debt-ratchet and launches it.
 import { resolve } from "node:path";
 import { listDebtLines } from "./debtLines.ts";
+import { DebtPhase, listTestFormFiles, listTestFormLines } from "./debtPhases.ts";
+import { listUnreportedRenameFiles, removeFailedRenameEntries, removeFailedRenameFiles } from "./failedRenames.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
 import { LapActionName, isNeverSplitFile, listUnreportedSkippedFiles,listUntriedSplitFiles, selectLapAction, type LapChoice, type LapFacts } from "./lapAction.ts";
 import { computeNextLapState } from "./lapNextState.ts";
@@ -19,12 +21,16 @@ function listFilesWithDebt(log: DebtLog): { filePath: string; count: number }[] 
 }
 
 
-function collectLapFacts(repoRoot: string, log: DebtLog, splitFiles: string[], batches: ExportedValueJob[][]): LapFacts {
+export function collectLapFacts(repoRoot: string, log: DebtLog, splitFiles: string[], fixFiles: string[], batches: ExportedValueJob[][]): LapFacts {
     const absoluteSplitFiles: string[] = [];
     for (const splitFile of splitFiles)
         absoluteSplitFiles.push(resolve(repoRoot, splitFile));
-    const hasRenames = (log.exportedFunctionsToRename ?? []).length > 0;
-    return { total: log.total, splitFiles: absoluteSplitFiles, debtLines: listDebtLines(log), hasRenames, hasValueJobs: batches.length > 0 };
+    const renameLines: string[] = [];
+    for (const rename of log.exportedFunctionsToRename ?? [])
+        renameLines.push(`${rename.path}: ${rename.functionName}`);
+    const hasRestWork = fixFiles.length > 0 || batches.length > 0;
+    const debtFacts = { total: log.total, splitFiles: absoluteSplitFiles, debtLines: listDebtLines(log), testFormLines: listTestFormLines(log) };
+    return { ...debtFacts, renameLines, hasRenames: renameLines.length > 0, hasValueJobs: batches.length > 0, hasRestWork };
 }
 
 interface LapWork {
@@ -64,6 +70,16 @@ function listSkippedFileLines(action: LapActionName, splitFiles: string[], state
     return lines;
 }
 
+// Adds one line for each file that cannot be renamed to the lines, and marks it as reported.
+function addFailedRenameLines(lines: string[], nextState: LapState, action: LapActionName, listFiles: () => string[]): void {
+    if (action === LapActionName.Split)
+        return;
+    for (const filePath of listFiles()) {
+        lines.push(`left for you: ${filePath} has an exported function that the loop could not rename.`);
+        nextState.reportedRenameFiles = [...nextState.reportedRenameFiles, filePath];
+    }
+}
+
 function attachSkippedFileLines(report: Record<string, unknown>, skippedFileLines: string[]): void {
     const hasSkippedFileLines = skippedFileLines.length > 0;
     if (hasSkippedFileLines)
@@ -75,18 +91,34 @@ function isPhaseAction(action: LapActionName): boolean {
     return phaseActions.includes(action);
 }
 
-export function launchLap(settings: LapSettings, log: DebtLog, splitFiles: string[], fixFiles: string[]): Record<string, unknown> {
-    const factsByPath = collectSourceFacts(settings.repoRoot, log, Object.keys(log.files));
-    const batches = buildValueBatches(settings.repoRoot, log, factsByPath);
-    const facts = collectLapFacts(settings.repoRoot, log, splitFiles, batches);
-    const state = readLapState(settings.repoRoot);
-    const choice = selectLapAction(facts, state);
-    const nextState = computeNextLapState(state, choice, facts);
-    const report = launchAction(choice, nextState.lapCount, { settings, log, fixFiles, facts, batches, state });
-    attachSkippedFileLines(report, listSkippedFileLines(choice.action, facts.splitFiles, state, settings.maxFileLines));
-    const hasLoadableFiles = isPhaseAction(choice.action);
+// The load check needs the files that load before a phase action edits them.
+function addLoadableFiles(nextState: LapState, action: LapActionName, listFiles: () => string[]): void {
+    const hasLoadableFiles = isPhaseAction(action);
     if (hasLoadableFiles)
-        nextState.loadableFiles = listLapLoadableFiles(settings.repoRoot, log, fixFiles, factsByPath);
+        nextState.loadableFiles = listFiles();
+}
+
+// A file that cannot be renamed gets no rename, value or fix work.
+function collectOpenWork(repoRoot: string, log: DebtLog, fixFiles: string[]): { state: LapState; openLog: DebtLog; openFixFiles: string[]; factsByPath: ReturnType<typeof collectSourceFacts> } {
+    const state = readLapState(repoRoot);
+    const openLog = removeFailedRenameEntries(repoRoot, log, state.failedRenameFiles);
+    const openFixFiles = removeFailedRenameFiles(repoRoot, fixFiles, state.failedRenameFiles);
+    const factsByPath = collectSourceFacts(repoRoot, log, removeFailedRenameFiles(repoRoot, Object.keys(log.files), state.failedRenameFiles));
+    return { state, openLog, openFixFiles, factsByPath };
+}
+
+export function launchLap(settings: LapSettings, log: DebtLog, splitFiles: string[], fixFiles: string[]): Record<string, unknown> {
+    const { state, openLog, openFixFiles, factsByPath } = collectOpenWork(settings.repoRoot, log, fixFiles);
+    const batches = buildValueBatches(settings.repoRoot, openLog, factsByPath);
+    const facts = collectLapFacts(settings.repoRoot, openLog, splitFiles, openFixFiles, batches);
+    const choice = selectLapAction(facts, state, settings.onlyPhase);
+    const nextState = computeNextLapState(state, choice, facts);
+    const lapFixFiles = choice.phase === DebtPhase.TestForm ? listTestFormFiles(log) : openFixFiles;
+    const report = launchAction(choice, nextState.lapCount, { settings, log: openLog, fixFiles: lapFixFiles, facts, batches, state });
+    const leftLines = listSkippedFileLines(choice.action, facts.splitFiles, state, settings.maxFileLines);
+    addFailedRenameLines(leftLines, nextState, choice.action, listUnreportedRenameFiles.bind(null, settings.repoRoot, log, state.failedRenameFiles, state.reportedRenameFiles));
+    attachSkippedFileLines(report, leftLines);
+    addLoadableFiles(nextState, choice.action, listLapLoadableFiles.bind(null, settings.repoRoot, openLog, lapFixFiles, factsByPath));
     writeLapState(settings.repoRoot, nextState);
     return report;
 }

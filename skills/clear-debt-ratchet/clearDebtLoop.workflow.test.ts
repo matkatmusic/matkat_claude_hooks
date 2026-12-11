@@ -11,11 +11,16 @@ function listEndCalls(): string[] {
     return ["program:checkLap", "program:startLap", "test-run", "program:checkLapLast"];
 }
 
-async function assertSplitRunsOneAgentPerFileThenChecks(): Promise<void> {
-    const run = await executeLoopWorkflow(createEndAnswers(createLap("split", { splitFiles: ["/a.ts", "/b.ts"], maxFileLines: 150 })));
-    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "split:/a.ts", "split:/b.ts", ...listEndCalls()]);
+async function assertSplitRunsTheProgramThenAnAgentForEachLeftFile(): Promise<void> {
+    const answers = createEndAnswers(createLap("split", { splitFiles: ["/a.ts", "/b.ts"], maxFileLines: 150 }));
+    // the program cut /a.ts and left /b.ts
+    answers["program:splitLongFiles"] = [{ newFiles: ["/aPart2.ts"], leftFiles: ["/b.ts"] }];
+    const run = await executeLoopWorkflow(answers);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "program:splitLongFiles", "split:/b.ts", ...listEndCalls()]);
+    // the program gets the limit and the files of the lap
+    assert.ok(run.promptsByLabel["program:splitLongFiles"].includes(`splitLongFiles.ts" 150 '["/a.ts","/b.ts"]'`));
 }
-test("test_split_runs_one_agent_per_file_then_checks", assertSplitRunsOneAgentPerFileThenChecks);
+test("test_split_runs_the_program_then_an_agent_for_each_left_file", assertSplitRunsTheProgramThenAnAgentForEachLeftFile);
 
 async function assertBaselineIsRecordedBeforeTheFirstLapStart(): Promise<void> {
     const answers = createEndAnswers(createLap("fix"));
@@ -37,7 +42,10 @@ async function assertBaselineIsRecordedBeforeTheFirstLapStart(): Promise<void> {
 test("test_baseline_is_recorded_before_the_first_lap_start", assertBaselineIsRecordedBeforeTheFirstLapStart);
 
 async function assertPoolNeverPassesMaxHelpers(): Promise<void> {
-    const run = await executeLoopWorkflow(createEndAnswers(createLap("split", { splitFiles: ["/a", "/b", "/c", "/d", "/e"], maxFileLines: 150 })), {}, 2);
+    const files = ["/a", "/b", "/c", "/d", "/e"];
+    const answers = createEndAnswers(createLap("split", { splitFiles: files, maxFileLines: 150 }));
+    answers["program:splitLongFiles"] = [{ newFiles: [], leftFiles: files }];
+    const run = await executeLoopWorkflow(answers, {}, 2);
     assert.equal(run.maxInFlight, 2);
 }
 test("test_pool_never_passes_max_helpers", assertPoolNeverPassesMaxHelpers);
@@ -78,8 +86,9 @@ async function assertFailedRenamesAreInTheReportAndTheCheckStillRuns(): Promise<
         answers[`name:${entry.functionName}`] = [{ newName: `get_${entry.functionName}` }];
     const failedRenames = [{ path: "/b.ts", functionName: "b", error: "one" }, { path: "/d.ts", functionName: "d", error: "two" }];
     answers["rename-run"] = [{ failedRenames }];
+    answers["program:failedRenames"] = [{ recordedCount: 2 }];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", ...listEndCalls()]);
+    assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", "program:failedRenames", ...listEndCalls()]);
     assert.deepEqual(run.report.failedRenames, failedRenames);
 }
 test("test_failed_renames_are_in_the_report_and_the_check_still_runs", assertFailedRenamesAreInTheReportAndTheCheckStillRuns);

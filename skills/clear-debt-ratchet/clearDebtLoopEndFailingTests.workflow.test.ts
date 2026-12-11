@@ -50,16 +50,17 @@ async function assertPassedSuiteWithFailingNamesIsAPass(): Promise<void> {
 }
 test("test_passed_suite_with_failing_names_is_a_pass", assertPassedSuiteWithFailingNamesIsAPass);
 
-async function assertNineLapsAndOneJumpEndTheLoopWithLimit(): Promise<void> {
-    const answers = {
-        "program:startLap": [createLap("done", { lapCount: 9 }), createLap("done", { lapCount: 9 })],
-        "test-run": [{ hasPassed: false, failingTests: [createFailingTest("a")] }, { hasPassed: false, failingTests: [createFailingTest("b")] }],
-        "program:recordFailingTests": [createRecord(false, [createTestJob("a")]), createRecord(false, [createTestJob("b")])],
-        "program:checkLapLast": [createCheck()],
-    };
-    const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/a.test.ts", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/b.test.ts", "program:checkLapLast"]);
-    assert.equal(run.report.action, "limit");
-    assert.deepEqual(run.report.failingTestsOfLastTestRun, ["b"]);
-}
-test("test_nine_laps_and_one_jump_end_the_loop_with_limit", assertNineLapsAndOneJumpEndTheLoopWithLimit);
+// Out of use, user decision: each phase has its own lap limit, so the total lap count ends no loop.
+// async function assertNineLapsAndOneJumpEndTheLoopWithLimit(): Promise<void> {
+//     const answers = {
+//         "program:startLap": [createLap("done", { lapCount: 9 }), createLap("done", { lapCount: 9 })],
+//         "test-run": [{ hasPassed: false, failingTests: [createFailingTest("a")] }, { hasPassed: false, failingTests: [createFailingTest("b")] }],
+//         "program:recordFailingTests": [createRecord(false, [createTestJob("a")]), createRecord(false, [createTestJob("b")])],
+//         "program:checkLapLast": [createCheck()],
+//     };
+//     const run = await executeLoopWorkflow(answers);
+//     assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/a.test.ts", "program:startLap", "test-run", "program:recordFailingTests", "test-repair:/repo/b.test.ts", "program:checkLapLast"]);
+//     assert.equal(run.report.action, "limit");
+//     assert.deepEqual(run.report.failingTestsOfLastTestRun, ["b"]);
+// }
+// test("test_nine_laps_and_one_jump_end_the_loop_with_limit", assertNineLapsAndOneJumpEndTheLoopWithLimit);
