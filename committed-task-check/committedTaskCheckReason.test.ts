@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { assertBlocksWithCommit, createCommit, createCommitInChat, executeGit, executeHook, getDirectorJob, getHelperJob, getOpenTaskNumber, getTaskListId, getTeamLeaderJob, readReason, setUpFixture, waitPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { assertBlocksWithCommit, createCommit, createCommitInChat, executeGit, executeHook, getDirectorJob, getHelperJob, getOpenTaskNumber, getTaskListId, getTeamLeaderJob, readListFileNamedInMessage, readReason, setUpFixture, waitPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 test("test_reason_holds_script_path_and_roadmap_path_when_roadmap_exists", () => {
     // Scenario: a commit and an open task exist, and the repo has a roadmap file for the task list.
@@ -50,23 +50,24 @@ test("test_second_firing_lists_only_the_newer_commit", () => {
     assertBlocksWithCommit(executeHook(fixture), firstHash);
     waitPastNextSecond();
     const secondHash = createCommitInChat(fixture, fixture.repo, "third.txt");
-    const reason = readReason(executeHook(fixture));
-    assert.ok(reason.includes(secondHash));
-    assert.ok(!reason.includes(firstHash));
+    const listText = readListFileNamedInMessage(executeHook(fixture));
+    assert.ok(listText.includes(secondHash));
+    assert.ok(!listText.includes(firstHash));
 });
 
 test("test_normal_chat_and_team_leader_get_the_same_message_without_a_task_list", () => {
     const fixture = setUpFixture("pending");
     writeTranscript(fixture);
     createCommitInChat(fixture, fixture.repo, "second.txt", JSON.stringify({ subject: "work", tasks: [getOpenTaskNumber()] }));
-    const normalReason = readReason(executeHook(fixture));
+    const normalOutput = executeHook(fixture);
+    const normalReason = readReason(normalOutput);
     rmSync(fixture.stateDir, { recursive: true });
     const teamLeaderReason = readReason(executeHook(fixture, {}, getTaskListId(), getTeamLeaderJob()));
     assert.equal(teamLeaderReason, normalReason);
     rmSync(fixture.stateDir, { recursive: true });
     assert.equal(readReason(executeHook(fixture, {}, getTaskListId(), getDirectorJob())), normalReason);
     assert.ok(!normalReason.includes(`subject ${getOpenTaskNumber()}`));
-    assert.ok(normalReason.includes("second.txt"));
+    assert.ok(readListFileNamedInMessage(normalOutput).includes("second.txt"));
 });
 
 test("test_helper_chat_of_team_gets_no_commit_check", () => {

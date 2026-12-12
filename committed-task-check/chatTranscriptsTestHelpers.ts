@@ -1,7 +1,7 @@
 // test-helpers
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-import { appendCommitToChat, appendEditToChat, createCommit, executeHook, findTopLevelFolder, readReason, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { appendCommitToChat, appendEditToChat, createCommit, executeHook, findTopLevelFolder, readListFileNamedInMessage, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 export function assertSubagentCommitAndEditAreKept(subagentFolder: string) {
     const fixture = setUpFixture("pending");
@@ -13,7 +13,7 @@ export function assertSubagentCommitAndEditAreKept(subagentFolder: string) {
     appendCommitToChat(subagentTranscript, committedHash);
     appendEditToChat(subagentTranscript, `${findTopLevelFolder(fixture.repo)}/edited.txt`);
     const editedHash = createCommit(fixture.repo, "edited.txt");
-    const reason = readReason(executeHook(fixture));
-    assert.ok(reason.includes(committedHash));
-    assert.ok(reason.includes(editedHash));
+    const listText = readListFileNamedInMessage(executeHook(fixture));
+    assert.ok(listText.includes(committedHash));
+    assert.ok(listText.includes(editedHash));
 }

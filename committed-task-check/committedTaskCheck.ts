@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname } from "node:path";
 import { getSessionStatePath, readSessionState, updateSessionState } from "../shared/sessionState.ts";
 import type { SessionState } from "../shared/sessionState.ts";
 import { findTaskFolder, writeBlockDecision } from "../shared/sessionTasks.ts";
@@ -43,11 +43,25 @@ function buildRoadmapInstruction(repoFolder: string, taskFolder: string): string
 }
 
 interface StopHookInput {
+    hook_event_name?: string;
     stop_hook_active?: boolean;
     cwd: string;
     session_id: string;
     transcript_path: string;
     settings?: Record<string, string>;
+}
+
+function getCommitListPath(input: StopHookInput): string {
+    return `${getSetting(input, "CLAUDE_HOOKS_SESSION_STATE_DIR")}/${input.session_id}-committed-task-check.txt`;
+}
+
+function writeCommitListFile(commitListPath: string, chatCommitsText: string): void {
+    mkdirSync(dirname(commitListPath), { recursive: true });
+    writeFileSync(commitListPath, chatCommitsText);
+}
+
+function removeCommitListFile(input: StopHookInput): void {
+    rmSync(getCommitListPath(input), { force: true });
 }
 
 function isTeamJobIgnored(): boolean {
@@ -67,9 +81,9 @@ function collectNewFolderCommits(input: StopHookInput, repoFolder: string): Retu
     const state = readSessionState(statePath);
     const lastCheckSeconds = readLastCheckSeconds(state.lastCommitCheckSeconds, input.transcript_path);
     const folderCommits = listNewFolderCommits(repoFolder, lastCheckSeconds);
-    if (folderCommits.length === 0)
-        return folderCommits;
-    writeLastCommitCheck(statePath, getNextWholeSecond());
+    // if (folderCommits.length === 0)
+    //     return folderCommits;
+    // writeLastCommitCheck(statePath, getNextWholeSecond());
     return folderCommits;
 }
 
@@ -81,7 +95,10 @@ function buildChatMessage(input: StopHookInput, taskFolder: string, repoFolder: 
     const chatCommitsText = buildChatCommitsText(folderCommits, readChatWork(input.transcript_path));
     if (chatCommitsText === "")
         return "";
-    const messageSections = [getCommitQuestion(), chatCommitsText];
+    const commitListPath = getCommitListPath(input);
+    writeCommitListFile(commitListPath, chatCommitsText);
+    // const messageSections = [getCommitQuestion(), chatCommitsText];
+    const messageSections = [getCommitQuestion(), `The commits and their files are listed in this file: ${commitListPath}`];
     const roadmapInstruction = buildRoadmapInstruction(repoFolder, taskFolder);
     if (roadmapInstruction !== "")
         messageSections.push(roadmapInstruction.trim());
@@ -98,11 +115,14 @@ function buildBlockMessage(input: StopHookInput): string {
     const folderCommits = collectNewFolderCommits(input, repoFolder);
     if (folderCommits.length === 0)
         return "";
-    return buildChatMessage(input, taskFolder, repoFolder, folderCommits);
+    // The marker moves after the file write, so a failed write loses no commit.
+    const nextCheckSeconds = getNextWholeSecond();
+    const chatMessage = buildChatMessage(input, taskFolder, repoFolder, folderCommits);
+    writeLastCommitCheck(getSessionStatePath(input.session_id, getSetting(input, "CLAUDE_HOOKS_SESSION_STATE_DIR")), nextCheckSeconds);
+    return chatMessage;
 }
 
-function main(): void {
-    const input: StopHookInput = JSON.parse(readFileSync(0, "utf8"));
+function blockStopAfterNewCommits(input: StopHookInput): void {
     if (input.stop_hook_active)
         process.exit(0);
     const teamJobIgnored = isTeamJobIgnored();
@@ -112,6 +132,14 @@ function main(): void {
     if (blockMessage === "")
         process.exit(0);
     writeBlockDecision(blockMessage);
+}
+
+function main(): void {
+    const input: StopHookInput = JSON.parse(readFileSync(0, "utf8"));
+    const isSessionEnd = input.hook_event_name === "SessionEnd";
+    if (isSessionEnd)
+        return removeCommitListFile(input);
+    blockStopAfterNewCommits(input);
 }
 
 if (import.meta.main) {

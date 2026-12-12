@@ -9,12 +9,12 @@ Claude makes tasks and the work gets committed, but nobody marks the task comple
 Set this entry to `true` in `dispatcher/user-dispatch.json`. The default is in `dispatcher/dispatch.json`.
 
 ```json
-{ "enablements": { "committed-task-check": { "Stop": true } } }
+{ "enablements": { "committed-task-check": { "Stop": true, "SessionEnd": true } } }
 ```
 
 ## How it works
 
-When Claude stops, the hook lists the commits made since it last looked. It reads the repo at `cwd` and each of its submodules, on all branches. It keeps only the commits of this chat. If one is left and the shared task list has an open task, it blocks the stop. The reason asks: "Has any work that you, this Claude instance, committed been linked to a shared task list item? If that item is fully done, mark it completed with TaskUpdate." Then it lists each kept commit (hash, title, changed files). It does not list the tasks.
+When Claude stops, the hook lists the commits made since it last looked. It reads the repo at `cwd` and each of its submodules, on all branches. It keeps only the commits of this chat. If one is left and the shared task list has an open task, it blocks the stop. The reason asks: "Has any work that you, this Claude instance, committed been linked to a shared task list item? If that item is fully done, mark it completed with TaskUpdate." The list of kept commits (hash, title, changed files) goes into the file `<session state folder>/<session id>-committed-task-check.txt`, not into the chat. Each firing overwrites that file. The reason names the path of the file. The `SessionEnd` event removes the file. The hook does not list the tasks.
 
 ### Which commits are kept
 
@@ -72,10 +72,12 @@ When the roadmap file does not exist, the block reason has no roadmap command.
 4. If `CLAUDE_CODE_TASK_LIST_ID` is not set, the hook prints nothing.
 5. If `cwd` is not in a git repo, the hook prints nothing.
 6. The hook lists new commits in the repo and each submodule. If there are none, it prints nothing.
-7. The hook moves the marker.
-8. If there are no pending or in progress tasks, the hook prints nothing.
-9. The hook keeps only the commits of this chat. If none is left, it prints nothing.
-10. Otherwise the hook prints a JSON object with `decision: "block"` and the `reason`.
+7. If there are no pending or in progress tasks, the hook prints nothing.
+8. The hook keeps only the commits of this chat. If none is left, it prints nothing.
+9. Otherwise the hook writes the list to the file of this chat. Then it prints a JSON object with `decision: "block"` and the `reason`.
+10. The hook moves the marker after steps 7 to 9, so a failed file write loses no commit.
+
+On the `SessionEnd` event, the hook removes the file of this chat and prints nothing. It does this for every chat, helper chats included.
 
 ### Team chats
 

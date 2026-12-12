@@ -20,6 +20,69 @@ test("a file that vanishes after the folder listing does not stop the cleanup", 
     assert.deepEqual(remaining, []);
 });
 
+test("test_old_commit_list_file_is_removed", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
+    // Step 1: make a state folder with a commit list file that is 1000 seconds past 1970.
+    const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-list-`);
+    const longAgo = new Date(1000 * 1000);
+    writeFileSync(`${stateDir}/abc-committed-task-check.txt`, "list");
+    utimesSync(`${stateDir}/abc-committed-task-check.txt`, longAgo, longAgo);
+    // Step 2: run the cleanup, then the old list file is gone.
+    await removeStaleCounters(Math.floor(Date.now() / 1000), 14, stateDir);
+    const remaining = readdirSync(stateDir);
+    rmSync(stateDir, { recursive: true, force: true });
+    assert.deepEqual(remaining, []);
+});
+
+test("test_new_commit_list_file_stays", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
+    const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-list-`);
+    writeFileSync(`${stateDir}/abc-committed-task-check.txt`, "list");
+    await removeStaleCounters(Math.floor(Date.now() / 1000), 14, stateDir);
+    const remaining = readdirSync(stateDir);
+    rmSync(stateDir, { recursive: true, force: true });
+    assert.deepEqual(remaining, ["abc-committed-task-check.txt"]);
+});
+
+test("test_old_other_txt_file_stays", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
+    const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-list-`);
+    const longAgo = new Date(1000 * 1000);
+    writeFileSync(`${stateDir}/notes.txt`, "notes");
+    utimesSync(`${stateDir}/notes.txt`, longAgo, longAgo);
+    await removeStaleCounters(Math.floor(Date.now() / 1000), 14, stateDir);
+    const remaining = readdirSync(stateDir);
+    rmSync(stateDir, { recursive: true, force: true });
+    assert.deepEqual(remaining, ["notes.txt"]);
+});
+
+test("test_old_commit_list_file_is_removed_when_the_state_file_of_its_chat_is_new", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
+    // The age rule uses the own modification time of each file, not the state file of the chat.
+    const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-list-`);
+    const longAgo = new Date(1000 * 1000);
+    writeFileSync(`${stateDir}/abc.json`, "{}");
+    writeFileSync(`${stateDir}/abc-committed-task-check.txt`, "list");
+    utimesSync(`${stateDir}/abc-committed-task-check.txt`, longAgo, longAgo);
+    await removeStaleCounters(Math.floor(Date.now() / 1000), 14, stateDir);
+    const remaining = readdirSync(stateDir);
+    rmSync(stateDir, { recursive: true, force: true });
+    assert.deepEqual(remaining, ["abc.json"]);
+});
+
+test("test_new_commit_list_file_stays_when_the_state_file_of_its_chat_is_old", async () => {
+    const { removeStaleCounters } = await import("./staleCounters.ts");
+    const stateDir = mkdtempSync(`${tmpdir()}/turn-counter-list-`);
+    const longAgo = new Date(1000 * 1000);
+    writeFileSync(`${stateDir}/abc.json`, "{}");
+    utimesSync(`${stateDir}/abc.json`, longAgo, longAgo);
+    writeFileSync(`${stateDir}/abc-committed-task-check.txt`, "list");
+    await removeStaleCounters(Math.floor(Date.now() / 1000), 14, stateDir);
+    const remaining = readdirSync(stateDir);
+    rmSync(stateDir, { recursive: true, force: true });
+    assert.deepEqual(remaining, ["abc-committed-task-check.txt"]);
+});
+
 test("test_cleanup_is_skipped_when_a_fresh_lock_file_exists", async () => {
     const { removeStaleCountersUnderLock } = await import("./staleCounters.ts");
     // Step 1: make a state folder with an old counter file and a lock file made just now.

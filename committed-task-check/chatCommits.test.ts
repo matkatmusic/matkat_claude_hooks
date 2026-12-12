@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-import { appendEditToChat, assertBlocksWithCommit, createCommit, createCommitInChat, executeGit, executeHook, findTopLevelFolder, readReason, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { appendEditToChat, assertBlocksWithCommit, createCommit, createCommitInChat, executeGit, executeHook, findTopLevelFolder, readListFileNamedInMessage, setUpFixture, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 test("test_submodule_commit_is_caught", () => {
     // Scenario: the repo holds a submodule, and the transcript is created after the submodule is added.
@@ -34,12 +34,12 @@ test("test_only_the_chats_own_commit_is_listed", () => {
     writeTranscript(fixture);
     const ownHash = createCommitInChat(fixture, fixture.repo, "own.txt");
     const otherHash = createCommit(fixture.repo, "other.txt");
-    const reason = readReason(executeHook(fixture));
+    const listText = readListFileNamedInMessage(executeHook(fixture));
     // The list holds the own commit with its file, and not the other commit.
-    assert.ok(reason.includes(ownHash));
-    assert.ok(reason.includes("own.txt"));
-    assert.ok(!reason.includes(otherHash));
-    assert.ok(!reason.includes("other.txt"));
+    assert.ok(listText.includes(ownHash));
+    assert.ok(listText.includes("own.txt"));
+    assert.ok(!listText.includes(otherHash));
+    assert.ok(!listText.includes("other.txt"));
 });
 
 test("test_hand_commit_in_a_submodule_of_a_changed_file_is_kept", () => {

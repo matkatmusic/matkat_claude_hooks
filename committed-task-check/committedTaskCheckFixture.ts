@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 
@@ -134,6 +134,12 @@ export function executeHook(fixture: Fixture, overrides: object = {}, taskListId
     return result.stdout.trim();
 }
 
+export function readListFileNamedInMessage(output: string): string {
+    const pathMatch = readReason(output).match(/\S+-committed-task-check\.txt/);
+    assert.ok(pathMatch !== null);
+    return readFileSync(pathMatch[0], "utf8");
+}
+
 export function assertBlocksWithCommit(output: string, commitHash: string): void {
-    assert.ok(readReason(output).includes(commitHash));
+    assert.ok(readListFileNamedInMessage(output).includes(commitHash));
 }

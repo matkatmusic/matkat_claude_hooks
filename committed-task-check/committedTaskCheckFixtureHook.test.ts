@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assertBlocksWithCommit, createCommitInChat, executeHook, readReason, setUpFixture, waitPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
+import { assertBlocksWithCommit, createCommitInChat, executeHook, readListFileNamedInMessage, setUpFixture, waitPastNextSecond, writeTranscript } from "./committedTaskCheckFixture.ts";
 
 // function assertReadReasonReturnsReasonOfBlock() {
 //     const output = JSON.stringify({ decision: "block", reason: "the reason" });
@@ -63,7 +63,7 @@ test("test_runHook_blocks_for_commit_of_the_chat", () => {
     writeTranscript(fixture);
     const commitHash = createCommitInChat(fixture, fixture.repo, "second.txt");
     // The hook output is a block that names the commit.
-    assert.ok(readReason(executeHook(fixture)).includes(commitHash));
+    assert.ok(readListFileNamedInMessage(executeHook(fixture)).includes(commitHash));
 });
 test("test_runHook_prints_nothing_without_task_list_id", () => {
     const fixture = setUpFixture("pending");

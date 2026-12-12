@@ -6,8 +6,11 @@ import { closeSync, openSync, rmSync, statSync } from "node:fs";
 export async function removeStaleCounters(now: number, keepDays: number, dir: string, names?: string[]): Promise<void> {
     const cutoff = now - keepDays * 86400;
     for (const name of names ?? await readdir(dir)) {
-        const isNotJson = !name.endsWith(".json");
-        if (isNotJson)
+        // const isNotJson = !name.endsWith(".json");
+        // if (isNotJson)
+        //     continue;
+        const isCleanable = name.endsWith(".json") || name.endsWith("-committed-task-check.txt");
+        if (!isCleanable)
             continue;
         const path = `${dir}/${name}`;
         const stats = statSync(path, { throwIfNoEntry: false });
