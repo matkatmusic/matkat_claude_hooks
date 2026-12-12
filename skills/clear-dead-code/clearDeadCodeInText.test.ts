@@ -43,6 +43,26 @@ test("removes blank comment lines between commented-out code", () => {
     assert.equal(result.removed, 5);
 });
 
+test("keeps the byte order mark when a // line 1 is removed", () => {
+    assert.equal(clearDeadCode("﻿// doThing();\nkeep();\n", false).text, "﻿keep();\n");
+});
+
+test("keeps the byte order mark when a /* block on line 1 is removed", () => {
+    assert.equal(clearDeadCode("﻿/*\nconst a = 1;\n*/\nkeep();\n", false).text, "﻿keep();\n");
+});
+
+test("keeps the byte order mark when a %% line 1 is removed", () => {
+    assert.equal(clearDeadCode("﻿%% A --> B\nflowchart TD\n", true).text, "﻿flowchart TD\n");
+});
+
+test("keeps a file with a byte order mark and live code on line 1", () => {
+    assert.equal(clearDeadCode("﻿keep();\n// doThing();\n", false).text, "﻿keep();\n");
+});
+
+test("adds no byte order mark to a file that has none", () => {
+    assert.equal(clearDeadCode("// doThing();\nkeep();\n", false).text, "keep();\n");
+});
+
 test("removes a commented-out list of names", () => {
     const source = [
         "const list = [",

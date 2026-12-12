@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { clearDeadCode } from "./clearDeadCodeInText.ts";
+import { clearPythonDeadCode } from "./clearPythonDeadCode.ts";
 
 function listFilesOfPath(path: string): string[] {
     const isFolder = statSync(path).isDirectory();
@@ -26,7 +27,8 @@ function clearDeadCodeInFile(file: string): number {
     if (isMarkdown)
         return 0;
     const isMermaid = extension === ".mmd";
-    const result = clearDeadCode(readFileSync(file, "utf8"), isMermaid, file);
+    const isPython = /\.pyi?$/.test(file);
+    const result = isPython ? clearPythonDeadCode(file) : clearDeadCode(readFileSync(file, "utf8"), isMermaid, file);
     const isChanged = result.removed > 0;
     if (!isChanged)
         return 0;

@@ -30,7 +30,7 @@ function isRunOpenKind(kind: LineKind): boolean {
     return isCode || isProse;
 }
 
-function markCommentedCodeRuns(kinds: LineKind[], isRemoved: boolean[]): number {
+export function markCommentedCodeRuns(kinds: LineKind[], isRemoved: boolean[]): number {
     let removed = 0;
     let runStart = 0;
     for (let index = 0; index < kinds.length; index++) {
@@ -43,7 +43,7 @@ function markCommentedCodeRuns(kinds: LineKind[], isRemoved: boolean[]): number 
     return removed;
 }
 
-function listKeptLines(lines: string[], isRemoved: boolean[]): string[] {
+export function listKeptLines(lines: string[], isRemoved: boolean[]): string[] {
     const kept: string[] = [];
     for (let index = 0; index < lines.length; index++) {
         if (!isRemoved[index])
@@ -60,6 +60,8 @@ export function clearDeadCode(source: string, isMermaid: boolean, path = ""): { 
     let removed = markCommentedCodeRuns(kinds, isRemoved);
     if (!isMermaid)
         removed += markCommentedOutBlocks(lines, lineIndexesInsideStrings, isRemoved);
-    const kept = listKeptLines(lines, isRemoved);
-    return { text: kept.join("\n"), removed };
+    const text = listKeptLines(lines, isRemoved).join("\n");
+    const hasByteOrderMark = source.startsWith("﻿");
+    const isMarkRemoved = hasByteOrderMark && isRemoved[0];
+    return { text: isMarkRemoved ? `﻿${text}` : text, removed };
 }
