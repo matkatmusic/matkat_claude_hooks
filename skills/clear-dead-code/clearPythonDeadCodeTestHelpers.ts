@@ -38,3 +38,12 @@ export function assertCommentIsKept(comment: string): void {
 export function assertStringIsKept(source: string): void {
     assert.equal(getClearedText(`${source}# y = 2\n`), source);
 }
+
+export function assertBlockIsRemoved(liveCode: string, commentLines: string[]): void {
+    assert.equal(getClearedText(`${liveCode}${commentLines.join("\n")}\n`), liveCode);
+}
+
+export function assertBlockIsKept(liveCode: string, commentLines: string[]): void {
+    const source = `${liveCode}${commentLines.join("\n")}\n`;
+    assert.equal(getClearedText(source), source);
+}

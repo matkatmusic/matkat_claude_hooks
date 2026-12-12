@@ -1,6 +1,7 @@
 import { isUtf8 } from "node:buffer";
 import { readFileSync } from "node:fs";
-import { getPythonCommentPattern, isNewPythonRunStart, isPythonBodyCode, executePythonCommentScript } from "../../comment-length-limiter/pythonCommentText.ts";
+import { getPythonCommentPattern, isNewPythonRunStart, executePythonCommentScript } from "../../comment-length-limiter/pythonCommentText.ts";
+import { listPythonCodeLines, listPythonRuns } from "./listPythonCodeLines.ts";
 import type { PythonComments } from "../../comment-length-limiter/pythonCommentText.ts";
 import { listKeptLines, markCommentedCodeRuns } from "./clearDeadCodeInText.ts";
 import type { LineKind } from "./commentLineKinds.ts";
@@ -16,37 +17,38 @@ function isNeverPythonCode(body: string): boolean {
     return startsNewRun || isToolNote;
 }
 
-function isPythonKeyword(word: string): boolean {
-    return /^(False|None|True|and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|type|while|with|yield)$/.test(word);
-}
-
-// Python has no two plain words side by side, so such a line is a sentence.
-function containsTwoPlainWords(body: string): boolean {
-    const code = body.replace(/"[^"]*"|'[^']*'/g, "\"\"").replace(/#.*$/, "");
-    const wordPairs = code.matchAll(/(\w+)\s+(?=(\w+))/g);
-    for (const [, leftWord, rightWord] of wordPairs) {
-        const hasKeyword = isPythonKeyword(leftWord) || isPythonKeyword(rightWord);
-        if (!hasKeyword)
-            return true;
-    }
-    return false;
-}
-
-// The S3-7 shapes are made for the joiner. This tool removes lines, so a sentence stays.
-function isRemovablePythonCode(body: string): boolean {
-    const startsWithLabel = /^[A-Z][A-Za-z]*:\s/.test(body);
-    if (startsWithLabel)
-        return false;
-    const isSentence = containsTwoPlainWords(body);
-    if (isSentence)
-        return false;
-    const isForLine = /^for\b/.test(body);
-    const hasInWord = /\bin\b/.test(body);
-    const isTextForLine = isForLine && !hasInWord;
-    if (isTextForLine)
-        return false;
-    return isPythonBodyCode(body);
-}
+// Off since task 736: listPythonCodeLines.py asks the Python parser instead of word shapes.
+// function isPythonKeyword(word: string): boolean {
+//     return /^(False|None|True|and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|type|while|with|yield)$/.test(word);
+// }
+//
+// // Python has no two plain words side by side, so such a line is a sentence.
+// function containsTwoPlainWords(body: string): boolean {
+//     const code = body.replace(/"[^"]*"|'[^']*'/g, "\"\"").replace(/#.*$/, "");
+//     const wordPairs = code.matchAll(/(\w+)\s+(?=(\w+))/g);
+//     for (const [, leftWord, rightWord] of wordPairs) {
+//         const hasKeyword = isPythonKeyword(leftWord) || isPythonKeyword(rightWord);
+//         if (!hasKeyword)
+//             return true;
+//     }
+//     return false;
+// }
+//
+// // The S3-7 shapes are made for the joiner. This tool removes lines, so a sentence stays.
+// function isRemovablePythonCode(body: string): boolean {
+//     const startsWithLabel = /^[A-Z][A-Za-z]*:\s/.test(body);
+//     if (startsWithLabel)
+//         return false;
+//     const isSentence = containsTwoPlainWords(body);
+//     if (isSentence)
+//         return false;
+//     const isForLine = /^for\b/.test(body);
+//     const hasInWord = /\bin\b/.test(body);
+//     const isTextForLine = isForLine && !hasInWord;
+//     if (isTextForLine)
+//         return false;
+//     return isPythonBodyCode(body);
+// }
 
 function findPythonLineKind(line: string): LineKind {
     const match = getPythonCommentPattern().exec(line.trimEnd());
@@ -54,10 +56,7 @@ function findPythonLineKind(line: string): LineKind {
         return "other";
     const body = match[3].trim();
     const isNeverCodeBody = isNeverPythonCode(body);
-    if (isNeverCodeBody)
-        return "splitter";
-    const isCode = isRemovablePythonCode(body);
-    return isCode ? "code" : "prose";
+    return isNeverCodeBody ? "splitter" : "prose";
 }
 
 // The extra last "other" entry closes the last run.
@@ -71,9 +70,16 @@ function listPythonLineKinds(lines: string[], commentLineIndexes: Set<number>): 
     return kinds;
 }
 
+function markPythonCodeKinds(source: string, kinds: LineKind[]): void {
+    const codeLineIndexes = listPythonCodeLines(source, listPythonRuns(kinds));
+    for (const index of codeLineIndexes)
+        kinds[index] = "code";
+}
+
 function removePythonCommentedCode(source: string, comments: PythonComments): ClearedSource {
     const lines = source.split("\n");
     const kinds = listPythonLineKinds(lines, new Set(comments.commentLineIndexes));
+    markPythonCodeKinds(source, kinds);
     const isRemoved = new Array<boolean>(lines.length).fill(false);
     const removed = markCommentedCodeRuns(kinds, isRemoved);
     const text = listKeptLines(lines, isRemoved).join("\n");
