@@ -99,6 +99,20 @@ function listFlaggedLinesEntries(debts: FileDebt[]): string[] {
     return entries;
 }
 
+function buildRewriteSentences(debts: FileDebt[]): string {
+    const typescriptSentence = "Rewrite array calls as a `for()` loop with named booleans.";
+    const pythonSentence = "Rewrite a list comprehension as a `for` loop that appends to a named list. Break a call chain into one call per line, each into a named variable. Give each side of a condition its own named boolean.";
+    const sentences = new Set<string>();
+    for (const debt of debts) {
+        const hasDebt = debt.current > 0;
+        if (!hasDebt)
+            continue;
+        const isPython = isPythonFile(debt.file);
+        sentences.add(isPython ? pythonSentence : typescriptSentence);
+    }
+    return [...sentences].join(" ");
+}
+
 function listStyleDebtReasonLines(debts: FileDebt[], newTotal: number, savedTotal: number | undefined, reformattedFiles: string[], limits: DebtLimits): string[] {
     const isFirstSighting = savedTotal === undefined;
     const target = isFirstSighting ? newTotal : savedTotal;
@@ -107,7 +121,8 @@ function listStyleDebtReasonLines(debts: FileDebt[], newTotal: number, savedTota
     const hasReformattedFiles = reformattedFiles.length > 0;
     if (hasReformattedFiles)
         reasonLines.push(`This hook reformatted these files to the house layout: ${reformattedFiles.join(", ")}. Do not revert that reformatting.`);
-    reasonLines.push(`Style debt is ${newTotal} and must drop to ${requiredTotal} or fewer. Spawn a subagent to fix up to ${limits.fixBatchSize} flagged spots. Rewrite array calls as a \`for()\` loop with named booleans. Rename functions to include a verb from \`FUNCTION_VERBS\` in \`${getEslintConfig()}\`. If you already spawned a subagent that edited the flagged file, relaunch that same subagent with \`SendMessage\`. Then stop again.`);
+    // Before the Python support, the two rewrite words were always "Rewrite array calls as a `for()` loop with named booleans."
+    reasonLines.push(`Style debt is ${newTotal} and must drop to ${requiredTotal} or fewer. Spawn a subagent to fix up to ${limits.fixBatchSize} flagged spots. ${buildRewriteSentences(debts)} Rename functions to include a verb from \`FUNCTION_VERBS\` in \`${getEslintConfig()}\`. If you already spawned a subagent that edited the flagged file, relaunch that same subagent with \`SendMessage\`. Then stop again.`);
     reasonLines.push(...listFilesWithoutTestReasonLines(debts));
     reasonLines.push(...listFlaggedLinesEntries(debts));
     return reasonLines;
