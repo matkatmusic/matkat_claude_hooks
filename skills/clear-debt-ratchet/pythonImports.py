@@ -6,6 +6,7 @@ from pathlib import Path
 from listImportRoots import listSearchFolders
 from pythonImportEdits import applyEdits, listImportEdits
 from pythonImportNames import listImportStatements, listModuleNames, listOldStems
+from pythonPatchTargets import formatTargetEdit, listPatchTargets, listPrefixes
 
 
 def listStartFolders(level: int, importerPath: Path) -> list[Path]:
@@ -87,13 +88,29 @@ def listStatementEdits(
     return listImportEdits(tree, sourceBytes, statement, newStems), notes
 
 
+def listPatchEdits(
+    tree: ast.Module, sourceBytes: bytes, importerPath: Path, renames: dict[str, str]
+) -> list[tuple[int, int, bytes]]:
+    edits = []
+    for dottedName, start in listPatchTargets(tree, sourceBytes):
+        nameMatches = []
+        for prefix in listPrefixes(dottedName):
+            matches = findModuleFiles(prefix, 0, importerPath)
+            nameMatches.append((".".join(prefix), matches))
+        newStems, _ = buildNewStems(nameMatches, renames)
+        for oldName, newStem in newStems.items():
+            edits.append(formatTargetEdit(start, oldName, newStem))
+    return edits
+
+
 def formatSource(
     pythonFile: dict[str, str], request: dict, unresolvedLines: list[str]
 ) -> str:
     importerPath = Path(pythonFile["path"])
     tree = ast.parse(pythonFile["source"])
     sourceBytes = pythonFile["source"].encode("utf-8")
-    edits = []
+    # edits = []
+    edits = listPatchEdits(tree, sourceBytes, importerPath, request["renames"])
     for node in listImportStatements(tree):
         statementEdits, notes = listStatementEdits(
             tree, sourceBytes, node, importerPath, request

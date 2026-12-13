@@ -87,6 +87,7 @@ export function collectPythonChanges(repoRoot: string, renames: Map<string, stri
     for (const file of imports.files)
         changes.newSources.set(file.path, file.source);
     changes.unresolvedLines.push(...imports.unresolvedLines);
-    changes.unresolvedLines.push("left for you: Python file renames do not follow importlib, __import__ or module names built at run time. Check them by hand.");
+    // changes.unresolvedLines.push("left for you: Python file renames do not follow importlib, __import__ or module names built at run time. Check them by hand.");
+    changes.unresolvedLines.push("left for you: Python file renames do not follow __import__ or module names built at run time. Check them by hand.");
     return changes;
 }

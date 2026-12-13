@@ -31,3 +31,32 @@ test("test_a_typescript_rename_leaves_python_files_unchanged", () => {
     // the .py text is unchanged
     assert.equal(readRepoFile(repo, "a.py"), `NAME = "bad_name.ts"\n`);
 });
+
+test("test_a_rewritten_patch_target_gives_no_left_for_you_line", () => {
+    // a test file patches foo_bar and also holds the name in an f-string, a joined string, a variable and a log text
+    const kept = `patch(f"foo_bar.{name}")\npatch("foo_bar." + name)\nNAME = "foo_bar.x"\nprint("foo_bar.x")\n`;
+    const repo = createRepo({ "foo_bar.py": "", "use.py": `monkeypatch.setattr("foo_bar.run", 1)\n${kept}` });
+    const run = executeRenameOfLog(repo, ["foo_bar.py"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readRepoFile(repo, "use.py"), `monkeypatch.setattr("fooBar.run", 1)\n${kept}`);
+    assert.ok(!run.stdout.includes("use.py:1:"), run.stdout);
+    for (const lineNumber of [2, 3, 4, 5])
+        assert.ok(run.stdout.includes(`left for you: use.py:${lineNumber}:`), run.stdout);
+});
+
+test("test_a_python_file_that_does_not_parse_keeps_its_patch_target", () => {
+    const text = `patch("foo_bar.x")\ndef (:\n`;
+    const repo = createRepo({ "foo_bar.py": "", "broken.py": text });
+    const run = executeRenameOfLog(repo, ["foo_bar.py"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readRepoFile(repo, "broken.py"), text);
+    assert.ok(run.stdout.includes("left for you: broken.py:1:"), run.stdout);
+});
+
+test("test_a_typescript_rename_keeps_a_python_patch_target", () => {
+    const text = `patch("bad_name.x")\n`;
+    const repo = createRepo({ "bad_name.ts": "", "bad_name.py": "", "a.py": text });
+    const run = executeRenameOfLog(repo, ["bad_name.ts"]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readRepoFile(repo, "a.py"), text);
+});

@@ -25,3 +25,9 @@ def formatFooBarRename(
         request = {"repoRoot": folderText, "renames": renames, "files": [importer]}
         answer = formatImports(request)
     return answer["files"][0]["source"], answer["unresolvedLines"]
+
+
+def formatPatchedSource(source: str) -> str:
+    sources = {"foo_bar.py": "", "use.py": source}
+    patchedSource, _ = formatFooBarRename(sources, "foo_bar.py", "use.py")
+    return patchedSource
