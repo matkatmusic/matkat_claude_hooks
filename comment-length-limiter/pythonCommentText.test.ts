@@ -15,6 +15,14 @@ test("test_prose_is_not_code", () => {
         assert.equal(isPythonBodyCode(body), false, body);
 });
 
+test("test_a_commented_out_yield_of_a_sum_is_code", () => {
+    assert.equal(isPythonBodyCode("yield total + tax"), true);
+});
+
+test("test_a_commented_out_call_with_a_trailing_comment_is_code", () => {
+    assert.equal(isPythonBodyCode("send(total)  # later"), true);
+});
+
 test("test_a_python_directive_starts_a_new_run", () => {
     const bodies = ["noqa", "type: ignore", "-*- coding: utf-8 -*-", "!/usr/bin/env python3", "/// script", "test-helpers", "-----", "ponytail: short"];
     for (const body of bodies)

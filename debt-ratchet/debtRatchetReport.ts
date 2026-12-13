@@ -6,6 +6,8 @@ import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtComp
 import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
 import { addSameNameDebts } from "./debtRatchetSameName.ts";
 import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
+import { isPythonFile } from "./debtPython.ts";
+import { listParsedFiles, listTopLevelPythonNames } from "./listParsedFiles.ts";
 import { applyReflowToFile } from "../comment-length-limiter/reflowComments.ts";
 import { listOverCapLines } from "../comment-length-limiter/reflowReport.ts";
 import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
@@ -30,11 +32,7 @@ function isNameExported(source: string, exportList: string[], name: string): boo
 }
 
 // Not covered: `export { x as y }`, and methods of an exported class.
-function listExportedNames(filePath: string, names: string[]): string[] {
-    const hasNames = names.length > 0;
-    if (!hasNames)
-        return [];
-    const source = readFileSync(filePath, "utf8");
+function listTypeScriptExportedNames(source: string, names: string[]): string[] {
     const exportList = new Bun.Transpiler({ loader: "ts" }).scan(source).exports;
     const exportedNames: string[] = [];
     for (const name of names) {
@@ -43,6 +41,17 @@ function listExportedNames(filePath: string, names: string[]): string[] {
             exportedNames.push(name);
     }
     return exportedNames;
+}
+
+export function listExportedNames(filePath: string, names: string[]): string[] {
+    const hasNames = names.length > 0;
+    if (!hasNames)
+        return [];
+    const source = readFileSync(filePath, "utf8");
+    const isPython = isPythonFile(filePath);
+    if (isPython)
+        return listTopLevelPythonNames(source, names);
+    return listTypeScriptExportedNames(source, names);
 }
 
 function buildDebtLine(filePath: string, printedLines: number[]): string {
@@ -76,15 +85,21 @@ function computeRepoDebts(repoRoot: string, files: string[], shouldFix: boolean)
 
 // shouldFix false: no file of the repo changes.
 function collectRepoDebt(repoRoot: string, files: string[], maxFileLines: number, shouldFix: boolean): RepoDebtReport {
+    const parsedFiles = listParsedFiles(files);
     const report: RepoDebtReport = { overLimitFiles: [], debtLines: [], fileDebtCounts: {}, details: {}, exportedFunctionsToRename: [] };
-    const debts = computeRepoDebts(repoRoot, files, shouldFix);
-    for (let i = 0; i < files.length; i++) {
+    // const debts = computeRepoDebts(repoRoot, files, shouldFix);
+    const debts = computeRepoDebts(repoRoot, parsedFiles, shouldFix);
+    // for (let i = 0; i < files.length; i++) {
+    for (let i = 0; i < parsedFiles.length; i++) {
         const debt = debts[i];
         if (debt === undefined)
             continue;
-        for (const functionName of listExportedNames(files[i], debt.misnamedFunctionNames!))
-            report.exportedFunctionsToRename.push({ path: files[i], functionName });
-        addFileDebt(report, files[i], debt, maxFileLines, shouldFix);
+        // for (const functionName of listExportedNames(files[i], debt.misnamedFunctionNames!))
+        for (const functionName of listExportedNames(parsedFiles[i], debt.misnamedFunctionNames!))
+            // report.exportedFunctionsToRename.push({ path: files[i], functionName });
+            report.exportedFunctionsToRename.push({ path: parsedFiles[i], functionName });
+        // addFileDebt(report, files[i], debt, maxFileLines, shouldFix);
+        addFileDebt(report, parsedFiles[i], debt, maxFileLines, shouldFix);
     }
     return report;
 }

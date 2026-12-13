@@ -2,8 +2,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { getEslintBin, getEslintConfig, countEslintMessages, type EslintMessage } from "./debtEslint.ts";
-import { applyRuffFix, countPythonMessages } from "./debtPython.ts";
-import { isPythonTestMissing } from "./debtPythonTestFile.ts";
+import { applyRuffFix, countPythonMessages, isPythonFile } from "./debtPython.ts";
+import { isPythonTestMissing, listPythonTestFileCandidates } from "./debtPythonTestFile.ts";
 
 export interface DebtLimits { maxFileLines: number; debtTarget: number; fixBatchSize: number; minFileDebt: number }
 
@@ -19,6 +19,9 @@ export function buildLedger(files: Record<string, number>): { files: Record<stri
 }
 
 export function listTestFileCandidates(realFilePath: string, repoRoot: string): string[] {
+    const isPython = isPythonFile(realFilePath);
+    if (isPython)
+        return listPythonTestFileCandidates(realFilePath, repoRoot);
     const dir = dirname(realFilePath);
     const baseName = basename(realFilePath, ".ts");
     return [`${dir}/${baseName}.test.ts`, `${dir}/${baseName}.spec.ts`, `${repoRoot}/tests/${baseName}.test.ts`, `${repoRoot}/tests/test-${baseName}.ts`];
@@ -72,7 +75,8 @@ function isMissingTest(realFilePath: string, hasTestFile: boolean): boolean {
     return isTsFile && !hasTestFile && !isDeclarationFile && !isTestSuffixFile && !isSpecSuffixFile && !isHelperFile;
 }
 
-export function computeDebt(filePath: string): FileDebt | undefined {
+// export function computeDebt(filePath: string): FileDebt | undefined {
+export function computeDebt(filePath: string, shouldFix = true): FileDebt | undefined {
     const realFilePath = realpathSync(filePath);
     const repoRoot = readGitRoot(dirname(realFilePath));
     if (repoRoot === undefined)
@@ -81,11 +85,16 @@ export function computeDebt(filePath: string): FileDebt | undefined {
     // const result = countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
     // const lineCount = countFileLines(realFilePath);
     // const missingTest = isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
-    const isPythonFile = realFilePath.endsWith(".py");
-    const reformatted = isPythonFile ? applyRuffFix(realFilePath, repoRoot) : applyEslintFix(realFilePath, repoRoot);
-    const result = isPythonFile ? countPythonMessages(realFilePath, repoRoot) : countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
+    // const isPythonFile = realFilePath.endsWith(".py");
+    // const reformatted = isPythonFile ? applyRuffFix(realFilePath, repoRoot) : applyEslintFix(realFilePath, repoRoot);
+    // const result = isPythonFile ? countPythonMessages(realFilePath, repoRoot) : countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
+    // const missingTest = isPythonFile ? isPythonTestMissing(realFilePath, repoRoot) : isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
+    const isPython = isPythonFile(realFilePath);
+    const applyFix = isPython ? applyRuffFix : applyEslintFix;
+    const reformatted = shouldFix ? applyFix(realFilePath, repoRoot) : false;
+    const result = isPython ? countPythonMessages(realFilePath, repoRoot) : countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
     const lineCount = countFileLines(realFilePath);
-    const missingTest = isPythonFile ? isPythonTestMissing(realFilePath, repoRoot) : isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
+    const missingTest = isPython ? isPythonTestMissing(realFilePath, repoRoot) : isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
     const current = result.count + (missingTest ? 1 : 0);
     return { file: filePath, current, lines: result.lines, reformatted, lineCount, missingTest, misnamedFunctionNames: result.misnamedFunctionNames, eslintMessages: result.eslintMessages };
 }

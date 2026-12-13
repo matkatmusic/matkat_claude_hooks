@@ -26,7 +26,8 @@ function buildWords(count: number): string {
 export function createHooksCopy(limiterValues: object | undefined): string {
     const hooksRoot = getHooksRoot();
     const copy = realpathSync(mkdtempSync(`${tmpdir()}/word limit hooks-`));
-    for (const folder of ["comment-length-limiter", "shared", "debt-ratchet", "skills/clear-debt-ratchet", "skills/prune-tests", "skills/prune-shared-tasklist"])
+    // for (const folder of ["comment-length-limiter", "shared", "debt-ratchet", "skills/clear-debt-ratchet", "skills/prune-tests", "skills/prune-shared-tasklist"])
+    for (const folder of ["comment-length-limiter", "shared", "debt-ratchet", "skills/clear-dead-code","skills/clear-debt-ratchet", "skills/prune-tests", "skills/prune-shared-tasklist"])
         cpSync(`${hooksRoot}/${folder}`, `${copy}/${folder}`, { recursive: true });
     symlinkSync(`${hooksRoot}/node_modules`, `${copy}/node_modules`);
     mkdirSync(`${copy}/dispatcher`);

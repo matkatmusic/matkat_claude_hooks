@@ -1,6 +1,8 @@
 // clang-format for `//` prose: rejoin wrapped comment runs onto one line, leaving commented-out code untouched.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+// import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
+import { isPythonFile, listUnparsedPythonPaths } from "../debt-ratchet/debtPython.ts";
 import type { Reflow } from "./commentText.ts";
 import { applyQuota } from "./reflowQuota.ts";
 import { formatReflows, listOverCapLines, type FileReflow } from "./reflowReport.ts";
@@ -8,18 +10,35 @@ import { applyReflowToSource } from "./reflowSource.ts";
 import { assertJoinKeepsParse } from "./reflowStrings.ts";
 import { ResultCodeRegistry } from "./resultCodes.ts";
 
-function isSkippedPath(path: string): boolean {
-    // Markdown prose is not comments; reflowing it mangles plans and docs.
-    const isMarkdown = path.endsWith(".md");
-    if (isMarkdown)
-        return true;
-    // An active tackle-tasks worktree has a sibling <worktree>.lease; the pipeline owns those files.
+function isUnparsedPythonPath(path: string): boolean {
+    const isPython = isPythonFile(path);
+    if (isPython) {
+        // ruff runs in its own folder, so a relative path must be made whole.
+        const unparsedPaths = listUnparsedPythonPaths([resolve(path)]);
+        return unparsedPaths.length > 0;
+    }
+    return false;
+}
+
+// An active tackle-tasks worktree has a sibling <worktree>.lease; the pipeline owns those files.
+function isInsideLeasedWorktree(path: string): boolean {
     for (let dir = dirname(path); dir !== dirname(dir); dir = dirname(dir)) {
         const hasLease = existsSync(`${dir}.lease`);
         if (hasLease)
             return true;
     }
     return false;
+}
+
+function isSkippedPath(path: string): boolean {
+    // Markdown prose is not comments; reflowing it mangles plans and docs.
+    const isMarkdown = path.endsWith(".md");
+    if (isMarkdown)
+        return true;
+    const isUnparsed = isUnparsedPythonPath(path);
+    if (isUnparsed)
+        return true;
+    return isInsideLeasedWorktree(path);
 }
 
 export function applyReflowToFile(path: string, shouldWrite = true): Reflow[] {

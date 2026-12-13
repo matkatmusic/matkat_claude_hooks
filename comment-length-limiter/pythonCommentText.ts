@@ -24,7 +24,8 @@ function listPythonShapePatterns(): RegExp[] {
         /^("[^"]*"|'[^']*'|\d+)\s*[,:]/,
         /^@[\w.]+(\(.*\))?$/,
         /^[\w.]+(\[.*\])?\s*(:\s*[\w.\[\], |]+)?\s*([-+*\/|&%]|\/\/|\*\*)?=(?!=)\s*\S/,
-        /^(await\s+)?[\w.]+\(.*\),?$/,
+        // /^(await\s+)?[\w.]+\(.*\),?$/,
+        /^(await\s+)?[\w.]+\(.*\),?(\s*#.*)?$/,
     ];
 }
 
@@ -32,7 +33,10 @@ function listPythonStatementPatterns(): RegExp[] {
     return [
         /^(if|elif|for|while|with|def|class|except|match|case|async)\b.*:$/,
         /^(else|try|except|finally)\s*:$/,
-        /^(return|yield|raise)(\s+([\w.]+(\(.*\))?|"[^"]*"|'[^']*'))?$/,
+        /^(if|elif)\b.*:\s+\S/,
+        // /^(return|yield|raise)(\s+([\w.]+(\(.*\))?|"[^"]*"|'[^']*'))?$/,
+        /^(return|yield)\b/,
+        /^raise(\s+([\w.]+(\(.*\))?|"[^"]*"|'[^']*'))?$/,
         /^(pass|break|continue)$/,
         /^(import\s+[\w.]+(\s+as\s+\w+)?|from\s+[\w.]+\s+import\s+[\w*(].*)$/,
         /^(assert|del|global|nonlocal)\s+[\w.]+(\s*(==|!=|<|>|,|\[|\().*)?$/,

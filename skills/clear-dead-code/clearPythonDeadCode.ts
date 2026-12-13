@@ -60,7 +60,7 @@ function findPythonLineKind(line: string): LineKind {
 }
 
 // The extra last "other" entry closes the last run.
-function listPythonLineKinds(lines: string[], commentLineIndexes: Set<number>): LineKind[] {
+export function listPythonLineKinds(lines: string[], commentLineIndexes: Set<number>): LineKind[] {
     const kinds: LineKind[] = [];
     for (let index = 0; index <= lines.length; index++) {
         const isComment = commentLineIndexes.has(index);

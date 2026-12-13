@@ -53,6 +53,13 @@ test("test_file_with_the_test_helpers_first_line_needs_no_test", () => {
     assert.equal(isPythonTestMissing(`${repoRoot}/fakeData.py`, repoRoot), false);
 });
 
+test("test_spaces_after_the_test_helpers_marker_still_count", () => {
+    // fakeData.py whose marker line ends with spaces
+    const repoRoot = createPythonRepoWithFiles({ "fakeData.py": "# test-helpers   \nx = 1\n" });
+    // isPythonTestMissing is false, as for the TypeScript marker
+    assert.equal(isPythonTestMissing(`${repoRoot}/fakeData.py`, repoRoot), false);
+});
+
 test("test_marker_on_a_later_line_does_not_count", () => {
     // # test-helpers on line 2
     const repoRoot = createPythonRepoWithFiles({ "fakeData.py": "x = 1\n# test-helpers\n" });

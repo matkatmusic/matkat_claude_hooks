@@ -1,5 +1,7 @@
 import { extname } from "node:path";
 import type ts from "typescript";
+import { isPythonFile } from "../debt-ratchet/debtPython.ts";
+import { listPythonCommentLines } from "./pythonCommentText.ts";
 
 // ponytail: strings inside HTML `<script>` blocks are not covered; parse those blocks if one breaks.
 function getScriptPathPattern(): RegExp {
@@ -95,7 +97,23 @@ function countSyntaxErrors(path: string, source: string): number {
     return loadTypescript().transpileModule(source, { fileName, reportDiagnostics: true }).diagnostics!.length;
 }
 
+function createBrokenParseError(path: string): Error {
+    return new Error(`The comment join breaks the parse, so the file keeps its old text: ${path}`);
+}
+
+function assertJoinKeepsPythonTree(path: string, source: string, joined: string): void {
+    const isPython = isPythonFile(path);
+    if (!isPython)
+        return;
+    const treeBefore = listPythonCommentLines(source).tree;
+    const treeAfter = listPythonCommentLines(joined).tree;
+    const keepsTree = treeBefore === treeAfter;
+    if (!keepsTree)
+        throw createBrokenParseError(path);
+}
+
 export function assertJoinKeepsParse(path: string, source: string, joined: string): void {
+    assertJoinKeepsPythonTree(path, source, joined);
     const isScript = getScriptPathPattern().test(path);
     if (!isScript)
         return;
@@ -104,5 +122,6 @@ export function assertJoinKeepsParse(path: string, source: string, joined: strin
         return;
     const parsesAfter = countSyntaxErrors(path, joined) === 0;
     if (!parsesAfter)
-        throw new Error(`The comment join breaks the parse, so the file keeps its old text: ${path}`);
+        // throw new Error(`The comment join breaks the parse, so the file keeps its old text: ${path}`);
+        throw createBrokenParseError(path);
 }

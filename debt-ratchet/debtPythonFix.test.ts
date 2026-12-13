@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { applyRuffFix } from "./debtPython.ts";
 import { writePythonSample } from "./debtPythonFixTestHelpers.ts";
 
@@ -43,6 +43,24 @@ test("test_ruff_fix_writes_double_quotes", () => {
     applyRuffFix(sample.filePath, sample.folder);
     // expect "one" in the file
     assert.match(readFileSync(sample.filePath, "utf8"), /"one"/);
+});
+
+test("test_ruff_fix_leaves_a_file_that_is_not_utf_8", () => {
+    // write bytes that are not UTF-8, so ruff gives E902
+    const sample = writePythonSample("sample.py", "");
+    writeFileSync(sample.filePath, Buffer.from([0xff, 0xfe, 0x41, 0x0a]));
+    // expect false and the same bytes
+    assert.equal(applyRuffFix(sample.filePath, sample.folder), false);
+    assert.deepEqual(readFileSync(sample.filePath), Buffer.from([0xff, 0xfe, 0x41, 0x0a]));
+});
+
+test("test_ruff_fix_throws_when_the_format_run_fails", () => {
+    // a read-only file that needs a new layout
+    const sample = writePythonSample("sample.py", "def getOne():\n  return 1\n");
+    chmodSync(sample.filePath, 0o444);
+    // expect the ruff format error
+    const applyToReadOnlyFile = applyRuffFix.bind(null, sample.filePath, sample.folder);
+    assert.throws(applyToReadOnlyFile, /sample\.py/);
 });
 
 test("test_ruff_fix_leaves_a_file_with_a_syntax_error", () => {

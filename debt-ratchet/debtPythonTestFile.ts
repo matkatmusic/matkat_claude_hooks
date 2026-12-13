@@ -8,6 +8,18 @@ export function isPythonTestFile(realFilePath: string): boolean {
     return hasTestPrefix && isPythonFile;
 }
 
+// The same rule as listFileNameMessages in pythonModuleRules.py.
+export function isGoodPythonFileName(fileName: string): boolean {
+    const stem = basename(fileName, ".py");
+    const allowedNames = JSON.parse(readFileSync(`${import.meta.dirname}/allowedNames.json`, "utf8")).python;
+    const isAllowedName = allowedNames.fileNames.includes(stem);
+    if (isAllowedName)
+        return true;
+    const testedName = stem.replace(/^test_/, "");
+    const isCamelCase = /^[a-z][a-zA-Z0-9]*$/.test(testedName);
+    return isCamelCase;
+}
+
 export function listPythonTestFileCandidates(realFilePath: string, repoRoot: string): string[] {
     const folder = dirname(realFilePath);
     const stem = basename(realFilePath, ".py");

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import type { FileDebt } from "./debtCompute.ts";
+// import type { FileDebt } from "./debtCompute.ts";
+import { computeDebt, type FileDebt } from "./debtCompute.ts";
 import { EslintFileResult, isTestFileMissing, existsTestFile, listRealFilePaths, listRepoRoots, readFileTextsInRepos, readEslintResultsAfterFix } from "./debtComputeBatch.ts";
+import { isPythonFile } from "./debtPython.ts";
 
 function computeDebtForRealFile(filePath: string, realFilePath: string, repoRoot: string | undefined, beforeFix: string, eslintResult: EslintFileResult | undefined): FileDebt | undefined {
     if (repoRoot === undefined)
@@ -22,7 +24,13 @@ export function computeDebtForFiles(filePaths: string[], shouldFix = true): (Fil
     const beforeFixByFile = readFileTextsInRepos(realFilePaths, repoRoots);
     const resultsByFile = readEslintResultsAfterFix(realFilePaths, repoRoots, shouldFix);
     const debts: (FileDebt | undefined)[] = [];
-    for (let i = 0; i < filePaths.length; i++)
-        debts.push(computeDebtForRealFile(filePaths[i], realFilePaths[i], repoRoots[i], beforeFixByFile[realFilePaths[i]], resultsByFile[realFilePaths[i]]));
+    for (let i = 0; i < filePaths.length; i++) {
+        const isPython = isPythonFile(realFilePaths[i]);
+        // ponytail: one ruff and checker run per .py file; batch them if a scan is too slow.
+        if (isPython)
+            debts.push(computeDebt(filePaths[i], shouldFix));
+        else
+            debts.push(computeDebtForRealFile(filePaths[i], realFilePaths[i], repoRoots[i], beforeFixByFile[realFilePaths[i]], resultsByFile[realFilePaths[i]]));
+    }
     return debts;
 }

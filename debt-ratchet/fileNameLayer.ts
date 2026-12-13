@@ -4,6 +4,8 @@ import { basename, resolve } from "node:path";
 import { ESLint } from "eslint";
 import { buildLedger } from "./debtCompute.ts";
 import type { EslintMessage } from "./debtEslint.ts";
+import { isPythonFile } from "./debtPython.ts";
+import { isGoodPythonFileName } from "./debtPythonTestFile.ts";
 import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 import type { DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 
@@ -62,6 +64,20 @@ function createNameLog(results: ESLint.LintResult[]): DebtLog {
     return log;
 }
 
+function addPythonFileNames(log: DebtLog, filePaths: string[]): void {
+    for (const filePath of filePaths) {
+        const isPython = isPythonFile(filePath);
+        if (!isPython)
+            continue;
+        const fileName = basename(filePath);
+        const isGoodName = isGoodPythonFileName(fileName);
+        if (isGoodName)
+            continue;
+        log.files[filePath] = 1;
+        addDetail(log, filePath, [{ line: 1, column: 1, message: `The filename "${fileName}" does not match the "CAMEL_CASE" pattern` }]);
+    }
+}
+
 function writeNameLog(log: DebtLog, repoRoot: string): void {
     const settings = readSettings(getDispatcherDirectory());
     const logFolder = getValues(settings, "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_LEDGER_DIR;
@@ -87,10 +103,15 @@ export async function buildFileNameLog(filePaths: string[], repoRoot: string): P
     const tsPaths = listTsPaths(filePaths);
     // The linter takes an empty list as "every file".
     const hasTsPaths = tsPaths.length > 0;
-    if (!hasTsPaths)
-        return undefined;
-    const results = await createFileNameLinter(repoRoot).lintFiles(tsPaths);
+    // if (!hasTsPaths)
+    //     return undefined;
+    // const results = await createFileNameLinter(repoRoot).lintFiles(tsPaths);
+    let results: ESLint.LintResult[] = [];
+    if (hasTsPaths)
+        results = await createFileNameLinter(repoRoot).lintFiles(tsPaths);
     const log = createNameLog(results);
+    addPythonFileNames(log, filePaths);
+    log.total = buildLedger(log.files).total;
     const hasBadNames = log.total > 0;
     return hasBadNames ? log : undefined;
 }

@@ -12,6 +12,10 @@ export function getPythonCommand(): string[] {
     return ["uv", "run", "--no-project", "--managed-python", "--python", "3.13", "python"];
 }
 
+export function isPythonFile(filePath: string): boolean {
+    return filePath.endsWith(".py");
+}
+
 export function getRuffConfig(): string {
     return resolve(import.meta.dirname, "ruff.toml");
 }

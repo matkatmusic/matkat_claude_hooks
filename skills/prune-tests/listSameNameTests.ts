@@ -5,9 +5,11 @@ import { listDuplicateTests } from "./listDuplicateTests.ts";
 import { listTestFiles } from "./listTestChunks.ts";
 import { listTestsInFile, type TestList, type TestRecord, type UnsupportedTest } from "./listTests.ts";
 
-export function listSameNameTests(tests: TestRecord[]): TestRecord[] {
+// export function listSameNameTests(tests: TestRecord[]): TestRecord[] {
+export function listSameNameTests<NamedTest extends Pick<TestRecord, "title">>(tests: NamedTest[]): NamedTest[] {
     const uniqueTests = new Set<string>();
-    const sameNameTests: TestRecord[] = [];
+    // const sameNameTests: TestRecord[] = [];
+    const sameNameTests: NamedTest[] = [];
     for (const record of tests) {
         const count = uniqueTests.size;
         uniqueTests.add(record.title);

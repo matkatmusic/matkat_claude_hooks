@@ -3,6 +3,7 @@ import { dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { isTestHelperFile, listTestFileCandidates } from "./debtCompute.ts";
 import { getEslintBin, getEslintConfig, listEslintMessages, listMisnamedFunctionNames, type EslintMessage } from "./debtEslint.ts";
+import { isPythonFile } from "./debtPython.ts";
 
 export interface EslintFileResult { lines: number[]; misnamedFunctionNames: string[]; eslintMessages: EslintMessage[] }
 
@@ -70,16 +71,23 @@ export function listRepoRoots(realFilePaths: string[]): (string | undefined)[] {
     return repoRoots;
 }
 
+function appendFileToRepoGroup(realFilesByRepoRoot: Record<string, string[]>, repoRoot: string, realFilePath: string): void {
+    const isNewRepoRoot = realFilesByRepoRoot[repoRoot] === undefined;
+    if (isNewRepoRoot)
+        realFilesByRepoRoot[repoRoot] = [];
+    realFilesByRepoRoot[repoRoot].push(realFilePath);
+}
+
 function collectFilesByRepoRoot(realFilePaths: string[], repoRoots: (string | undefined)[]): Record<string, string[]> {
     const realFilesByRepoRoot: Record<string, string[]> = {};
     for (let i = 0; i < realFilePaths.length; i++) {
         const repoRoot = repoRoots[i];
         if (repoRoot === undefined)
             continue;
-        const isNewRepoRoot = realFilesByRepoRoot[repoRoot] === undefined;
-        if (isNewRepoRoot)
-            realFilesByRepoRoot[repoRoot] = [];
-        realFilesByRepoRoot[repoRoot].push(realFilePaths[i]);
+        const isPython = isPythonFile(realFilePaths[i]);
+        if (isPython)
+            continue;
+        appendFileToRepoGroup(realFilesByRepoRoot, repoRoot, realFilePaths[i]);
     }
     return realFilesByRepoRoot;
 }
