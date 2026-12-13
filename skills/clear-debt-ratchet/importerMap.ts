@@ -1,7 +1,9 @@
 // Tells which files import a given file.
 import { existsSync, readFileSync } from "node:fs";
 import ts from "typescript";
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listImportTargets } from "./importText.ts";
+import { readPythonFacts } from "./pythonFacts.ts";
 
 function findImportedPath(importerPath: string, specifier: string): string | undefined {
     const isRelative = specifier.startsWith(".");
@@ -30,13 +32,28 @@ function addImportsOfFile(importerMap: Map<string, Set<string>>, importerPath: s
     }
 }
 
+// One call for all the files, so Python starts once.
+function addPythonImports(importerMap: Map<string, Set<string>>, pythonPaths: string[]): void {
+    if (pythonPaths.length === 0)
+        return;
+    for (const [importerPath, facts] of Object.entries(readPythonFacts(pythonPaths))) {
+        for (const importedPath of facts.importedFiles)
+            addImporter(importerMap, importedPath, importerPath);
+    }
+}
+
 // ponytail: direct importers only. A file that reaches the value through a re-export file is not in the set; checkLap finds the break.
 export function buildImporterMap(filePaths: string[]): Map<string, Set<string>> {
     const importerMap = new Map<string, Set<string>>();
+    const pythonPaths: string[] = [];
     for (const filePath of filePaths) {
         const isTsFile = filePath.endsWith(".ts");
         if (isTsFile)
             addImportsOfFile(importerMap, filePath);
+        const isPython = isPythonFile(filePath);
+        if (isPython)
+            pythonPaths.push(filePath);
     }
+    addPythonImports(importerMap, pythonPaths);
     return importerMap;
 }

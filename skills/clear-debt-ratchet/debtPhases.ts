@@ -14,7 +14,10 @@ export enum DebtPhase {
 // The rules of the debt-ratchet that make test file form debt.
 export function listTestFileMessages(): string[] {
     const { TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE } = require("../../debt-ratchet/eslint.config.js");
-    return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE];
+    // A copy of DebtMessage.TestFileContent in debt-ratchet/pythonSource.py.
+    const pythonTestFileMessage = "A test file holds only imports and test_ functions. Write code that one test uses inside that test_ function. Move only code that two or more tests share to a helper file whose first line is # test-helpers.";
+    // return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE];
+    return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE, pythonTestFileMessage];
 }
 
 export function listTestFormLines(log: DebtLog): string[] {

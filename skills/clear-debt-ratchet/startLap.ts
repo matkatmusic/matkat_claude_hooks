@@ -7,6 +7,8 @@ import { LapActionName } from "./lapAction.ts";
 import { readDebtOrder, readDebtPaths } from "./orderDebtFixes.ts";
 import { launchLap } from "./startLapLaunch.ts";
 import { listLapTestFields } from "./submoduleTests.ts";
+import { addPythonTestFacts } from "./pythonTestCommands.ts";
+import { listPythonPaths } from "./pythonChecks.ts";
 
 // The output is captured, so only the JSON object reaches stdout.
 function executeProgram(programPath: string): string {
@@ -57,6 +59,13 @@ function parsePositiveNumber(text: string, meaning: string): number {
     return Number(text);
 }
 
+export function mergeLapReport(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): Record<string, unknown> {
+    // The Python lines are added after the spread: it replaces testStepLines.
+    const lapReport: Record<string, unknown> = { ...report, ...listLapTestFields(report.action, repoRoot), leftForYou };
+    addPythonTestFacts(lapReport, leftForYou, repoRoot, pythonPaths);
+    return lapReport;
+}
+
 function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: string, order: ReturnType<typeof readDebtOrder>, leftForYou: string[], onlyPhase: DebtPhase | undefined): void {
     const { logPath, maxFileLines, log, splitFiles, fixFiles } = order;
     const report = launchLap({ maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines, onlyPhase }, log, splitFiles, fixFiles);
@@ -65,7 +74,8 @@ function printLaunchedLap(maxHelpers: number, filesPerAgent: number, repoRoot: s
         leftForYou.push(...(report.leftForYou as string[]));
     // Every action carries the lines: step 1 of the skill shows them before it reads the action.
     // console.log(JSON.stringify({ ...report, leftForYou }));
-    console.log(JSON.stringify({ ...report, ...listLapTestFields(report.action, repoRoot), leftForYou }));
+    // console.log(JSON.stringify({ ...report, ...listLapTestFields(report.action, repoRoot), leftForYou }));
+    console.log(JSON.stringify(mergeLapReport(report, leftForYou, repoRoot, listPythonPaths(repoRoot))));
 }
 
 function main(): void {

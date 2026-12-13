@@ -2,7 +2,20 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { collectFixFacts } from "./buildFixPrompt.ts";
+import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
 import { createDetail, createRepo, createSourceFacts } from "./findTestPathTestHelpers.ts";
+
+test("test_getNewTestPath_gives_a_test_prefix_for_python", () => {
+    // Call with /p/orderTotals.py. The result is /p/test_orderTotals.py.
+    assert.equal(getNewTestPath("/p/orderTotals.py", "/p"), "/p/test_orderTotals.py");
+});
+
+test("test_findExistingTestPath_finds_a_python_test_file", () => {
+    // A temp git repo has a.py and test_a.py.
+    const repo = createRepo({ "a.py": "x\n", "test_a.py": "x\n" });
+    // The result is the path of test_a.py.
+    assert.equal(findExistingTestPath(`${repo}/a.py`), `${repo}/test_a.py`);
+});
 
 test("test_a_missing_test_gets_the_absolute_test_ts_path", () => {
     const repo = createRepo({ "sub/a.ts": "x\n" });

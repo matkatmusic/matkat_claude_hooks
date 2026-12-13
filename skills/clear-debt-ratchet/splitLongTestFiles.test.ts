@@ -2,7 +2,8 @@
 // splitLongTestFiles cuts a long test file between two tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { splitLongTestFiles } from "./splitLongTestFiles.ts";
+// import { splitLongTestFiles } from "./splitLongTestFiles.ts";
+import { addTestSplits, splitLongTestFiles } from "./splitLongTestFiles.ts";
 import { createSplitRepo, formatFunctions } from "./splitTestHelper.ts";
 import { executeSplit } from "./splitLongFilesTestHelpers.ts";
 import { assertEachTestFileRuns, formatBigTest, formatTest, formatTestFile, formatTests, readText } from "./splitLongTestFilesTestHelpers.ts";
@@ -56,4 +57,15 @@ test("test_a_long_new_test_file_of_a_cut_is_split_too", { timeout: 60000 }, asyn
     const { repo, report } = await executeSplit(files, ["a.ts"], 20);
     assert.deepEqual(report.leftFiles, []);
     assertEachTestFileRuns(repo, ["a.test.ts", "aPart2.test.ts", "aPart3.test.ts"], 20, 7);
+});
+
+test("test_a_long_python_test_file_is_left_for_the_split_helper", { timeout: 60000 }, () => {
+    // a lap file a.py with a long test_a.py
+    const text = "test(\"t_n1\", print)\n".repeat(30);
+    const repo = createSplitRepo({ "a.py": "def get_value():\n    return 1\n", "test_a.py": text });
+    // test_a.py is unchanged and is in leftFiles
+    const report = { newFiles: [], leftFiles: [] };
+    const assertLeftForHelper = () => assert.deepEqual(addTestSplits(repo, report, [`${repo}/a.py`], 20).leftFiles, [`${repo}/test_a.py`]);
+    assert.doesNotThrow(assertLeftForHelper);
+    assert.equal(readText(repo, "test_a.py"), text);
 });

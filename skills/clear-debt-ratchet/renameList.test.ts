@@ -6,6 +6,8 @@ import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { addAllFilesInCommit, createRepo, getReportPath, getSourceText, readRepoFile, executeBun, executeReportThenRename } from "./renameDebtTestHelper.ts";
 import { assertNameBecomesNewNameAndPassesTheRealRule, assertNameHasNoGoodNameAndThrows, assertTheScriptThrowsAndChangesNothing } from "./renameListTestHelpers.ts";
+import { addRename, getRuleFileName } from "./renameList.ts";
+import { isGoodPythonFileName } from "../../debt-ratchet/debtPythonTestFile.ts";
 
 test("test_diagram-parts.ts_becomes_diagramParts.ts_and_passes_the_real_rule", () => {
     assertNameBecomesNewNameAndPassesTheRealRule("diagram-parts.ts", "diagramParts.ts");
@@ -90,4 +92,49 @@ test("test_when_two_files_get_the_same_new_name_the_script_keeps_both_and_change
 
 test("test_when_one_file_has_no_good_name_the_script_throws_and_changes_nothing", () => {
     assertTheScriptThrowsAndChangesNothing({ "a-b.ts": getSourceText(), "2-way.ts": getSourceText() });
+});
+
+test("test_a_python_name_with_underscores_becomes_camel_case", () => {
+    // parse_debt_log.py becomes parseDebtLog.py
+    assert.equal(getRuleFileName("parse_debt_log.py"), "parseDebtLog.py");
+});
+test("test_a_python_test_file_keeps_its_test_prefix", () => {
+    // test_parse_debt_log.py becomes test_parseDebtLog.py
+    assert.equal(getRuleFileName("test_parse_debt_log.py"), "test_parseDebtLog.py");
+});
+test("test_a_good_python_file_name_stays", () => {
+    // __init__.py, __main__.py and parseDebtLog.py come back unchanged
+    assert.equal(getRuleFileName("__init__.py"), "__init__.py");
+    assert.equal(getRuleFileName("__main__.py"), "__main__.py");
+    assert.equal(getRuleFileName("parseDebtLog.py"), "parseDebtLog.py");
+});
+test("test_a_private_python_name_loses_its_underscore", () => {
+    // _helpers.py becomes helpers.py
+    assert.equal(getRuleFileName("_helpers.py"), "helpers.py");
+});
+test("test_a_hyphen_python_name_becomes_camel_case", () => {
+    // my-tool.py becomes myTool.py
+    assert.equal(getRuleFileName("my-tool.py"), "myTool.py");
+});
+test("test_a_python_name_that_starts_with_a_digit_throws", () => {
+    // 0001_initial.py throws with 'Rename it by hand'
+    assert.throws(getRuleFileName.bind(null, "0001_initial.py"), /Rename it by hand/);
+});
+test("test_the_rename_list_keeps_the_test_prefix_of_a_python_file", () => {
+    // addRename puts test_parseDebtLog.py in the list
+    const renames = new Map<string, string>();
+    addRename(renames, "/repo/test_parse_debt_log.py");
+    assert.equal(renames.get("/repo/test_parse_debt_log.py"), "/repo/test_parseDebtLog.py");
+});
+test("test_a_python_name_with_an_inner_dot_passes_the_real_rule", () => {
+    // my_tool.v2.py becomes myToolV2.py, which the file name rule accepts
+    const newName = getRuleFileName("my_tool.v2.py");
+    assert.equal(newName, "myToolV2.py");
+    assert.ok(isGoodPythonFileName(newName));
+});
+test("test_a_python_test_file_with_an_inner_dot_passes_the_real_rule", () => {
+    // test_my_tool.v2.py becomes test_myToolV2.py, which the file name rule accepts
+    const newName = getRuleFileName("test_my_tool.v2.py");
+    assert.equal(newName, "test_myToolV2.py");
+    assert.ok(isGoodPythonFileName(newName));
 });

@@ -133,15 +133,15 @@ export function collectFixFacts(sourcePath: string, projectTop: string, detail: 
     const rules = loadEslintRules();
     const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
     const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
+    const topLevelStart = sourcePath.endsWith(".py") ? "Write code inside functions." : rules.TOP_LEVEL_CODE_MESSAGE;
     // A top-level message on an exported value does not count as import work.
-    const hasTopLevelMessage = containsMessage(listLocalMessages(eslintMessages, facts.exportedValues), rules.TOP_LEVEL_CODE_MESSAGE);
+    const hasTopLevelMessage = containsMessage(listLocalMessages(eslintMessages, facts.exportedValues), topLevelStart);
     const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
     // This also checks that each message line is in the file.
     const fileFacts = getFileFacts(sourcePath, projectTop, detail, eslintMessages);
     const { keptNames, namesToPick } = splitExportedNames(sourcePath, facts.exportedNames, eslintMessages, listExportedFunctionsToName(sourcePath, projectTop, renameEntries));
     return {
-        ...fileFacts, hasImportWork,
-        ...getVerbFacts(eslintMessages, rules, facts, keptNames),
+        ...fileFacts, hasImportWork, ...getVerbFacts(eslintMessages, rules, facts, keptNames),
         ...getTestFacts(detail, facts, hasImportWork),
         ...getExportFacts(eslintMessages, facts.exportedValues, namesToPick),
     };

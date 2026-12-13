@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { listProjectPythonTests } from "./projectPythonTests.ts";
+import { createRepoWithChangedInnerSubmodule, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
+import { listChangedSubmodules } from "./submoduleTests.ts";
+
+test("test_listChangedSubmodules_is_exported_and_lists_only_the_changed_submodule", () => {
+    // one changed submodule and one unchanged submodule
+    const repo = createRepoWithPythonSubmodules({});
+    // assert only the changed folder
+    assert.deepEqual(listChangedSubmodules(repo), [`${repo}/lib`]);
+});
+
+test("test_listProjectPythonTests_runs_the_root_without_submodule_files", () => {
+    // test files in the root and in two submodules
+    const repo = createRepoWithPythonSubmodules({ "test_root.py": "" });
+    const paths = ["test_root.py", "lib/test_lib.py", "still/test_still.py"];
+    const commands = listProjectPythonTests(repo, paths, []).pythonTestCommands;
+    // assert the root has one command, for the root folder only
+    const rootCommands: string[] = [];
+    for (const command of commands) {
+        const isRootCommand = command.startsWith(`env -C "${repo}" `);
+        if (isRootCommand)
+            rootCommands.push(command);
+    }
+    assert.deepEqual(rootCommands, [formatRunnerCommand(repo, "python3", ".")]);
+});
+
+test("test_listProjectPythonTests_calls_each_changed_submodule_in_its_own_folder", () => {
+    const repo = createRepoWithPythonSubmodules({});
+    const paths = [`${repo}/lib/test_lib.py`, `${repo}/still/test_still.py`];
+    // assert one command for the changed submodule, none for the unchanged one
+    assert.deepEqual(listProjectPythonTests(repo, paths, []).pythonTestCommands, [formatRunnerCommand(`${repo}/lib`, "python3", ".")]);
+});
+
+test("test_listProjectPythonTests_gives_an_inner_submodule_file_to_the_inner_folder", () => {
+    // a changed submodule inside an unchanged submodule
+    const repo = createRepoWithChangedInnerSubmodule();
+    const commands = listProjectPythonTests(repo, ["outer/inner/test_in.py"], []).pythonTestCommands;
+    // assert the command of the inner folder
+    assert.deepEqual(commands, [formatRunnerCommand(`${repo}/outer/inner`, "python3", ".")]);
+});
+
+test("test_listProjectPythonTests_ignores_each_submodule_in_a_root_pytest_run", () => {
+    // a root pytest project with two submodules
+    const repo = createRepoWithPythonSubmodules({ "pytest.ini": "[pytest]\n", "test_root.py": "" });
+    const commands = listProjectPythonTests(repo, ["test_root.py"], []).pythonTestCommands;
+    // assert one --ignore for each submodule
+    assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest --ignore="lib" --ignore="still"`]);
+});
+
+test("test_listProjectPythonTests_does_not_name_a_submodule_with_a_python_command", () => {
+    // lib has a Python test, web has none
+    const repo = createRepoWithPythonSubmodules({});
+    const tests = listProjectPythonTests(repo, ["lib/test_lib.py"], ["lib", "web"]);
+    // assert only web is left
+    assert.deepEqual(tests.submodulesWithoutTestCommand, ["web"]);
+});

@@ -46,6 +46,9 @@ function listOverflowTests(source: ts.SourceFile, overflow: number): ts.Statemen
 
 // Gives the path of the new test file, or undefined when no test can move.
 function splitTestFile(repoRoot: string, testFile: string, overflow: number): string | undefined {
+    const isTypeScript = testFile.endsWith(".ts");
+    if (!isTypeScript)
+        return undefined;
     const moves = listOverflowTests(readSource(testFile), overflow);
     if (moves.length === 0)
         return undefined;

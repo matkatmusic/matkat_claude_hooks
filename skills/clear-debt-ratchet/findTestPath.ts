@@ -20,7 +20,7 @@ function isRunByPluginTest(packageFolder: string, sourcePath: string): boolean {
     return isCovered;
 }
 
-export function getNewTestPath(sourcePath: string, projectTop: string): string {
+function getNewTypeScriptTestPath(sourcePath: string, projectTop: string): string {
     const stem = `${dirname(sourcePath)}/${basename(sourcePath, ".ts")}`;
     let folder = dirname(sourcePath);
     while (true) {
@@ -34,6 +34,13 @@ export function getNewTestPath(sourcePath: string, projectTop: string): string {
     }
 }
 
+export function getNewTestPath(sourcePath: string, projectTop: string): string {
+    const isPythonFile = sourcePath.endsWith(".py");
+    if (isPythonFile)
+        return `${dirname(sourcePath)}/test_${basename(sourcePath)}`;
+    return getNewTypeScriptTestPath(sourcePath, projectTop);
+}
+
 // The same root that debtCompute uses: a file in a submodule has the submodule root.
 function readFileRepoRoot(sourcePath: string): string {
     const gitRoot = spawnSync("git", ["-C", dirname(sourcePath), "rev-parse", "--show-toplevel"], { encoding: "utf8" });
@@ -45,8 +52,11 @@ function readFileRepoRoot(sourcePath: string): string {
 
 export function findExistingTestPath(sourcePath: string): string | undefined {
     const isTsFile = sourcePath.endsWith(".ts");
-    if (!isTsFile)
-        return undefined;
+    const isPythonFile = sourcePath.endsWith(".py");
+    if (!isTsFile) {
+        if (!isPythonFile)
+            return undefined;
+    }
     for (const candidate of listTestFileCandidates(sourcePath, readFileRepoRoot(sourcePath))) {
         const candidateExists = existsSync(candidate);
         if (candidateExists)

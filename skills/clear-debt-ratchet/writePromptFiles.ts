@@ -4,6 +4,7 @@ import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
+import { readPythonFacts } from "./pythonFacts.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
 
 function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: string): string {
@@ -37,10 +38,36 @@ function listTracedPaths(projectTop: string, log: DebtLog, fixFiles: string[]): 
     return tracedPaths;
 }
 
+function isPythonTraceNeeded(sourcePath: string, detail: DebtLog["details"][string]): boolean {
+    const isPythonName = sourcePath.endsWith(".py");
+    if (!isPythonName)
+        return false;
+    const hasMessages = (detail.eslintMessages ?? []).length > 0;
+    const isNeeded = detail.missingTest || hasMessages;
+    return isNeeded;
+}
+
+function addPythonSourceFacts(factsByPath: Map<string, SourceFacts>, projectTop: string, log: DebtLog, fixFiles: string[]): void {
+    const pythonPaths: string[] = [];
+    for (const logKey of fixFiles) {
+        const sourcePath = resolve(projectTop, logKey);
+        const isNeeded = isPythonTraceNeeded(sourcePath, log.details[logKey]);
+        if (isNeeded)
+            pythonPaths.push(sourcePath);
+    }
+    const hasPythonPaths = pythonPaths.length > 0;
+    if (!hasPythonPaths)
+        return;
+    // A file that does not parse has no entry.
+    for (const [sourcePath, facts] of Object.entries(readPythonFacts(pythonPaths)))
+        factsByPath.set(sourcePath, { exportedNames: facts.functionNames, untestable: [], hasBlockedInitializer: facts.hasImportWork, exportedValues: [] });
+}
+
 // One TypeScript program for all files, because building it is the slow part.
 export function collectSourceFacts(projectTop: string, log: DebtLog, fixFiles: string[]): Map<string, SourceFacts> {
     const tracedPaths = listTracedPaths(projectTop, log, fixFiles);
     const factsByPath = new Map<string, SourceFacts>();
+    addPythonSourceFacts(factsByPath, projectTop, log, fixFiles);
     const hasTracedPaths = tracedPaths.length > 0;
     if (!hasTracedPaths)
         return factsByPath;

@@ -82,13 +82,11 @@ function isScriptFile(filePath: string): boolean {
     return scriptPattern.test(filePath);
 }
 
-export function listCommentRanges(filePath: string, text: string): TextRange[] {
-    const isScript = isScriptFile(filePath);
-    if (isScript)
-        return listScriptCommentRanges(text);
-    const isMarkdown = filePath.endsWith(".md");
-    if (isMarkdown)
-        return [[0, text.length]];
+// The comments of a file type that a pattern can find.
+function listPatternCommentRanges(filePath: string, text: string): TextRange[] {
+    const isPythonFile = filePath.endsWith(".py");
+    if (isPythonFile)
+        return listGroupRanges(text, /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|(#[^\n]*)/g);
     const isHtml = filePath.endsWith(".html");
     if (isHtml)
         return listGroupRanges(text, /(<!--[\s\S]*?-->)/g);
@@ -96,6 +94,16 @@ export function listCommentRanges(filePath: string, text: string): TextRange[] {
     if (isHashComment)
         return listGroupRanges(text, /"(?:[^"\\\n]|\\.)*"|'[^'\n]*'|(#[^\n]*)/g);
     return [];
+}
+
+export function listCommentRanges(filePath: string, text: string): TextRange[] {
+    const isScript = isScriptFile(filePath);
+    if (isScript)
+        return listScriptCommentRanges(text);
+    const isMarkdown = filePath.endsWith(".md");
+    if (isMarkdown)
+        return [[0, text.length]];
+    return listPatternCommentRanges(filePath, text);
 }
 
 // The same length as the text: a comment turns into spaces, so every place stays right.

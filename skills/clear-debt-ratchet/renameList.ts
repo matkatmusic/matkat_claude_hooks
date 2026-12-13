@@ -2,6 +2,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { listTestFileCandidates } from "../../debt-ratchet/debtCompute.ts";
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
+import { executePythonScript } from "./executePythonScript.ts";
+import { isGoodPythonFileName } from "../../debt-ratchet/debtPythonTestFile.ts";
 import { readRepoRoot } from "./repoFiles.ts";
 
 function formatLowerCase(capitals: string): string {
@@ -33,6 +36,26 @@ export function getCamelCaseFileName(fileName: string): string {
     return `${stem}${fileName.slice(dotIndex)}`;
 }
 
+export function getRuleFileName(fileName: string): string {
+    const isPythonName = fileName.endsWith(".py");
+    if (!isPythonName)
+        return getCamelCaseFileName(fileName);
+    const isGoodName = isGoodPythonFileName(fileName);
+    if (isGoodName)
+        return fileName;
+    // Old: const isTestName = fileName.startsWith("test_");
+    // Old: const testedName = getCamelCaseFileName(fileName.slice("test_".length));
+    // Old: return getCamelCaseFileName(fileName);
+    // An inner dot becomes "_", so the next letter turns upper case.
+    const undottedName = fileName.replace(/(?<=.)\.(?=.*\.py$)/g, "_");
+    const isTestName = undottedName.startsWith("test_");
+    if (isTestName) {
+        const testedName = getCamelCaseFileName(undottedName.slice("test_".length));
+        return `test_${testedName}`;
+    }
+    return getCamelCaseFileName(undottedName);
+}
+
 // A listed file and its test files.
 export function listFilesToRename(listedPath: string, repoRoots: Map<string, string>): string[] {
     const repoRoot = readRepoRoot(dirname(listedPath), repoRoots);
@@ -47,7 +70,8 @@ export function listFilesToRename(listedPath: string, repoRoots: Map<string, str
 }
 
 export function addRename(renames: Map<string, string>, oldPath: string): void {
-    const newPath = `${dirname(oldPath)}/${getCamelCaseFileName(basename(oldPath))}`;
+    // const newPath = `${dirname(oldPath)}/${getCamelCaseFileName(basename(oldPath))}`;
+    const newPath = `${dirname(oldPath)}/${getRuleFileName(basename(oldPath))}`;
     const isNewName = newPath !== oldPath;
     if (isNewName)
         renames.set(oldPath, newPath);
@@ -79,8 +103,25 @@ function validateNameIsFree(oldPath: string, newPath: string): void {
     }
 }
 
+// Python starts only when a new path is a .py file.
+function readReservedNames(newPaths: Iterable<string>): string[] {
+    for (const newPath of newPaths) {
+        const isPythonName = isPythonFile(newPath);
+        if (isPythonName)
+            return executePythonScript<string[]>(`${import.meta.dirname}/listReservedModuleNames.py`, {});
+    }
+    return [];
+}
+
+function validateNameIsNotReserved(newPath: string, reservedNames: string[]): void {
+    const isReservedName = reservedNames.includes(basename(newPath, ".py"));
+    if (isReservedName)
+        throw new Error(`The new name is a Python keyword or a standard library name: ${newPath}. Rename it by hand.`);
+}
+
 // Runs before any change, so a taken name leaves the repo as it was.
 export function validateNewNames(renames: Map<string, string>): void {
+    const reservedNames = readReservedNames(renames.values());
     const newPaths = new Set<string>();
     for (const [oldPath, newPath] of renames) {
         const lowerNewPath = newPath.toLowerCase();
@@ -89,5 +130,8 @@ export function validateNewNames(renames: Map<string, string>): void {
             throw new Error(`Two files get the same new name: ${newPath}. Nothing is changed.`);
         newPaths.add(lowerNewPath);
         validateNameIsFree(oldPath, newPath);
+        const isPythonName = isPythonFile(newPath);
+        if (isPythonName)
+            validateNameIsNotReserved(newPath, reservedNames);
     }
 }

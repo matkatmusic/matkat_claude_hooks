@@ -10,11 +10,23 @@ export interface SubmoduleTests {
     submodulesWithoutTestCommand: string[];
 }
 
-function listChangedSubmodules(repoRoot: string): string[] {
-    const changed: string[] = [];
+// Each submodule folder, an outer one before its inner ones.
+export function listSubmodules(repoRoot: string): string[] {
+    const folders: string[] = [];
     for (const folder of executeGit(["submodule", "foreach", "--quiet", "--recursive", "pwd"], repoRoot).split("\n")) {
-        if (folder === "")
-            continue;
+        if (folder !== "")
+            folders.push(folder);
+    }
+    return folders;
+}
+
+// function listChangedSubmodules(repoRoot: string): string[] {
+export function listChangedSubmodules(repoRoot: string): string[] {
+    const changed: string[] = [];
+    // for (const folder of executeGit(["submodule", "foreach", "--quiet", "--recursive", "pwd"], repoRoot).split("\n")) {
+    //     if (folder === "")
+    //         continue;
+    for (const folder of listSubmodules(repoRoot)) {
         // A change in a submodule inside this one does not count as a change of this one.
         const hasChanges = executeGit(["status", "--porcelain", "--ignore-submodules=all"], folder) !== "";
         if (hasChanges)
@@ -37,11 +49,17 @@ function containsTestCommand(folder: string): boolean {
     return testScript !== "";
 }
 
+// The Python lines of a lap change this sentence of the header.
+export function getOnlyCommandsSentence(): string {
+    return "Run no other test command in these folders.";
+}
+
 // A private tmux server: no session of the user is touched, and the last line ends each test session.
 function formatTestStepLines(folders: string[], tmuxFolder: string): string[] {
     // Without the folder, tmux uses the user's server: env -C stops. The hook refuses "&&".
     const tmux = `env -u TMUX -u TMUX_PANE -C ${tmuxFolder} TMUX_TMPDIR=${tmuxFolder}`;
-    const header = "These submodules changed. Run each command below one time, in this order, also after a failed run. Run no other test command in these folders. Wait until each run is finished before you start the next command. For a failed test of these commands, join a relative file path with the --cwd folder of its command.";
+    // const header = "These submodules changed. Run each command below one time, in this order, also after a failed run. Run no other test command in these folders. Wait until each run is finished before you start the next command. For a failed test of these commands, join a relative file path with the --cwd folder of its command.";
+    const header = `These submodules changed. Run each command below one time, in this order, also after a failed run. ${getOnlyCommandsSentence()} Wait until each run is finished before you start the next command. For a failed test of these commands, join a relative file path with the --cwd folder of its command.`;
     const lines = [header, `${tmux} tmux new-session -d -s debt-ratchet-tests`];
     for (const folder of folders)
         lines.push(`${tmux} bun --cwd="${folder}" run test`);

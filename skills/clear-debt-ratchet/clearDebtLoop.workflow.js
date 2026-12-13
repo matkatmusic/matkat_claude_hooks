@@ -191,6 +191,15 @@ function executeSplitJob(maxFileLines, path) {
         '- When the project has no way to run one test file, run no test. Say this in your report.',
         'When you cannot split the file and obey these rules, leave the file unchanged. Say why in your report.',
     ]
+    const isPythonFile = path.endsWith('.py')
+    if (isPythonFile)
+        lines.splice(lines.indexOf('Test run:'), 0,
+            'Rules for Python files:',
+            '- Give each new file a camelCase name, like parseDebtLog.py.',
+            '- The test file of <name>.py is test_<name>.py.',
+            '- A test file holds only imports and test_ functions. Helpers go in a file whose first line is # test-helpers.',
+            '- Do not import or run a new source file to check it.',
+            '- When the old test file holds no test after the split and no other code, remove the old test file.')
     return executeEditor(lines, `split:${path}`, 'Split', path)
 }
 function executeRepairJob(job) {
