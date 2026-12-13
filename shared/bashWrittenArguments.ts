@@ -9,9 +9,45 @@ export function containsMatchingArgument(args: string[], pattern: RegExp): boole
     return false;
 }
 
+// "ruff format" writes unless it only checks. "ruff check" writes only with --fix or --fix-only, and not with --diff.
+function isWritingRuffArguments(args: string[]): boolean {
+    const [subcommand, ...rest] = args;
+    if (subcommand === "format") {
+        const isReadOnly = containsMatchingArgument(rest, /^(--check|--diff)$/);
+        return !isReadOnly;
+    }
+    // if (subcommand === "check")
+    //     return containsMatchingArgument(rest, /^--fix$/);
+    if (subcommand === "check") {
+        const isDiffOnly = rest.includes("--diff");
+        if (!isDiffOnly)
+            return containsMatchingArgument(rest, /^--fix(-only)?$/);
+    }
+    return false;
+}
+
+// The arguments after the word "ruff", also when uv, uvx or python -m runs ruff.
+function listRuffArguments(programName: string, args: string[]): string[] {
+    if (programName === "ruff")
+        return args;
+    if (programName === "uvx")
+        return args[0] === "ruff" ? args.slice(1) : [];
+    const isPython = /^python[\d.]*$/.test(programName);
+    const runsNamedProgram = (programName === "uv" && args[0] === "run") || (isPython && args[0] === "-m");
+    if (runsNamedProgram)
+        return args[1] === "ruff" ? args.slice(2) : [];
+    return [];
+}
+
 function isWritingArguments(programName: string, args: string[]): boolean {
     const isTee = programName === "tee";
     if (isTee)
+        return true;
+    // const isRuff = programName === "ruff";
+    // if (isRuff)
+    //     return isWritingRuffArguments(args);
+    const isWritingRuff = isWritingRuffArguments(listRuffArguments(programName, args));
+    if (isWritingRuff)
         return true;
     const inPlaceFlag = /^(-[a-zA-Z]*i|--in-place)/;
     const writeFlags = new Map([["sed", inPlaceFlag], ["gsed", inPlaceFlag], ["eslint", /^--fix$/], ["prettier", /^(--write|-w)$/]]);

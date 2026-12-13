@@ -31,7 +31,8 @@ function getPathWithDiskCase(absolutePath: string): string {
 
 function listAbsolutePathsOfRoot(scanRoot: string): string[] {
     const absolutePaths: string[] = [];
-    const lines = executeGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css"], scanRoot).split("\n");
+    // const lines = executeGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css"], scanRoot).split("\n");
+    const lines = executeGit(["ls-files", "--cached", "--others", "--exclude-standard", "*.ts", "*.html", "*.css", "*.py"], scanRoot).split("\n");
     for (let i = 0; i < lines.length; i++) {
         const isEmpty = lines[i].length === 0;
         if (isEmpty)

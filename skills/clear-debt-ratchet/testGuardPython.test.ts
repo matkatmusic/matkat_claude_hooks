@@ -1,5 +1,9 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
+import { readFileSync, writeFileSync } from "node:fs";
+import { getTestSnapshotPath } from "./lapState.ts";
+import { createRepo } from "./renameDebtTestHelper.ts";
+import { writeTestSnapshot } from "./testGuardPart4.ts";
 import { getTwoPythonTests } from "./testGuardPythonTestHelpers.ts";
 import { listRestoredPaths } from "./testGuardTestHelpers.ts";
 
@@ -36,10 +40,9 @@ test("test_a_removed_test_function_outside_a_test_file_is_not_a_test", () => {
     assert.deepEqual(listRestoredPaths({ "/repo/a.py": "def test_connection():\n    pass\n" }, { "/repo/a.py": "" }), []);
 });
 
-// Off until stage 6: listFilesToScan gives no .py file yet, so this test is red today.
-// test("test_the_snapshot_holds_python_test_files", () => {
-//     const repo = createRepo({});
-//     writeFileSync(`${repo}/test_a.py`, getTwoPythonTests());
-//     writeTestSnapshot(repo);
-//     assert.ok(readFileSync(getTestSnapshotPath(repo), "utf8").includes("test_a.py"));
-// });
+test("test_the_snapshot_holds_python_test_files", () => {
+    const repo = createRepo({});
+    writeFileSync(`${repo}/test_a.py`, getTwoPythonTests());
+    writeTestSnapshot(repo);
+    assert.ok(readFileSync(getTestSnapshotPath(repo), "utf8").includes("test_a.py"));
+});

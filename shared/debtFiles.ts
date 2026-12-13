@@ -8,7 +8,8 @@ import { listWrittenWords } from "./bashWrittenWords.ts";
 // }
 
 function getDebtCheckedPathPattern(): RegExp {
-    return /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
+    // return /[^\s'"<>|;&=]+\.(ts|html|css)\b/g;
+    return /[^\s'"<>|;&=]+\.(ts|html|css|py)\b/g;
 }
 
 function findExistingResolvedPaths(rawPaths: string[], cwd: string): string[] {
@@ -24,7 +25,7 @@ function findExistingResolvedPaths(rawPaths: string[], cwd: string): string[] {
     return paths;
 }
 
-// Existing .ts, .html and .css paths that a Bash command writes.
+// Existing .ts, .html, .css and .py paths that a Bash command writes.
 export function findBashWrittenDebtCheckedPaths(command: string, cwd: string): string[] {
     // const looksLikeWrite = getBashWritePattern().test(command);
     // if (!looksLikeWrite)
@@ -43,7 +44,9 @@ function isDebtCheckedFile(path: string): boolean {
     const isTsFile = path.endsWith(".ts");
     const isHtmlFile = path.endsWith(".html");
     const isCssFile = path.endsWith(".css");
-    return isTsFile || isHtmlFile || isCssFile;
+    const isPyFile = path.endsWith(".py");
+    // return isTsFile || isHtmlFile || isCssFile;
+    return isTsFile || isHtmlFile || isCssFile || isPyFile;
 }
 
 export function filterUniqueDebtCheckedFiles(paths: string[]): string[] {
