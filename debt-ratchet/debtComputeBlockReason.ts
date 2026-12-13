@@ -1,4 +1,6 @@
-import { getEslintBin, getEslintConfig } from "./debtEslint.ts";
+// import { getEslintBin, getEslintConfig } from "./debtEslint.ts";
+import { getEslintBin, getEslintConfig, type EslintMessage } from "./debtEslint.ts";
+import { isPythonFile } from "./debtPython.ts";
 import { isLongFileWithEnoughDebt, type DebtLimits, type FileDebt } from "./debtCompute.ts";
 
 function listOversizedFiles(debts: FileDebt[], limits: DebtLimits): string[] {
@@ -31,16 +33,43 @@ function buildOversizedReason(oversizedFiles: string[], maxFileLines: number): s
     return `These files exceed the hard limit of ${maxFileLines} lines: ${oversizedFiles.join(", ")}. Split each one into separate files of ${maxFileLines} lines or fewer. No exceptions.`;
 }
 
-function listFilesWithoutTestReasonLines(debts: FileDebt[]): string[] {
+function listFilesWithoutTest(debts: FileDebt[]): string[] {
     const filesWithoutTest: string[] = [];
     for (const debt of debts) {
         if (debt.missingTest)
             filesWithoutTest.push(debt.file);
     }
+    return filesWithoutTest;
+}
+
+function containsPythonFile(files: string[]): boolean {
+    let hasPythonFile = false;
+    for (const file of files) {
+        const isPython = isPythonFile(file);
+        if (isPython)
+            hasPythonFile = true;
+    }
+    return hasPythonFile;
+}
+
+function listFilesWithoutTestReasonLines(debts: FileDebt[]): string[] {
+    const filesWithoutTest = listFilesWithoutTest(debts);
     const hasFilesWithoutTest = filesWithoutTest.length > 0;
     if (!hasFilesWithoutTest)
         return [];
-    return [`These files have no test file: ${filesWithoutTest.join(", ")}. Write a test file next to each one.`];
+    // return [`These files have no test file: ${filesWithoutTest.join(", ")}. Write a test file next to each one.`];
+    const reasonLines = [`These files have no test file: ${filesWithoutTest.join(", ")}. Write a test file next to each one.`];
+    const hasPythonFile = containsPythonFile(filesWithoutTest);
+    if (hasPythonFile)
+        reasonLines.push("A Python test file is test_<name>.py.");
+    return reasonLines;
+}
+
+function listLineMessageTexts(messages: EslintMessage[]): string[] {
+    const lineMessageTexts: string[] = [];
+    for (const message of messages)
+        lineMessageTexts.push(`line ${message.line}: ${message.message}`);
+    return lineMessageTexts;
 }
 
 function buildFlaggedLinesEntry(debt: FileDebt): string {
@@ -53,6 +82,9 @@ function buildFlaggedLinesEntry(debt: FileDebt): string {
     const needsReasonCommand = isHtmlFile || isCssFile;
     if (needsReasonCommand)
         flaggedLinesEntry += `  why: ${getEslintBin()} --config ${getEslintConfig()} '${debt.file}'`;
+    const isPython = isPythonFile(debt.file);
+    if (isPython)
+        flaggedLinesEntry += `  why: ${listLineMessageTexts(debt.eslintMessages!).join("; ")}`;
     return flaggedLinesEntry;
 }
 

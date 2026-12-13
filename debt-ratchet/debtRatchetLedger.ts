@@ -1,5 +1,6 @@
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { computeDebt, type FileDebt } from "./debtCompute.ts";
+import { isPythonTestFile } from "./debtPythonTestFile.ts";
 
 interface SavedLedger {
     files: Record<string, number>;
@@ -18,7 +19,9 @@ function isSavedFileDueForRemeasure(savedPath: string, measuredFiles: Record<str
     const isMeasuredThisTurn = savedPath in measuredFiles;
     const isDotTestFile = savedPath.endsWith(".test.ts");
     const isSpecFile = savedPath.endsWith(".spec.ts");
-    const isTestFile = isDotTestFile || isSpecFile;
+    const isPythonTest = isPythonTestFile(savedPath);
+    // const isTestFile = isDotTestFile || isSpecFile;
+    const isTestFile = isDotTestFile || isSpecFile || isPythonTest;
     const isStillThere = existsSync(savedPath);
     return !isMeasuredThisTurn && !isTestFile && isStillThere;
 }

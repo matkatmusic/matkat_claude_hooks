@@ -4,6 +4,7 @@ import { findEditedFilePaths } from "../shared/debtTranscript.ts";
 import { findSubagentEditedFilePaths } from "../shared/debtSubagentTranscript.ts";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 import { computeDebt, type FileDebt } from "./debtCompute.ts";
+import { isPythonTestFile } from "./debtPythonTestFile.ts";
 
 export interface StopHookInput {
     settings?: Record<string, string>;
@@ -58,12 +59,15 @@ function computeFileDebts(files: string[]): FileDebt[] {
     return debts;
 }
 
-function collectTestFiles(files: string[]): string[] {
+// function collectTestFiles(files: string[]): string[] {
+export function collectTestFiles(files: string[]): string[] {
     const testFiles: string[] = [];
     for (let i = 0; i < files.length; i++) {
         const isDotTestFile = files[i].endsWith(".test.ts");
         const isSpecFile = files[i].endsWith(".spec.ts");
-        const isTestFile = isDotTestFile || isSpecFile;
+        const isPythonTest = isPythonTestFile(files[i]);
+        // const isTestFile = isDotTestFile || isSpecFile;
+        const isTestFile = isDotTestFile || isSpecFile || isPythonTest;
         const alreadyAdded = testFiles.includes(files[i]);
         const isNewTestFile = isTestFile && !alreadyAdded;
         if (isNewTestFile)
@@ -87,6 +91,7 @@ export function collectTurnDebts(input: StopHookInput): FileDebt[] {
     const files = collectEditedFiles(input);
     removeDeletedFiles(files);
     const debts = computeFileDebts(files);
-    debts.push(...buildTestFileDebts(collectTestFiles(files)));
+    // debts.push(...buildTestFileDebts(collectTestFiles(files)));
+    debts.push(...buildTestFileDebts(collectTestFiles(filterUniqueDebtCheckedFiles(files))));
     return debts;
 }
