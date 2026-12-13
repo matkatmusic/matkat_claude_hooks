@@ -39,11 +39,24 @@ def listReadNames(node: ast.AST) -> list[str]:
     return []
 
 
+# unboundNodes = {node.target for node in nodes if isinstance(node, ast.AugAssign)}
+# unboundNodes.update(node for node in nodes if isinstance(node, (ast.Global, ast.Nonlocal)))
+def listUnboundNodes(nodes: list[ast.AST]) -> set[ast.AST]:
+    unboundNodes = set()
+    for node in nodes:
+        isAugmented = isinstance(node, ast.AugAssign)
+        if isAugmented:
+            unboundNodes.add(node.target)
+        isScopeStatement = isinstance(node, (ast.Global, ast.Nonlocal))
+        if isScopeStatement:
+            unboundNodes.add(node)
+    return unboundNodes
+
+
 # In a block, "x += 1" and "global x" bind nothing.
 def listBlockBoundNames(tree: ast.Module) -> set[str]:
     nodes = list(ast.walk(tree))
-    unboundNodes = {node.target for node in nodes if isinstance(node, ast.AugAssign)}
-    unboundNodes.update(node for node in nodes if isinstance(node, (ast.Global, ast.Nonlocal)))
+    unboundNodes = listUnboundNodes(nodes)
     boundNames = set()
     for node in nodes:
         isBinding = node not in unboundNodes
@@ -101,12 +114,21 @@ def computeTextAnnotationLine(tree: ast.Module) -> int:
     return 0
 
 
+def isInertBlock(statements: list[ast.stmt]) -> bool:
+    for statement in statements:
+        isPlain = isPlainExpression(statement)
+        if not isPlain:
+            return False
+    return True
+
+
 # 0: the block is code. Else: no block that holds this line is code.
 def computeFaultLine(tree: ast.Module | SyntaxError, knownNames: set[str]) -> int:
     isSyntaxFault = isinstance(tree, SyntaxError)
     if isSyntaxFault:
         return max(tree.lineno, 1)
-    isInert = all(isPlainExpression(statement) for statement in tree.body)
+    # isInert = all(isPlainExpression(statement) for statement in tree.body)
+    isInert = isInertBlock(tree.body)
     if isInert:
         return 1
     annotationLine = computeTextAnnotationLine(tree)

@@ -5,11 +5,26 @@ import sys
 
 from pythonCodeBlocks import computeFaultLine, listBoundNames, parseBlock
 
-MODULE_NAMES = {"__file__", "__name__", "__doc__", "__package__", "__spec__", "__loader__", "__builtins__"}
+
+# MODULE_NAMES = {"__file__", "__name__", "__doc__", "__package__", "__spec__", "__loader__", "__builtins__"}
+def listModuleNames() -> set[str]:
+    return {
+        "__file__",
+        "__name__",
+        "__doc__",
+        "__package__",
+        "__spec__",
+        "__loader__",
+        "__builtins__",
+    }
 
 
-def uncommentLine(line: str) -> str:
-    return line.rstrip("\r").lstrip().removeprefix("#")
+# def uncommentLine(line: str) -> str:
+#     return line.rstrip("\r").lstrip().removeprefix("#")
+def removeCommentMarker(line: str) -> str:
+    lineText = line.rstrip("\r")
+    trimmedText = lineText.lstrip()
+    return trimmedText.removeprefix("#")
 
 
 def isStatementLine(text: str) -> bool:
@@ -67,9 +82,17 @@ def computeCodeLength(blockTexts: list[str], knownNames: set[str]) -> int:
     return 0
 
 
+def listRunTexts(lines: list[str], run: list[int]) -> list[str]:
+    texts = []
+    for index in run:
+        texts.append(removeCommentMarker(lines[index]))
+    return texts
+
+
 # ponytail: each start line parses the rest of the run, so n lines cost about n*n/2.
 def listRunCodeIndexes(lines: list[str], run: list[int], names: set[str]) -> list[int]:
-    texts = [uncommentLine(lines[index]) for index in run]
+    # texts = [uncommentLine(lines[index]) for index in run]
+    texts = listRunTexts(lines, run)
     indentLimit = computeStartIndentLimit(texts)
     codeIndexes = []
     start = 0
@@ -86,7 +109,10 @@ def listRunCodeIndexes(lines: list[str], run: list[int], names: set[str]) -> lis
 def main() -> None:
     request = json.load(sys.stdin)
     source = request["source"].removeprefix("﻿")
-    knownNames = listBoundNames(ast.parse(source)) | set(dir(builtins)) | MODULE_NAMES
+    # knownNames = listBoundNames(ast.parse(source)) | set(dir(builtins)) | MODULE_NAMES
+    knownNames = (
+        listBoundNames(ast.parse(source)) | set(dir(builtins)) | listModuleNames()
+    )
     lines = source.split("\n")
     codeLineIndexes = []
     for run in request["runs"]:
