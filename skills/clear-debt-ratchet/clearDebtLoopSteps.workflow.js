@@ -73,7 +73,7 @@ async function executeTestStep(testStepLines) {
     }
     if (run.failingTests.length === 0) {
         report.failingTestsOfLastTestRun = []
-        report.reason = 'the test suite failed with no test name'
+        Object.assign(report, run.startError ? { hasNoTestRun: true, reason: `the test command did not start: ${run.startError}` } : { reason: 'the test suite failed with no test name' }) // was: report.reason = 'the test suite failed with no test name'
         return 'last'
     }
     // const quotedNames = []
@@ -107,6 +107,7 @@ async function executeLoop() {
         const lap = await executeProgram('program:startLap', 'Lap', `startLap.ts" ${maxHelpers} ${filesPerAgent}${phaseArgument}`)
         if (lap === null)
             return false
+        pythonRunnerLines = lap.pythonRunnerLines ?? []
         report.leftForYouCount += lap.leftForYouCount
         report.total = lap.total
         if (!['done', 'stop', 'limit'].includes(lap.action)) {

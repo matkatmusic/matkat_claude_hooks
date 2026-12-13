@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { listProjectPythonTests } from "./projectPythonTests.ts";
+import { addVirtualEnvironment } from "./pythonRunnersTestHelpers.ts";
 import { createRepoWithChangedInnerSubmodule, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
 import { listChangedSubmodules, listLapTestFields } from "./submoduleTests.ts";
 
@@ -51,9 +52,12 @@ test("test_listProjectPythonTests_gives_an_inner_submodule_file_to_the_inner_fol
 test("test_listProjectPythonTests_ignores_each_submodule_in_a_root_pytest_run", () => {
     // a root pytest project with two submodules
     const repo = createRepoWithPythonSubmodules({ "pytest.ini": "[pytest]\n", "test_root.py": "" });
+    // a fake environment with pytest, so the result does not depend on this computer
+    addVirtualEnvironment(repo, true);
     const commands = listProjectPythonTests(repo, ["test_root.py"], []).pythonTestCommands;
     // assert one --ignore for each submodule
-    assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest --ignore="lib" --ignore="still"`]);
+    // assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest --ignore="lib" --ignore="still"`]);
+    assert.deepEqual(commands, [`env -C "${repo}" .venv/bin/python -m pytest --ignore="lib" --ignore="still"`]);
 });
 
 test("test_listProjectPythonTests_does_not_name_a_submodule_with_a_python_command", () => {

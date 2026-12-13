@@ -20,9 +20,21 @@ function listUnwrittenLines(lines: string[], reportPath: string): string[] {
     return unwrittenLines;
 }
 
+// A helper answers "none" when it leaves nothing: that line is not for the user.
+function listRealLines(lines: string[]): string[] {
+    const realLines: string[] = [];
+    for (const line of lines) {
+        const isEmptyAnswer = /^left for you:\s*(none|nothing)\.?\s*$/i.test(line);
+        if (!isEmptyAnswer)
+            realLines.push(line);
+    }
+    return realLines;
+}
+
 function moveLeftForYouToDisk(answer: Record<string, unknown>, shortAnswer: Record<string, unknown>, repoRoot: string): void {
     const reportPath = getLeftForYouPath(repoRoot);
-    const lines = listUnwrittenLines(answer.leftForYou as string[], reportPath);
+    // const lines = listUnwrittenLines(answer.leftForYou as string[], reportPath);
+    const lines = listUnwrittenLines(listRealLines(answer.leftForYou as string[]), reportPath);
     let text = "";
     for (const line of lines)
         text += `${line}\n`;

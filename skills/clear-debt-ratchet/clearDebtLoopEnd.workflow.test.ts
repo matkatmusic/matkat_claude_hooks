@@ -66,3 +66,14 @@ test("test_dead_record_runner_ends_the_workflow", async () => {
 test("test_dead_rename_runner_ends_the_workflow", async () => {
     await assertDeadRunnerEndsTheWorkflow("rename-run", { "program:startLap": [createLap("rename", { renames: [{ path: "/a.ts", functionName: "alpha" }] })], "name:alpha": [{ newName: "getAlpha" }], "rename-run": [null] });
 });
+
+test("test_a_test_command_that_cannot_start_counts_as_no_test_run", async () => {
+    const startError = ".venv/bin/python: No module named pytest";
+    const run = await executeLoopWorkflow({ "program:startLap": [createLap("done")], "test-run": [{ hasPassed: false, failingTests: [], startError }], "program:checkLapLast": [createCheck()] });
+    // required: a runner that may leave the field out leaves it out
+    assert.ok(run.optionsByLabel["test-run"].schema!.required!.includes("startError"));
+    assert.equal(run.report.hasNoTestRun, true);
+    assert.ok(run.report.reason?.includes(startError), String(run.report.reason));
+    // one test step, no repair and no new lap
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "test-run", "program:checkLapLast", "program:closeTmuxFolders"]);
+});

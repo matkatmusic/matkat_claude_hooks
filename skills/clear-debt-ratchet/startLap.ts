@@ -10,6 +10,7 @@ import { listLapTestFields } from "./submoduleTests.ts";
 // import { addPythonTestFacts } from "./pythonTestCommands.ts";
 import { addPythonTestFacts } from "./projectPythonTests.ts";
 import { listPythonPaths } from "./pythonChecks.ts";
+import { listProjectRunnerLines } from "./pythonRunners.ts";
 
 // The output is captured, so only the JSON object reaches stdout.
 function executeProgram(programPath: string): string {
@@ -64,6 +65,10 @@ export function mergeLapReport(report: Record<string, unknown>, leftForYou: stri
     // The Python lines are added after the spread: it replaces testStepLines.
     const lapReport: Record<string, unknown> = { ...report, ...listLapTestFields(report.action, repoRoot), leftForYou };
     addPythonTestFacts(lapReport, leftForYou, repoRoot, pythonPaths);
+    const hasPythonFiles = pythonPaths.length > 0;
+    // The loop workflow adds these lines to the prompt of each helper that edits a .py file.
+    if (hasPythonFiles)
+        lapReport.pythonRunnerLines = listProjectRunnerLines(repoRoot, pythonPaths);
     return lapReport;
 }
 

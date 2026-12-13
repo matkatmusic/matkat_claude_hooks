@@ -7,6 +7,7 @@ import type { DebtLog } from "./orderDebtFixes.ts";
 import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { readPythonFacts } from "./pythonFacts.ts";
+import { listRunnerLinesByPath } from "./pythonRunners.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
 
 function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: string): string {
@@ -116,13 +117,16 @@ function containsLocalWork(facts: FixFacts): boolean {
     return false;
 }
 
-function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFacts): [string, string] {
+// function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFacts): [string, string] {
+function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFacts, runnerLines: string[]): [string, string] {
     const promptPath = getPromptPath(promptsFolder, jobNumber, facts.sourcePath);
-    writeFileSync(promptPath, formatFixPrompt(facts));
+    // writeFileSync(promptPath, formatFixPrompt(facts));
+    writeFileSync(promptPath, [formatFixPrompt(facts), ...runnerLines].join("\n"));
     return [facts.sourcePath, promptPath];
 }
 
-export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
+// export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
+export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles)): [string, string][] {
     const promptsFolder = createEmptyPromptsFolder(projectTop);
     validateSourceFilesExist(projectTop, fixFiles);
     const factsByPath = collectSourceFacts(projectTop, log, fixFiles);
@@ -133,7 +137,8 @@ export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: str
         const hasLocalWork = containsLocalWork(facts);
         if (!hasLocalWork)
             continue;
-        fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts));
+        // fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts));
+        fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts, runnerLinesByPath[sourcePath] ?? []));
     }
     return fixJobs;
 }

@@ -22,6 +22,8 @@ const testKeepRule = [
 ].join('\n')
 // A script cannot write files: the next lap check puts these lines in the report file.
 let helperLines = []
+// The Python test runner lines of the latest lap. startLap.ts gives them.
+let pythonRunnerLines = []
 function logLeftForYou(report) {
     for (const line of String(report).split('\n'))
         if (line.startsWith('left for you:')) {
@@ -67,7 +69,9 @@ const nameSchema = buildSchema({ newName: text }, ['newName'])
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
 const failingTestList = { type: 'array', items: buildSchema({ file: text, name: text }, ['file', 'name']) }
 // const testRepairBatches = { type: 'array', items: { type: 'array', items: buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet']) } }
-const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: failingTestList, note: text }, ['hasPassed', 'failingTests'])
+// const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: failingTestList, note: text }, ['hasPassed', 'failingTests'])
+const startError = { type: 'string', description: 'When a test command exits with an error and its log holds no pass line and no fail line, no test ran: give the first line of that log. Give empty text when tests ran.' }
+const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: failingTestList, note: text, startError }, ['hasPassed', 'failingTests', 'startError'])
 // A chunk is the test files of one agent: their jobs and the union of their file lists. The chunks of a group run in order.
 // const testRepairJob = buildSchema({ sourcePath: text, testNames: textList, fileSet: textList }, ['sourcePath', 'testNames', 'fileSet'])
 // const testRepairGroups = { type: 'array', items: { type: 'array', items: buildSchema({ jobs: { type: 'array', items: testRepairJob }, fileSet: textList }, ['jobs', 'fileSet']) } }
@@ -149,7 +153,12 @@ async function executePool(jobs, executeJob) {
     await parallel(workers)
 }
 async function executeEditor(lines, label, phaseTitle, subject) {
-    const result = await agent([...lines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
+    // const result = await agent([...lines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
+    let runnerLines = []
+    for (const path of [subject].flat())
+        if (path.endsWith('.py'))
+            runnerLines = pythonRunnerLines
+    const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
     logLeftForYou(result)
     if (result === null) {
         // The subject is a path, or a list of paths for a chunk of test files.

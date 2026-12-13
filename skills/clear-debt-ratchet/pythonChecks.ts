@@ -3,6 +3,7 @@ import { relative } from "node:path";
 // import { getPythonCommand } from "../../debt-ratchet/debtPython.ts";
 import { getPythonCommand, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
+import { listPythonTestFaults } from "./pythonTestFaults.ts";
 import type { TypeCheckError } from "./typeChecks.ts";
 
 // The one gate: empty until listFilesToScan gives .py files.
@@ -86,6 +87,12 @@ export async function executePythonChecks(repoRoot: string, pythonPaths: string[
     const hasNoFiles = pythonPaths.length === 0;
     if (hasNoFiles)
         return [];
+    const typeErrors = await executeParseOrTypeCheck(repoRoot, pythonPaths, hasPyright);
+    return [...typeErrors, ...listPythonTestFaults(repoRoot, pythonPaths)];
+}
+
+// pyright when it is installed, else only the parser.
+async function executeParseOrTypeCheck(repoRoot: string, pythonPaths: string[], hasPyright: boolean): Promise<TypeCheckError[]> {
     if (hasPyright)
         return executePyrightCheck(repoRoot, pythonPaths);
     // throw new Error("The Python parse check for a computer with no pyright is not built (plan item S5A-4).");

@@ -91,25 +91,24 @@ test("test_findPythonTestCommands_is_empty_with_no_test_file", () => {
     assert.deepEqual(findPythonTestCommands(repo, ["a.py", "a_test.py"]), []);
 });
 
-test("test_findPythonTestCommands_picks_pytest_for_a_pytest_project", () => {
-    // temp folder with pytest.ini and one test file
-    const repo = createPythonProject({ "pytest.ini": "[pytest]\n", "test_a.py": "" });
-    // assert the pytest command: the command holds repoRoot
-    assert.deepEqual(findPythonTestCommands(repo, ["test_a.py"]), [`env -C "${repo}" python3 -m pytest`]);
-});
-
-test("test_findPythonTestCommands_picks_pytest_for_a_conftest_file", () => {
-    // a path with the basename conftest.py
-    const repo = createPythonProject({ "tests/conftest.py": "", "test_a.py": "" });
-    const commands = findPythonTestCommands(repo, ["tests/conftest.py", "test_a.py"]);
-    assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest`]);
-});
-
-test("test_findPythonTestCommands_picks_pytest_for_a_test_file_that_imports_pytest", () => {
-    // a test file with a line that imports pytest
-    const repo = createPythonProject({ "test_a.py": "import os\nfrom pytest import raises\n" });
-    assert.deepEqual(findPythonTestCommands(repo, ["test_a.py"]), [`env -C "${repo}" python3 -m pytest`]);
-});
+// Moved to pythonPytestCommands.test.ts, with a fake environment that has pytest.
+// test("test_findPythonTestCommands_picks_pytest_for_a_pytest_project", () => {
+//     // temp folder with pytest.ini and one test file
+//     const repo = createPythonProject({ "pytest.ini": "[pytest]\n", "test_a.py": "" });
+//     // assert the pytest command: the command holds repoRoot
+//     assert.deepEqual(findPythonTestCommands(repo, ["test_a.py"]), [`env -C "${repo}" python3 -m pytest`]);
+// });
+// test("test_findPythonTestCommands_picks_pytest_for_a_conftest_file", () => {
+//     // a path with the basename conftest.py
+//     const repo = createPythonProject({ "tests/conftest.py": "", "test_a.py": "" });
+//     const commands = findPythonTestCommands(repo, ["tests/conftest.py", "test_a.py"]);
+//     assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest`]);
+// });
+// test("test_findPythonTestCommands_picks_pytest_for_a_test_file_that_imports_pytest", () => {
+//     // a test file with a line that imports pytest
+//     const repo = createPythonProject({ "test_a.py": "import os\nfrom pytest import raises\n" });
+//     assert.deepEqual(findPythonTestCommands(repo, ["test_a.py"]), [`env -C "${repo}" python3 -m pytest`]);
+// });
 
 test("test_findPythonTestCommands_picks_the_runner_for_a_settings_file_without_pytest", () => {
     // a settings file that does not contain "pytest" is no sign

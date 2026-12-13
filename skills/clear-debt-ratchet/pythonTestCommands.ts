@@ -1,6 +1,14 @@
 // The commands that run the Python tests of one folder, for the test step of the loop.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, relative, resolve } from "node:path";
+import { isPytestImportable } from "./pythonImportCheck.ts";
+
+export enum PythonRunner {
+    Pytest = "pytest",
+    // shared/runPythonTests.py
+    Plain = "unittest",
+    PytestMissing = "pytestMissing",
+}
 
 function listTestFiles(repoRoot: string, pythonPaths: string[]): string[] {
     const testFiles: string[] = [];
@@ -14,7 +22,7 @@ function listTestFiles(repoRoot: string, pythonPaths: string[]): string[] {
 
 // ponytail: only the root of the repo is read; a nested project with its own environment needs its own command.
 // function getProjectPython(repoRoot: string): string {
-function getProjectPython(repoRoot: string, fallbackPython: string): string {
+export function getProjectPython(repoRoot: string, fallbackPython: string): string {
     const hasUvLock = existsSync(`${repoRoot}/uv.lock`);
     if (hasUvLock)
         return "uv run python";
@@ -77,14 +85,25 @@ function listRunnerCommands(repoRoot: string, testFiles: string[], fallbackPytho
     return commands;
 }
 
+// The runner of a folder. The loop decides it before a helper writes a test.
+export function findPythonRunner(folder: string, pythonPaths: string[], fallbackPython: string): PythonRunner {
+    const namesPytest = containsPytestSign(folder, pythonPaths);
+    if (!namesPytest)
+        return PythonRunner.Plain;
+    const canImport = isPytestImportable(getProjectPython(folder, fallbackPython), folder);
+    return canImport ? PythonRunner.Pytest : PythonRunner.PytestMissing;
+}
+
 // Each command is one command: the block-npm-test hook refuses compound test commands.
 // export function findPythonTestCommands(repoRoot: string, pythonPaths: string[]): string[] {
-export function findPythonTestCommands(repoRoot: string, pythonPaths: string[], fallbackPython = "python3"): string[] {
+// export function findPythonTestCommands(repoRoot: string, pythonPaths: string[], fallbackPython = "python3"): string[] {
+export function findPythonTestCommands(repoRoot: string, pythonPaths: string[], fallbackPython = "python3", runner = findPythonRunner(repoRoot, pythonPaths, fallbackPython)): string[] {
     const testFiles = listTestFiles(repoRoot, pythonPaths);
     const hasNoTestFile = testFiles.length === 0;
     if (hasNoTestFile)
         return [];
-    const usesPytest = containsPytestSign(repoRoot, pythonPaths);
+    // const usesPytest = containsPytestSign(repoRoot, pythonPaths);
+    const usesPytest = runner === PythonRunner.Pytest;
     if (usesPytest)
         // return [`env -C "${repoRoot}" ${getProjectPython(repoRoot)} -m pytest`];
         return [`env -C "${repoRoot}" ${getProjectPython(repoRoot, fallbackPython)} -m pytest`];

@@ -60,3 +60,17 @@ test("test_a_typescript_rename_keeps_a_python_patch_target", () => {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(readRepoFile(repo, "a.py"), text);
 });
+
+test("test_a_python_rename_treats_text_files_as_a_typescript_rename_does", () => {
+    const markdown = "Run `foo_bar.py` and `bad_name.ts`.\n";
+    const repo = createRepo({ "foo_bar.py": "", "bad_name.ts": "", "README.md": markdown, "notes.txt": "python foo_bar.py\nnode bad_name.ts\n" });
+    const run = executeRenameOfLog(repo, ["foo_bar.py", "bad_name.ts"]);
+    assert.equal(run.status, 0, run.stderr);
+    // a .md line is only counted, for the two languages
+    assert.equal(readRepoFile(repo, "README.md"), markdown);
+    assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
+    assert.ok(!run.stdout.includes("left for you: README.md"), run.stdout);
+    // another text file gives a line, for the two languages
+    assert.ok(run.stdout.includes("left for you: notes.txt:1:"), run.stdout);
+    assert.ok(run.stdout.includes("left for you: notes.txt:2:"), run.stdout);
+});

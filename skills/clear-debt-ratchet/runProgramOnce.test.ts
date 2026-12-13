@@ -19,7 +19,8 @@ test("test_second_run_of_the_same_call_number_does_not_run_the_program", () => {
 
 test("test_two_runs_of_the_same_call_give_the_same_answer_file", () => {
     // a program whose answer changes on each run
-    const repo = createFakeRepo(`console.log(JSON.stringify({ time: performance.timeOrigin }));`);
+    // const repo = createFakeRepo(`console.log(JSON.stringify({ time: performance.timeOrigin }));`);
+    const repo = createFakeRepo("console.log(JSON.stringify({ time: performance.timeOrigin }));");
     // the answer file after the first run
     executeOnce(repo);
     const firstText = readFileSync(getAnswerPath(repo), "utf8");
@@ -61,7 +62,8 @@ test("test_failed_program_writes_no_answer_file_and_keeps_its_exit_code", () => 
 
 test("test_program_arguments_reach_the_program_unchanged", () => {
     // a program that answers with its arguments
-    const repo = createFakeRepo(`console.log(JSON.stringify({ received: process.argv.slice(2) }));`);
+    // const repo = createFakeRepo(`console.log(JSON.stringify({ received: process.argv.slice(2) }));`);
+    const repo = createFakeRepo("console.log(JSON.stringify({ received: process.argv.slice(2) }));");
     const sent = ["two words", `[{"name":"it's \\"red\\" $HOME"}]`];
     executeOnce(repo, ...sent);
     assert.deepEqual(readAnswer(repo).received, sent);
@@ -106,9 +108,18 @@ test("test_the_same_line_of_two_laps_is_in_the_file_one_time", () => {
 
 test("test_a_call_with_no_line_writes_no_text", () => {
     // no heading and no empty line
-    const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: [] }));`);
+    // const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: [] }));`);
+    const repo = createFakeRepo("console.log(JSON.stringify({ leftForYou: [] }));");
     executeOnce(repo);
     assert.equal(readFileSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`, "utf8"), "");
+});
+
+test("test_a_line_that_leaves_nothing_is_not_written", () => {
+    const lines = ["left for you: none", "left for you: None", "left for you: none.", "left for you:   nothing  ", "left for you: none of the tests ran"];
+    const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ${JSON.stringify(lines)} }));`);
+    executeOnce(repo);
+    assert.equal(readFileSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`, "utf8"), "left for you: none of the tests ran\n");
+    assert.deepEqual(readAnswer(repo), { leftForYouCount: 1 });
 });
 
 test("test_files_with_debt_become_a_count_and_the_debt_log_path", () => {

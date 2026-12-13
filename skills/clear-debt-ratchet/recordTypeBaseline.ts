@@ -4,15 +4,23 @@ import { writeTypeBaseline } from "./lapState.ts";
 import { writeModLoadBaseline } from "./listModLoadFailures.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { executePythonChecks, listPythonLeftForYouLines, listPythonPaths } from "./pythonChecks.ts";
+import { writePythonRunners } from "./pythonRunners.ts";
 import { writeTestSnapshot } from "./testGuardPart4.ts";
-import { executeTypeChecks, listTsconfigPaths } from "./typeChecks.ts";
+import { executeTypeChecks, listTsconfigPaths, type TypeCheckError } from "./typeChecks.ts";
+
+async function executeChecksBeforeRun(repoRoot: string, pythonPaths: string[], hasPyright: boolean): Promise<TypeCheckError[]> {
+    // Before any helper: the runner stays the same for the whole run.
+    writePythonRunners(repoRoot, pythonPaths);
+    return [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, pythonPaths, hasPyright)];
+}
 
 async function main(): Promise<void> {
     const { repoRoot } = readDebtPaths(process.cwd());
     // const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
     const pythonPaths = listPythonPaths(repoRoot);
     const hasPyright = Bun.which("pyright") !== null;
-    const typeErrors = [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, pythonPaths, hasPyright)];
+    // const typeErrors = [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, pythonPaths, hasPyright)];
+    const typeErrors = await executeChecksBeforeRun(repoRoot, pythonPaths, hasPyright);
     writeTypeBaseline(repoRoot, typeErrors);
     writeTestSnapshot(repoRoot);
     await writeModLoadBaseline(repoRoot);
