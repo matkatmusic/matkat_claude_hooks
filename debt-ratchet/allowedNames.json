@@ -1,0 +1,11 @@
+{
+    "typescript": {
+        "functionNames": ["main", "toJSON", "toString", "writeln", "scrollToBottom", "onSelectionChange", "resize", "fit", "proposeDimensions", "observe", "unobserve", "disconnect"]
+    },
+    "python": {
+        "functionNames": ["main", "tearDown", "tearDownClass", "tearDownModule", "asyncSetUp", "asyncTearDown", "generic_visit"],
+        "functionNamePatterns": ["^do_[A-Z]+$", "^visit_[A-Z]\\w*$"],
+        "propertyDecorators": ["property", "cached_property", "setter", "getter", "deleter"],
+        "fileNames": ["__init__", "__main__"]
+    }
+}
