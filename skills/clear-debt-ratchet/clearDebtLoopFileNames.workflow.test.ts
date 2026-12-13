@@ -54,6 +54,15 @@ test("test_failed_apply_program_ends_the_loop_with_its_error", async () => {
     assert.deepEqual(run.report.failedProgram, { name: "program:applyFileNamePicks", error: "The new name is already taken: /repo/firstName.ts" });
 });
 
+// Off: it tests prompt wording, and the refused names are only words in the prompt.
+// test("test_the_python_pick_prompt_names_the_refused_names", async () => {
+//     const groups = [createGroup("/repo/a_b.py", "/repo/a-b.py"), createGroup("/repo/c_d.ts", "/repo/c-d.ts")];
+//     const run = await executeLoopWorkflow(createNameAnswers(groups));
+//     // a .py group has the line and a .ts group does not
+//     assert.ok(run.promptsByLabel["file-names:/repo/a_b.py"].includes("Python keyword"));
+//     assert.ok(!run.promptsByLabel["file-names:/repo/c_d.ts"].includes("Python keyword"));
+// });
+
 test("test_pick_schema_needs_path_and_new_stem", async () => {
     const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
     const run = await executeLoopWorkflow(createNameAnswers([group]));

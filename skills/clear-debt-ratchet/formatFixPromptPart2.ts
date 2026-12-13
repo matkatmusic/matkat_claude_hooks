@@ -2,6 +2,7 @@ import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatDebtCheckSection, formatTestKeepSection } from "./formatDebtCheck.ts";
 import { formatExportedValueSection } from "./formatExportedValueSection.ts";
 import { formatEditedFileLines, formatEslintSection, formatRenameSection, formatLoopSection, formatLongLineSection, formatNewTestSection } from "./formatFixPrompt.ts";
+import { getPythonTestKeepLines, getPythonTopLevelRuleLines } from "./formatPythonFixSections.ts";
 
 function getTestRunRuleLines(): string[] {
     return [
@@ -26,9 +27,10 @@ export function formatFixPrompt(facts: FixFacts): string {
         ...formatRenameSection(facts),
         ...formatExportedValueSection(facts),
         ...formatLoopSection(facts),
+        ...getPythonTopLevelRuleLines(facts),
         ...formatLongLineSection(facts),
         ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
-        ...formatTestKeepSection(),
+        ...formatTestKeepSection(), ...getPythonTestKeepLines(facts),
         ...getTestRunRuleLines(),
     );
     return `${lines.join("\n")}\n`;

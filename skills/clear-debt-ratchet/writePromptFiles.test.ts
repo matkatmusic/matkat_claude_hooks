@@ -7,6 +7,18 @@ import { collectFactsOfPythonFile, readJobsOfDebtLines } from "./writePromptFile
 import { createDetail, createRepo as createRepoOfFiles, createSourceFacts } from "./buildFixPromptTestHelpers.ts";
 import { collectFixFacts } from "./buildFixPrompt.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
+import { listExportedValueJobs } from "./exportedValueJobs.ts";
+
+test("test_a_python_file_with_exported_value_debt_gets_one_value_job", () => {
+    // log with a message on a top-level value line
+    const repo = createRepoOfFiles({ "a.py": "TOTALS = []\n" });
+    const detail = createDetail({ eslintMessages: [{ line: 1, column: 1, message: "No global variables." }] });
+    const log = { files: { "a.py": 1 }, total: 1, details: { "a.py": detail } };
+    // listExportedValueJobs with collectSourceFacts gives one job with that value name
+    const jobs = listExportedValueJobs(repo, log, collectSourceFacts(repo, log, ["a.py"]), new Map());
+    assert.equal(jobs.length, 1);
+    assert.deepEqual(jobs[0].valueNames, ["TOTALS"]);
+});
 
 test("test_collectSourceFacts_lists_the_functions_of_a_python_file", () => {
     // temp repo with a.py with two functions and a log entry with missingTest true

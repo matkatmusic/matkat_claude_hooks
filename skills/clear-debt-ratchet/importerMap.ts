@@ -37,8 +37,14 @@ function addPythonImports(importerMap: Map<string, Set<string>>, pythonPaths: st
     if (pythonPaths.length === 0)
         return;
     for (const [importerPath, facts] of Object.entries(readPythonFacts(pythonPaths))) {
-        for (const importedPath of facts.importedFiles)
-            addImporter(importerMap, importedPath, importerPath);
+        // for (const importedPath of facts.importedFiles)
+        //     addImporter(importerMap, importedPath, importerPath);
+        for (const importedPath of facts.importedFiles) {
+            // "from . import x" in __init__.py also gives __init__.py itself.
+            const isOwnFile = importedPath === importerPath;
+            if (!isOwnFile)
+                addImporter(importerMap, importedPath, importerPath);
+        }
     }
 }
 

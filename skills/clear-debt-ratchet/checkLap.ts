@@ -6,6 +6,7 @@ import { formatTypeErrorKey, readLapState, readTypeBaseline, removeLapState } fr
 import { listNewModLoadFailures } from "./listModLoadFailures.ts";
 import { listLoadFailures } from "./loadCheck.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
+import { executePythonChecks, listPythonPaths } from "./pythonChecks.ts";
 import { resetTestChanges } from "./testGuardPart4.ts";
 import { executeTypeChecks, listTsconfigPaths, type TypeCheckError } from "./typeChecks.ts";
 
@@ -81,7 +82,9 @@ async function main(): Promise<void> {
     const baselineKeys = readTypeBaseline(repoRoot);
     // Before the type check: it must see the restored files.
     const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
-    const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
+    // const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
+    const hasPyright = Bun.which("pyright") !== null;
+    const typeErrors = [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, listPythonPaths(repoRoot), hasPyright)];
     const newTypeErrors = listNewTypeErrors(typeErrors, baselineKeys);
     const loadFailures = [...listLapLoadFailures(readLapState(repoRoot).loadableFiles), ...await listNewModLoadFailures(repoRoot)];
     const repairJobs = buildRepairJobs(newTypeErrors, loadFailures);

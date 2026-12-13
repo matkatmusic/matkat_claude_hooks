@@ -2,6 +2,7 @@
 import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatOutsideFileLines } from "./formatExportedValueSection.ts";
+import { getPythonTestRuleLines, listPythonTestHelperLines } from "./formatPythonFixSections.ts";
 import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
 
 export function formatEslintSection(facts: FixFacts): string[] {
@@ -34,6 +35,9 @@ export function formatRenameSection(facts: FixFacts): string[] {
 export function formatLoopSection(facts: FixFacts): string[] {
     if (!facts.hasArrayCallMessage)
         return [];
+    const isPython = facts.sourcePath.endsWith(".py");
+    if (isPython)
+        return ["", "## Loops", "Rewrite each comprehension, generator expression, map(), filter(), reduce() and lambda as a for loop that appends to a named list, and pass a named function."];
     return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
 }
 
@@ -111,7 +115,8 @@ export function formatNewTestSection(facts: FixFacts): string[] {
 function formatFunctionsToTestSection(facts: FixFacts): string[] {
     const hasFunctionsToTest = facts.functionsToTest.length > 0;
     if (hasFunctionsToTest)
-        return formatTestRules(facts.functionsToTest);
+        // return formatTestRules(facts.functionsToTest);
+        return [...formatTestRules(facts.functionsToTest), ...getPythonTestRuleLines(facts)];
     return ["There is no function to test. Write only comment lines. Do not add a placeholder test."];
 }
 
@@ -120,6 +125,7 @@ export function formatEditedFileLines(facts: FixFacts): string[] {
     const hasTestPath = facts.testPath !== undefined;
     if (hasTestPath)
         lines.push(`- ${facts.testPath}`);
+    lines.push(...listPythonTestHelperLines(facts));
     lines.push(...formatOutsideFileLines(facts));
     return lines;
 }

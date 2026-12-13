@@ -6,6 +6,7 @@ import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import type { Compiler } from "./callOrigins.ts";
 import { listExportedFunctions } from "./exportedFunctions.ts";
 import { listOldNameLines } from "./renameLeftovers.ts";
+import { renamePythonFunction } from "./renamePythonFunction.ts";
 import { writeRenamedFiles } from "./renameSpots.ts";
 import { readGitLines } from "./repoFiles.ts";
 import { loadSourceProgram } from "./sourceFacts.ts";
@@ -106,7 +107,12 @@ function findRenameSpots(repoRoot: string, filePath: string, oldName: string, ne
 }
 
 export function renameExportedFunction(repoRoot: string, filePath: string, oldName: string, newName: string): RenameReport {
-    validateNewName(newName);
+    // validateNewName(newName);
+    const isPython = filePath.endsWith(".py");
+    // a Python name may start with underscores
+    validateNewName(isPython ? newName.replace(/^_+/, "") : newName);
+    if (isPython)
+        return renamePythonFunction(repoRoot, filePath, oldName, newName);
     const { typescript, program, spots } = findRenameSpots(repoRoot, filePath, oldName, newName);
     const changedFiles = writeRenamedFiles(typescript, program, spots, oldName, newName);
     return { changedFiles, leftoverLines: listOldNameLines(repoRoot, oldName) };

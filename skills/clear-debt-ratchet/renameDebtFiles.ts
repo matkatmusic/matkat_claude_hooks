@@ -2,12 +2,14 @@
 // Renames files of a file name debt log, fixes old names in text, prints leftover live lines.
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, relative } from "node:path";
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { addPutBackGroups, removePutBackUnits } from "./failedRenames.ts";
 import { formatImportText } from "./importText.ts";
 import { readLapState } from "./lapState.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
+import { collectPythonChanges, isPythonPathText, listOldPythonStems } from "./pythonImports.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits } from "./renameUnits.ts";
@@ -19,7 +21,9 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
     const isScript = scriptPattern.test(filePath);
     const importedText = isScript ? formatImportText(filePath, text, renames) : text;
     const pathTextPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json|toml|html|sh)$/;
-    const isPathText = pathTextPattern.test(filePath);
+    // const isPathText = pathTextPattern.test(filePath);
+    const isScriptPathText = pathTextPattern.test(filePath);
+    const isPathText = isScriptPathText || isPythonPathText(filePath, renames);
     if (!isPathText)
         return importedText;
     // A file in a submodule can write a path from the submodule top.
@@ -27,7 +31,6 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
     const holderRootText = formatPathText(filePath, holderRoot, importedText, renames, newBaseNames);
     return formatPathText(filePath, repoRoot, holderRootText, renames, newBaseNames);
 }
-
 
 export interface RepoChanges {
     newTexts: Map<string, string>;
@@ -37,8 +40,13 @@ export interface RepoChanges {
 
 function listOldStems(renames: Map<string, string>): Set<string> {
     const oldStems = new Set<string>();
-    for (const oldPath of renames.keys())
-        oldStems.add(basename(oldPath, ".ts"));
+    for (const oldPath of renames.keys()) {
+        // oldStems.add(basename(oldPath, ".ts"));
+        const isPythonName = isPythonFile(oldPath);
+        if (!isPythonName)
+            // containsOldName strips only these two endings. A .css or .html name stays whole.
+            oldStems.add(basename(oldPath).replace(/\.(ts|js)$/, ""));
+    }
     return oldStems;
 }
 
@@ -51,20 +59,23 @@ function listNewBaseNames(renames: Map<string, string>): Map<string, string> {
 
 function addLeftoverLinesToChanges(changes: RepoChanges, filePath: string, repoRoot: string, renames: Map<string, string>, newText: string, oldStems: Set<string>): void {
     const shownPath = relative(repoRoot, renames.get(filePath) ?? filePath);
-    const leftoverLines = listLeftoverLines(filePath, shownPath, newText, oldStems);
+    // const leftoverLines = listLeftoverLines(filePath, shownPath, newText, oldStems);
+    const leftoverLines = listLeftoverLines(filePath, shownPath, newText, oldStems, listOldPythonStems(renames));
     changes.leftovers.push(...leftoverLines.liveLines);
     changes.commentLineCount += leftoverLines.commentLineCount;
 }
 
 // Reads each file one time and writes nothing, so a throw leaves every file as it was.
-function collectRepoChanges(repoRoot: string, renames: Map<string, string>): RepoChanges {
+// function collectRepoChanges(repoRoot: string, renames: Map<string, string>): RepoChanges {
+function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pythonSources: Map<string, string>): RepoChanges {
     const oldStems = listOldStems(renames);
     const newBaseNames = listNewBaseNames(renames);
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     const repoRoots = new Map<string, string>();
     for (const filePath of listRepoFiles(repoRoot)) {
         const text = readFileSync(filePath, "utf8");
-        const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
+        // const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
+        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots);
         const isChanged = newText !== text;
         if (isChanged)
             changes.newTexts.set(filePath, newText);
@@ -95,7 +106,10 @@ function readFileNameLog(logPath: string): DebtLog {
 
 export function applyRenames(repoRoot: string, renames: Map<string, string>): RepoChanges {
     validateNewNames(renames);
-    const changes = collectRepoChanges(repoRoot, renames);
+    // const changes = collectRepoChanges(repoRoot, renames);
+    const python = collectPythonChanges(repoRoot, renames);
+    const changes = collectRepoChanges(repoRoot, renames, python.newSources);
+    changes.leftovers.push(...python.unresolvedLines);
     // Import text first: if a rename fails, a second run still renames the rest.
     for (const [filePath, newText] of changes.newTexts)
         writeFileSync(filePath, newText);

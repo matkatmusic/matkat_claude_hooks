@@ -1,6 +1,8 @@
 // launchLap picks the action of one lap, stores the lap state, and returns the report.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
+import { writeFileSync } from "node:fs";
+import { createPythonLog } from "./pythonLeftLinesTestHelpers.ts";
 import { LapPhase } from "./lapAction.ts";
 import { readLapState, writeLapState } from "./lapState.ts";
 import { buildLapState } from "./lapTestHelper.ts";
@@ -81,4 +83,31 @@ test("test_done_action_keeps_the_lap_count", () => {
     launchLap(createSettings(repo), { files: {}, total: 0, details: {} }, [], []);
     // the lap count stays 2
     assert.equal(readLapState(repo).lapCount, 2);
+});
+
+test("test_a_python_rename_lap_has_a_left_for_you_line", () => {
+    // lap with one .py rename entry
+    const { repo, log } = createDebtRepo();
+    const renames = [{ path: `${repo}/a.py`, functionName: "userCheck" }];
+    const report = launchLap(createSettings(repo), { ...log, exportedFunctionsToRename: renames }, [], ["a.ts"]);
+    // report.leftForYou has one line that names the function
+    assert.deepEqual(report.leftForYou, [`left for you: ${repo}/a.py: userCheck gets a new name. The Python rename tool does not follow getattr, strings or code outside .py files.`]);
+});
+
+test("test_a_fix_lap_with_an_untested_python_file_has_a_left_for_you_line", () => {
+    // fix lap, one .py file with missingTest
+    const { repo } = createDebtRepo();
+    writeFileSync(`${repo}/a.py`, "VALUE = 1\n");
+    writeFileSync(`${repo}/log.json`, JSON.stringify(createPythonLog(true)));
+    const report = launchLap(createSettings(repo), createPythonLog(true), [], ["a.py"]);
+    // report.leftForYou holds the tracer line
+    assert.equal(report.action, "fix");
+    assert.deepEqual(report.leftForYou, ["left for you: no script traces Python calls. Check that no new Python test starts tmux, claude, a network call or a live model."]);
+});
+
+test("test_a_typescript_rename_lap_has_no_left_for_you_line", () => {
+    const { repo, log } = createDebtRepo();
+    const renames = [{ path: `${repo}/a.ts`, functionName: "value" }];
+    const report = launchLap(createSettings(repo), { ...log, exportedFunctionsToRename: renames }, [], ["a.ts"]);
+    assert.equal(report.leftForYou, undefined);
 });

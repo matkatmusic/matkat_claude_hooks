@@ -1,7 +1,10 @@
 // The Python test commands of a project with submodules: one run for the root, one for each changed submodule.
+import { existsSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import { LapActionName } from "./lapAction.ts";
 import { findPythonTestCommands } from "./pythonTestCommands.ts";
-import { listChangedSubmodules, listSubmodules } from "./submoduleTests.ts";
+import { getOnlyCommandsSentence, listChangedSubmodules, listSubmodules } from "./submoduleTests.ts";
+import { createTmuxFolder } from "./tmuxFolders.ts";
 
 export interface ProjectPythonTests {
     pythonTestCommands: string[];
@@ -53,16 +56,81 @@ function removeTestedNames(names: string[], testedNames: string[]): string[] {
     return untestedNames;
 }
 
+// A submodule with no lock file and no .venv runs with the environment of the root.
+function getRootPython(repoRoot: string): string {
+    const rootPython = `${repoRoot}/.venv/bin/python`;
+    const hasRootEnvironment = existsSync(rootPython);
+    if (hasRootEnvironment)
+        return `"${rootPython}"`;
+    return "python3";
+}
+
+// The same private tmux server as the npm runs of the submodules: see formatTestStepLines.
+function formatPrivateTmuxLines(commands: string[], tmuxFolder: string): string[] {
+    const tmux = `env -u TMUX -u TMUX_PANE -C ${tmuxFolder} TMUX_TMPDIR=${tmuxFolder}`;
+    const lines = [`${tmux} tmux new-session -d -s debt-ratchet-tests`];
+    for (const command of commands)
+        lines.push(`${tmux} ${command}`);
+    lines.push(`bun "${import.meta.dirname}/tmuxFolders.ts" ${tmuxFolder}`);
+    return lines;
+}
+
+function addSubmoduleCommands(commands: string[], submoduleCommands: string[], repoRoot: string): void {
+    const hasSubmoduleCommand = submoduleCommands.length > 0;
+    if (hasSubmoduleCommand)
+        commands.push(...formatPrivateTmuxLines(submoduleCommands, createTmuxFolder(repoRoot)));
+}
+
 export function listProjectPythonTests(repoRoot: string, pythonPaths: string[], submodulesWithoutTestCommand: string[]): ProjectPythonTests {
     const submodules = listSubmodules(repoRoot);
     const pythonTestCommands = listRootCommands(repoRoot, submodules, pythonPaths);
     const testedNames: string[] = [];
+    const submoduleCommands: string[] = [];
     for (const folder of listChangedSubmodules(repoRoot)) {
-        const commands = findPythonTestCommands(folder, listOwnPaths(folder, repoRoot, submodules, pythonPaths));
-        pythonTestCommands.push(...commands);
+        // const commands = findPythonTestCommands(folder, listOwnPaths(folder, repoRoot, submodules, pythonPaths));
+        const commands = findPythonTestCommands(folder, listOwnPaths(folder, repoRoot, submodules, pythonPaths), getRootPython(repoRoot));
+        // pythonTestCommands.push(...commands);
+        submoduleCommands.push(...commands);
         const hasCommand = commands.length > 0;
         if (hasCommand)
             testedNames.push(relative(repoRoot, folder));
     }
+    addSubmoduleCommands(pythonTestCommands, submoduleCommands, repoRoot);
     return { pythonTestCommands, submodulesWithoutTestCommand: removeTestedNames(submodulesWithoutTestCommand, testedNames) };
+}
+
+// The submodule header forbids each other command: the Python commands are the exception.
+function formatPermittingSubmoduleLines(submoduleLines: string[]): string[] {
+    const permittingLines: string[] = [];
+    for (const line of submoduleLines)
+        permittingLines.push(line.replace(getOnlyCommandsSentence(),"Apart from the Python commands above, run no other test command in these folders."));
+    return permittingLines;
+}
+
+// The Python lines go before the submodule lines.
+function formatProjectTestStepLines(commands: string[], submoduleLines: string[]): string[] {
+    // const header = "The Python commands below are test runs of this project. Run them also when no `test` script exists. Run each one as written, alone, one time: each command carries its folder. Set hasPassed to false when one fails.";
+    const header = "The Python commands below are test runs of this project. Run them also when no `test` script exists. Run each one as written, alone, one time: each command carries its folder. Keep this order, also after a failed run, and wait until each run is finished before the next command. Set hasPassed to false when one fails.";
+    const fileLine = "For a Python test, file is the .py file that holds the test.";
+    return [header, ...commands, fileLine, ...formatPermittingSubmoduleLines(submoduleLines)];
+}
+
+function addProjectTestLines(report: Record<string, unknown>, leftForYou: string[], tests: ProjectPythonTests): void {
+    report.submodulesWithoutTestCommand = tests.submodulesWithoutTestCommand;
+    const hasNoCommand = tests.pythonTestCommands.length === 0;
+    if (hasNoCommand) {
+        leftForYou.push("left for you: no Python test file was found. No Python test ran.");
+        return;
+    }
+    report.testStepLines = formatProjectTestStepLines(tests.pythonTestCommands, report.testStepLines as string[]);
+}
+
+export function addPythonTestFacts(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): void {
+    const hasNoPaths = pythonPaths.length === 0;
+    if (hasNoPaths)
+        return;
+    const isEndAction = [LapActionName.Done, LapActionName.Stop].includes(report.action as LapActionName);
+    if (!isEndAction)
+        return;
+    addProjectTestLines(report, leftForYou, listProjectPythonTests(repoRoot, pythonPaths, report.submodulesWithoutTestCommand as string[]));
 }

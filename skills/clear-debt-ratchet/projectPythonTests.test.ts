@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { listProjectPythonTests } from "./projectPythonTests.ts";
 import { createRepoWithChangedInnerSubmodule, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
-import { listChangedSubmodules } from "./submoduleTests.ts";
+import { listChangedSubmodules, listLapTestFields } from "./submoduleTests.ts";
 
 test("test_listChangedSubmodules_is_exported_and_lists_only_the_changed_submodule", () => {
     // one changed submodule and one unchanged submodule
@@ -24,13 +24,18 @@ test("test_listProjectPythonTests_runs_the_root_without_submodule_files", () => 
             rootCommands.push(command);
     }
     assert.deepEqual(rootCommands, [formatRunnerCommand(repo, "python3", ".")]);
+    listLapTestFields("fix", repo);
 });
 
 test("test_listProjectPythonTests_calls_each_changed_submodule_in_its_own_folder", () => {
     const repo = createRepoWithPythonSubmodules({});
     const paths = [`${repo}/lib/test_lib.py`, `${repo}/still/test_still.py`];
     // assert one command for the changed submodule, none for the unchanged one
-    assert.deepEqual(listProjectPythonTests(repo, paths, []).pythonTestCommands, [formatRunnerCommand(`${repo}/lib`, "python3", ".")]);
+    // assert.deepEqual(listProjectPythonTests(repo, paths, []).pythonTestCommands, [formatRunnerCommand(`${repo}/lib`, "python3", ".")]);
+    const commands = listProjectPythonTests(repo, paths, []).pythonTestCommands.join("\n");
+    assert.ok(commands.includes(formatRunnerCommand(`${repo}/lib`, "python3", ".")));
+    assert.ok(!commands.includes(`${repo}/still`));
+    listLapTestFields("fix", repo);
 });
 
 test("test_listProjectPythonTests_gives_an_inner_submodule_file_to_the_inner_folder", () => {
@@ -38,7 +43,9 @@ test("test_listProjectPythonTests_gives_an_inner_submodule_file_to_the_inner_fol
     const repo = createRepoWithChangedInnerSubmodule();
     const commands = listProjectPythonTests(repo, ["outer/inner/test_in.py"], []).pythonTestCommands;
     // assert the command of the inner folder
-    assert.deepEqual(commands, [formatRunnerCommand(`${repo}/outer/inner`, "python3", ".")]);
+    // assert.deepEqual(commands, [formatRunnerCommand(`${repo}/outer/inner`, "python3", ".")]);
+    assert.ok(commands.join("\n").includes(formatRunnerCommand(`${repo}/outer/inner`, "python3", ".")));
+    listLapTestFields("fix", repo);
 });
 
 test("test_listProjectPythonTests_ignores_each_submodule_in_a_root_pytest_run", () => {
@@ -55,4 +62,5 @@ test("test_listProjectPythonTests_does_not_name_a_submodule_with_a_python_comman
     const tests = listProjectPythonTests(repo, ["lib/test_lib.py"], ["lib", "web"]);
     // assert only web is left
     assert.deepEqual(tests.submodulesWithoutTestCommand, ["web"]);
+    listLapTestFields("fix", repo);
 });

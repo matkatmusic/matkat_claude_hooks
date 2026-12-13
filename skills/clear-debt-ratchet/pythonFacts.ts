@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { getPythonCommand, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
+import type { ExportedValue } from "./exportedValues.ts";
 
-export interface PythonFacts { functionNames: string[]; hasImportWork: boolean; importedFiles: string[] }
+// export interface PythonFacts { functionNames: string[]; hasImportWork: boolean; importedFiles: string[] }
+export interface PythonFacts { functionNames: string[]; hasImportWork: boolean; importedFiles: string[]; exportedValues: ExportedValue[] }
 
 function listParsedPythonPaths(filePaths: string[]): string[] {
     const unparsedPaths = new Set(listUnparsedPythonPaths(filePaths));

@@ -5,6 +5,7 @@ import { countFileLines } from "../../debt-ratchet/debtCompute.ts";
 // import { listNewTypeErrors } from "./checkLap.ts";
 import { findFreePartPath } from "./findFreePartPath.ts";
 import { findSplitLine } from "./findSplitLine.ts";
+import { addPythonSplits } from "./splitPythonFile.ts";
 import { createSource } from "./formatNewFileText.ts";
 import { isNeverSplitFile } from "./lapAction.ts";
 // import { formatTypeErrorKey, readLapState, readTypeBaseline, writeLapState } from "./lapState.ts";
@@ -28,13 +29,6 @@ function isSkippedFile(filePath: string): boolean {
 }
 
 // Moved to findFreePartPath.ts.
-// function findFreePartPath(filePath: string): string {
-//     const stem = filePath.slice(0, -".ts".length).replace(/Part\d+$/, "");
-//     let partNumber = 2;
-//     while (existsSync(`${stem}Part${partNumber}.ts`))
-//         partNumber++;
-//     return `${stem}Part${partNumber}.ts`;
-// }
 
 function writeSplitTexts(texts: Map<string, string>): void {
     for (const [path, text] of texts)
@@ -121,7 +115,8 @@ export function splitLongFiles(repoRoot: string, filePaths: string[], maxFileLin
     }
     // return { ...report, leftFiles: [...new Set(report.leftFiles)] };
     // after the last cut, so a test part takes no name that a source part needs
-    return addTestSplits(repoRoot, report, [...filePaths, ...report.newFiles], maxFileLines);
+    // return addTestSplits(repoRoot, report, [...filePaths, ...report.newFiles], maxFileLines);
+    return addPythonSplits(repoRoot, addTestSplits(repoRoot, report, [...filePaths, ...report.newFiles], maxFileLines), maxFileLines);
 }
 
 // Only a file that goes to a helper uses its one split try.

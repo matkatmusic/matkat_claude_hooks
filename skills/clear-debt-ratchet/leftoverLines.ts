@@ -18,6 +18,20 @@ function containsOldName(line: string, oldStems: Set<string>): boolean {
     return false;
 }
 
+// True for a Python module name in a string, after "-m ", or as "name.py".
+function containsOldPythonName(line: string, oldPythonStems: Set<string>): boolean {
+    const pythonNamePattern = /(?:["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
+    for (const [, moduleName, fileStem] of line.matchAll(pythonNamePattern)) {
+        const isOldModuleName = oldPythonStems.has(moduleName);
+        if (isOldModuleName)
+            return true;
+        const isOldFileStem = oldPythonStems.has(fileStem);
+        if (isOldFileStem)
+            return true;
+    }
+    return false;
+}
+
 // A line that still names an old file: a script, a page, a document or a string.
 
 interface LeftoverLines {
@@ -25,13 +39,16 @@ interface LeftoverLines {
     commentLineCount: number;
 }
 
-function collectLeftoverLines(shownPath: string, lines: string[], liveLines: string[], oldStems: Set<string>, leftovers: LeftoverLines): void {
+// function collectLeftoverLines(shownPath: string, lines: string[], liveLines: string[], oldStems: Set<string>, leftovers: LeftoverLines): void {
+function collectLeftoverLines(shownPath: string, lines: string[], liveLines: string[], oldStems: Set<string>, leftovers: LeftoverLines, oldPythonStems: Set<string>): void {
     for (let index = 0; index < lines.length; index++) {
-        const hasLiveOldName = containsOldName(liveLines[index], oldStems);
+        // const hasLiveOldName = containsOldName(liveLines[index], oldStems);
+        const hasLiveOldName = containsOldName(liveLines[index], oldStems) || containsOldPythonName(liveLines[index], oldPythonStems);
         if (hasLiveOldName)
             leftovers.liveLines.push(`left for you: ${shownPath}:${index + 1}: ${lines[index].trim().slice(0, 160)}`);
         if (!hasLiveOldName) {
-            const hasOldName = containsOldName(lines[index], oldStems);
+            // const hasOldName = containsOldName(lines[index], oldStems);
+            const hasOldName = containsOldName(lines[index], oldStems) || containsOldPythonName(lines[index], oldPythonStems);
             if (hasOldName)
                 leftovers.commentLineCount++;
         }
@@ -39,13 +56,15 @@ function collectLeftoverLines(shownPath: string, lines: string[], liveLines: str
 }
 
 // Print a live line with an old name. Only count a comment line with an old name.
-export function listLeftoverLines(filePath: string, shownPath: string, text: string, oldStems: Set<string>): LeftoverLines {
+// export function listLeftoverLines(filePath: string, shownPath: string, text: string, oldStems: Set<string>): LeftoverLines {
+export function listLeftoverLines(filePath: string, shownPath: string, text: string, oldStems: Set<string>, oldPythonStems: Set<string> = new Set()): LeftoverLines {
     const leftovers: LeftoverLines = { liveLines: [], commentLineCount: 0 };
     const isBinary = text.includes("\u0000");
     if (isBinary)
         return leftovers;
     const lines = text.split("\n");
     const liveLines = hideRanges(text, listCommentRanges(filePath, text)).split("\n");
-    collectLeftoverLines(shownPath, lines, liveLines, oldStems, leftovers);
+    // collectLeftoverLines(shownPath, lines, liveLines, oldStems, leftovers);
+    collectLeftoverLines(shownPath, lines, liveLines, oldStems, leftovers, oldPythonStems);
     return leftovers;
 }

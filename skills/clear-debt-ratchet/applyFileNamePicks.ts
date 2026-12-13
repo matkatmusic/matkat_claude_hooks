@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 // Applies picked file names. Usage: bun applyFileNamePicks.ts '[{"path":"<file>","newStem":"<name>"}]'
 import { existsSync } from "node:fs";
-import { basename, dirname } from "node:path";
+import { basename, dirname, extname } from "node:path";
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { applyRenames } from "./renameDebtFiles.ts";
-import { getCamelCaseFileName, listFilesToRename } from "./renameList.ts";
+// import { getCamelCaseFileName, listFilesToRename } from "./renameList.ts";
+import { getRuleFileName, listFilesToRename } from "./renameList.ts";
 
 interface FileNamePick {
     path: string;
@@ -12,10 +14,28 @@ interface FileNamePick {
 }
 
 function validateNewStem(pick: FileNamePick): void {
-    const fileName = `${pick.newStem}.ts`;
-    const isGoodStem = getCamelCaseFileName(fileName) === fileName;
+    // const fileName = `${pick.newStem}.ts`;
+    // const isGoodStem = getCamelCaseFileName(fileName) === fileName;
+    const fileName = `${pick.newStem}${extname(pick.path)}`;
+    const isGoodStem = getRuleFileName(fileName) === fileName;
     if (!isGoodStem)
         throw new Error(`${pick.newStem} does not follow the file naming rule. It was picked for ${pick.path}.`);
+    const isPythonPick = isPythonFile(pick.path);
+    if (isPythonPick) {
+        const hasTestPrefix = pick.newStem.startsWith("test_");
+        if (hasTestPrefix)
+            throw new Error(`Pick ${pick.newStem} without "test_": the program adds it. It was picked for ${pick.path}.`);
+    }
+}
+
+function formatPickedFileName(oldFileName: string, newStem: string): string {
+    const isPythonName = isPythonFile(oldFileName);
+    if (!isPythonName)
+        return newStem + oldFileName.slice(oldFileName.indexOf("."));
+    const isTestName = oldFileName.startsWith("test_");
+    if (isTestName)
+        return `test_${newStem}.py`;
+    return `${newStem}.py`;
 }
 
 function validatePickedFile(pick: FileNamePick, pickedPaths: Set<string>): void {
@@ -38,7 +58,8 @@ function listPickRenames(picks: FileNamePick[]): Map<string, string> {
         validateNewStem(pick);
         for (const oldPath of listFilesToRename(pick.path, repoRoots)) {
             const oldFileName = basename(oldPath);
-            const newFileName = pick.newStem + oldFileName.slice(oldFileName.indexOf("."));
+            // const newFileName = pick.newStem + oldFileName.slice(oldFileName.indexOf("."));
+            const newFileName = formatPickedFileName(oldFileName, pick.newStem);
             renames.set(oldPath, `${dirname(oldPath)}/${newFileName}`);
         }
     }

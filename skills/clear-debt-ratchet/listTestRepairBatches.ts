@@ -35,7 +35,7 @@ function collectTestNamesByFile(failingTests: FailingTest[]): Map<string, string
     return namesByFile;
 }
 
-// The keys of this import map are the direct imports. A file that is not .ts has none.
+// The keys of this import map are the direct imports. A file that is not .ts or .py has none.
 function createTestRepairJob(file: string, testNames: string[]): TestRepairJob {
     const directImports = [...buildImporterMap([file]).keys()].sort();
     return { sourcePath: file, testNames, fileSet: [file, ...directImports] };

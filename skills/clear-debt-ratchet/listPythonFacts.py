@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from listImportRoots import listSearchFolders
+from listPythonValues import listExportedValues
 
 
 def appendFunctionName(functionNames: list[str], prefix: str, node: ast.stmt) -> None:
@@ -93,6 +94,7 @@ def buildFactsOfFile(filePath: str) -> dict:
         "functionNames": listFunctionNames(tree),
         "hasImportWork": containsImportWork(tree),
         "importedFiles": listImportedFiles(importerPath, tree),
+        "exportedValues": listExportedValues(tree),
     }
 
 

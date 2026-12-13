@@ -1,6 +1,6 @@
 // Undoes a lap change that turns a test off or on. A snapshot holds the file texts from before.
 import { type LiveTest } from "./testNames.ts";
-import { countOffTests, listCommentedTitles, listLiveTests, listOffTitles } from "./testNamesPart2.ts";
+// import { countOffTests, listCommentedTitles, listLiveTests, listOffTitles } from "./testNamesPart2.ts";
 
 export type FileTexts = Record<string, string>;
 
@@ -44,33 +44,34 @@ export function countNames(liveTests: LiveTest[]): NameCounts {
     return counts;
 }
 
-function readChangedFile(filePath: string, before: FileTexts, after: FileTexts): ChangedFile {
-    const oldText = before[filePath] ?? "";
-    const liveBefore = listLiveTests(oldText);
-    const newText = after[filePath] ?? "";
-    const liveAfter = listLiveTests(newText);
-    const counts = { before: countNames(liveBefore), after: countNames(liveAfter), liveBefore, liveAfter };
-    const comments = { commentedBefore: new Set(listCommentedTitles(oldText)), commentedAfter: new Set(listCommentedTitles(newText)) };
-    const offTests = { hasMoreOffTests: countOffTests(newText) > countOffTests(oldText), hasFewerOffTests: countOffTests(newText) < countOffTests(oldText) };
-    return { filePath, ...counts, ...comments, ...offTests, newOffTitles: listNewOffTitles(oldText, newText) };
-}
-
-function listNewOffTitles(oldText: string, newText: string): Set<string> {
-    const newOffTitles = new Set(listOffTitles(newText));
-    for (const title of listOffTitles(oldText))
-        newOffTitles.delete(title);
-    return newOffTitles;
-}
-
-export function listChangedFiles(before: FileTexts, after: FileTexts): ChangedFile[] {
-    const changedFiles: ChangedFile[] = [];
-    for (const filePath of new Set([...Object.keys(before), ...Object.keys(after)])) {
-        const isChanged = before[filePath] !== after[filePath];
-        if (isChanged)
-            changedFiles.push(readChangedFile(filePath, before, after));
-    }
-    return changedFiles;
-}
+// Out of use: testGuardChangedFiles.ts reads the changed files now, for TypeScript and Python.
+// function readChangedFile(filePath: string, before: FileTexts, after: FileTexts): ChangedFile {
+//     const oldText = before[filePath] ?? "";
+//     const liveBefore = listLiveTests(oldText);
+//     const newText = after[filePath] ?? "";
+//     const liveAfter = listLiveTests(newText);
+//     const counts = { before: countNames(liveBefore), after: countNames(liveAfter), liveBefore, liveAfter };
+//     const comments = { commentedBefore: new Set(listCommentedTitles(oldText)), commentedAfter: new Set(listCommentedTitles(newText)) };
+//     const offTests = { hasMoreOffTests: countOffTests(newText) > countOffTests(oldText), hasFewerOffTests: countOffTests(newText) < countOffTests(oldText) };
+//     return { filePath, ...counts, ...comments, ...offTests, newOffTitles: listNewOffTitles(oldText, newText) };
+// }
+//
+// function listNewOffTitles(oldText: string, newText: string): Set<string> {
+//     const newOffTitles = new Set(listOffTitles(newText));
+//     for (const title of listOffTitles(oldText))
+//         newOffTitles.delete(title);
+//     return newOffTitles;
+// }
+//
+// export function listChangedFiles(before: FileTexts, after: FileTexts): ChangedFile[] {
+//     const changedFiles: ChangedFile[] = [];
+//     for (const filePath of new Set([...Object.keys(before), ...Object.keys(after)])) {
+//         const isChanged = before[filePath] !== after[filePath];
+//         if (isChanged)
+//             changedFiles.push(readChangedFile(filePath, before, after));
+//     }
+//     return changedFiles;
+// }
 
 // // How many more times each name runs in the first side than in the second, over all changed files.
 // function countSurplus(changedFiles: ChangedFile[], first: "before" | "after", second: "before" | "after"): NameCounts {

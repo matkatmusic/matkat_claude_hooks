@@ -12,11 +12,13 @@ function addOldNameLines(oldNameLines: string[], shownPath: string, text: string
     }
 }
 
-export function listOldNameLines(repoRoot: string, oldName: string): string[] {
+// export function listOldNameLines(repoRoot: string, oldName: string): string[] {
+export function listOldNameLines(repoRoot: string, oldName: string, textFilePattern: RegExp = /\.(ts|js|mjs|sh|json|md)$/): string[] {
     const wholeWord = new RegExp(`(?<![\\w$])${oldName.replaceAll("$", "\\$")}(?![\\w$])`);
     const oldNameLines: string[] = [];
     for (const filePath of listRepoFiles(repoRoot)) {
-        const isTextFile = /\.(ts|js|mjs|sh|json|md)$/.test(filePath);
+        // const isTextFile = /\.(ts|js|mjs|sh|json|md)$/.test(filePath);
+        const isTextFile = textFilePattern.test(filePath);
         if (isTextFile)
             addOldNameLines(oldNameLines, relative(repoRoot, filePath), readFileSync(filePath, "utf8"), wholeWord);
     }

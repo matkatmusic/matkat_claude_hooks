@@ -1,0 +1,58 @@
+import json
+
+from renamePythonFunctionTestHelpers import getDefinition, renameUserCheck
+
+
+def test_the_definition_and_its_calls_get_the_new_name():
+    # one file with def userCheck and a call
+    run, sources = renameUserCheck({"mod.py": getDefinition() + "userCheck()\n"})
+    # both read validateUser
+    expected = "def validateUser():\n    return 1\nvalidateUser()\n"
+    assert sources["mod.py"] == expected, run.stderr
+    assert json.loads(run.stdout) == {"changedFiles": 1, "notes": []}
+
+
+def test_the_all_list_gets_the_new_name():
+    run, sources = renameUserCheck(
+        {"mod.py": "__all__ = ['userCheck']\n" + getDefinition()}
+    )
+    assert sources["mod.py"].startswith("__all__ = ['validateUser']\n"), run.stderr
+
+
+def test_a_name_the_file_does_not_define_is_rejected():
+    run, _ = renameUserCheck({"mod.py": "def other():\n    return 1\n"})
+    assert run.returncode != 0
+    assert "exports no function" in run.stderr
+
+
+def test_a_new_name_that_is_taken_is_rejected():
+    source = getDefinition() + "validateUser = 1\n"
+    run, sources = renameUserCheck({"mod.py": source})
+    assert run.returncode != 0
+    assert "already has the name" in run.stderr
+    assert sources["mod.py"] == source
+
+
+def test_a_parameter_with_the_old_name_stops_the_rename():
+    source = getDefinition() + "def other(userCheck):\n    return userCheck\n"
+    run, sources = renameUserCheck({"mod.py": source})
+    assert run.returncode != 0
+    assert "a second time" in run.stderr
+    assert sources["mod.py"] == source
+
+
+def test_a_pytest_fixture_is_not_renamed():
+    source = "import pytest\n\n@pytest.fixture\n" + getDefinition()
+    run, sources = renameUserCheck({"mod.py": source})
+    assert run.returncode != 0
+    assert "pytest fixture" in run.stderr
+    assert sources["mod.py"] == source
+
+
+def test_a_decorated_function_is_renamed_and_noted():
+    run, sources = renameUserCheck({"mod.py": "@cached\n" + getDefinition()})
+    assert "def validateUser" in sources["mod.py"], run.stderr
+    note = "left for you: mod.py:2: userCheck has a decorator."
+    assert json.loads(run.stdout)["notes"] == [
+        note + " A framework can use the function name."
+    ]

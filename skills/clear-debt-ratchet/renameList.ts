@@ -6,6 +6,7 @@ import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { executePythonScript } from "./executePythonScript.ts";
 import { isGoodPythonFileName } from "../../debt-ratchet/debtPythonTestFile.ts";
 import { readRepoRoot } from "./repoFiles.ts";
+import { validateNameIsNotPackage } from "./validatePackageName.ts";
 
 function formatLowerCase(capitals: string): string {
     return capitals.toLowerCase();
@@ -61,7 +62,11 @@ export function listFilesToRename(listedPath: string, repoRoots: Map<string, str
     const repoRoot = readRepoRoot(dirname(listedPath), repoRoots);
     const paths = [listedPath];
     // The fourth candidate, tests/test-<name>.ts, can never follow the naming rule.
-    for (const candidate of listTestFileCandidates(listedPath, repoRoot).slice(0, 3)) {
+    const candidates = listTestFileCandidates(listedPath, repoRoot);
+    const isPythonListed = isPythonFile(listedPath);
+    const candidateCount = isPythonListed ? candidates.length : 3;
+    // for (const candidate of listTestFileCandidates(listedPath, repoRoot).slice(0, 3)) {
+    for (const candidate of candidates.slice(0, candidateCount)) {
         const candidateExists = existsSync(candidate);
         if (candidateExists)
             paths.push(candidate);
@@ -119,6 +124,11 @@ function validateNameIsNotReserved(newPath: string, reservedNames: string[]): vo
         throw new Error(`The new name is a Python keyword or a standard library name: ${newPath}. Rename it by hand.`);
 }
 
+function validatePythonName(newPath: string, reservedNames: string[]): void {
+    validateNameIsNotReserved(newPath, reservedNames);
+    validateNameIsNotPackage(newPath);
+}
+
 // Runs before any change, so a taken name leaves the repo as it was.
 export function validateNewNames(renames: Map<string, string>): void {
     const reservedNames = readReservedNames(renames.values());
@@ -132,6 +142,6 @@ export function validateNewNames(renames: Map<string, string>): void {
         validateNameIsFree(oldPath, newPath);
         const isPythonName = isPythonFile(newPath);
         if (isPythonName)
-            validateNameIsNotReserved(newPath, reservedNames);
+            validatePythonName(newPath, reservedNames);
     }
 }

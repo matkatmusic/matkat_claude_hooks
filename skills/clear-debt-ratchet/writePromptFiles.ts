@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { isPythonTestFile } from "../../debt-ratchet/debtPythonTestFile.ts";
+import type { ExportedValue } from "./exportedValues.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
@@ -47,6 +49,12 @@ function isPythonTraceNeeded(sourcePath: string, detail: DebtLog["details"][stri
     return isNeeded;
 }
 
+// A test file gets no value job: a value function there breaks the test file rule.
+function listValuesToFix(sourcePath: string, values: ExportedValue[]): ExportedValue[] {
+    const isTestFile = isPythonTestFile(sourcePath);
+    return isTestFile ? [] : values;
+}
+
 function addPythonSourceFacts(factsByPath: Map<string, SourceFacts>, projectTop: string, log: DebtLog, fixFiles: string[]): void {
     const pythonPaths: string[] = [];
     for (const logKey of fixFiles) {
@@ -60,7 +68,8 @@ function addPythonSourceFacts(factsByPath: Map<string, SourceFacts>, projectTop:
         return;
     // A file that does not parse has no entry.
     for (const [sourcePath, facts] of Object.entries(readPythonFacts(pythonPaths)))
-        factsByPath.set(sourcePath, { exportedNames: facts.functionNames, untestable: [], hasBlockedInitializer: facts.hasImportWork, exportedValues: [] });
+        // factsByPath.set(sourcePath, { exportedNames: facts.functionNames, untestable: [], hasBlockedInitializer: facts.hasImportWork, exportedValues: [] });
+        factsByPath.set(sourcePath, { exportedNames: facts.functionNames, untestable: [], hasBlockedInitializer: facts.hasImportWork, exportedValues: listValuesToFix(sourcePath, facts.exportedValues) });
 }
 
 // One TypeScript program for all files, because building it is the slow part.

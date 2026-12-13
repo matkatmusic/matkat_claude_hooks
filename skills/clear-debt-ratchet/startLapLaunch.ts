@@ -8,6 +8,7 @@ import { LapActionName, isNeverSplitFile, listUnreportedSkippedFiles,listUntried
 import { computeNextLapState } from "./lapNextState.ts";
 import { readLapState, writeLapState, type LapState } from "./lapState.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
+import { listPythonRenameLines, listPythonTestLines } from "./pythonLeftLines.ts";
 import { buildValueBatches, launchFixPhase, launchValuesPhase, listLapLoadableFiles, type LapSettings } from "./startFixLap.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
 
@@ -138,7 +139,8 @@ function launchOpenLap(settings: LapSettings, log: DebtLog, splitFiles: string[]
     const report = launchAction(choice, nextState.lapCount, { settings, log: openLog, fixFiles: lapFixFiles, facts, batches, state });
     const leftLines = listSkippedFileLines(choice.action, facts.splitFiles, state, settings.maxFileLines);
     addFailedRenameLines(leftLines, nextState, choice.action, listUnreportedRenameFiles.bind(null, settings.repoRoot, log, state.failedRenameFiles, state.reportedRenameFiles));
-    attachSkippedFileLines(report, leftLines);
+    // attachSkippedFileLines(report, leftLines);
+    attachSkippedFileLines(report, leftLines.concat(listPythonRenameLines(choice.action, openLog), listPythonTestLines(choice.action, openLog, lapFixFiles)));
     addLoadableFiles(nextState, choice.action, listLapLoadableFiles.bind(null, settings.repoRoot, openLog, lapFixFiles, factsByPath));
     writeLapState(settings.repoRoot, nextState);
     return report;

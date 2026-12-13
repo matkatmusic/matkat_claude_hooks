@@ -19,6 +19,22 @@ test("test_prompt_holds_each_verb_of_the_list", () => {
     assert.ok(prompt.includes("quuxate"));
 });
 
+test("test_a_python_value_job_gets_the_python_rules", () => {
+    // job with a .py source
+    const prompt = formatExportedValuePrompt({ ...createJob(), sourcePath: "/p/a.py" }, []);
+    // the prompt holds getInstance and no 'typeof'
+    assert.ok(prompt.includes("getInstance"));
+    assert.equal(prompt.includes("typeof"), false);
+});
+
+test("test_a_python_value_prompt_names_no_rule_h", () => {
+    // job with a .py source
+    const prompt = formatExportedValuePrompt({ ...createJob(), sourcePath: "/p/a.py" }, []);
+    // the header names rule (f), and the prompt names no rule (h)
+    assert.ok(prompt.includes("each other file that rule (f) names:"));
+    assert.equal(prompt.includes("(h)"), false);
+});
+
 test("test_empty_verb_list_prints_no_verb_line", () => {
     // Action: write the prompt without verbs and with one verb.
     const linesWithoutVerbs = formatExportedValuePrompt(createJob(), []).split("\n");

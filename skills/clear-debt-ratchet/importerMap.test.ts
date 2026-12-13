@@ -61,6 +61,15 @@ test("test_buildImporterMap_lists_the_importer_of_a_python_file", () => {
     assert.deepEqual(importerMap.get(`${folder}/sourceModule.py`), new Set([`${folder}/test_sourceModule.py`]));
 });
 
+test("test_buildImporterMap_does_not_list_an_init_file_as_its_own_importer", () => {
+    // __init__.py imports a module of its own folder with "from . import"
+    const folder = createFolder({ "__init__.py": "from . import sourceModule\n", "sourceModule.py": "" });
+    execFileSync("git", ["init", "--quiet", folder]);
+    const importerMap = buildImporterMap([`${folder}/__init__.py`]);
+    // the only key is the imported module
+    assert.deepEqual([...importerMap.keys()], [`${folder}/sourceModule.py`]);
+});
+
 test("test_listTestRepairJobs_puts_the_python_source_in_the_file_set", () => {
     // same temp folder
     const folder = createFolder({ "sourceModule.py": "def getValue():\n    return 1\n", "test_sourceModule.py": "from sourceModule import getValue\n" });

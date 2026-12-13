@@ -1,6 +1,7 @@
 import { type ChangedFile, type NameCounts, countSurplus, countTakenNames, readCount, removeCount, type FileTexts, countNames } from "./testGuard.ts";
+import { readTestFacts } from "./testFacts.ts";
 import type { LiveTest } from "./testNames.ts";
-import { listLiveTests } from "./testNamesPart2.ts";
+// import { listLiveTests } from "./testNamesPart2.ts";
 
 // A name that one file lost and another file took is a moved test.
 export function findUnmovedNames(changedFiles: ChangedFile[]): { lostNames: NameCounts; newNames: NameCounts } {
@@ -23,8 +24,10 @@ export function listSharedNames(before: FileTexts, lostNames: NameCounts): Set<s
     if (!hasLostNames)
         return sharedNames;
     const liveTests: LiveTest[] = [];
-    for (const text of Object.values(before))
-        liveTests.push(...listLiveTests(text));
+    // for (const text of Object.values(before))
+    //     liveTests.push(...listLiveTests(text));
+    for (const facts of Object.values(readTestFacts(before)))
+        liveTests.push(...facts.liveTests);
     for (const [name, count] of countNames(liveTests)) {
         if (count > 1)
             sharedNames.add(name);

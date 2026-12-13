@@ -2,8 +2,19 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
-import { getSourceText, readRepoFile, renameTexts } from "./renameDebtTestHelper.ts";
+import { createRepo, getSourceText, readRepoFile, renameTexts } from "./renameDebtTestHelper.ts";
 import { assertTextGetsTheNewFileName } from "./pathTextTestHelpers.ts";
+import { formatPathText } from "./pathText.ts";
+
+test("test_a_written_python_path_follows_the_rename", () => {
+    // run.sh says 'python scripts/foo_bar.py'
+    const text = "python scripts/foo_bar.py\n";
+    const repo = createRepo({ "run.sh": text, "scripts/foo_bar.py": "" });
+    const renames = new Map([[`${repo}/scripts/foo_bar.py`, `${repo}/scripts/fooBar.py`]]);
+    // formatPathText gives scripts/fooBar.py
+    const newText = formatPathText(`${repo}/run.sh`, repo, text, renames, new Map([["foo_bar.py", "fooBar.py"]]));
+    assert.equal(newText, "python scripts/fooBar.py\n");
+});
 
 // Each text has the old names a-b. and c-d. The new text has aB. and cD.
 test("test_bunfig_toml_preload_gets_the_new_file_name", () => {
@@ -31,7 +42,8 @@ test("test_import_in_a_spec_file_gets_the_new_file_name", () => {
     assertTextGetsTheNewFileName("user.spec.ts", `import "./a-b.ts";\n`);
 });
 test("test_shell_script_path_from_the_repo_top_gets_the_new_file_name", () => {
-    assertTextGetsTheNewFileName("scripts/go.sh", `bun tests/c-d.ts\n`);
+    // assertTextGetsTheNewFileName("scripts/go.sh", `bun tests/c-d.ts\n`);
+    assertTextGetsTheNewFileName("scripts/go.sh", "bun tests/c-d.ts\n");
 });
 test("test_path_to_the_parent_folder_gets_the_new_file_name", () => {
     assertTextGetsTheNewFileName("sub/user.ts", `const path = "../a-b.ts";\n`);

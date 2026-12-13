@@ -13,7 +13,8 @@ test("test_readPythonFacts_leaves_out_a_file_that_does_not_parse", () => {
     writeFileSync(goodPath, "def getA():\n    pass\n");
     writeFileSync(brokenPath, "def getBroken(\n");
     // assert facts for the good file only
-    assert.deepEqual(readPythonFacts([goodPath, brokenPath]), { [goodPath]: { functionNames: ["getA"], hasImportWork: false, importedFiles: [] } });
+    // assert.deepEqual(readPythonFacts([goodPath, brokenPath]), { [goodPath]: { functionNames: ["getA"], hasImportWork: false, importedFiles: [] } });
+    assert.deepEqual(readPythonFacts([goodPath, brokenPath]), { [goodPath]: { functionNames: ["getA"], hasImportWork: false, importedFiles: [], exportedValues: [] } });
 });
 
 test("test_readPythonFacts_does_not_run_the_file", () => {

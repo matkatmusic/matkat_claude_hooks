@@ -12,12 +12,24 @@ async function executeFileNameGroup(group) {
         lines.push(`- ${listedPath}`)
     lines.push(
         'Read each file. Pick a different new name for each file. The name says what the file holds.',
-        'Give only the part of the name before the first dot. It starts with a lowercase letter and has only letters and digits, like parseDebtLog.',
         'Two files of this list never get the same name. A name that a file in the same folder already has is taken. Compare without letter case.',
-        // 'A test file follows its file: do not pick a name for a test file.',
-        'Every file of the list gets a name, a test file too. Give a test file only the part before the first dot, like parseDebtLog for parseDebtLog.test.ts. Test files that are not in the list follow by themselves.',
-        'Return each file of the list with its new name part. Do not edit or move any file.',
     )
+    // a group never mixes .ts and .py
+    const isPythonGroup = group.listedPaths[0].endsWith('.py')
+    if (isPythonGroup) {
+        lines.push(
+            'Give only the part of the name before .py. It starts with a lowercase letter and has only letters and digits, like parseDebtLog.',
+            'A Python keyword or a standard library module name, such as types, copy or logging, is refused.',
+            'Every file of the list gets a name, a test file too. For test_parseDebtLog.py give only parseDebtLog. Test files that are not in the list follow by themselves.',
+        )
+    } else {
+        lines.push(
+            'Give only the part of the name before the first dot. It starts with a lowercase letter and has only letters and digits, like parseDebtLog.',
+            // 'A test file follows its file: do not pick a name for a test file.',
+            'Every file of the list gets a name, a test file too. Give a test file only the part before the first dot, like parseDebtLog for parseDebtLog.test.ts. Test files that are not in the list follow by themselves.',
+        )
+    }
+    lines.push('Return each file of the list with its new name part. Do not edit or move any file.')
     const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet' })
     if (pick !== null)
         group.picks = pick.picks
@@ -67,12 +79,14 @@ async function executeRenames(renames) {
         'In a hand rename, change log text and test names as for a `left for you` line.',
         'Add a command to failedRenames only when the hand rename also fails, with the error text. Return an empty list when no rename fails.',
         'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
+        'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
         commitRule,
     ]
     const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)
+    logLeftForYou((run.leftLines ?? []).join('\n'))
     if (run.failedRenames.length === 0)
         return true
     // A failed rename counts as given up: the loop goes on, and the file is left for the user.

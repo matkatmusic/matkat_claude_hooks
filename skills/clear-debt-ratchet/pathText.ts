@@ -52,7 +52,8 @@ function formatPathToken(holderPath: string, repoRoot: string, token: string, re
 // Changes each path with a file ending that names a renamed file, outside comments.
 export function formatPathText(holderPath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>): string {
     const liveText = hideRanges(text, listCommentRanges(holderPath, text));
-    const pathPattern = /[\w@./-]+\.(?:ts|js)(?![\w-]|\.\w)/g;
+    // const pathPattern = /[\w@./-]+\.(?:ts|js)(?![\w-]|\.\w)/g;
+    const pathPattern = /[\w@./-]+\.(?:ts|js|py)(?![\w-]|\.\w)/g;
     let newText = "";
     let position = 0;
     for (const match of liveText.matchAll(pathPattern)) {

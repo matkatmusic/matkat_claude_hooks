@@ -7,7 +7,8 @@ import { LapActionName } from "./lapAction.ts";
 import { readDebtOrder, readDebtPaths } from "./orderDebtFixes.ts";
 import { launchLap } from "./startLapLaunch.ts";
 import { listLapTestFields } from "./submoduleTests.ts";
-import { addPythonTestFacts } from "./pythonTestCommands.ts";
+// import { addPythonTestFacts } from "./pythonTestCommands.ts";
+import { addPythonTestFacts } from "./projectPythonTests.ts";
 import { listPythonPaths } from "./pythonChecks.ts";
 
 // The output is captured, so only the JSON object reaches stdout.

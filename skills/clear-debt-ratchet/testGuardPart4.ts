@@ -1,8 +1,11 @@
 import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync, copyFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { getTestSnapshotPath, addPutBackFiles } from "./lapState.ts";
-import { type ChangedFile, type FileTexts, type TestChanges, listChangedFiles } from "./testGuard.ts";
+// import { type ChangedFile, type FileTexts, type TestChanges, listChangedFiles } from "./testGuard.ts";
+import { type ChangedFile, type FileTexts, type TestChanges } from "./testGuard.ts";
+import { listChangedFiles } from "./testGuardChangedFiles.ts";
 import { findUnmovedNames, removeLoopNames, removeRenames, listSharedNames } from "./testGuardPart2.ts";
 import { listCauses, listLostByFile, listTurnedOnByFile, listReceivers } from "./testGuardPart3.ts";
 
@@ -31,7 +34,8 @@ export function findTestChanges(before: FileTexts, after: FileTexts): TestChange
 function readFileTexts(repoRoot: string): FileTexts {
     const texts: FileTexts = {};
     for (const filePath of listFilesToScan(repoRoot)) {
-        const isCode = filePath.endsWith(".ts");
+        // const isCode = filePath.endsWith(".ts");
+        const isCode = filePath.endsWith(".ts") || isPythonFile(filePath);
         if (isCode)
             texts[filePath] = readFileSync(filePath, "utf8");
     }

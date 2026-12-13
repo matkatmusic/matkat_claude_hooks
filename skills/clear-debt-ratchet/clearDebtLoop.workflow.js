@@ -17,6 +17,7 @@ const commitRule = 'Do not commit and do not stage.'
 const testKeepRule = [
     'Do not turn a test off. Do not turn a commented-out test on. Do not remove a test.',
     'When you remove a describe block, put its name and one space at the start of each test name in it.',
+    'When a removed test class gives two tests one name, stop and report it as left for you.',
     'When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>',
 ].join('\n')
 // A script cannot write files: the next lap check puts these lines in the report file.
@@ -59,7 +60,8 @@ const fileNamePickSchema = buildSchema({ picks: { type: 'array', items: buildSch
 // const lapSchema = buildSchema({ action: { enum: ['done', 'stop', 'limit', 'split', 'rename', 'values', 'fix', 'nameFiles'] }, fileNameGroups: fileNameGroupList, total: number, leftForYou: textList, reason: text, filesWithDebt: { type: 'array' }, lapCount: number, splitFiles: textList, maxFileLines: number, renames: renameList, valueScriptPath: text, fixScriptPath: text }, ['action', 'total', 'leftForYou'])
 // const checkSchema = buildSchema({ repairJobs: { type: 'array', items: buildSchema({ filePath: text, problems: textList }, ['filePath', 'problems']) } }, ['repairJobs'])
 const failedRenameList = { type: 'array', items: buildSchema({ path: text, functionName: text, error: text }, ['path', 'functionName', 'error']) }
-const renameRunSchema = buildSchema({ failedRenames: failedRenameList }, ['failedRenames'])
+// const renameRunSchema = buildSchema({ failedRenames: failedRenameList }, ['failedRenames'])
+const renameRunSchema = buildSchema({ failedRenames: failedRenameList, leftLines: { type: 'array', items: text } }, ['failedRenames'])
 const nameSchema = buildSchema({ newName: text }, ['newName'])
 // const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
@@ -128,6 +130,7 @@ async function executeTypeBaseline() {
     if (baseline === null)
         return false
     report.typeErrorsBeforeRunCount = baseline.typeErrorsBeforeRunCount
+    report.leftForYouCount += baseline.leftForYouCount ?? 0
     return true
 }
 async function executePool(jobs, executeJob) {

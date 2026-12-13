@@ -4,7 +4,9 @@ import { writeFileSync } from "node:fs";
 // import { findPythonTestCommands } from "./pythonTestCommands.ts";
 // import { createPythonProject, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
 // import { executeShellLine } from "./submoduleTestsTestHelpers.ts";
-import { addPythonTestFacts, findPythonTestCommands } from "./pythonTestCommands.ts";
+// import { addPythonTestFacts, findPythonTestCommands } from "./pythonTestCommands.ts";
+import { addPythonTestFacts } from "./projectPythonTests.ts";
+import { findPythonTestCommands } from "./pythonTestCommands.ts";
 import { createLapReport, createPythonProject, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
 import { mergeLapReport } from "./startLap.ts";
 import { listLapTestFields, listSubmoduleTests } from "./submoduleTests.ts";
@@ -54,6 +56,7 @@ test("test_addPythonTestFacts_does_not_name_a_submodule_with_a_python_command", 
     const report = { ...createLapReport("done"), submodulesWithoutTestCommand: ["lib", "web"] };
     addPythonTestFacts(report, [], repo, ["lib/test_lib.py"]);
     assert.deepEqual(report.submodulesWithoutTestCommand, ["web"]);
+    listLapTestFields("fix", repo);
 });
 
 test("test_addPythonTestFacts_changes_the_submodule_header", () => {

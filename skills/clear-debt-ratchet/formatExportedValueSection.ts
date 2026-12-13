@@ -1,6 +1,7 @@
 // The fix prompt lines about exports: which to leave alone, which to fix, and which other files to edit.
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatRuleSection } from "./formatExportedValuePrompt.ts";
+// import { formatRuleSection } from "./formatExportedValuePrompt.ts";
+import { formatRuleSectionOfFile } from "./formatExportedValuePrompt.ts";
 import { formatSameNameLines } from "./formatSameNameLine.ts";
 import { formatTestHelperLines } from "./formatTestHelperLine.ts";
 
@@ -16,7 +17,8 @@ function formatFlaggedValueLines(facts: FixFacts): string[] {
     if (!hasValues)
         return [];
     const task = `Change each of these exported values into a getter function, and update every file that uses it: ${facts.flaggedExportedValueNames.join(", ")}`;
-    return ["", "## Flagged exported values", task, ...formatRuleSection(facts.verbs)];
+    // return ["", "## Flagged exported values", task, ...formatRuleSection(facts.verbs)];
+    return ["", "## Flagged exported values", task, ...formatRuleSectionOfFile(facts.sourcePath, facts.verbs)];
 }
 
 export function formatExportedValueSection(facts: FixFacts): string[] {

@@ -1,4 +1,5 @@
 // Writes one exported value job as the prompt text of its helper.
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
 import { formatDebtCheckSection, formatTestKeepSection, getDebtCheckCommand } from "./formatDebtCheck.ts";
 
@@ -7,7 +8,10 @@ function formatHeaderSection(job: ExportedValueJob): string[] {
 }
 
 function formatFileSection(job: ExportedValueJob): string[] {
-    const lines = ["", "Edit these files, and each other file that rule (f) or (h) names:"];
+    // const lines = ["", "Edit these files, and each other file that rule (f) or (h) names:"];
+    const isPythonName = isPythonFile(job.sourcePath);
+    const ruleNames = isPythonName ? "rule (f)" : "rule (f) or (h)";
+    const lines = ["", `Edit these files, and each other file that ${ruleNames} names:`];
     for (const filePath of job.fileSet)
         lines.push(`- ${filePath}`);
     return lines;
@@ -61,7 +65,30 @@ export function formatRuleSection(verbs: string[]): string[] {
     ];
 }
 
+function formatPythonRuleSection(verbs: string[]): string[] {
+    return [
+        "",
+        "## Rules",
+        "- (a) Follow the message: move the value into a function, or into a class with a getInstance classmethod that builds it one time.",
+        "- (b) An object that code changes after load stays one shared object: use the class form.",
+        "- (c) A class attribute must not call code that reads the class while the module loads.",
+        "- (d) Update every use of the value in every file that uses it, also module.NAME uses, type hints and __all__.",
+        ...formatVerbRule(verbs),
+        "- (f) If a file outside the list uses the value, edit it too. Another helper can edit that file: read it again just before each edit, and change only the lines that hold the old name.",
+        "- (g) Do not run tests. Do not commit and do not stage.",
+        "- (i) When a getter changes how existing code behaves, do not guess: keep the variable and end the final answer with one line: left for you: <file>:<name>: <reason>",
+    ];
+}
+
+export function formatRuleSectionOfFile(sourcePath: string, verbs: string[]): string[] {
+    const isPythonName = isPythonFile(sourcePath);
+    if (isPythonName)
+        return formatPythonRuleSection(verbs);
+    return formatRuleSection(verbs);
+}
+
 export function formatExportedValuePrompt(job: ExportedValueJob, verbs: string[]): string {
-    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
+    // const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
+    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSectionOfFile(job.sourcePath, verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
     return `${lines.join("\n")}\n`;
 }
