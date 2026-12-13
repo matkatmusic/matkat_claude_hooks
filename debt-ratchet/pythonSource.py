@@ -36,7 +36,9 @@ class SourceFile:
 
 def readSourceFile(filePath: str) -> SourceFile:
     path = pathlib.Path(filePath)
-    text = path.read_text(encoding="utf-8-sig")
+    # text = path.read_text(encoding="utf-8-sig")
+    with tokenize.open(path) as file:
+        text = file.read()
     lines = re.split(r"\r\n|\r|\n", text)
     tree = ast.parse(text, filename=filePath)
     return SourceFile(path, text, lines, tree)
@@ -57,6 +59,15 @@ def buildNodeMessage(source: SourceFile, node: ast.AST, text: str) -> dict:
         "endColumn": computeColumn(endLineText, node.end_col_offset),
         "message": str(text),
     }
+
+
+def findNameToken(source: SourceFile, node: ast.AST) -> tokenize.TokenInfo:
+    textFromNode = "\n".join(source.lines[node.lineno - 1 :])
+    reader = io.StringIO(textFromNode).readline
+    tokens = tokenize.generate_tokens(reader)
+    for token in tokens:
+        if token.string == "def":
+            return next(tokens)
 
 
 def listNoqaLineNumbers(text: str) -> set[int]:

@@ -8,7 +8,8 @@ from pythonConditionRules import (
     listRegexMessages,
 )
 from pythonDeclarationRules import listDeclarationMessages
-from pythonFunctionRules import listLengthMessages, listNameMessages
+from pythonFunctionLength import listLengthMessages
+from pythonFunctionRules import listNameMessages
 from pythonModuleRules import (
     listFileNameMessages,
     listShebangMessages,

@@ -3,6 +3,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import css from '@eslint/css';
 import html from '@html-eslint/eslint-plugin';
 import checkFile from 'eslint-plugin-check-file';
+import { readFileSync } from 'node:fs';
 
 export const FUNCTION_VERBS = [
   'get', 'read', 'load', 'fetch', 'collect', 'extract', 'open',
@@ -18,8 +19,11 @@ export const FUNCTION_VERBS = [
   'receive', 'attach', 'rename', 'sync', 'report', 'send', 'notify', 'mark',
   'refresh', 'render', 'print', 'log', 'spawn', 'register', 'assert',
 ];
+export const MAX_FUNCTION_LINES = 15;
+const ALLOWED_NAMES = JSON.parse(readFileSync(new URL('./allowedNames.json', import.meta.url), 'utf8'));
 
-const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(main|toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
+// const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(main|toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
+const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
 const FUNCTION_NAME_SELECTOR = [
   `FunctionDeclaration > Identifier.id[name!=/${VERB_WORD}/]`,
   `VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] > Identifier.id[name!=/${VERB_WORD}/]`,
@@ -54,7 +58,9 @@ const BASE_CONFIG = [
       '@stylistic/indent': ['error', 4],
       '@stylistic/no-trailing-spaces': 'error',
       '@stylistic/semi': ['error', 'always'],
-      'max-lines-per-function': ['error', { max: 15, skipBlankLines: true, skipComments: true }],
+      '@stylistic/quotes': ['error', 'double', { avoidEscape: true, allowTemplateLiterals: 'avoidEscape' }],
+      // 'max-lines-per-function': ['error', { max: 15, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: MAX_FUNCTION_LINES, skipBlankLines: true, skipComments: true }],
       'no-restricted-syntax': [
         'error',
         {

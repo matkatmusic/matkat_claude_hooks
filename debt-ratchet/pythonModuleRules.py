@@ -14,7 +14,8 @@ def buildFirstLineMessage(text: str, endColumn: int) -> dict:
 
 def listFileNameMessages(source: SourceFile, request: dict) -> list[dict]:
     fileName = source.path.name
-    stem = fileName.split(".")[0]
+    # stem = fileName.split(".")[0]
+    stem = fileName.removesuffix(".py")
     if stem in request["allowedNames"]["fileNames"]:
         return []
     testedName = stem.removeprefix("test_")

@@ -1,7 +1,7 @@
 import ast
 import re
 
-from pythonSource import DebtMessage, SourceFile, buildNodeMessage
+from pythonSource import DebtMessage, SourceFile, buildNodeMessage, findNameToken
 
 
 def getVerbNamePattern(functionVerbs: list[str]) -> re.Pattern[str]:
@@ -69,21 +69,22 @@ def isFlaggedName(name: str, node: ast.AST, request: dict) -> bool:
 def buildNameMessage(
     source: SourceFile, node: ast.FunctionDef | ast.AsyncFunctionDef
 ) -> dict:
-    lineText = source.lines[node.lineno - 1]
-    keywordStart = lineText.index("def ", node.col_offset)
-    nameStart = lineText.index(node.name, keywordStart + len("def "))
-    column = nameStart + 1
-    endColumn = column + len(node.name)
+    # lineText = source.lines[node.lineno - 1]
+    # keywordStart = lineText.index("def ", node.col_offset)
+    # nameStart = lineText.index(node.name, keywordStart + len("def "))
+    # column = nameStart + 1
+    # endColumn = column + len(node.name)
+    nameToken = findNameToken(source, node)
     message = str(DebtMessage.FunctionName)
     return {
-        "line": node.lineno,
-        "column": column,
-        "endColumn": endColumn,
+        "line": node.lineno + nameToken.start[0] - 1,
+        "column": nameToken.start[1] + 1,
+        "endColumn": nameToken.end[1] + 1,
         "message": message,
     }
 
 
-def listLambdaMessages(
+def listLambdaNameMessages(
     source: SourceFile, node: ast.Assign, request: dict
 ) -> list[dict]:
     if len(node.targets) != 1:
@@ -107,40 +108,5 @@ def listNameMessages(source: SourceFile, request: dict) -> list[dict]:
             if isFlagged:
                 messages.append(buildNameMessage(source, node))
         if isinstance(node, ast.Assign):
-            messages.extend(listLambdaMessages(source, node, request))
-    return messages
-
-
-def computeDocstringLineNumbers(node: ast.AST) -> range:
-    docstring = ast.get_docstring(node)
-    if docstring is None:
-        return range(0)
-    first = node.body[0]
-    return range(first.lineno, first.end_lineno + 1)
-
-
-def countFunctionLines(source: SourceFile, node: ast.AST) -> int:
-    docstringLineNumbers = computeDocstringLineNumbers(node)
-    lineCount = 0
-    for lineNumber in range(node.lineno, node.end_lineno + 1):
-        if lineNumber not in docstringLineNumbers:
-            lineText = source.lines[lineNumber - 1].strip()
-            isComment = lineText.startswith("#")
-            if lineText:
-                if not isComment:
-                    lineCount += 1
-    return lineCount
-
-
-def listLengthMessages(source: SourceFile, request: dict) -> list[dict]:
-    maxLines = request["maxFunctionLines"]
-    messages = []
-    for node in ast.walk(source.tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
-            lineCount = countFunctionLines(source, node)
-            if lineCount > maxLines:
-                text = DebtMessage.TooLong.format(
-                    name=node.name, lineCount=lineCount, maxLines=maxLines
-                )
-                messages.append(buildNodeMessage(source, node, text))
+            messages.extend(listLambdaNameMessages(source, node, request))
     return messages

@@ -1,6 +1,28 @@
+import ast
+from pathlib import Path
+
 from checkPythonDebtTestHelpers import listMessages
+from pythonFunctionLength import countFunctionLines
 from pythonFunctionRulesTestHelpers import buildFunctionSource
-from pythonSource import DebtMessage
+from pythonSource import DebtMessage, SourceFile
+
+
+def test_counts_a_one_line_function_with_a_docstring():
+    # give a docstring on the def line
+    text = 'def getSample(): "doc"'
+    tree = ast.parse(text)
+    source = SourceFile(Path("sample.py"), text, [text], tree)
+    # assert the def line counts
+    assert countFunctionLines(source, tree.body[0]) == 1
+
+
+def test_counts_a_line_with_code_after_a_docstring():
+    # give a statement on the last docstring line
+    text = 'def getSample():\n    "doc"; return 1'
+    tree = ast.parse(text)
+    source = SourceFile(Path("sample.py"), text, text.split("\n"), tree)
+    # assert the def line and the statement line count
+    assert countFunctionLines(source, tree.body[0]) == 2
 
 
 def test_allows_a_function_of_the_maximum_length():

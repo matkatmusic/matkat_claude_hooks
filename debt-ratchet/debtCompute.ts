@@ -2,6 +2,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { getEslintBin, getEslintConfig, countEslintMessages, type EslintMessage } from "./debtEslint.ts";
+import { applyRuffFix, countPythonMessages } from "./debtPython.ts";
+import { isPythonTestMissing } from "./debtPythonTestFile.ts";
 
 export interface DebtLimits { maxFileLines: number; debtTarget: number; fixBatchSize: number; minFileDebt: number }
 
@@ -75,10 +77,15 @@ export function computeDebt(filePath: string): FileDebt | undefined {
     const repoRoot = readGitRoot(dirname(realFilePath));
     if (repoRoot === undefined)
         return undefined;
-    const reformatted = applyEslintFix(realFilePath, repoRoot);
-    const result = countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
+    // const reformatted = applyEslintFix(realFilePath, repoRoot);
+    // const result = countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
+    // const lineCount = countFileLines(realFilePath);
+    // const missingTest = isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
+    const isPythonFile = realFilePath.endsWith(".py");
+    const reformatted = isPythonFile ? applyRuffFix(realFilePath, repoRoot) : applyEslintFix(realFilePath, repoRoot);
+    const result = isPythonFile ? countPythonMessages(realFilePath, repoRoot) : countEslintMessages(["--format", "json", "--no-warn-ignored", realFilePath], repoRoot);
     const lineCount = countFileLines(realFilePath);
-    const missingTest = isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
+    const missingTest = isPythonFile ? isPythonTestMissing(realFilePath, repoRoot) : isMissingTest(realFilePath, existsTestFile(realFilePath, repoRoot));
     const current = result.count + (missingTest ? 1 : 0);
     return { file: filePath, current, lines: result.lines, reformatted, lineCount, missingTest, misnamedFunctionNames: result.misnamedFunctionNames, eslintMessages: result.eslintMessages };
 }

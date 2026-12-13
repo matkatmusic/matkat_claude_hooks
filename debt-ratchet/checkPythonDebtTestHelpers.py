@@ -36,6 +36,18 @@ def executeChecker(requestText: str) -> dict:
     return json.loads(completed.stdout)
 
 
+def executeCheckerOnBytes(content: bytes) -> subprocess.CompletedProcess:
+    checkerPath = Path(__file__).parent / "checkPythonDebt.py"
+    command = [sys.executable, "-B", str(checkerPath)]
+    with tempfile.TemporaryDirectory() as folder:
+        filePath = Path(folder) / "sample.py"
+        filePath.write_bytes(content)
+        requestText = buildRequestText(filePath, False)
+        return subprocess.run(
+            command, input=requestText, capture_output=True, encoding="utf-8"
+        )
+
+
 def getResult(
     source: str, fileName: str = "sample.py", isTestFile: bool = False
 ) -> dict:

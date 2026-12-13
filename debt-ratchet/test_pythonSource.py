@@ -2,6 +2,7 @@ import ast
 import tempfile
 from pathlib import Path
 
+from checkPythonDebtTestHelpers import listMessages
 from pythonSource import (
     SourceFile,
     buildNodeMessage,
@@ -41,6 +42,27 @@ def test_reads_the_lines_as_the_syntax_tree_counts_them():
         source = readSourceFile(str(filePath))
     # assert only the newline splits the text
     assert source.lines == [lineText, ""]
+
+
+def test_points_at_the_name_after_a_tab():
+    # give a tab between def and the name
+    messages = listMessages("def\tpieces():\n    return 1\n")
+    # assert the message marks the name
+    assert [messages[0]["line"], messages[0]["column"]] == [1, 5]
+
+
+def test_points_at_the_name_on_a_continuation_line():
+    # give the name on the line after def
+    messages = listMessages("def \\\n  pieces():\n    return 1\n")
+    # assert the message marks the name on line 2
+    assert [messages[0]["line"], messages[0]["column"]] == [2, 3]
+
+
+def test_marks_the_written_form_of_a_normalized_name():
+    # give a name with a ligature, which Python reads as two letters
+    messages = listMessages("def \N{LATIN SMALL LIGATURE FI}eld():\n    return 1\n")
+    # assert the columns cover the four written characters
+    assert [messages[0]["column"], messages[0]["endColumn"]] == [5, 9]
 
 
 def test_builds_a_message_at_the_node_position():
