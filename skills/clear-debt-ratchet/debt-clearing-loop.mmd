@@ -1,247 +1,102 @@
 flowchart TD
-  Q_LONGER_THAN_150_LINES_CHECK{{"Is there a file with style debt that is longer than 150 lines?..<br/>(when one or more such files can get a split, all of them are split first, before any other step)"}}
-  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y["Yes"]
-  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N["No"]
-  Q_LONGER_THAN_150_LINES_CHECK --> Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y
-  Q_LONGER_THAN_150_LINES_CHECK --> Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N
-  Q_PAGE_OR_STYLE_FILE_CHECK{{"Is the file a .html file or a .css file?"}}
-  Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_Y["Yes"]
-  Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_N["No"]
-  Q_PAGE_OR_STYLE_FILE_CHECK --> Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_Y
-  Q_PAGE_OR_STYLE_FILE_CHECK --> Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_N
-  Q_SPLIT_TRY_CHECK{{"Did a helper already get its one split try for the file?"}}
-  Q_CHOICE_SPLIT_TRY_CHECK_Y["Yes"]
-  Q_CHOICE_SPLIT_TRY_CHECK_N["No"]
-  Q_SPLIT_TRY_CHECK --> Q_CHOICE_SPLIT_TRY_CHECK_Y
-  Q_SPLIT_TRY_CHECK --> Q_CHOICE_SPLIT_TRY_CHECK_N
-  B_ADD_LEFT_FOR_YOU_LINE["add one #96;left for you#96; line for the file, one time only.<br/>(in the first call that has no file to split)"]
-  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y --> Q_PAGE_OR_STYLE_FILE_CHECK
-  Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_Y --> B_ADD_LEFT_FOR_YOU_LINE
-  Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_N --> Q_SPLIT_TRY_CHECK
-  Q_CHOICE_SPLIT_TRY_CHECK_Y --> B_ADD_LEFT_FOR_YOU_LINE
-  Q_CHOICE_SPLIT_TRY_CHECK_N --> B_SPLIT_BY_PROGRAM
-  B_SPLIT_BY_PROGRAM["the split phase: a program cuts the file above a function and moves all code below the cut to a new file (name + Part2).<br/>it repairs the imports and makes all cuts with no type check.<br/>the check after the split finds each new type error for a repair helper.<br/>for a .ts file, the if (import.meta.main) block at the end stays in the old file.<br/>it makes no cut when other start code would move.<br/>after a cut of a .ts file it moves each test block that uses only moved functions to the test file of the new file.<br/>then it cuts each long .ts test file between two tests.<br/>a test file that needs its own setup stays whole and goes to a helper.<br/>for a .py file, a Python program cuts above a function with no decorator.<br/>the if __name__ == #quot;__main__#quot; block at the end stays in the old file.<br/>no test of a .py file moves.<br/>a Python test file, conftest.py, __init__.py and a file with a star import go to a helper"]
-  Q_PROGRAM_CUT_CHECK{{"Did the program find a safe cut?"}}
-  Q_CHOICE_PROGRAM_CUT_CHECK_Y["Yes"]
-  Q_CHOICE_PROGRAM_CUT_CHECK_N["No"]
-  B_SPLIT_BY_PROGRAM --> Q_PROGRAM_CUT_CHECK
-  Q_PROGRAM_CUT_CHECK --> Q_CHOICE_PROGRAM_CUT_CHECK_Y
-  Q_PROGRAM_CUT_CHECK --> Q_CHOICE_PROGRAM_CUT_CHECK_N
-  Q_CHOICE_PROGRAM_CUT_CHECK_Y --> B_CHECK_TEST_GUARD
-  Q_CHOICE_PROGRAM_CUT_CHECK_N --> B_SPLIT_LONG_FILES
-  B_GET_ALL_FILES["get all files in <path>"]
-  B_GET_ALL_FILES --> B_REGENERATE_DEBT_RATCHET_LOG
-  Q_BAD_FILE_NAME_CHECK{{"Are there any files whose filename conforms to the coding standard?"}}
-  Q_CHOICE_BAD_FILE_NAME_CHECK_N["No.  At least 1 filename fails to conform to the coding standard"]
-  Q_CHOICE_BAD_FILE_NAME_CHECK_Y["Yes, all filenames in #96;<path>#96; conform to the coding standard"]
-  Q_BAD_FILE_NAME_CHECK --> Q_CHOICE_BAD_FILE_NAME_CHECK_N
-  Q_BAD_FILE_NAME_CHECK --> Q_CHOICE_BAD_FILE_NAME_CHECK_Y
-  B_RENAME_BAD_FILE_NAMES["a program renames the bad file names and repairs the imports..<br/>for a .py file it also changes the module name in patch text..<br/>then #96;/debt-ratchet <path>#96; runs again"]
-  Q_SAME_NEW_NAME_CHECK{{"Would any renames result in 2 files getting the same new name?"}}
-  Q_CHOICE_SAME_NEW_NAME_CHECK_Y["Yes"]
-  Q_CHOICE_SAME_NEW_NAME_CHECK_N["No"]
-  Q_SAME_NEW_NAME_CHECK --> Q_CHOICE_SAME_NEW_NAME_CHECK_Y
-  Q_SAME_NEW_NAME_CHECK --> Q_CHOICE_SAME_NEW_NAME_CHECK_N
-  B_PICK_FILE_NAMES["agents pick the new file names, one agent for each group of files with the same new name..<br/>a program renames the files"]
-  Q_CHOICE_BAD_FILE_NAME_CHECK_N --> B_RENAME_BAD_FILE_NAMES
-  B_RENAME_BAD_FILE_NAMES --> Q_SAME_NEW_NAME_CHECK
-  Q_CHOICE_SAME_NEW_NAME_CHECK_Y --> B_PICK_FILE_NAMES
-  B_PICK_FILE_NAMES --> B_REGENERATE_DEBT_RATCHET_LOG
-  Q_PUT_BACK_NAMES_CHECK{{"Are the only bad file names the names of files that the test guard put back?"}}
-  Q_CHOICE_PUT_BACK_NAMES_CHECK_Y["Yes"]
-  Q_CHOICE_PUT_BACK_NAMES_CHECK_N["No"]
-  Q_PUT_BACK_NAMES_CHECK --> Q_CHOICE_PUT_BACK_NAMES_CHECK_Y
-  Q_PUT_BACK_NAMES_CHECK --> Q_CHOICE_PUT_BACK_NAMES_CHECK_N
-  B_STOP_PUT_BACK_NAMES["stop: the files that are on the #96;left for you#96; list have bad file names..<br/>the loop does not check the other debt of the project"]
-  Q_CHOICE_SAME_NEW_NAME_CHECK_N --> Q_PUT_BACK_NAMES_CHECK
-  Q_CHOICE_PUT_BACK_NAMES_CHECK_N --> Q_ANY_DEBT_CHECK
-  Q_CHOICE_PUT_BACK_NAMES_CHECK_Y --> B_STOP_PUT_BACK_NAMES
-  B_STOP_PUT_BACK_NAMES --> B_NEW_1
-  Q_CHOICE_BAD_FILE_NAME_CHECK_Y --> Q_ANY_DEBT_CHECK
-  Q_TEST_FORM_CHECK{{"tests phase, the first phase:.<br/>does a test file have test file form debt?"}}
-  Q_CHOICE_TEST_FORM_CHECK_Y["Yes"]
-  Q_CHOICE_TEST_FORM_CHECK_N["No"]
-  Q_TEST_FORM_CHECK --> Q_CHOICE_TEST_FORM_CHECK_Y
-  Q_TEST_FORM_CHECK --> Q_CHOICE_TEST_FORM_CHECK_N
-  B_FIX_TEST_FORM["one fix helper for each group of these test files.<br/>(group size: #lt;max files#gt;).<br/>its own limit of 10 laps, and the same no progress stop as the other phases"]
-  Q_CHOICE_TEST_FORM_CHECK_Y --> B_FIX_TEST_FORM
-  Q_CHOICE_TEST_FORM_CHECK_N --> Q_LONGER_THAN_150_LINES_CHECK
-  Q_PHASE_WORD_CHECK{{"Did the user give a phase word: tests, split, names or rest?"}}
-  Q_CHOICE_PHASE_WORD_CHECK_Y["Yes: the loop runs only that phase"]
-  Q_CHOICE_PHASE_WORD_CHECK_N["No: the loop runs all phases"]
-  Q_PHASE_WORD_CHECK --> Q_CHOICE_PHASE_WORD_CHECK_Y
-  Q_PHASE_WORD_CHECK --> Q_CHOICE_PHASE_WORD_CHECK_N
-  Q_PHASE_BLOCKED_CHECK{{"Does an earlier phase have debt, or does this phase have no debt?.<br/>(counted with a scan that changes no file).<br/>a long file that had its split try does not count, except for the split command"}}
-  Q_CHOICE_PHASE_BLOCKED_CHECK_Y["Yes"]
-  Q_CHOICE_PHASE_BLOCKED_CHECK_N["No"]
-  Q_PHASE_BLOCKED_CHECK --> Q_CHOICE_PHASE_BLOCKED_CHECK_Y
-  Q_PHASE_BLOCKED_CHECK --> Q_CHOICE_PHASE_BLOCKED_CHECK_N
-  %% ==props==: {"blockId":"B_SHOW_PHASE_LINE","alignment":"center","justification":"left"}
-  B_SHOW_PHASE_LINE["answer with one line: .<br/>#96;#96;#96;.<br/>run '/clear-debt-ratchet <phase word>' first to clear '<the issue>'.<br/>#96;#96;#96;.<br/>or:.<br/>#96;#96;#96;.<br/>'nothing to do'.<br/>#96;#96;#96;"]
-  Q_CHOICE_PHASE_WORD_CHECK_Y --> Q_PHASE_BLOCKED_CHECK
-  Q_CHOICE_PHASE_BLOCKED_CHECK_Y --> B_SHOW_PHASE_LINE
-  Q_CHOICE_PHASE_WORD_CHECK_N --> B_CLEAR_OLD_ANSWERS
-  Q_CHOICE_PHASE_BLOCKED_CHECK_N --> B_CLEAR_OLD_ANSWERS
-  Q_LAST_PHASE_CHECK{{"Did the loop do the global variable lap last?.<br/>(a split does not count)"}}
-  Q_CHOICE_LAST_PHASE_CHECK_NEW_LAP["No: a new lap starts, names phase before rest phase"]
-  Q_CHOICE_LAST_PHASE_CHECK_VALUES["Yes: the fix lap of the rest phase"]
-  Q_LAST_PHASE_CHECK --> Q_CHOICE_LAST_PHASE_CHECK_NEW_LAP
-  Q_LAST_PHASE_CHECK --> Q_CHOICE_LAST_PHASE_CHECK_VALUES
-  Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N --> Q_LAST_PHASE_CHECK
-  B_ADD_LEFT_FOR_YOU_LINE --> Q_LAST_PHASE_CHECK
-  Q_LAP_START_LIMIT_CHECK{{"Has this phase already started 10 laps?.<br/>(each phase has its own count, the count goes on after a return to the phase)"}}
-  Q_CHOICE_LAP_START_LIMIT_CHECK_Y["Yes"]
-  Q_CHOICE_LAP_START_LIMIT_CHECK_N["No"]
-  Q_LAP_START_LIMIT_CHECK --> Q_CHOICE_LAP_START_LIMIT_CHECK_Y
-  Q_LAP_START_LIMIT_CHECK --> Q_CHOICE_LAP_START_LIMIT_CHECK_N
-  Q_CHOICE_LAST_PHASE_CHECK_NEW_LAP --> Q_LAP_START_LIMIT_CHECK
-  Q_CHOICE_LAST_PHASE_CHECK_VALUES --> B_DEBT_LOG_REMAINING_ITEMS_INFO
-  Q_CHOICE_LAP_START_LIMIT_CHECK_Y --> B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS
-  Q_CHOICE_LAP_START_LIMIT_CHECK_N --> Q_SAME_DEBT_AS_LAST_LAP_CHECK
-  Q_FUNCTION_RENAMING_CHECK{{"Are there any functions needing renaming?"}}
-  Q_CHOICE_FUNCTION_RENAMING_CHECK_Y["Yes"]
-  Q_CHOICE_FUNCTION_RENAMING_CHECK_N["No"]
-  Q_FUNCTION_RENAMING_CHECK --> Q_CHOICE_FUNCTION_RENAMING_CHECK_Y
-  Q_FUNCTION_RENAMING_CHECK --> Q_CHOICE_FUNCTION_RENAMING_CHECK_N
-  B_PICK_FUNCTION_NAMES["agents pick the new function names, one agent for each function, at the same time"]
-  Q_CHOICE_FUNCTION_RENAMING_CHECK_Y --> B_PICK_FUNCTION_NAMES
-  B_PICK_FUNCTION_NAMES --> B_TYPESCRIPT_AUTORENAME_TOOL_USE
-  Q_GLOBAL_VARIABLE_USAGE_CHECK{{"are there any global variables that need to be turned into getter functions?"}}
-  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y["Yes"]
-  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N["No"]
-  Q_GLOBAL_VARIABLE_USAGE_CHECK --> Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y
-  Q_GLOBAL_VARIABLE_USAGE_CHECK --> Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N
-  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y --> B_GLOBAL_VARIABLE_PURGE_LOOP
-  %% ==props==: {"blockId":"B_FIRST_DEBT_LIST_PASS","width":218,"height":56}
-  B_FIRST_DEBT_LIST_PASS["read debt list, checking first for functions needing renaming"]
-  B_FIRST_DEBT_LIST_PASS --> Q_FUNCTION_RENAMING_CHECK
-  B_NEXT_DEBT_LIST_CHECK["Read debt list, checking for global variables.<br/>#96;#96;#96;.<br/>globalVariables = getAllGlobalVariableUsage(path); //recursively hunts for files and folders.<br/>#96;#96;#96;"]
-  B_NEXT_DEBT_LIST_CHECK --> Q_GLOBAL_VARIABLE_USAGE_CHECK
-  Q_CHOICE_FUNCTION_RENAMING_CHECK_N --> B_NEXT_DEBT_LIST_CHECK
-  %% ==props==: {"blockId":"B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES","width":934,"height":368}
-  B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES["run 1 agent per file group, based on the launch args of #96;/clear-debt-ratchet <max agents> <max files per agent>#96;.<br/>#96;#96;#96;.<br/>while( filesWithDebt.empty() == false ) {.<br/>    fileGroup = [].<br/>    for( i in maxFiles ) { .<br/>        fileGroup.add( filesWithDebt.front() );.<br/>        filesWithDebt.popFront();.<br/>        if( filesWithDebt.empty() ) .<br/>            break;.<br/>    }.<br/>.<br/>    for( i in MaxAgentsToRunInParallel ) {.<br/>        async runAgent( fileGroup ).<br/>    }.<br/>}.<br/>#96;#96;#96;"]
-  B_DEBT_LOG_REMAINING_ITEMS_INFO --> B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES
-  Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N --> B_DEBT_LOG_REMAINING_ITEMS_INFO
-  Q_ANY_DEBT_CHECK{{"Is there any style debt in <path>?.<br/>(debt only in files that are on the #96;left for you#96; list counts as No)"}}
+  B_DEBT_FIXING_LOOP["DEBT-FIXING LOOP<br/>a loop is a set of steps that runs again and again"]
+  B_GET_ALL_FILES["step 1: get all files in the repo<br/>(the repo is the folder of the project)"]
+  B_DEBT_FIXING_LOOP --> B_GET_ALL_FILES
+  B_BUILD_DEBT_LIST["step 2: do a debt ratchet check on every file in the repo.<br/>the check lists the fixes that the file needs.<br/>each needed fix is called a debt"]
+  B_GET_ALL_FILES --> B_BUILD_DEBT_LIST
+  Q_ANY_DEBT_CHECK{{"Step 3: Is there any debt?"}}
+  B_BUILD_DEBT_LIST --> Q_ANY_DEBT_CHECK
   Q_CHOICE_ANY_DEBT_CHECK_Y["Yes"]
-  %% ==props==: {"blockId":"Q_CHOICE_ANY_DEBT_CHECK_N","width":218,"height":56}
-  Q_CHOICE_ANY_DEBT_CHECK_N["No: all done clearing debt"]
+  Q_CHOICE_ANY_DEBT_CHECK_N["No: exit the loop"]
   Q_ANY_DEBT_CHECK --> Q_CHOICE_ANY_DEBT_CHECK_Y
   Q_ANY_DEBT_CHECK --> Q_CHOICE_ANY_DEBT_CHECK_N
-  Q_SAME_DEBT_AS_LAST_LAP_CHECK{{"Is the debt of this phase the same as at the start of the last lap?.<br/>(first lap: No. Yes stops with the phase name and its files)"}}
-  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y["Yes"]
-  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N["No"]
-  B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR["show the debt lines that the agents cannot clear"]
-  Q_CHOICE_ANY_DEBT_CHECK_Y --> Q_TEST_FORM_CHECK
-  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y
-  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N
-  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N --> B_FIRST_DEBT_LIST_PASS
-  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y --> B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR
-  B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR --> B_NEW_1
-  B_START["#96;/clear-debt-ratchet <max agents> <max files>#96; invoked by user.<br/>the loop clears the debt of the whole project, submodules included"]
-  B_CLEAR_OLD_ANSWERS["clear the old answer files of the last run"]
-  B_RECORD_TYPE_ERRORS["record the type errors and the mod load crashes from before the run.<br/>save a copy of the text of each .ts and .py file, for the test guard.<br/>pick the Python test runner of the root and of each submodule.<br/>a .py file that does not parse, or a missing pyright, is logged in the #96;left for you#96; file"]
-  B_START --> Q_PHASE_WORD_CHECK
-  B_CLEAR_OLD_ANSWERS --> B_RECORD_TYPE_ERRORS
-  B_RECORD_TYPE_ERRORS --> B_GET_ALL_FILES
-  B_CHECK_TEST_GUARD["first a program compares the tests with the saved copy.<br/>(the copy of the last check, or of the start of the run).<br/>a file with a test that is turned off, turned on or gone goes back to its old text.<br/>a file that took or gave tests of that file goes back too, and a new file is removed.<br/>the program saves the rejected text and writes one #96;left for you#96; line for the file.<br/>the file gets no more work in this run.<br/>then the program saves a new copy"]
-  B_CHECK_TEST_GUARD --> Q_NEW_PROBLEM_CHECK
-  Q_NEW_PROBLEM_CHECK{{"Does the type check or the load check find a new problem?.<br/>(type errors from before the run do not count).<br/>(for .py files: pyright, or only a parse check when pyright is not installed,.<br/>and a check of the imports and test functions of each Python test file)"}}
-  Q_CHOICE_NEW_PROBLEM_CHECK_Y["Yes"]
-  Q_CHOICE_NEW_PROBLEM_CHECK_N["No"]
-  Q_NEW_PROBLEM_CHECK --> Q_CHOICE_NEW_PROBLEM_CHECK_Y
-  Q_NEW_PROBLEM_CHECK --> Q_CHOICE_NEW_PROBLEM_CHECK_N
-  Q_REPAIR_ROUNDS_CHECK{{"Did the agents already do 2 repair rounds?"}}
-  Q_CHOICE_REPAIR_ROUNDS_CHECK_Y["Yes"]
-  Q_CHOICE_REPAIR_ROUNDS_CHECK_N["No"]
-  Q_REPAIR_ROUNDS_CHECK --> Q_CHOICE_REPAIR_ROUNDS_CHECK_Y
-  Q_REPAIR_ROUNDS_CHECK --> Q_CHOICE_REPAIR_ROUNDS_CHECK_N
-  B_REPAIR_NEW_PROBLEMS["agents repair the new problems, one agent for each file"]
-  B_STOP_PROBLEMS_LEFT["stop: problems are left after 2 repair rounds"]
-  B_SPLIT_LONG_FILES --> B_CHECK_TEST_GUARD
-  Q_RENAME_FAILED_CHECK{{"Did a rename fail, also by hand?"}}
-  Q_CHOICE_RENAME_FAILED_CHECK_Y["Yes"]
-  Q_CHOICE_RENAME_FAILED_CHECK_N["No"]
-  B_GIVE_UP_FAILED_RENAME["a program adds the file to the given up list.<br/>the file gets no more rename or fix work, and one #96;left for you#96; line.<br/>a names command and a full run try the file again"]
-  B_TYPESCRIPT_AUTORENAME_TOOL_USE --> Q_RENAME_FAILED_CHECK
-  Q_RENAME_FAILED_CHECK --> Q_CHOICE_RENAME_FAILED_CHECK_Y
-  Q_RENAME_FAILED_CHECK --> Q_CHOICE_RENAME_FAILED_CHECK_N
-  Q_CHOICE_RENAME_FAILED_CHECK_Y --> B_GIVE_UP_FAILED_RENAME
-  B_GIVE_UP_FAILED_RENAME --> B_CHECK_TEST_GUARD
-  Q_CHOICE_RENAME_FAILED_CHECK_N --> B_CHECK_TEST_GUARD
-  B_GLOBAL_VARIABLE_PURGE_LOOP --> B_CHECK_TEST_GUARD
-  B_RUN_DEBT_CHECK["each fix helper runs the check command on its files: checkDebt.ts.<br/>(.ts, .py, .css and .html files).<br/>the command first repairs what it can, then it prints at most 25 messages.<br/>in the tests phase the command has --test-form-only.<br/>a helper that must write a new test file writes it before the first run"]
-  Q_CHECK_MESSAGE_CHECK{{"Does the check command print a message?"}}
-  Q_CHOICE_CHECK_MESSAGE_CHECK_Y["Yes"]
-  Q_CHOICE_CHECK_MESSAGE_CHECK_N["No"]
-  Q_CHECK_MESSAGE_CHECK --> Q_CHOICE_CHECK_MESSAGE_CHECK_Y
-  Q_CHECK_MESSAGE_CHECK --> Q_CHOICE_CHECK_MESSAGE_CHECK_N
-  Q_SAME_MESSAGES_CHECK{{"Did two runs in sequence print the same messages,.<br/>or can the helper repair none of the messages?"}}
-  Q_CHOICE_SAME_MESSAGES_CHECK_Y["Yes"]
-  Q_CHOICE_SAME_MESSAGES_CHECK_N["No"]
-  Q_SAME_MESSAGES_CHECK --> Q_CHOICE_SAME_MESSAGES_CHECK_Y
-  Q_SAME_MESSAGES_CHECK --> Q_CHOICE_SAME_MESSAGES_CHECK_N
-  B_FIX_CHECK_MESSAGES["the helper repairs the messages.<br/>in a file that is not its own, only a message on a line that it changed.<br/>it runs each test file that it makes or changes"]
-  B_RUN_CHECK_WITH_ALL["the helper runs the command one time with --all.<br/>it repairs each message that it can.<br/>it writes one #96;left for you#96; line for each message that stays"]
-  B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES --> B_RUN_DEBT_CHECK
-  B_FIX_TEST_FORM --> B_RUN_DEBT_CHECK
-  Q_CHECK_CRASH_CHECK{{"Does the check command crash (exit code 3)?.<br/>(this is also asked for the run with --all)"}}
-  Q_CHOICE_CHECK_CRASH_CHECK_Y["Yes"]
-  Q_CHOICE_CHECK_CRASH_CHECK_N["No"]
-  Q_CHECK_CRASH_CHECK --> Q_CHOICE_CHECK_CRASH_CHECK_Y
-  Q_CHECK_CRASH_CHECK --> Q_CHOICE_CHECK_CRASH_CHECK_N
-  B_STOP_AFTER_CHECK_CRASH["the helper stops and reports the output of the command.<br/>the loop goes on with its next step"]
-  B_RUN_DEBT_CHECK --> Q_CHECK_CRASH_CHECK
-  Q_CHOICE_CHECK_CRASH_CHECK_Y --> B_STOP_AFTER_CHECK_CRASH
-  B_STOP_AFTER_CHECK_CRASH --> B_CHECK_TEST_GUARD
-  Q_CHOICE_CHECK_CRASH_CHECK_N --> Q_CHECK_MESSAGE_CHECK
-  Q_CHOICE_CHECK_MESSAGE_CHECK_Y --> Q_SAME_MESSAGES_CHECK
-  Q_CHOICE_CHECK_MESSAGE_CHECK_N --> B_CHECK_TEST_GUARD
-  Q_CHOICE_SAME_MESSAGES_CHECK_N --> B_FIX_CHECK_MESSAGES
-  B_FIX_CHECK_MESSAGES --> B_RUN_DEBT_CHECK
-  Q_CHOICE_SAME_MESSAGES_CHECK_Y --> B_RUN_CHECK_WITH_ALL
-  B_RUN_CHECK_WITH_ALL --> B_CHECK_TEST_GUARD
-  Q_CHOICE_NEW_PROBLEM_CHECK_N --> B_REGENERATE_DEBT_RATCHET_LOG
-  Q_CHOICE_NEW_PROBLEM_CHECK_Y --> Q_REPAIR_ROUNDS_CHECK
-  Q_CHOICE_REPAIR_ROUNDS_CHECK_N --> B_REPAIR_NEW_PROBLEMS
-  B_REPAIR_NEW_PROBLEMS --> B_CHECK_TEST_GUARD
-  Q_CHOICE_REPAIR_ROUNDS_CHECK_Y --> B_STOP_PROBLEMS_LEFT
-  B_STOP_PROBLEMS_LEFT --> B_CLOSE_TMUX_FOLDERS
-  Q_CHOICE_ANY_DEBT_CHECK_N --> B_NEW_1
-  Q_NEW_1{{"did full suite pass?"}}
-  Q_CHOICE_NEW_1_Y["Yes"]
-  Q_CHOICE_NEW_1_N["No"]
-  B_NEW_1 --> Q_NEW_1
-  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
-  Q_NEW_1 --> Q_CHOICE_NEW_1_N
-  Q_FAILING_TEST_NAME_CHECK{{"Did the test run give the name of a failing test?"}}
-  Q_CHOICE_FAILING_TEST_NAME_CHECK_Y["Yes"]
-  Q_CHOICE_FAILING_TEST_NAME_CHECK_N["No"]
-  Q_FAILING_TEST_NAME_CHECK --> Q_CHOICE_FAILING_TEST_NAME_CHECK_Y
-  Q_FAILING_TEST_NAME_CHECK --> Q_CHOICE_FAILING_TEST_NAME_CHECK_N
-  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK{{"Are the failing tests the same as the failing tests of the last full suite run?.<br/>(first full suite run: No)"}}
-  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y["Yes"]
-  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N["No"]
-  B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR["show the failing tests that the agents cannot repair"]
-  Q_CHOICE_NEW_1_N --> Q_FAILING_TEST_NAME_CHECK
-  Q_CHOICE_FAILING_TEST_NAME_CHECK_Y --> Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK
-  Q_CHOICE_FAILING_TEST_NAME_CHECK_N --> B_FINAL_CHECK
-  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y
-  Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N
-  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N --> B_FIX_ALL_FAILING_TESTS_LOOP
-  Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y --> B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR
-  B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR --> B_FINAL_CHECK
-  Q_CHOICE_NEW_1_Y --> B_FINAL_CHECK
-  B_FINAL_CHECK["last step: run the test guard, the type check and the load check one more time.<br/>with the same 2 repair rounds and the same stop"]
-  B_FINAL_CHECK --> B_CLOSE_TMUX_FOLDERS
-  B_CLOSE_TMUX_FOLDERS["each end of the run: a program closes the private tmux servers that the test steps of this run or of a stopped earlier run in the same repo left, and removes their folders.<br/>a run that stops while it clears old answers or records the type errors runs no close step.<br/>a run that the user stops by hand leaves them until the next run in the same repo"]
-  B_CLOSE_TMUX_FOLDERS --> B_NEW_3
-  B_RUN_END_BY_FAILURE["at any step: a program fails, or an agent dies that runs a program, the tests or the rename tool, or that picks file names.<br/>the run ends, with no last step.<br/>(an agent that edits files can die: the run goes on and the report names the files)"]
-  B_RUN_END_BY_FAILURE --> B_CLOSE_TMUX_FOLDERS
-  B_FIX_ALL_FAILING_TESTS_LOOP --> B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS
-  B_NEW_2["First check: filenames"]
-  B_REGENERATE_DEBT_RATCHET_LOG --> B_NEW_2
-  B_NEW_2 --> Q_BAD_FILE_NAME_CHECK
+  Q_RENAMING_DEBT_CHECK{{"Step 4: Does a file have 'needs renaming' debt?<br/>(the file has a bad name)"}}
+  Q_CHOICE_ANY_DEBT_CHECK_Y --> Q_RENAMING_DEBT_CHECK
+  Q_CHOICE_RENAMING_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_RENAMING_DEBT_CHECK_N["No"]
+  Q_RENAMING_DEBT_CHECK --> Q_CHOICE_RENAMING_DEBT_CHECK_Y
+  Q_RENAMING_DEBT_CHECK --> Q_CHOICE_RENAMING_DEBT_CHECK_N
+  B_RENAME_FILES["rename each of these files first.<br/>correct the import statements that the new names change.<br/>(an import statement is a line that loads code from another file)"]
+  Q_CHOICE_RENAMING_DEBT_CHECK_Y --> B_RENAME_FILES
+  Q_SPLITTING_DEBT_CHECK{{"Step 5: Does a file have 'needs splitting' debt?<br/>(the file is too long)"}}
+  B_RENAME_FILES --> Q_SPLITTING_DEBT_CHECK
+  Q_CHOICE_RENAMING_DEBT_CHECK_N --> Q_SPLITTING_DEBT_CHECK
+  Q_CHOICE_SPLITTING_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_SPLITTING_DEBT_CHECK_N["No"]
+  Q_SPLITTING_DEBT_CHECK --> Q_CHOICE_SPLITTING_DEBT_CHECK_Y
+  Q_SPLITTING_DEBT_CHECK --> Q_CHOICE_SPLITTING_DEBT_CHECK_N
+  B_SPLIT_FILES["split each of these files into smaller files.<br/>correct the import statements that the split changes"]
+  Q_CHOICE_SPLITTING_DEBT_CHECK_Y --> B_SPLIT_FILES
+  Q_FUNCTION_VERBS_DEBT_CHECK{{"Step 6: Does a file have 'FUNCTION_VERBS' debt?<br/>(a function is a named block of code.<br/>its name does not start with an allowed action word, such as get)"}}
+  B_SPLIT_FILES --> Q_FUNCTION_VERBS_DEBT_CHECK
+  Q_CHOICE_SPLITTING_DEBT_CHECK_N --> Q_FUNCTION_VERBS_DEBT_CHECK
+  Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_N["No"]
+  Q_FUNCTION_VERBS_DEBT_CHECK --> Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_Y
+  Q_FUNCTION_VERBS_DEBT_CHECK --> Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_N
+  B_RENAME_FUNCTIONS["rename each of these functions.<br/>correct the import statements that the new names change"]
+  Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_Y --> B_RENAME_FUNCTIONS
+  Q_LONG_FUNCTION_DEBT_CHECK{{"Step 7: Does a file have 'function too long' debt?"}}
+  B_RENAME_FUNCTIONS --> Q_LONG_FUNCTION_DEBT_CHECK
+  Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_N --> Q_LONG_FUNCTION_DEBT_CHECK
+  Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_N["No"]
+  Q_LONG_FUNCTION_DEBT_CHECK --> Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_Y
+  Q_LONG_FUNCTION_DEBT_CHECK --> Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_N
+  B_SHORTEN_FUNCTIONS["refactor each of the named functions: change its code to make it shorter.<br/>correct the import statements that the change affects"]
+  Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_Y --> B_SHORTEN_FUNCTIONS
+  Q_OTHER_DEBT_CHECK{{"Step 8: Does a file have any other debt?"}}
+  B_SHORTEN_FUNCTIONS --> Q_OTHER_DEBT_CHECK
+  Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_N --> Q_OTHER_DEBT_CHECK
+  Q_CHOICE_OTHER_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_OTHER_DEBT_CHECK_N["No"]
+  Q_OTHER_DEBT_CHECK --> Q_CHOICE_OTHER_DEBT_CHECK_Y
+  Q_OTHER_DEBT_CHECK --> Q_CHOICE_OTHER_DEBT_CHECK_N
+  B_FIX_OTHER_DEBT["correct the other debt in each of these files"]
+  Q_CHOICE_OTHER_DEBT_CHECK_Y --> B_FIX_OTHER_DEBT
+  B_FIX_OTHER_DEBT --> B_GET_ALL_FILES
+  Q_CHOICE_OTHER_DEBT_CHECK_N --> B_GET_ALL_FILES
+  B_FULL_SUITE_PHASE["FULL SUITE PHASE<br/>the full suite is all the tests of the repo"]
+  Q_CHOICE_ANY_DEBT_CHECK_N --> B_FULL_SUITE_PHASE
+  Q_CODE_UNCHANGED_CHECK{{"Step 9: Did the code stay the same between<br/>the previous full suite run and this debt-fixing loop?"}}
+  B_FULL_SUITE_PHASE --> Q_CODE_UNCHANGED_CHECK
+  Q_CHOICE_CODE_UNCHANGED_CHECK_Y["Yes"]
+  Q_CHOICE_CODE_UNCHANGED_CHECK_N["No"]
+  Q_CODE_UNCHANGED_CHECK --> Q_CHOICE_CODE_UNCHANGED_CHECK_Y
+  Q_CODE_UNCHANGED_CHECK --> Q_CHOICE_CODE_UNCHANGED_CHECK_N
+  B_END_WORKFLOW["end the workflow: the debt-clearing work is done.<br/>(the workflow is all the steps from start to end)"]
+  Q_CHOICE_CODE_UNCHANGED_CHECK_Y --> B_END_WORKFLOW
+  B_RUN_FULL_SUITE["step 10: run the full suite"]
+  Q_CHOICE_CODE_UNCHANGED_CHECK_N --> B_RUN_FULL_SUITE
+  Q_ANY_TEST_FAILS_CHECK{{"Step 11: Does any test fail?"}}
+  B_RUN_FULL_SUITE --> Q_ANY_TEST_FAILS_CHECK
+  Q_CHOICE_ANY_TEST_FAILS_CHECK_Y["Yes"]
+  Q_CHOICE_ANY_TEST_FAILS_CHECK_N["No"]
+  Q_ANY_TEST_FAILS_CHECK --> Q_CHOICE_ANY_TEST_FAILS_CHECK_Y
+  Q_ANY_TEST_FAILS_CHECK --> Q_CHOICE_ANY_TEST_FAILS_CHECK_N
+  B_FIX_FAILING_TESTS["for each failing test: fix the code that the test uses,<br/>until the test passes"]
+  Q_CHOICE_ANY_TEST_FAILS_CHECK_Y --> B_FIX_FAILING_TESTS
+  B_RUN_FULL_SUITE_AGAIN["step 12: run the full suite again"]
+  B_FIX_FAILING_TESTS --> B_RUN_FULL_SUITE_AGAIN
+  Q_CHOICE_ANY_TEST_FAILS_CHECK_N --> B_RUN_FULL_SUITE_AGAIN
+  Q_FULL_SUITE_PASSES_CHECK{{"Step 13: Does the full suite pass?"}}
+  B_RUN_FULL_SUITE_AGAIN --> Q_FULL_SUITE_PASSES_CHECK
+  Q_CHOICE_FULL_SUITE_PASSES_CHECK_Y["Yes"]
+  Q_CHOICE_FULL_SUITE_PASSES_CHECK_N["No"]
+  Q_FULL_SUITE_PASSES_CHECK --> Q_CHOICE_FULL_SUITE_PASSES_CHECK_Y
+  Q_FULL_SUITE_PASSES_CHECK --> Q_CHOICE_FULL_SUITE_PASSES_CHECK_N
+  B_RERUN_DEBT_LOOP["run the debt-fixing loop again.<br/>fix any new debt that the full suite phase made"]
+  Q_CHOICE_FULL_SUITE_PASSES_CHECK_Y --> B_RERUN_DEBT_LOOP
+  B_RERUN_DEBT_LOOP --> B_DEBT_FIXING_LOOP
+  B_TESTS_PHASE["not placed yet: the tests phase.<br/>first fix the debt in how the test files are written"]
+  B_GLOBAL_VARIABLE_STEP["not placed yet: the global variable step.<br/>a global variable is a value that all code in a file can change.<br/>replace it with a getter function: a function that gives the value back"]
+  B_TEST_GUARD["not placed yet: the test guard.<br/>a program compares the tests with a saved copy.<br/>when a test is turned off, turned on or gone,<br/>the program puts the file back to its old text"]
+  B_TYPE_AND_LOAD_CHECK["not placed yet: after each step, run the type check and the load check.<br/>the type check finds values of the wrong kind.<br/>the load check finds files that do not load.<br/>AI helpers get 2 rounds to repair new problems"]
+  B_LAP_LIMIT["not placed yet: each phase gets at most 10 laps.<br/>a phase is one kind of work. a lap is one time through the loop.<br/>the workflow also stops when a lap removes no debt"]
+  B_HELPER_CHECK_LOOP["not placed yet: the helper check loop.<br/>an AI helper runs checkDebt.ts, a program that lists the debt of its files.<br/>the helper fixes the debt and runs the program again.<br/>it stops when no debt is left, when two runs show the same list,<br/>or when it can fix nothing on the list.<br/>it also stops when the program crashes (exit code 3, the number for a crash)"]
+  B_CLOSE_TMUX_SERVERS["not placed yet: the close step.<br/>at the end, a program closes the private tmux servers<br/>(hidden terminal programs that the tests start)"]
+  B_RUN_END_BY_FAILURE["not placed yet: a program fails or an AI helper dies:<br/>the workflow ends"]
+  B_PHASE_WORD["not placed yet: the phase word.<br/>the user can type tests, split, names or rest.<br/>then the workflow does only that phase (one kind of work)"]
   classDef information fill:#ffffff,stroke:#000000
   classDef Decision fill:#ffff00,stroke:#000000
   classDef Yes-path fill:#00ff00,stroke:#000000
@@ -250,31 +105,11 @@ flowchart TD
   classDef Action fill:#fc00ff,stroke:#000000
   classDef Question fill:#79d4fb,stroke:#000000
   classDef Answer fill:#5df9b5,stroke:#000000
-class B_SPLIT_LONG_FILES,B_REGENERATE_DEBT_RATCHET_LOG,B_GET_ALL_FILES,B_GLOBAL_VARIABLE_PURGE_LOOP,B_NEXT_DEBT_LIST_CHECK,B_TYPESCRIPT_AUTORENAME_TOOL_USE,B_FIRST_DEBT_LIST_PASS,B_START,B_MAIN_FIX_LOOP_FOR_ISOLATED_FILES,B_NEW_1,B_FIX_ALL_FAILING_TESTS_LOOP,B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS,B_SHOW_DEBT_THAT_AGENTS_CANNOT_CLEAR,B_SHOW_TESTS_THAT_AGENTS_CANNOT_REPAIR,B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS,B_CLEAR_OLD_ANSWERS,B_RECORD_TYPE_ERRORS,B_ADD_LEFT_FOR_YOU_LINE,B_REPAIR_NEW_PROBLEMS,B_STOP_PROBLEMS_LEFT,B_RENAME_BAD_FILE_NAMES,B_PICK_FILE_NAMES,B_PICK_FUNCTION_NAMES,B_FINAL_CHECK,B_CLOSE_TMUX_FOLDERS,B_RUN_END_BY_FAILURE,B_SPLIT_BY_PROGRAM,B_FIX_TEST_FORM,B_SHOW_PHASE_LINE,B_GIVE_UP_FAILED_RENAME,B_CHECK_TEST_GUARD,B_RUN_DEBT_CHECK,B_FIX_CHECK_MESSAGES,B_RUN_CHECK_WITH_ALL,B_STOP_PUT_BACK_NAMES,B_STOP_AFTER_CHECK_CRASH Action
-class Q_PROGRAM_CUT_CHECK,Q_PAGE_OR_STYLE_FILE_CHECK,Q_SPLIT_TRY_CHECK,Q_NEW_PROBLEM_CHECK,Q_REPAIR_ROUNDS_CHECK,Q_LONGER_THAN_150_LINES_CHECK,Q_FUNCTION_RENAMING_CHECK,Q_GLOBAL_VARIABLE_USAGE_CHECK,Q_ANY_DEBT_CHECK,Q_NEW_1,Q_SAME_DEBT_AS_LAST_LAP_CHECK,Q_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK,Q_MAX_LAPS_CHECK,Q_BAD_FILE_NAME_CHECK,Q_SAME_NEW_NAME_CHECK,Q_LAST_PHASE_CHECK,Q_LAP_START_LIMIT_CHECK,Q_FAILING_TEST_NAME_CHECK,Q_TEST_FORM_CHECK,Q_PHASE_WORD_CHECK,Q_PHASE_BLOCKED_CHECK,Q_RENAME_FAILED_CHECK,Q_PUT_BACK_NAMES_CHECK,Q_CHECK_MESSAGE_CHECK,Q_SAME_MESSAGES_CHECK,Q_CHECK_CRASH_CHECK Decision
-class Q_CHOICE_PROGRAM_CUT_CHECK_Y,Q_CHOICE_LONGER_THAN_150_LINES_CHECK_Y,Q_CHOICE_FUNCTION_RENAMING_CHECK_Y,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_Y,Q_CHOICE_ANY_DEBT_CHECK_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_Y,Q_CHOICE_MAX_LAPS_CHECK_Y,Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_Y,Q_CHOICE_SPLIT_TRY_CHECK_Y,Q_CHOICE_NEW_PROBLEM_CHECK_Y,Q_CHOICE_REPAIR_ROUNDS_CHECK_Y,Q_CHOICE_SAME_NEW_NAME_CHECK_Y,Q_CHOICE_LAP_START_LIMIT_CHECK_Y,Q_CHOICE_FAILING_TEST_NAME_CHECK_Y,Q_CHOICE_TEST_FORM_CHECK_Y,Q_CHOICE_PHASE_WORD_CHECK_Y,Q_CHOICE_PHASE_BLOCKED_CHECK_Y,Q_CHOICE_RENAME_FAILED_CHECK_Y,Q_CHOICE_PUT_BACK_NAMES_CHECK_Y,Q_CHOICE_CHECK_MESSAGE_CHECK_Y,Q_CHOICE_SAME_MESSAGES_CHECK_Y,Q_CHOICE_CHECK_CRASH_CHECK_Y,Q_CHOICE_BAD_FILE_NAME_CHECK_Y Yes-path
-class Q_CHOICE_PROGRAM_CUT_CHECK_N,Q_CHOICE_LONGER_THAN_150_LINES_CHECK_N,Q_CHOICE_FUNCTION_RENAMING_CHECK_N,Q_CHOICE_ANY_DEBT_CHECK_N,Q_CHOICE_NEW_1_N,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N,Q_CHOICE_SAME_FAILING_TESTS_AS_LAST_RUN_CHECK_N,Q_CHOICE_MAX_LAPS_CHECK_N,Q_CHOICE_PAGE_OR_STYLE_FILE_CHECK_N,Q_CHOICE_SPLIT_TRY_CHECK_N,Q_CHOICE_NEW_PROBLEM_CHECK_N,Q_CHOICE_REPAIR_ROUNDS_CHECK_N,Q_CHOICE_SAME_NEW_NAME_CHECK_N,Q_CHOICE_LAP_START_LIMIT_CHECK_N,Q_CHOICE_FAILING_TEST_NAME_CHECK_N,Q_CHOICE_TEST_FORM_CHECK_N,Q_CHOICE_PHASE_WORD_CHECK_N,Q_CHOICE_PHASE_BLOCKED_CHECK_N,Q_CHOICE_RENAME_FAILED_CHECK_N,Q_CHOICE_GLOBAL_VARIABLE_USAGE_CHECK_N,Q_CHOICE_PUT_BACK_NAMES_CHECK_N,Q_CHOICE_CHECK_MESSAGE_CHECK_N,Q_CHOICE_SAME_MESSAGES_CHECK_N,Q_CHOICE_CHECK_CRASH_CHECK_N,Q_CHOICE_BAD_FILE_NAME_CHECK_N No-path
-class Q_CHOICE_LAST_PHASE_CHECK_NEW_LAP,Q_CHOICE_LAST_PHASE_CHECK_VALUES Answer
-class B_DEBT_LOG_REMAINING_ITEMS_INFO,B_NEW_3,B_NEW_2 information
-  B_SPLIT_LONG_FILES["Split file into separate files so it's shorter than 150 lines.<br/>move code only: no new test, no changed check.<br/>run each new test file alone, then all new test files together.<br/>one helper for each file, at the same time, at most #lt;max helpers#gt; helpers.<br/>a helper of a .py file also gets the Python rules and the lines about the Python test runner"]
-  B_REGENERATE_DEBT_RATCHET_LOG["run /debt-ratchet on <path> to build the list of files needing to be fixed. "]
-  B_TYPESCRIPT_AUTORENAME_TOOL_USE["one agent runs the rename program, one function at a time.<br/>it uses the typescript rename tool for a .ts file, and renamePythonFunction.py for a .py file.<br/>the program renames the function in each file that imports it.<br/>the Python tool does not follow getattr, text or code outside .py files: a #96;left for you#96; line says so"]
-  B_GLOBAL_VARIABLE_PURGE_LOOP["#96;#96;#96;.<br/>batches of source files: two source files of a batch share no file.<br/>for( batch in batches, one after the other ) {.<br/>    in parallel, at most #lt;max helpers#gt; agents at a time:.<br/>        one agent for each source file of the batch:.<br/>            change its global variables into getter functions.<br/>            update every file that uses them.<br/>            run checkDebt.ts until it prints no message for the source file.<br/>}.<br/>#96;#96;#96;"]
-  B_DEBT_LOG_REMAINING_ITEMS_INFO["Every remaining change does not affect other files.<br/>spawn agents in parallel to make remaining style debt fixes.<br/>a file longer than 150 lines gets no fix agent"]
-  Q_MAX_LAPS_CHECK{{"Did the test step already send the loop back 10 times, with no new lap after it?"}}
-  Q_CHOICE_MAX_LAPS_CHECK_Y["Yes"]
-  Q_CHOICE_MAX_LAPS_CHECK_N["No"]
-  B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS["show the debt lines and the failing tests that remain after the limit"]
-  B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS --> Q_MAX_LAPS_CHECK
-  Q_MAX_LAPS_CHECK --> Q_CHOICE_MAX_LAPS_CHECK_Y
-  Q_MAX_LAPS_CHECK --> Q_CHOICE_MAX_LAPS_CHECK_N
-  Q_CHOICE_MAX_LAPS_CHECK_N --> B_REGENERATE_DEBT_RATCHET_LOG
-  Q_CHOICE_MAX_LAPS_CHECK_Y --> B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS
-  B_SHOW_WHAT_REMAINS_AFTER_MAX_LAPS --> B_FINAL_CHECK
-  B_NEW_1["test step: run the full suite.<br/>then run the tests of each submodule that changed, with its own test command, on a private tmux server.<br/>the last command closes that server and removes its folder.<br/>each lap first closes the servers that earlier laps, or a stopped earlier run in the same repo, left, and removes their folders.<br/>a changed submodule with no test command is named in the report as not tested.<br/>no test command = no #quot;test#quot; script, an empty one, or the npm default #quot;no test specified#quot;.<br/>a failing submodule test goes to the same repair as other failing tests.<br/>also #96;npm test#96; in each changed folder below the root that has its own test script.<br/>for .py files: the Python tests of the root and of each changed submodule, with the test runner of the project (pytest or runPythonTests.py).<br/>a Python test file also counts as a test command of a submodule.<br/>with no Python test file, the report says that no Python test ran.<br/>a test command that cannot start counts as no test run"]
-  B_FIX_ALL_FAILING_TESTS_LOOP["#96;#96;#96;.<br/>group the failing tests by test file.<br/>file list of a test file = the test file + the files it imports directly.<br/>groups = test files linked by a shared file, also through a third test file.<br/>N = number of test files of a group.<br/>chunks of a group = ceil( N / 4 ) chunks of equal size, at most 4 test files, larger chunks first.<br/>in parallel, at most #lt;max helpers#gt; groups at a time:.<br/>    for( chunk in chunks of the group, one after the other ) {.<br/>        one agent for all test files of the chunk:.<br/>            check and ensure the failing tests of each file are correctly written..<br/>            if they are not correctly written: fix the tests.<br/>            else: fix the code used by the tests.<br/>            the agent edits only the files of the file lists of the chunk.<br/>            an agent for .py files also gets the lines about the Python test runner.<br/>    }.<br/>#96;#96;#96;"]
-  B_NEW_3["All done! show report to user"]
-  B_RERUN_STYLE_DEBT_LOOP_AFTER_TESTS["Failing Test fixes may have introduced style debt..<br/>re-run the #96;clear-debt-ratchet#96; loop"]
+class B_GET_ALL_FILES,B_BUILD_DEBT_LIST,B_RENAME_FILES,B_SPLIT_FILES,B_RENAME_FUNCTIONS,B_SHORTEN_FUNCTIONS,B_FIX_OTHER_DEBT,B_END_WORKFLOW,B_RUN_FULL_SUITE,B_FIX_FAILING_TESTS,B_RUN_FULL_SUITE_AGAIN,B_RERUN_DEBT_LOOP Action
+class Q_ANY_DEBT_CHECK,Q_RENAMING_DEBT_CHECK,Q_SPLITTING_DEBT_CHECK,Q_FUNCTION_VERBS_DEBT_CHECK,Q_LONG_FUNCTION_DEBT_CHECK,Q_OTHER_DEBT_CHECK,Q_CODE_UNCHANGED_CHECK,Q_ANY_TEST_FAILS_CHECK,Q_FULL_SUITE_PASSES_CHECK Decision
+class Q_CHOICE_ANY_DEBT_CHECK_Y,Q_CHOICE_RENAMING_DEBT_CHECK_Y,Q_CHOICE_SPLITTING_DEBT_CHECK_Y,Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_Y,Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_Y,Q_CHOICE_OTHER_DEBT_CHECK_Y,Q_CHOICE_CODE_UNCHANGED_CHECK_Y,Q_CHOICE_ANY_TEST_FAILS_CHECK_Y,Q_CHOICE_FULL_SUITE_PASSES_CHECK_Y Yes-path
+class Q_CHOICE_ANY_DEBT_CHECK_N,Q_CHOICE_RENAMING_DEBT_CHECK_N,Q_CHOICE_SPLITTING_DEBT_CHECK_N,Q_CHOICE_FUNCTION_VERBS_DEBT_CHECK_N,Q_CHOICE_LONG_FUNCTION_DEBT_CHECK_N,Q_CHOICE_OTHER_DEBT_CHECK_N,Q_CHOICE_CODE_UNCHANGED_CHECK_N,Q_CHOICE_ANY_TEST_FAILS_CHECK_N,Q_CHOICE_FULL_SUITE_PASSES_CHECK_N No-path
+class B_DEBT_FIXING_LOOP,B_FULL_SUITE_PHASE,B_TESTS_PHASE,B_GLOBAL_VARIABLE_STEP,B_TEST_GUARD,B_TYPE_AND_LOAD_CHECK,B_LAP_LIMIT,B_HELPER_CHECK_LOOP,B_CLOSE_TMUX_SERVERS,B_RUN_END_BY_FAILURE,B_PHASE_WORD information
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
 %% ==DecoratorGroup==: {"id":3,"name":"Class"}
