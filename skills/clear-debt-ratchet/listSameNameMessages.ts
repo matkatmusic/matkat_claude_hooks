@@ -8,7 +8,7 @@ import type { EslintMessage } from "../../debt-ratchet/debtEslint.ts";
 import { readGitLines } from "./repoFiles.ts";
 
 // The scan starts at the top project, also for a file of a submodule.
-function readProjectRoot(repoRoot: string): string {
+export function readProjectRoot(repoRoot: string): string {
     let projectRoot = repoRoot;
     let parents = readGitLines(projectRoot, ["rev-parse", "--show-superproject-working-tree"]);
     while (parents.length > 0) {

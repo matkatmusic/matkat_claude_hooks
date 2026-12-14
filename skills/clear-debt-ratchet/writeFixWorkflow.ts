@@ -2,6 +2,8 @@
 // Writes the filled fix workflow and one prompt file per fix file into the project.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { DebtKind } from "./debtKinds.ts";
+import { filterDebtLog } from "./filterDebtLog.ts";
 import { addGitignoreLine, getFixWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 import { readDebtOrder, readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { writePromptFiles } from "./writePromptFiles.ts";
@@ -33,16 +35,35 @@ export function buildFixWorkflow(templateText: string, values: FixWorkflowValues
     return templateText.replace(/__[A-Z_]+__/g, formatPlaceholderValue);
 }
 
-export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[], isTestFormOnly = false): { scriptPath: string; fixFileCount: number; fixJobCount: number } {
-    const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
+function readKindLog(logPath: string, kind: DebtKind | undefined): DebtLog {
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
+    return kind === undefined ? log : filterDebtLog(log, kind);
+}
+
+// A fix file with no log entry has only a lost test. It keeps its prompt.
+function addEmptyDetails(log: DebtLog, fixFiles: string[]): string[] {
+    const addedFiles: string[] = [];
+    for (const logKey of fixFiles) {
+        const hasDetail = logKey in log.details;
+        if (hasDetail)
+            continue;
+        log.details[logKey] = { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 0, missingTest: false };
+        addedFiles.push(logKey);
+    }
+    return addedFiles;
+}
+
+export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[], kind?: DebtKind): { scriptPath: string; fixFileCount: number; fixJobCount: number } {
+    const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
+    const log = readKindLog(logPath, kind);
     // A fix helper edits only its own files, so it cannot do a new file name.
     if (log.isFileNameLayer)
         // throw new Error(`The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.`);
         throw new Error("The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.");
     addGitignoreLine(projectTop);
     // const fixJobs = writePromptFiles(projectTop, log, fixFiles);
-    const fixJobs = writePromptFiles(projectTop, log, fixFiles, undefined, isTestFormOnly);
+    const lostTestFiles = addEmptyDetails(log, fixFiles);
+    const fixJobs = writePromptFiles(projectTop, log, fixFiles, undefined, kind, lostTestFiles);
     const filledWorkflow = buildFixWorkflow(template, { fixJobs, maxHelpers, filesPerAgent });
     const scriptPath = getFixWorkflowCopyPath(projectTop);
     const copyFolder = dirname(scriptPath);

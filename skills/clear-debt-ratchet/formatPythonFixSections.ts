@@ -1,6 +1,7 @@
 // The parts of a fix prompt that only a Python file gets.
 import { basename, dirname } from "node:path";
 import type { FixFacts } from "./buildFixPrompt.ts";
+import { DebtKind } from "./debtKinds.ts";
 
 export function getPythonTestRuleLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
@@ -39,7 +40,7 @@ export function getPythonTopLevelRuleLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
     if (!isPython)
         return [];
-    if (facts.isTestFormOnly)
+    if (facts.kind === DebtKind.TestForm)
         return [];
     return [
         "",

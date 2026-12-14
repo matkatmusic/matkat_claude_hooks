@@ -10,7 +10,10 @@ import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { filterUniqueDebtCheckedFiles } from "../../shared/debtFiles.ts";
 import { listPythonCheckItems } from "./listPythonCheckItems.ts";
 import { listTypeScriptCheckItems } from "./listTypeScriptCheckItems.ts";
-import { formatBatch, selectBatch, RuleGroup, type CheckItem } from "./checkBatch.ts";
+// import { formatBatch, selectBatch, RuleGroup, type CheckItem } from "./checkBatch.ts";
+import { formatBatch, selectBatch, type CheckItem } from "./checkBatch.ts";
+import { readKindArgument } from "./checkKinds.ts";
+import { listKindItems } from "./listExtraCheckItems.ts";
 
 // function printPythonMessages(path: string): number {
 //     const realFilePath = realpathSync(path);
@@ -56,16 +59,17 @@ function listItemsOfPaths(paths: string[]): CheckItem[] {
     return items;
 }
 
-// A file that does not parse has an unknown form, so it stays.
-function listTestFormItems(items: CheckItem[]): CheckItem[] {
-    const formItems: CheckItem[] = [];
-    for (const item of items) {
-        const isForm = item.group === RuleGroup.TestForm || item.group === RuleGroup.Unparsed;
-        if (isForm)
-            formItems.push(item);
-    }
-    return formItems;
-}
+// --kind testForm does this now: checkKinds.ts.
+// // A file that does not parse has an unknown form, so it stays.
+// function listTestFormItems(items: CheckItem[]): CheckItem[] {
+//     const formItems: CheckItem[] = [];
+//     for (const item of items) {
+//         const isForm = item.group === RuleGroup.TestForm || item.group === RuleGroup.Unparsed;
+//         if (isForm)
+//             formItems.push(item);
+//     }
+//     return formItems;
+// }
 
 function findMissingPath(paths: string[]): string | undefined {
     for (const path of paths) {
@@ -79,18 +83,19 @@ function findMissingPath(paths: string[]): string | undefined {
 // The flags can stand at any place in the arguments.
 function listPaths(programArguments: string[]): string[] {
     const paths: string[] = [];
-    for (const programArgument of programArguments) {
-        const isFormFlag = programArgument === "--test-form-only";
+    for (const [index, programArgument] of programArguments.entries()) {
+        // const isFormFlag = programArgument === "--test-form-only";
+        const isKindFlag = programArgument === "--kind";
+        const isKindWord = programArguments[index - 1] === "--kind";
         const isAllFlag = programArgument === "--all";
-        const isFlag = isFormFlag || isAllFlag;
+        const isFlag = isKindFlag || isKindWord || isAllFlag;
         if (!isFlag)
             paths.push(programArgument);
     }
     return paths;
 }
 
-function printCheck(programArguments: string[]): number {
-    const isTestFormOnly = programArguments.includes("--test-form-only");
+async function printCheck(programArguments: string[]): Promise<number> {
     const paths = listPaths(programArguments);
     const missingPath = findMissingPath(paths);
     if (missingPath !== undefined) {
@@ -98,10 +103,11 @@ function printCheck(programArguments: string[]): number {
         return 2;
     }
     // a kind that the scan does not take has no debt, so it gets no check and no write
-    const items = listItemsOfPaths(filterUniqueDebtCheckedFiles(paths));
+    const checkedPaths = filterUniqueDebtCheckedFiles(paths);
+    const items = await listKindItems(checkedPaths, listItemsOfPaths(checkedPaths), readKindArgument(programArguments));
     // undefined keeps the limit of one batch
     const messageLimit = programArguments.includes("--all") ? Number.POSITIVE_INFINITY : undefined;
-    const { batch, waitingCount } = selectBatch(isTestFormOnly ? listTestFormItems(items) : items, messageLimit);
+    const { batch, waitingCount } = selectBatch(items, messageLimit);
     for (const line of formatBatch(batch, waitingCount))
         console.log(line);
     return batch.length > 0 ? 1 : 0;
@@ -113,9 +119,10 @@ function stopAfterCrash(error: unknown): void {
     process.exit(3);
 }
 
-function main(): void {
+async function main(): Promise<void> {
     process.on("uncaughtException", stopAfterCrash);
-    process.exitCode = printCheck(process.argv.slice(2));
+    process.on("unhandledRejection", stopAfterCrash);
+    process.exitCode = await printCheck(process.argv.slice(2));
 }
 
 if (import.meta.main) {

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname } from "node:path";
 // import { getEslintBin, getEslintConfig } from "../../debt-ratchet/debtEslint.ts";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
+import type { DebtKind } from "./debtKinds.ts";
 import { getTestHelperPath } from "./formatTestHelperLine.ts";
 
 // A kind with no helper file gives the source path back.
@@ -30,21 +31,23 @@ export function listCheckPaths(sourcePath: string, testPath: string | undefined)
 
 // checkDebt.ts starts eslint at the repo root of each file: eslint skips a file outside its start folder.
 // export function getDebtCheckCommand(filePaths: string[]): string {
-export function getDebtCheckCommand(filePaths: string[], isTestFormOnly = false): string {
+// export function getDebtCheckCommand(filePaths: string[], isTestFormOnly = false): string {
+export function getDebtCheckCommand(filePaths: string[], kind?: DebtKind): string {
     const quotedPaths: string[] = [];
     for (const filePath of filePaths)
         quotedPaths.push(`"${filePath}"`);
     // filePaths[0] is the source path.
     // const isPythonSource = isPythonFile(filePaths[0]);
-    const formFlag = isTestFormOnly ? "--test-form-only " : "";
+    // const formFlag = isTestFormOnly ? "--test-form-only " : "";
+    const kindFlag = kind === undefined ? "" : `--kind ${kind} `;
     // if (isPythonSource)
     //     // return `bun "${import.meta.dirname}/checkPythonDebt.ts" ${quotedPaths.join(" ")}`;
     //     return `bun "${import.meta.dirname}/checkPythonDebt.ts" ${formFlag}${quotedPaths.join(" ")}`;
     // return `cd / && "${getEslintBin()}" --config "${getEslintConfig()}" --no-warn-ignored ${quotedPaths.join(" ")}`;
-    return `bun "${import.meta.dirname}/checkDebt.ts" ${formFlag}${quotedPaths.join(" ")}`;
+    return `bun "${import.meta.dirname}/checkDebt.ts" ${kindFlag}${quotedPaths.join(" ")}`;
 }
 
-// testGuard.ts checks the first three rules after the work of the helpers.
+// checkDebt.ts reports a test that is off or gone. It changes no file.
 export function formatTestKeepSection(): string[] {
     return [
         "",
@@ -52,7 +55,9 @@ export function formatTestKeepSection(): string[] {
         "Do not turn a test off. Do not turn a commented-out test on. Do not remove a test.",
         "Do not change what a test checks.",
         "When you remove a describe block, put its name and one space at the start of each test name in it.",
-        "A check after your work puts a file back to its old text when a test in it is off, on or gone.",
+        // "A check after your work puts a file back to its old text",
+        "The debt check reports each test that is off or gone.",
+        // "when a test in it is off, on or gone.",
         "When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>",
     ];
 }

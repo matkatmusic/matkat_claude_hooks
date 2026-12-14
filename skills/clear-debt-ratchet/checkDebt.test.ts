@@ -112,7 +112,7 @@ test("test_a_missing_path_exits_2_before_any_write", () => {
 
 test("test_test_form_only_prints_only_the_form_message_of_a_typescript_test_file", () => {
     const folder = createFolder({ "sample.test.ts": "import { test } from \"node:test\";\nexport const total = 1;\ntest(\"one\", () => {});\n" });
-    const result = executeDebtCheck("--test-form-only", `${folder}/sample.test.ts`);
+    const result = executeDebtCheck("--kind", "testForm", `${folder}/sample.test.ts`);
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.ok(result.stdout.includes("A test file holds only imports"), result.stdout);
     assert.equal(result.stdout.includes("No global variables"), false, result.stdout);
@@ -120,7 +120,7 @@ test("test_test_form_only_prints_only_the_form_message_of_a_typescript_test_file
 
 test("test_test_form_only_keeps_a_typescript_file_that_does_not_parse", () => {
     const folder = createFolder({ "sample.test.ts": "test( {\n" });
-    const result = executeDebtCheck("--test-form-only", `${folder}/sample.test.ts`);
+    const result = executeDebtCheck("--kind", "testForm", `${folder}/sample.test.ts`);
     assert.equal(result.status, 1, result.stdout + result.stderr);
 });
 
@@ -159,8 +159,8 @@ test("test_all_and_test_form_only_work_together_in_both_orders", () => {
     for (let i = 10; i < 40; i++)
         functions.push(`function thing${i}(): void {\n}\n`);
     const folder = createFolder({ "sample.test.ts": functions.join("") });
-    const first = executeDebtCheck("--all", "--test-form-only", `${folder}/sample.test.ts`);
-    const second = executeDebtCheck("--test-form-only", `${folder}/sample.test.ts`, "--all");
+    const first = executeDebtCheck("--all", "--kind", "testForm", `${folder}/sample.test.ts`);
+    const second = executeDebtCheck("--kind", "testForm", `${folder}/sample.test.ts`, "--all");
     assert.equal(first.status, 1, first.stdout + first.stderr);
     assert.equal(first.stdout.split("    line ").length - 1, 30);
     assert.equal(first.stdout.includes("Function names need a verb"), false);
@@ -169,7 +169,7 @@ test("test_all_and_test_form_only_work_together_in_both_orders", () => {
 
 test("test_test_form_only_prints_nothing_for_css_and_html", () => {
     const folder = createFolder({ "sample.css": "a {}\n", "sample.html": "<div></div>\n" });
-    const result = executeDebtCheck("--test-form-only", `${folder}/sample.css`, `${folder}/sample.html`);
+    const result = executeDebtCheck("--kind", "testForm", `${folder}/sample.css`, `${folder}/sample.html`);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(result.stdout, "");
 });

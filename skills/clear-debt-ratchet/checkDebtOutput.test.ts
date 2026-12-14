@@ -33,14 +33,14 @@ test("test_a_module_level_message_prints_the_line_text", () => {
 
 test("test_the_form_only_flag_ignores_other_debt", () => {
     const folder = createFolder({ "test_sample.py": "def test_one():\n    total = 1\n    assert total == 1\n\n\n# c\ndef test_two():\n    assert [n for n in range(2)]\n" });
-    const result = executeDebtCheck("--test-form-only", `${folder}/test_sample.py`);
+    const result = executeDebtCheck("--kind", "testForm", `${folder}/test_sample.py`);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(result.stdout, "");
 });
 
 test("test_the_form_only_flag_prints_a_form_message", () => {
     const folder = createFolder({ "test_sample.py": "def getOne():\n    return 1\n" });
-    const result = executeDebtCheck("--test-form-only", `${folder}/test_sample.py`);
+    const result = executeDebtCheck("--kind", "testForm", `${folder}/test_sample.py`);
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.ok(result.stdout.includes("line 1 getOne"), result.stdout);
 });

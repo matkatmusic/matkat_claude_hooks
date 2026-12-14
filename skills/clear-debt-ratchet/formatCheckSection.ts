@@ -39,7 +39,7 @@ function getFirstRunLines(facts: FixFacts): string[] {
     return [...getNewTestFirstLines(facts), "Run this command:", `    ${facts.checkCommand}`];
 }
 
-// In the tests phase the command has --test-form-only, so the same loop does only that work.
+// With --kind in the command, the same loop does only the work of that kind.
 export function formatCheckSection(facts: FixFacts): string[] {
     return [
         "",

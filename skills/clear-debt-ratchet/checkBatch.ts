@@ -2,7 +2,9 @@
 
 // The order of the members is the order of the work.
 export enum RuleGroup {
+    TestLoss = "testLoss",
     Unparsed = "unparsed",
+    TypeError = "typeError",
     TestForm = "testForm",
     TooLong = "tooLong",
     FunctionName = "functionName",

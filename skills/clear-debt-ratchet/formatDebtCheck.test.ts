@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { applyReflowToFile } from "../../comment-length-limiter/reflowComments.ts";
 import { computeDebtForFiles } from "../../debt-ratchet/debtComputeBatchPart2.ts";
 import { collectFixFacts } from "./buildFixPrompt.ts";
+import { DebtKind } from "./debtKinds.ts";
 import { formatExportedValuePrompt } from "./formatExportedValuePrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { getDebtCheckCommand } from "./formatDebtCheck.ts";
@@ -14,14 +15,14 @@ test("test_the_value_prompt_names_its_source_file_outside_the_command", () => {
     // A job with a source file and one importer.
     const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts", "/p/b.ts"] };
     // The sentences of the check name the source file.
-    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet)).includes("/p/a.ts"));
+    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet, DebtKind.GlobalVariable)).includes("/p/a.ts"));
 });
 
 test("test_the_value_prompt_without_importers_names_its_source_file", () => {
     // A job with a source file and no importer.
     const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts"] };
     // The sentences of the check name the source file.
-    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet)).includes("/p/a.ts"));
+    assert.ok(listSentencesOfDebtCheck(formatExportedValuePrompt(job, []), getDebtCheckCommand(job.fileSet, DebtKind.GlobalVariable)).includes("/p/a.ts"));
 });
 
 test("test_the_fix_prompt_names_its_source_file_outside_the_command", () => {
@@ -128,7 +129,7 @@ test("test_the_value_prompt_holds_the_check_command_of_all_its_files", () => {
     // A job with a source file and one importer.
     const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts", "/p/b.ts"] };
     // The prompt holds one command for both files.
-    assert.ok(formatExportedValuePrompt(job, []).includes(getDebtCheckCommand(job.fileSet)));
+    assert.ok(formatExportedValuePrompt(job, []).includes(getDebtCheckCommand(job.fileSet, DebtKind.GlobalVariable)));
 });
 
 test("test_the_value_prompt_tells_the_helper_what_exit_code_3_means", () => {

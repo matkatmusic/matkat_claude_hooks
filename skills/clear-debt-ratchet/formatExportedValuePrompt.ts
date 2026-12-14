@@ -1,6 +1,7 @@
 // Writes one exported value job as the prompt text of its helper.
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
+import { DebtKind } from "./debtKinds.ts";
 import { formatDebtCheckSection, formatTestKeepSection, getDebtCheckCommand } from "./formatDebtCheck.ts";
 
 function formatHeaderSection(job: ExportedValueJob): string[] {
@@ -89,6 +90,6 @@ export function formatRuleSectionOfFile(sourcePath: string, verbs: string[]): st
 
 export function formatExportedValuePrompt(job: ExportedValueJob, verbs: string[]): string {
     // const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
-    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSectionOfFile(job.sourcePath, verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
+    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSectionOfFile(job.sourcePath, verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet, DebtKind.GlobalVariable), job.sourcePath)];
     return `${lines.join("\n")}\n`;
 }

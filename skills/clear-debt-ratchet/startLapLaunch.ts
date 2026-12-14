@@ -10,6 +10,7 @@ import { readLapState, writeLapState, type LapState } from "./lapState.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { listPythonRenameLines, listPythonTestLines } from "./pythonLeftLines.ts";
 import { buildValueBatches, launchFixPhase, launchValuesPhase, listLapLoadableFiles, type LapSettings } from "./startFixLap.ts";
+import { DebtKind } from "./debtKinds.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
 
 function listFilesWithDebt(log: DebtLog): { filePath: string; count: number }[] {
@@ -52,7 +53,8 @@ function launchAction({ action, reason, phase }: LapChoice, lapCount: number, wo
     if (action === LapActionName.Values)
         return launchValuesPhase(settings, log, fixFiles, batches);
     if (action === LapActionName.Fix)
-        return launchFixPhase(settings, log, fixFiles, phase === DebtPhase.TestForm);
+        // The old loop gives its own file list: an empty log adds no file.
+        return launchFixPhase(settings, { ...log, files: {}, details: {} }, phase === DebtPhase.TestForm ? DebtKind.TestForm : undefined, fixFiles);
     return { action, reason, total: log.total, filesWithDebt: listFilesWithDebt(log), lapCount };
 }
 
