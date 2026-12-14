@@ -53,6 +53,8 @@ async function executeHelperBox(lap) {
 }
 async function executeFixBox(lap) {
     report.lapCount = report.lapCount + 1
+    // The box changes code, so an earlier run of the suite does not cover it.
+    report.hasSuiteRun = false
     if (!await executeProgramBox(lap))
         return null
     await executeHelperBox(lap)
