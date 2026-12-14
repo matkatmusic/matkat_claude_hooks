@@ -70,10 +70,38 @@ export function formatNoHideSentences(sourcePath: string): string {
     return "Do not hide a message: add no eslint-disable comment.";
 }
 
+function getNewMessageRuleLines(): string[] {
+    return [
+        "Run the full check before your first edit. Keep its output. It shows the old messages.",
+        "Use only that output as the old messages. Do not use git to find them.",
+        "Leave out a path that does not exist yet.",
+        "Before you edit another file that exists, run the full check on it and keep that output.",
+        "Run the full check again after your edits. It must show no message that the first output did not show.",
+        "A message that only moved to another line or file is not new. A new line count does not make it new.",
+        "When your edit adds a message, change your edit. Obey both rules, for example with small functions.",
+        "Do not repair the old messages of other kinds.",
+    ];
+}
+
+// A command with --kind shows one kind. The full check is the same command with no --kind and no message limit.
+export function formatFullCheckLines(checkCommand: string): string[] {
+    const kindFlag = /--kind \w+ /;
+    const fullCommand = checkCommand.replace(kindFlag, "");
+    const isAlreadyFull = fullCommand === checkCommand;
+    if (isAlreadyFull)
+        return [];
+    return [
+        "Your edit can add a message of another kind. The check with --kind does not show it. The full check shows more kinds:",
+        `    ${fullCommand} --all`,
+        ...getNewMessageRuleLines(),
+    ];
+}
+
 export function formatDebtCheckSection(checkCommand: string, sourcePath: string): string[] {
     return [
         "",
         "## Debt check",
+        ...formatFullCheckLines(checkCommand),
         "After your edits, run this check. Add the path of each other file you changed at the end of the command:",
         `    ${checkCommand}`,
         "Exit code 1 means that the check found messages. That is the normal result, not a failure.",
