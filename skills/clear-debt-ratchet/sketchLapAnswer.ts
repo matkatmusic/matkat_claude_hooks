@@ -13,6 +13,7 @@ export interface LapAnswer extends BoxFields {
     block: SketchBlock;
     debtCounts: Record<string, number>;
     stuckItems?: string[];
+    reason?: string;
 }
 
 function countDebt(debt: RunDebt): Record<string, number> {
@@ -50,7 +51,7 @@ function addBoxFields(answer: LapAnswer, lap: SketchLap, state: RunState, workDe
 export function buildLapAnswer(lap: SketchLap, state: RunState, callNumber: number, isNameScan: boolean): LapAnswer {
     const { debt } = lap.scan;
     const work = selectLapWork(debt, state, isNameScan);
-    const answer: LapAnswer = { block: work.block, debtCounts: countDebt(debt) };
+    const answer: LapAnswer = { block: work.block, debtCounts: countDebt(debt), reason: work.reason };
     const stuckItems = listStuckItems(debt, state.stuckLines);
     if (stuckItems.length > 0)
         answer.stuckItems = stuckItems;

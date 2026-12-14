@@ -25,6 +25,25 @@ test("test_Q_LAST_BOX_REMOVED_DEBT_CHECK_yes_to_Q_OPEN_DEBT_CHECK", () => {
     assert.deepEqual([lap.block, state.stuckLines], [SketchBlock.B_FIX_OTHER_DEBT, []]);
 });
 
+test("test_Q_RETRY_BROUGHT_DEBT_BACK_CHECK_yes_to_B_SET_RETURNED_ITEMS_ASIDE", () => {
+    const state = createEmptyRunState();
+    selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+    selectLapWork(createDebt({ functionName: [getVerbLine()] }), state, false);
+    selectLapWork(createDebt({ functionName: [getVerbLine()] }), state, false);
+    // the retry removes the name debt and brings the long file back
+    selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+    assert.deepEqual([state.stuckLines, state.retriedLines.includes(getLongLine())], [[getLongLine()], true]);
+});
+
+test("test_Q_RETRY_BROUGHT_DEBT_BACK_CHECK_no_to_Q_OPEN_DEBT_CHECK", () => {
+    const state = createEmptyRunState();
+    selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+    selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+    // the retry removes the long file and brings no removed debt back
+    const lap = selectLapWork(createDebt({ other: [getCommentLine()] }), state, false);
+    assert.deepEqual([lap.block, state.stuckLines, state.retriedLines], [SketchBlock.B_FIX_OTHER_DEBT, [], []]);
+});
+
 test("test_Q_OPEN_DEBT_CHECK_yes_to_Q_SAME_DEBT_AS_LAST_LAP_CHECK", () => {
     const state = createEmptyRunState();
     selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
@@ -44,13 +63,23 @@ test("test_Q_STUCK_ITEM_RETRY_CHECK_no_to_B_STOP_NO_DEBT_REMOVED", () => {
     assert.deepEqual(blocks, [SketchBlock.B_SPLIT_FILES, SketchBlock.B_SPLIT_FILES, SketchBlock.B_STOP_NO_DEBT_REMOVED]);
 });
 
-test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_yes_to_B_STOP_NO_DEBT_REMOVED", () => {
+// Out of use: a repeated lap no longer stops the run, its items are set aside.
+// test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_yes_to_B_STOP_NO_DEBT_REMOVED", () => {
+//     const state = createEmptyRunState();
+//     // two boxes that undo each other give the first lap again
+//     selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+//     selectLapWork(createDebt({ functionName: [getVerbLine()] }), state, false);
+//     const lap = selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
+//     assert.equal(lap.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// });
+
+test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_yes_to_B_SET_REPEATED_ITEMS_ASIDE", () => {
     const state = createEmptyRunState();
     // two boxes that undo each other give the first lap again
     selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
     selectLapWork(createDebt({ functionName: [getVerbLine()] }), state, false);
     const lap = selectLapWork(createDebt({ longFile: [getLongLine()] }), state, false);
-    assert.equal(lap.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+    assert.deepEqual([lap.block, state.stuckLines, state.retriedLines], [SketchBlock.B_SPLIT_FILES, [getLongLine()], [getLongLine()]]);
 });
 
 test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_no_to_Q_NEEDS_RENAMING_DEBT_CHECK", () => {

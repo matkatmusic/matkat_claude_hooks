@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRepo } from "./renameDebtTestHelper.ts";
-import { readRunState } from "./runState.ts";
+import { readRunState, writeRunState } from "./runState.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { executeSketchLap, getLongSourceText, listLapBlocks, listLapsUntilStop } from "./startSketchLapTestHelpers.ts";
 import { getRemainingDebtPath } from "./writeRunReport.ts";
@@ -55,7 +55,18 @@ test("test_a_stuck_place_stays_listed_while_a_new_place_gets_the_repair", { time
     assert.deepEqual([second.openPlaces, second.stuckPlaces], [["b.txt:2: y"], ["a.txt:1: x"]]);
 });
 
-test("test_a_stuck_bad_file_name_does_not_hide_the_other_debt", { timeout: 120000 }, async () => {
+test("test_a_bad_file_name_that_comes_back_does_not_hide_the_other_debt", { timeout: 120000 }, async () => {
+    const repo = createRepo({ "bad-name.ts": getLongSourceText() });
+    await executeSketchLap(repo, [], 1);
+    // the name had its box, another box ran, and now the same name is back
+    writeRunState(repo, { ...readRunState(repo), lastBox: undefined, debtKeys: [], shapeKeys: [] });
+    const second = await executeSketchLap(repo, [], 2);
+    // the rename box still gets the name, and the lap sees the other debt
+    assert.deepEqual([second.block, second.fileNameRename], [SketchBlock.B_RENAME_FILES, true]);
+    assert.deepEqual([second.debtCounts.fileName, second.debtCounts.longFile], [1, 1]);
+});
+
+test("test_a_stuck_bad_file_name_does_not_hide_the_other_debt",{ timeout: 120000 }, async () => {
     const repo = createRepo({ "bad-name.ts": getLongSourceText() });
     const laps = await listLapsUntilStop(repo);
     const blocks = listLapBlocks(laps);

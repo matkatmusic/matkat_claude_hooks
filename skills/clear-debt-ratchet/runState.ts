@@ -17,11 +17,17 @@ export interface RunState {
     // The debt lines that a box could not repair, and those that had their new try.
     stuckLines: string[];
     retriedLines: string[];
-    lastBox?: { lines: string[]; isRetry: boolean };
+    // debtLines: all the debt at the time of the box.
+    lastBox?: { lines: string[]; isRetry: boolean; debtLines: string[] };
+    // The laps and the lines of each box without their numbers, to find a cycle.
+    shapeKeys: string[];
+    boxShapes: string[];
+    // The lines that the cycle rule set aside.
+    cycleLines: string[];
 }
 
 export function createEmptyRunState(): RunState {
-    return { lapCount: 0, debtKeys: [], suiteFailKeys: [], rerunFailKeys: [], hasFoundDebt: false, startFileHashes: {}, suiteFileHashes: undefined, loadableFiles: [], stuckLines: [], retriedLines: [] };
+    return { lapCount: 0, debtKeys: [], suiteFailKeys: [], rerunFailKeys: [], hasFoundDebt: false, startFileHashes: {}, suiteFileHashes: undefined, loadableFiles: [], stuckLines: [], retriedLines: [], shapeKeys: [], boxShapes: [], cycleLines: [] };
 }
 
 export function getRunStatePath(projectTop: string): string {

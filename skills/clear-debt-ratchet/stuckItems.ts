@@ -1,34 +1,21 @@
 // The box of one lap: debt that a box could not repair waits, then gets one more try.
+// removeLines, listFirstKindLines and createBoxWork are in cycleItems.ts.
+import { createBoxWork, listReturnedLines, removeLines } from "./cycleItems.ts";
 import { DebtKind } from "./debtKinds.ts";
-import { createEmptyDebt, formatDebtKey, isDebtPresent, type RunDebt } from "./runDebt.ts";
+import { createEmptyDebt, isDebtPresent, type RunDebt } from "./runDebt.ts";
 import type { RunState } from "./runState.ts";
-import { selectFixBlock } from "./selectDebtBlock.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 
 export interface LapWork {
     block: SketchBlock;
     // The debt that the box works on.
     debt: RunDebt;
+    // Why the run stops with debt left.
+    reason?: string;
 }
 
 export function getDebtFile(debtLine: string): string {
     return debtLine.slice(0, debtLine.indexOf(": "));
-}
-
-// A file can hold the same line two times, so the count of each line matters.
-export function removeLines(lines: string[], takenLines: string[]): string[] {
-    const takenCounts = new Map<string, number>();
-    for (const line of takenLines)
-        takenCounts.set(line, (takenCounts.get(line) ?? 0) + 1);
-    const restLines: string[] = [];
-    for (const line of lines) {
-        const takenCount = takenCounts.get(line) ?? 0;
-        if (takenCount > 0)
-            takenCounts.set(line, takenCount - 1);
-        else
-            restLines.push(line);
-    }
-    return restLines;
 }
 
 function filterKeptLines(lines: string[], keptLines: string[]): string[] {
@@ -55,7 +42,20 @@ function markStuckLines(state: RunState, currentLines: string[]): void {
         return;
     }
     if (lastBox.isRetry)
+        applyRetryResult(state, currentLines, lastBox.debtLines);
+}
+
+// A retry that removed debt gives each stuck item a new try. A retry that brought a cycle back does not.
+function applyRetryResult(state: RunState, currentLines: string[], linesBefore: string[]): void {
+    const returnedLines = listReturnedLines(state.boxShapes, linesBefore, currentLines);
+    const hasReturnedLines = returnedLines.length > 0;
+    if (!hasReturnedLines) {
         state.retriedLines = [];
+        return;
+    }
+    state.cycleLines.push(...returnedLines);
+    state.stuckLines.push(...returnedLines);
+    state.retriedLines.push(...returnedLines);
 }
 
 // A file of a kind stays open while one of its lines is not stuck: its helper reads all of them.
@@ -94,26 +94,13 @@ function createRetryDebt(debt: RunDebt, state: RunState): RunDebt {
     return retryDebt;
 }
 
-function listFirstKindLines(debt: RunDebt): string[] {
-    for (const kind of Object.values(DebtKind)) {
-        const hasDebtOfKind = debt[kind].length > 0;
-        if (hasDebtOfKind)
-            return debt[kind];
-    }
-    return [];
-}
-
-// The same debt with the same work is the same lap: it does not run two times.
-function createBoxWork(state: RunState, debt: RunDebt, workDebt: RunDebt, isRetry: boolean): LapWork {
-    const lapKey = `${isRetry}:${formatDebtKey(debt)}:${formatDebtKey(workDebt)}`;
-    const hasNoWork = !isDebtPresent(workDebt);
-    const isRepeatedLap = state.debtKeys.includes(lapKey);
-    const isStop = hasNoWork || isRepeatedLap;
-    if (isStop)
-        return { block: SketchBlock.B_STOP_NO_DEBT_REMOVED, debt: workDebt };
-    state.debtKeys.push(lapKey);
-    state.lastBox = { lines: listFirstKindLines(workDebt), isRetry };
-    return { block: selectFixBlock(workDebt), debt: workDebt };
+// The open debt comes first, then the retry of the stuck debt. A repeated lap gives no box.
+function selectBoxWork(state: RunState, debt: RunDebt): LapWork | undefined {
+    const openDebt = createOpenDebt(debt, state.stuckLines);
+    const hasOpenDebt = isDebtPresent(openDebt);
+    if (hasOpenDebt)
+        return createBoxWork(state, debt, openDebt, false);
+    return createBoxWork(state, debt, createRetryDebt(debt, state), true);
 }
 
 export function selectLapWork(debt: RunDebt, state: RunState, isNameScan: boolean): LapWork {
@@ -126,11 +113,11 @@ export function selectLapWork(debt: RunDebt, state: RunState, isNameScan: boolea
     const hasDebt = isDebtPresent(debt);
     if (!hasDebt)
         return { block: SketchBlock.B_EXIT_DEBT_FIXING_LOOP, debt };
-    const openDebt = createOpenDebt(debt, state.stuckLines);
-    const hasOpenDebt = isDebtPresent(openDebt);
-    if (hasOpenDebt)
-        return createBoxWork(state, debt, openDebt, false);
-    return createBoxWork(state, debt, createRetryDebt(debt, state), true);
+    // A repeated lap sets lines aside, so each new try has less work and the loop ends.
+    let work = selectBoxWork(state, debt);
+    while (work === undefined)
+        work = selectBoxWork(state, debt);
+    return work;
 }
 
 export function listStuckItems(debt: RunDebt, stuckLines: string[]): string[] {

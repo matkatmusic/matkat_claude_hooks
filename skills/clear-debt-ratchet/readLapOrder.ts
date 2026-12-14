@@ -1,5 +1,6 @@
 // Scans the whole repo for one lap. Stuck file names do not hide the other debt.
 import { spawnSync } from "node:child_process";
+import { listUnboxedLines } from "./cycleItems.ts";
 import { readDebtOrder, type DebtLog } from "./orderDebtFixes.ts";
 import { buildRunDebt } from "./runDebt.ts";
 import type { RunState } from "./runState.ts";
@@ -33,7 +34,10 @@ export function readLapOrder(state: RunState): LapOrder {
     const isNameScan = log.isFileNameLayer === true;
     if (!isNameScan)
         return { log, splitFiles, isNameScan };
-    const hasOpenName = !isEveryLineStuck(listNameLines(log), state);
+    // const hasOpenName = !isEveryLineStuck(listNameLines(log), state);
+    // A name that is back after its box can be a cycle: only a full scan shows the other debt.
+    const newNames = listUnboxedLines(state.boxShapes, listNameLines(log));
+    const hasOpenName = !isEveryLineStuck(newNames, state);
     if (hasOpenName)
         return { log, splitFiles, isNameScan };
     scanRepo(["--skip-file-names"]);
