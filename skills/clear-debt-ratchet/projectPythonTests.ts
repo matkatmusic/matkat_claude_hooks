@@ -132,7 +132,8 @@ function addProjectTestLines(report: Record<string, unknown>, tests: ProjectPyth
     report.testStepLines = formatProjectTestStepLines(tests.pythonTestCommands, report.testStepLines as string[]);
 }
 
-export function addPythonTestFacts(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): void {
+// export function addPythonTestFacts(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): void {
+export function addPythonTestFacts(report: Record<string, unknown>, repoRoot: string, pythonPaths: string[]): void {
     const hasNoPaths = pythonPaths.length === 0;
     if (hasNoPaths)
         return;

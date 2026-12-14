@@ -3,34 +3,36 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { executePythonChecks, listPythonLeftForYouLines, parsePyrightErrors } from "./pythonChecks.ts";
+// import { executePythonChecks, listPythonLeftForYouLines, parsePyrightErrors } from "./pythonChecks.ts";
+import { executePythonChecks, parsePyrightErrors } from "./pythonChecks.ts";
 
-test("test_listPythonLeftForYouLines_names_the_missing_checker", () => {
-    const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
-    writeFileSync(`${repo}/good.py`, "");
-    const lines = listPythonLeftForYouLines([`${repo}/good.py`], false);
-    assert.equal(lines.length, 1);
-    assert.ok(lines[0].startsWith("left for you:"));
-});
-
-test("test_listPythonLeftForYouLines_is_empty_with_pyright", () => {
-    const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
-    writeFileSync(`${repo}/good.py`, "");
-    assert.deepEqual(listPythonLeftForYouLines([`${repo}/good.py`], true), []);
-});
-
-test("test_listPythonLeftForYouLines_names_a_file_that_does_not_parse", () => {
-    const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
-    writeFileSync(`${repo}/broken.py`, "def getBroken(\n");
-    const lines = listPythonLeftForYouLines([`${repo}/broken.py`], true);
-    assert.equal(lines.length, 1);
-    assert.ok(lines[0].startsWith("left for you:"));
-    assert.ok(lines[0].includes(`${repo}/broken.py`));
-});
-
-test("test_listPythonLeftForYouLines_says_nothing_with_no_python_file", () => {
-    assert.deepEqual(listPythonLeftForYouLines([], false), []);
-});
+// The sketch has no "left for you" lines: listPythonLeftForYouLines is out of use.
+// test("test_listPythonLeftForYouLines_names_the_missing_checker", () => {
+//     const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
+//     writeFileSync(`${repo}/good.py`, "");
+//     const lines = listPythonLeftForYouLines([`${repo}/good.py`], false);
+//     assert.equal(lines.length, 1);
+//     assert.ok(lines[0].startsWith("left for you:"));
+// });
+//
+// test("test_listPythonLeftForYouLines_is_empty_with_pyright", () => {
+//     const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
+//     writeFileSync(`${repo}/good.py`, "");
+//     assert.deepEqual(listPythonLeftForYouLines([`${repo}/good.py`], true), []);
+// });
+//
+// test("test_listPythonLeftForYouLines_names_a_file_that_does_not_parse", () => {
+//     const repo = realpathSync(mkdtempSync(`${tmpdir()}/python checks-`));
+//     writeFileSync(`${repo}/broken.py`, "def getBroken(\n");
+//     const lines = listPythonLeftForYouLines([`${repo}/broken.py`], true);
+//     assert.equal(lines.length, 1);
+//     assert.ok(lines[0].startsWith("left for you:"));
+//     assert.ok(lines[0].includes(`${repo}/broken.py`));
+// });
+//
+// test("test_listPythonLeftForYouLines_says_nothing_with_no_python_file", () => {
+//     assert.deepEqual(listPythonLeftForYouLines([], false), []);
+// });
 
 test("test_parsePyrightErrors_gives_one_based_lines", () => {
     // pass JSON with one error at line 3

@@ -22,7 +22,7 @@ test("test_the_end_test_command_keeps_the_runner_from_before_the_run", () => {
     // a helper adds a pytest sign after the run started
     writeProjectFile(repo, "test_a.py", "import pytest\n");
     const report = createLapReport("done");
-    addPythonTestFacts(report, [], repo, ["test_a.py"]);
+    addPythonTestFacts(report, repo, ["test_a.py"]);
     const lines = (report.testStepLines as string[]).join("\n");
     assert.ok(lines.includes("runPythonTests.py"), lines);
     assert.ok(!lines.includes("-m pytest"), lines);
@@ -39,12 +39,12 @@ test("test_the_end_test_command_keeps_the_runner_from_before_the_run", () => {
 
 test("test_a_lap_report_carries_the_runner_lines", () => {
     const repo = createRepo({ "a.py": "" });
-    const lines = mergeLapReport({ action: "fix" }, [], repo, ["a.py"]).pythonRunnerLines as string[];
+    const lines = mergeLapReport({ action: "fix" }, repo, ["a.py"]).pythonRunnerLines as string[];
     assert.ok(lines.join("\n").includes(PythonRunner.Plain));
 });
 
 test("test_a_lap_report_with_no_python_file_carries_no_runner_line", () => {
-    const report = mergeLapReport({ action: "fix" }, [], createRepo({ "a.ts": "" }), []);
+    const report = mergeLapReport({ action: "fix" }, createRepo({ "a.ts": "" }), []);
     assert.equal(report.pythonRunnerLines, undefined);
 });
 

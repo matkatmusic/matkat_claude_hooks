@@ -12,7 +12,7 @@ import { createSubmoduleSource } from "./submoduleTestsTestHelpers.ts";
 test("test_workflow_gives_the_python_command_to_the_test_runner", async () => {
     // a repo with one Python test file, and the test step lines that the program builds for it
     const repo = createSubmoduleSource({ "test_a.py": "" });
-    const { testStepLines } = mergeLapReport(createLap("done"), [], repo, ["test_a.py"]);
+    const { testStepLines } = mergeLapReport(createLap("done"), repo, ["test_a.py"]);
     const checks = [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE, { testStepLines })];
     const run = await executeTestPhase([createRecordAnswer(SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS)], { "program:checkCodeChange": checks, "test-run": [createTestRun(true)] });
     // the command is data, not prompt wording

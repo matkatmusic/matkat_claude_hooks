@@ -62,10 +62,11 @@ test("test_listProjectPythonTests_ignores_each_submodule_in_a_root_pytest_run", 
 });
 
 test("test_addPythonTestFacts_names_the_main_project_with_no_test_file", () => {
-    const leftForYou: string[] = [];
+    // const leftForYou: string[] = [];
     const report = createLapReport("done");
-    addPythonTestFacts(report, leftForYou, createSubmoduleSource({ "a.py": "" }), ["a.py"]);
-    assert.deepEqual([report.testStepLines, leftForYou, report.submodulesWithoutTestCommand], [[], [], ["."]]);
+    addPythonTestFacts(report, createSubmoduleSource({ "a.py": "" }), ["a.py"]);
+    // assert.deepEqual([report.testStepLines, leftForYou, report.submodulesWithoutTestCommand], [[], [], ["."]]);
+    assert.deepEqual([report.testStepLines, report.submodulesWithoutTestCommand], [[], ["."]]);
 });
 
 test("test_a_python_folder_with_no_test_command_is_listed",() => {
