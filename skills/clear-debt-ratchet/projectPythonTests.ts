@@ -3,9 +3,10 @@
 // import { relative, resolve } from "node:path";
 import { relative } from "node:path";
 import { LapActionName } from "./lapAction.ts";
-import { getRootPython, listOwnPaths, listPytestMissingLines, readPythonRunners, type PythonRunners } from "./pythonRunners.ts";
+// import { getRootPython, listOwnPaths, listPytestMissingLines, readPythonRunners, type PythonRunners } from "./pythonRunners.ts";
+import { getRootPython, listOwnPaths, readPythonRunners, type PythonRunners } from "./pythonRunners.ts";
 import { findPythonTestCommands } from "./pythonTestCommands.ts";
-import { getOnlyCommandsSentence, listChangedSubmodules, listSubmodules } from "./submoduleTests.ts";
+import { getOnlyCommandsSentence, listChangedSubmodules, listSubmodules, removeTestedNames } from "./submoduleTests.ts";
 import { createTmuxFolder } from "./tmuxFolders.ts";
 
 export interface ProjectPythonTests {
@@ -48,15 +49,7 @@ function listRootCommands(repoRoot: string, submodules: string[], pythonPaths: s
     return commands;
 }
 
-function removeTestedNames(names: string[], testedNames: string[]): string[] {
-    const untestedNames: string[] = [];
-    for (const name of names) {
-        const isTested = testedNames.includes(name);
-        if (!isTested)
-            untestedNames.push(name);
-    }
-    return untestedNames;
-}
+// removeTestedNames is in submoduleTests.ts now.
 
 // function getRootPython(repoRoot: string): string {
 //     const rootPython = `${repoRoot}/.venv/bin/python`;
@@ -82,6 +75,15 @@ function addSubmoduleCommands(commands: string[], submoduleCommands: string[], r
         commands.push(...formatPrivateTmuxLines(submoduleCommands, createTmuxFolder(repoRoot)));
 }
 
+// "." stands for the main project: it has .py files of its own and no Python test command.
+function listRootNames(repoRoot: string, submodules: string[], pythonPaths: string[], runners: PythonRunners): string[] {
+    const hasCommand = listRootCommands(repoRoot, submodules, pythonPaths, runners).length > 0;
+    if (hasCommand)
+        return [];
+    const hasOwnFiles = listOwnPaths(repoRoot, repoRoot, submodules, pythonPaths).length > 0;
+    return hasOwnFiles ? ["."] : [];
+}
+
 // const pythonTestCommands = listRootCommands(repoRoot, submodules, pythonPaths);
 export function listProjectPythonTests(repoRoot: string, pythonPaths: string[], submodulesWithoutTestCommand: string[], runners = readPythonRunners(repoRoot, pythonPaths)): ProjectPythonTests {
     const submodules = listSubmodules(repoRoot);
@@ -99,7 +101,8 @@ export function listProjectPythonTests(repoRoot: string, pythonPaths: string[], 
             testedNames.push(relative(repoRoot, folder));
     }
     addSubmoduleCommands(pythonTestCommands, submoduleCommands, repoRoot);
-    return { pythonTestCommands, submodulesWithoutTestCommand: removeTestedNames(submodulesWithoutTestCommand, testedNames) };
+    // return { pythonTestCommands, submodulesWithoutTestCommand: removeTestedNames(submodulesWithoutTestCommand, testedNames) };
+    return { pythonTestCommands, submodulesWithoutTestCommand: [...listRootNames(repoRoot, submodules, pythonPaths, runners), ...removeTestedNames(submodulesWithoutTestCommand, testedNames)] };
 }
 
 // The submodule header forbids each other command: the Python commands are the exception.
@@ -118,23 +121,27 @@ function formatProjectTestStepLines(commands: string[], submoduleLines: string[]
     return [header, ...commands, fileLine, ...formatPermittingSubmoduleLines(submoduleLines)];
 }
 
-function addProjectTestLines(report: Record<string, unknown>, leftForYou: string[], tests: ProjectPythonTests): void {
+// function addProjectTestLines(report: Record<string, unknown>, leftForYou: string[], tests: ProjectPythonTests): void {
+function addProjectTestLines(report: Record<string, unknown>, tests: ProjectPythonTests): void {
     report.submodulesWithoutTestCommand = tests.submodulesWithoutTestCommand;
     const hasNoCommand = tests.pythonTestCommands.length === 0;
     if (hasNoCommand) {
-        leftForYou.push("left for you: no Python test file was found. No Python test ran.");
+        // leftForYou.push("left for you: no Python test file was found. No Python test ran.");
         return;
     }
     report.testStepLines = formatProjectTestStepLines(tests.pythonTestCommands, report.testStepLines as string[]);
 }
 
-export function addPythonTestFacts(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): void {
+// export function addPythonTestFacts(report: Record<string, unknown>, leftForYou: string[], repoRoot: string, pythonPaths: string[]): void {
+export function addPythonTestFacts(report: Record<string, unknown>, repoRoot: string, pythonPaths: string[]): void {
     const hasNoPaths = pythonPaths.length === 0;
     if (hasNoPaths)
         return;
     const isEndAction = [LapActionName.Done, LapActionName.Stop].includes(report.action as LapActionName);
     if (!isEndAction)
         return;
-    leftForYou.push(...listPytestMissingLines(readPythonRunners(repoRoot, pythonPaths)));
-    addProjectTestLines(report, leftForYou, listProjectPythonTests(repoRoot, pythonPaths, report.submodulesWithoutTestCommand as string[]));
+    // The run start names a missing pytest in missingTools.
+    // leftForYou.push(...listPytestMissingLines(readPythonRunners(repoRoot, pythonPaths)));
+    // addProjectTestLines(report, leftForYou, listProjectPythonTests(repoRoot, pythonPaths, report.submodulesWithoutTestCommand as string[]));
+    addProjectTestLines(report, listProjectPythonTests(repoRoot, pythonPaths, report.submodulesWithoutTestCommand as string[]));
 }

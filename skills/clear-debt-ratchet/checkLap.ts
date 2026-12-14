@@ -1,37 +1,54 @@
-#!/usr/bin/env bun
+// #!/usr/bin/env bun
+/* Out of use: S_TURN_OFF_OLD. scanRunDebt.ts replaces this file.
 // Reports the type errors and load crashes that a lap left behind.
-import { existsSync, rmSync } from "node:fs";
+// import { existsSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { formatTypeErrorKey, readLapState, readTypeBaseline, removeLapState } from "./lapState.ts";
 import { listNewModLoadFailures } from "./listModLoadFailures.ts";
-import { listLoadFailures } from "./loadCheck.ts";
+// import { listLoadFailures } from "./loadCheck.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { executePythonChecks, listPythonPaths } from "./pythonChecks.ts";
-import { resetTestChanges } from "./testGuardPart4.ts";
+// import { resetTestChanges } from "./testGuardPart4.ts";
+import { buildRepairJobs, listLapLoadFailures } from "./scanRunDebt.ts";
 import { executeTypeChecks, listTsconfigPaths, type TypeCheckError } from "./typeChecks.ts";
 
-interface RepairJob {
-    filePath: string;
-    problems: string[];
-}
+// RepairJob, addProblem, buildRepairJobs and listLapLoadFailures are in scanRunDebt.ts now.
+export { buildRepairJobs };
 
-function addProblem(problemsByFile: Map<string, string[]>, filePath: string, problem: string): void {
-    const problems = problemsByFile.get(filePath) ?? [];
-    problems.push(problem);
-    problemsByFile.set(filePath, problems);
-}
-
-export function buildRepairJobs(typeErrors: TypeCheckError[], loadFailures: { filePath: string; errorText: string }[]): RepairJob[] {
-    const problemsByFile = new Map<string, string[]>();
-    for (const typeError of typeErrors)
-        addProblem(problemsByFile, typeError.filePath, `line ${typeError.line}: ${typeError.message}`);
-    for (const loadFailure of loadFailures)
-        addProblem(problemsByFile, loadFailure.filePath, `crashes at load: ${loadFailure.errorText}`);
-    const repairJobs: RepairJob[] = [];
-    for (const filePath of [...problemsByFile.keys()].sort())
-        repairJobs.push({ filePath, problems: problemsByFile.get(filePath)! });
-    return repairJobs;
-}
+// interface RepairJob {
+//     filePath: string;
+//     problems: string[];
+// }
+//
+// function addProblem(problemsByFile: Map<string, string[]>, filePath: string, problem: string): void {
+//     const problems = problemsByFile.get(filePath) ?? [];
+//     problems.push(problem);
+//     problemsByFile.set(filePath, problems);
+// }
+//
+// export function buildRepairJobs(typeErrors: TypeCheckError[], loadFailures: { filePath: string; errorText: string }[]): RepairJob[] {
+//     const problemsByFile = new Map<string, string[]>();
+//     for (const typeError of typeErrors)
+//         addProblem(problemsByFile, typeError.filePath, `line ${typeError.line}: ${typeError.message}`);
+//     for (const loadFailure of loadFailures)
+//         addProblem(problemsByFile, loadFailure.filePath, `crashes at load: ${loadFailure.errorText}`);
+//     const repairJobs: RepairJob[] = [];
+//     for (const filePath of [...problemsByFile.keys()].sort())
+//         repairJobs.push({ filePath, problems: problemsByFile.get(filePath)! });
+//     return repairJobs;
+// }
+//
+// // A lap can remove or rename a file: the type check finds a broken import of it.
+// export function listLapLoadFailures(loadableFiles: string[]): { filePath: string; errorText: string }[] {
+//     const existingFiles: string[] = [];
+//     for (const filePath of loadableFiles) {
+//         const isOnDisk = existsSync(filePath);
+//         if (isOnDisk)
+//             existingFiles.push(filePath);
+//     }
+//     return listLoadFailures(existingFiles);
+// }
 
 // A type error from before the run is not the work of the loop.
 export function listNewTypeErrors(typeErrors: TypeCheckError[], baselineKeys: string[]): TypeCheckError[] {
@@ -43,17 +60,6 @@ export function listNewTypeErrors(typeErrors: TypeCheckError[], baselineKeys: st
             newTypeErrors.push(typeError);
     }
     return newTypeErrors;
-}
-
-// A lap can remove or rename a file: the type check finds a broken import of it.
-export function listLapLoadFailures(loadableFiles: string[]): { filePath: string; errorText: string }[] {
-    const existingFiles: string[] = [];
-    for (const filePath of loadableFiles) {
-        const isOnDisk = existsSync(filePath);
-        if (isOnDisk)
-            existingFiles.push(filePath);
-    }
-    return listLoadFailures(existingFiles);
 }
 
 export function removeFinishedLapFiles(projectTop: string, isLast: boolean, repairJobCount: number): void {
@@ -80,8 +86,9 @@ async function main(): Promise<void> {
     const { repoRoot } = readDebtPaths(process.cwd());
     // Read first: with no baseline the check throws before the long type check.
     const baselineKeys = readTypeBaseline(repoRoot);
-    // Before the type check: it must see the restored files.
-    const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
+    // // Before the type check: it must see the restored files.
+    // const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
+    const leftForYou = listHelperLines(process.argv.slice(2));
     // const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
     const hasPyright = Bun.which("pyright") !== null;
     const typeErrors = [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, listPythonPaths(repoRoot), hasPyright)];
@@ -95,3 +102,4 @@ async function main(): Promise<void> {
 if (import.meta.main) {
     main();
 }
+*/

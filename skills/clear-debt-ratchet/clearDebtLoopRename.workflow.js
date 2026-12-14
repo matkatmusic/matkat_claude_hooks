@@ -1,7 +1,7 @@
 // Second part of the loop template: the rename phase. writeLoopWorkflow.ts joins the parts.
 async function executeNamePick(entry) {
     const lines = [`Read the function ${entry.functionName} in ${entry.path}.`, `Pick a new name that starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`, 'Return only the new name. Do not edit any file.']
-    const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet' })
+    const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet', agentType: editorAgentType })
     if (pick !== null)
         entry.newName = pick.newName
 }
@@ -30,7 +30,7 @@ async function executeFileNameGroup(group) {
         )
     }
     lines.push('Return each file of the list with its new name part. Do not edit or move any file.')
-    const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet' })
+    const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet', agentType: editorAgentType })
     if (pick !== null)
         group.picks = pick.picks
 }
@@ -53,10 +53,37 @@ async function executeFileNames(groups) {
         validatePicksCoverGroup(group)
         picks.push(...group.picks)
     }
+    return executeFileNameApply(picks)
+}
+async function executeFileNameApply(picks) {
     const applied = await executeProgram('program:applyFileNamePicks', 'Rename', `applyFileNamePicks.ts" ${formatShellText(JSON.stringify(picks))}`)
     if (applied === null)
         return false
-    report.leftForYouCount += applied.leftForYouCount
+    // report.leftForYouCount += applied.leftForYouCount
+    // if (applied.leftoverLines.length > 0)
+    //     await executeLeftoverRepair(applied.leftoverLines)
+    await executeRenameRepair(applied)
+    return true
+}
+// executeLeftoverRepair is in clearDebtLoopPlaces.workflow.js now.
+// function executeLeftoverRepair(leftoverLines) {
+//     const lines = [`The rename program renamed files of the project ${repoRoot}. It could not change the places below. Update each of these places.`, ...leftoverLines]
+//     return executeEditor(lines, 'rename-leftovers', 'Rename', 'the leftover lines of the file rename')
+// }
+// The program renames the files. Agents pick the names that clash and update the places that the program cannot change.
+async function executeFileRename() {
+    // const renamed = await executeProgram('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
+    const renamed = await executeProgramThenScan('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
+    if (renamed === null)
+        return false
+    if (renamed.nameGroups.length > 0) {
+        const hasNames = await executeFileNames(renamed.nameGroups)
+        if (!hasNames)
+            return false
+    }
+    // if (renamed.leftoverLines.length > 0)
+    //     await executeLeftoverRepair(renamed.leftoverLines)
+    await executeRenameRepair(renamed)
     return true
 }
 async function executeRenames(renames) {
@@ -76,24 +103,31 @@ async function executeRenames(renames) {
         ...commands,
         'When the program refuses the new name, pick a different name and run the program again.',
         'When a command fails, rename the function by hand before you run the next command. Change the name in its file and in each file that imports or uses the old name. Find these files with `rg` in the repo.',
-        'In a hand rename, change log text and test names as for a `left for you` line.',
+        // 'In a hand rename, change log text and test names as for a `left for you` line.',
+        'In a hand rename, change log text and test names too.',
         'Add a command to failedRenames only when the hand rename also fails, with the error text. Return an empty list when no rename fails.',
-        'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
-        'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
+        // 'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
+        // 'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
+        'A command prints a line for each place that it cannot change. Update each of these places.',
+        'A command on a .py file does not follow getattr, strings, importlib or entry points. Search for each old name of a .py function with `rg` and update each use.',
+        'Return in leftLines each place that still needs a change and that you could not change, as the command printed it or as path:line: text. A place that needs no change is done.',
         commitRule,
     ]
-    const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
+    const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet', agentType: editorAgentType })
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)
-    logLeftForYou((run.leftLines ?? []).join('\n'))
-    if (run.failedRenames.length === 0)
-        return true
-    // A failed rename counts as given up: the loop goes on, and the file is left for the user.
-    // Only the paths go on the command line: a long error text can break it.
-    const failedPaths = []
-    for (const failedRename of run.failedRenames)
-        failedPaths.push(failedRename.path)
-    const record = await executeProgram('program:failedRenames', 'Rename', `failedRenames.ts" ${formatShellText(JSON.stringify(failedPaths))}`)
-    return record !== null
+    addOpenPlaces(removeLeftoverPrefix(run.leftLines))
+    // logLeftForYou((run.leftLines ?? []).join('\n'))
+    // if (run.failedRenames.length === 0)
+    //     return true
+    // // A failed rename counts as given up: the loop goes on, and the file is left for the user.
+    // // Only the paths go on the command line: a long error text can break it.
+    // const failedPaths = []
+    // for (const failedRename of run.failedRenames)
+    //     failedPaths.push(failedRename.path)
+    // const record = await executeProgram('program:failedRenames', 'Rename', `failedRenames.ts" ${formatShellText(JSON.stringify(failedPaths))}`)
+    // return record !== null
+    // The next scan counts a failed rename again, so no program records it.
+    return true
 }

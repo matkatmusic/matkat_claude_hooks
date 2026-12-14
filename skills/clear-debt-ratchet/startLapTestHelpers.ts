@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD.
 import { writeFileSync } from "node:fs";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { createFolder } from "./skillBodyTestHelper.ts";
@@ -17,3 +18,4 @@ export function createDebtRepo(): { repo: string; log: DebtLog } {
     writeFileSync(`${repo}/log.json`, JSON.stringify(log));
     return { repo, log };
 }
+*/

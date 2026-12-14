@@ -14,7 +14,7 @@ test("test_a_python_function_is_renamed_through_the_same_command", () => {
 test("test_the_old_name_in_a_python_string_is_left_over", () => {
     const { run } = executePythonRename({ "mod.py": getPythonDefinition(), "use.py": "import mod\ngetattr(mod, 'userCheck')\n" }, "validateUser");
     const leftLines = listLeftForYouLines(run);
-    assert.ok(leftLines.includes("left for you: use.py:2: getattr(mod, 'userCheck')"), run.stdout);
+    assert.ok(leftLines.includes("leftover: use.py:2: getattr(mod, 'userCheck')"), run.stdout);
 });
 
 test("test_a_python_name_without_an_allowed_verb_throws", () => {
@@ -34,5 +34,5 @@ test("test_a_python_rename_skips_and_names_a_file_that_does_not_parse", () => {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(readRepoFile(repo, "mod.py"), "def validateUser():\n    return 1\n");
     const leftLines = listLeftForYouLines(run);
-    assert.ok(leftLines.includes("left for you: broken.py does not parse. The rename did not read it."), run.stdout);
+    assert.ok(leftLines.includes("leftover: broken.py does not parse. The rename did not read it."), run.stdout);
 });

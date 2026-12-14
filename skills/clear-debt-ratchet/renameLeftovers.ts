@@ -8,7 +8,7 @@ function addOldNameLines(oldNameLines: string[], shownPath: string, text: string
     for (let index = 0; index < lines.length; index++) {
         const hasOldName = wholeWord.test(lines[index]);
         if (hasOldName)
-            oldNameLines.push(`left for you: ${shownPath}:${index + 1}: ${lines[index].trim()}`);
+            oldNameLines.push(`leftover: ${shownPath}:${index + 1}: ${lines[index].trim()}`);
     }
 }
 

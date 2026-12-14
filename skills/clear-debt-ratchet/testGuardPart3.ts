@@ -64,56 +64,58 @@ export function listTurnedOnByFile(changedFiles: ChangedFile[], newNames: NameCo
 //     return false;
 // }
 
-// The file took a restored file's test, live or off.
-function isTakerFrom(file: ChangedFile, restoredFile: ChangedFile): boolean {
-    for (const { name, title } of restoredFile.liveBefore) {
-        const isTaken = isGained(file, name) || file.newOffTitles.has(title);
-        const isMoved = isDropped(restoredFile, name) && isTaken;
-        if (isMoved)
-            return true;
-    }
-    return false;
-}
-
-// The restored file loses the test that it took, so the file that gave it goes back too.
-function isGiverTo(file: ChangedFile, restoredFile: ChangedFile): boolean {
-    for (const name of file.before.keys()) {
-        const isGiven = isDropped(file, name) && isGained(restoredFile, name);
-        if (isGiven)
-            return true;
-    }
-    return false;
-}
-
-function isReceiver(file: ChangedFile, restoredFiles: ChangedFile[]): boolean {
-    for (const restoredFile of restoredFiles) {
-        const isLinked = isTakerFrom(file, restoredFile) || isGiverTo(file, restoredFile);
-        if (isLinked)
-            return true;
-    }
-    return false;
-}
-
-// A file that took tests from a restored file, or gave tests to one, must go back too.
-export function listReceivers(changedFiles: ChangedFile[], causeFiles: ChangedFile[]): ChangedFile[] {
-    const restoredFiles = [...causeFiles];
-    const receivers: ChangedFile[] = [];
-    for (let index = 0; index < restoredFiles.length; index++) {
-        for (const file of changedFiles) {
-            const isNewReceiver = !restoredFiles.includes(file) && isReceiver(file, [restoredFiles[index]]);
-            if (!isNewReceiver)
-                continue;
-            restoredFiles.push(file);
-            receivers.push(file);
-        }
-    }
-    return receivers;
-}
+// No file is put back now, so no file takes or gives tests of a restored file.
+// // The file took a restored file's test, live or off.
+// function isTakerFrom(file: ChangedFile, restoredFile: ChangedFile): boolean {
+//     for (const { name, title } of restoredFile.liveBefore) {
+//         const isTaken = isGained(file, name) || file.newOffTitles.has(title);
+//         const isMoved = isDropped(restoredFile, name) && isTaken;
+//         if (isMoved)
+//             return true;
+//     }
+//     return false;
+// }
+//
+// // The restored file loses the test that it took, so the file that gave it goes back too.
+// function isGiverTo(file: ChangedFile, restoredFile: ChangedFile): boolean {
+//     for (const name of file.before.keys()) {
+//         const isGiven = isDropped(file, name) && isGained(restoredFile, name);
+//         if (isGiven)
+//             return true;
+//     }
+//     return false;
+// }
+//
+// function isReceiver(file: ChangedFile, restoredFiles: ChangedFile[]): boolean {
+//     for (const restoredFile of restoredFiles) {
+//         const isLinked = isTakerFrom(file, restoredFile) || isGiverTo(file, restoredFile);
+//         if (isLinked)
+//             return true;
+//     }
+//     return false;
+// }
+//
+// // A file that took tests from a restored file, or gave tests to one, must go back too.
+// export function listReceivers(changedFiles: ChangedFile[], causeFiles: ChangedFile[]): ChangedFile[] {
+//     const restoredFiles = [...causeFiles];
+//     const receivers: ChangedFile[] = [];
+//     for (let index = 0; index < restoredFiles.length; index++) {
+//         for (const file of changedFiles) {
+//             const isNewReceiver = !restoredFiles.includes(file) && isReceiver(file, [restoredFiles[index]]);
+//             if (!isNewReceiver)
+//                 continue;
+//             restoredFiles.push(file);
+//             receivers.push(file);
+//         }
+//     }
+//     return receivers;
+// }
 
 function formatCauseLine(filePath: string, action: string, names: Set<string> | undefined): string[] {
     if (names === undefined)
         return [];
-    return [`left for you: ${filePath}: a helper turned ${action} these tests, so the file is back to its old text: ${[...names].join(", ")}`];
+    // return [`left for you: ${filePath}: a helper turned ${action} these tests, so the file is back to its old text: ${[...names].join(", ")}`];
+    return [`${filePath}: test turned ${action}: ${[...names].join(", ")}`];
 }
 
 // The files that lost a test or turned one on, and one line for each action.

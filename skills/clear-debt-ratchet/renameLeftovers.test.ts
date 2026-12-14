@@ -10,7 +10,7 @@ test("test_listOldNameLines_returns_the_path_line_number_and_trimmed_text_of_a_m
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // One entry names the path, the line number 2 and the text without its indent.
-    assert.deepEqual(lines, ["left for you: a.ts:2: console.log(getValue);"]);
+    assert.deepEqual(lines, ["leftover: a.ts:2: console.log(getValue);"]);
 });
 
 test("test_listOldNameLines_returns_every_matching_line_of_one_file", () => {
@@ -19,7 +19,7 @@ test("test_listOldNameLines_returns_every_matching_line_of_one_file", () => {
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // The result holds line 1 and line 3.
-    assert.deepEqual(lines, ["left for you: a.ts:1: getValue();", "left for you: a.ts:3: getValue();"]);
+    assert.deepEqual(lines, ["leftover: a.ts:1: getValue();", "leftover: a.ts:3: getValue();"]);
 });
 
 test("test_listOldNameLines_returns_an_empty_list_when_no_line_holds_the_old_name", () => {
@@ -64,7 +64,7 @@ test("test_listOldNameLines_matches_an_old_name_that_holds_a_dollar_sign", () =>
     // The function runs on that repo with that name.
     const lines = listOldNameLines(repo, "get$Value");
     // The result holds the line.
-    assert.deepEqual(lines, ["left for you: a.ts:1: get$Value();"]);
+    assert.deepEqual(lines, ["leftover: a.ts:1: get$Value();"]);
 });
 
 test("test_listOldNameLines_matches_an_old_name_between_punctuation", () => {
@@ -73,7 +73,7 @@ test("test_listOldNameLines_matches_an_old_name_between_punctuation", () => {
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // The result holds the line.
-    assert.deepEqual(lines, ["left for you: a.ts:1: tools.getValue();"]);
+    assert.deepEqual(lines, ["leftover: a.ts:1: tools.getValue();"]);
 });
 
 test("test_listOldNameLines_reads_a_file_in_a_folder_with_a_relative_path", () => {
@@ -82,7 +82,7 @@ test("test_listOldNameLines_reads_a_file_in_a_folder_with_a_relative_path", () =
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // The path in the result is relative to the repo top.
-    assert.deepEqual(lines, ["left for you: sub/a.md:1: use getValue here"]);
+    assert.deepEqual(lines, ["leftover: sub/a.md:1: use getValue here"]);
 });
 
 test("test_listOldNameLines_reads_each_listed_file_type", () => {
@@ -93,7 +93,7 @@ test("test_listOldNameLines_reads_each_listed_file_type", () => {
     // The result names all six files.
     const expectedLines: string[] = [];
     for (const name of ["a.js", "a.json", "a.md", "a.mjs", "a.sh", "a.ts"])
-        expectedLines.push(`left for you: ${name}:1: getValue`);
+        expectedLines.push(`leftover: ${name}:1: getValue`);
     assert.deepEqual(lines.sort(), expectedLines);
 });
 
@@ -112,7 +112,7 @@ test("test_listOldNameLines_skips_a_file_that_git_ignores", () => {
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // Only the normal file is in the result.
-    assert.deepEqual(lines, ["left for you: kept.ts:1: getValue"]);
+    assert.deepEqual(lines, ["leftover: kept.ts:1: getValue"]);
 });
 
 test("test_listOldNameLines_returns_an_empty_list_for_an_empty_repo", () => {

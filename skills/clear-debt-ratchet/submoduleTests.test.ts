@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { writeFileSync } from "node:fs";
 import { listTestRepairGroups } from "./listTestRepairGroups.ts";
-import { executeStartLap } from "./startLapScriptTestHelpers.ts";
+// import { executeStartLap } from "./startLapScriptTestHelpers.ts";
 import { listLapTestFields, listSubmoduleTests } from "./submoduleTests.ts";
 import { addSubmoduleFolder, createSubmoduleSource, executeShellLine, formatPackageText } from "./submoduleTestsTestHelpers.ts";
 import { removeEarlierTmuxFolders } from "./tmuxFolders.ts";
@@ -65,12 +65,13 @@ test("test_a_failing_test_of_a_submodule_gets_a_repair_job", () => {
     assert.deepEqual(chunk.fileSet, [`${repo}/lib/a.test.ts`]);
 });
 
-test("test_the_start_lap_program_prints_the_submodule_test_fields_of_a_done_lap", { timeout: 120000 }, () => {
-    // A project with no file has no debt, so the lap is a done lap.
-    const repo = createSubmoduleSource({});
-    const lap = executeStartLap(repo) as unknown as Record<string, unknown>;
-    assert.deepEqual([lap.action, lap.testStepLines, lap.submodulesWithoutTestCommand], ["done", [], []]);
-});
+// startLap.ts is turned off.
+// test("test_the_start_lap_program_prints_the_submodule_test_fields_of_a_done_lap", { timeout: 120000 }, () => {
+//     // A project with no file has no debt, so the lap is a done lap.
+//     const repo = createSubmoduleSource({});
+//     const lap = executeStartLap(repo) as unknown as Record<string, unknown>;
+//     assert.deepEqual([lap.action, lap.testStepLines, lap.submodulesWithoutTestCommand], ["done", [], []]);
+// });
 
 test("test_the_done_and_stop_laps_carry_the_submodule_test_fields", () => {
     const repo = createSubmoduleSource({});

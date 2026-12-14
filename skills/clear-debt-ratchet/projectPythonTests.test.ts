@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listProjectPythonTests } from "./projectPythonTests.ts";
+import { addPythonTestFacts, listProjectPythonTests } from "./projectPythonTests.ts";
 import { addVirtualEnvironment } from "./pythonRunnersTestHelpers.ts";
-import { createRepoWithChangedInnerSubmodule, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
+import { createLapReport, createRepoWithChangedInnerSubmodule, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
 import { listChangedSubmodules, listLapTestFields } from "./submoduleTests.ts";
+import { createSubmoduleSource } from "./submoduleTestsTestHelpers.ts";
 
 test("test_listChangedSubmodules_is_exported_and_lists_only_the_changed_submodule", () => {
     // one changed submodule and one unchanged submodule
@@ -58,6 +59,22 @@ test("test_listProjectPythonTests_ignores_each_submodule_in_a_root_pytest_run", 
     // assert one --ignore for each submodule
     // assert.deepEqual(commands, [`env -C "${repo}" python3 -m pytest --ignore="lib" --ignore="still"`]);
     assert.deepEqual(commands, [`env -C "${repo}" .venv/bin/python -m pytest --ignore="lib" --ignore="still"`]);
+});
+
+test("test_addPythonTestFacts_names_the_main_project_with_no_test_file", () => {
+    // const leftForYou: string[] = [];
+    const report = createLapReport("done");
+    addPythonTestFacts(report, createSubmoduleSource({ "a.py": "" }), ["a.py"]);
+    // assert.deepEqual([report.testStepLines, leftForYou, report.submodulesWithoutTestCommand], [[], [], ["."]]);
+    assert.deepEqual([report.testStepLines, report.submodulesWithoutTestCommand], [[], ["."]]);
+});
+
+test("test_a_python_folder_with_no_test_command_is_listed",() => {
+    // the main project has its own .py file and no Python test file
+    const repo = createRepoWithPythonSubmodules({ "tool.py": "" });
+    const tests = listProjectPythonTests(repo, ["tool.py"], []);
+    assert.deepEqual(tests.submodulesWithoutTestCommand, ["."]);
+    listLapTestFields("fix", repo);
 });
 
 test("test_listProjectPythonTests_does_not_name_a_submodule_with_a_python_command", () => {

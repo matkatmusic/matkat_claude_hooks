@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { createSubmoduleGuardRepo, listRestoredPaths, writeRejectedText } from "./testGuardTestHelpers.ts";
+// import { createSubmoduleGuardRepo, listRestoredPaths, writeRejectedText } from "./testGuardTestHelpers.ts";
+import { listRestoredPaths } from "./testGuardTestHelpers.ts";
 
 test("test_a_commented_out_test_that_is_turned_on_restores_the_file", () => {
     // the job turns a pruned test on
@@ -84,11 +85,12 @@ test("test_a_new_name_for_a_name_that_two_tests_share_is_kept", () => {
     assert.deepEqual(listRestoredPaths(before, { "a.test.ts": `test("a", run);\n`, "b.test.ts": `test("a of b", run);\n` }), []);
 });
 
-test("test_a_loss_also_removes_the_new_file_that_took_tests_from_the_restored_file", () => {
-    // one test moves, one test goes away
-    const before = { "a.test.ts": `test("a", run);\ntest("b", run);\n` };
-    assert.deepEqual(listRestoredPaths(before, { "a.test.ts": "", "aPart2.test.ts": `test("b", run);\n` }), ["a.test.ts", "aPart2.test.ts"]);
-});
+// Obsolete: no file is put back now, so a file that took tests is not listed.
+// test("test_a_loss_also_removes_the_new_file_that_took_tests_from_the_restored_file", () => {
+//     // one test moves, one test goes away
+//     const before = { "a.test.ts": `test("a", run);\ntest("b", run);\n` };
+//     assert.deepEqual(listRestoredPaths(before, { "a.test.ts": "", "aPart2.test.ts": `test("b", run);\n` }), ["a.test.ts", "aPart2.test.ts"]);
+// });
 
 test("test_a_deleted_test_file_is_restored", () => {
     // the whole file is gone
@@ -103,9 +105,10 @@ test("test_a_deleted_test_file_is_restored", () => {
 //     assert.deepEqual(listRestoredPaths(before, after), ["a.test.ts", "b.test.ts"]);
 // });
 
-test("test_the_rejected_text_of_a_submodule_file_keeps_its_folder", () => {
-    // the save path holds the submodule folder
-    const { repo, testPath } = createSubmoduleGuardRepo();
-    const { savedPath } = writeRejectedText(repo, testPath, `// test("a", run);\n`);
-    assert.ok(savedPath.includes("/rejected/sub/a.test.ts."), savedPath);
-});
+// Obsolete: no file is put back now, so no rejected text is saved.
+// test("test_the_rejected_text_of_a_submodule_file_keeps_its_folder", () => {
+//     // the save path holds the submodule folder
+//     const { repo, testPath } = createSubmoduleGuardRepo();
+//     const { savedPath } = writeRejectedText(repo, testPath, `// test("a", run);\n`);
+//     assert.ok(savedPath.includes("/rejected/sub/a.test.ts."), savedPath);
+// });

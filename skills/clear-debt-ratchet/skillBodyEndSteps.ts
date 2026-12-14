@@ -18,7 +18,7 @@ export function formatTestStep(settings: SkillBodySettings): string {
 If all tests pass, go to step 6.
 If a test fails, run this command with the name of each failing test. Put each name in quotes.
 \`\`\`bash
-${formatProgramCommand("recordFailingTests.ts")} "<test name>" "<test name>"
+${formatProgramCommand("recordFailingTests.ts")} '{"kind":"suite","hasPassed":false,"failingTests":[{"file":"<test file>","name":"<test name>"}],"note":""}'
 \`\`\`
 If \`isSameAsLastRun\` is true, the helpers cannot repair these tests. Go to step 6.
 ${formatTestRepairPart(settings)}`;

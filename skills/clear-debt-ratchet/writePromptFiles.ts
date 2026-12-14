@@ -4,12 +4,13 @@ import { isPythonTestFile } from "../../debt-ratchet/debtPythonTestFile.ts";
 import type { ExportedValue } from "./exportedValues.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
-import type { FixFacts } from "./buildFixPrompt.ts";
+import { collectFixFacts, type FixFacts } from "./buildFixPrompt.ts";
+import type { DebtKind } from "./debtKinds.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { readPythonFacts } from "./pythonFacts.ts";
 import { listRunnerLinesByPath } from "./pythonRunners.ts";
 import { listSourceFacts, loadSourceProgram, type SourceFacts } from "./sourceFacts.ts";
-import { collectJobFacts } from "./testFormFacts.ts";
+// import { collectJobFacts } from "./testFormFacts.ts";
 
 function getPromptPath(promptsFolder: string, jobNumber: number, sourcePath: string): string {
     const promptPath = `${promptsFolder}/${jobNumber}-${basename(sourcePath)}.md`;
@@ -127,7 +128,7 @@ function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFac
 }
 
 // export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
-export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), isTestFormOnly = false): [string, string][] {
+export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = []): [string, string][] {
     const promptsFolder = createEmptyPromptsFolder(projectTop);
     validateSourceFilesExist(projectTop, fixFiles);
     const factsByPath = collectSourceFacts(projectTop, log, fixFiles);
@@ -135,8 +136,8 @@ export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: str
     for (const logKey of fixFiles) {
         const sourcePath = resolve(projectTop, logKey);
         // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? []);
-        const facts = collectJobFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], isTestFormOnly);
-        const hasLocalWork = containsLocalWork(facts);
+        const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind);
+        const hasLocalWork = containsLocalWork(facts) || lostTestFiles.includes(logKey);
         if (!hasLocalWork)
             continue;
         // fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts));

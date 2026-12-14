@@ -45,7 +45,7 @@ function collectLeftoverLines(shownPath: string, lines: string[], liveLines: str
         // const hasLiveOldName = containsOldName(liveLines[index], oldStems);
         const hasLiveOldName = containsOldName(liveLines[index], oldStems) || containsOldPythonName(liveLines[index], oldPythonStems);
         if (hasLiveOldName)
-            leftovers.liveLines.push(`left for you: ${shownPath}:${index + 1}: ${lines[index].trim().slice(0, 160)}`);
+            leftovers.liveLines.push(`leftover: ${shownPath}:${index + 1}: ${lines[index].trim().slice(0, 160)}`);
         if (!hasLiveOldName) {
             // const hasOldName = containsOldName(lines[index], oldStems);
             const hasOldName = containsOldName(lines[index], oldStems) || containsOldPythonName(lines[index], oldPythonStems);

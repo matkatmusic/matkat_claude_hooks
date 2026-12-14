@@ -132,7 +132,9 @@ async function main(): Promise<void> {
     const repoRoot = executeGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
     const files = listFilesToScan(repoRoot);
     // File names come first: while one is bad, no other check runs and no file changes.
-    const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
+    // const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
+    // The clear-debt-ratchet loop skips the name check when each bad name is stuck.
+    const hasBadFileNames = process.argv[2] !== "--skip-file-names" && await writeFileNameLayer(files, repoRoot);
     if (hasBadFileNames)
         process.exit(0);
     const maxFileLines = Number(getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);

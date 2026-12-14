@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
@@ -69,3 +70,4 @@ test("test_last_check_without_problems_removes_the_type_baseline", () => {
     // the baseline is gone
     assert.throws(readTypeBaseline.bind(null, projectTop));
 });
+*/

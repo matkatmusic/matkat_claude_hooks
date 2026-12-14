@@ -1,6 +1,7 @@
 // Writes one exported value job as the prompt text of its helper.
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import type { ExportedValueJob } from "./exportedValueJobs.ts";
+import { DebtKind } from "./debtKinds.ts";
 import { formatDebtCheckSection, formatTestKeepSection, getDebtCheckCommand } from "./formatDebtCheck.ts";
 
 function formatHeaderSection(job: ExportedValueJob): string[] {
@@ -76,7 +77,8 @@ function formatPythonRuleSection(verbs: string[]): string[] {
         ...formatVerbRule(verbs),
         "- (f) If a file outside the list uses the value, edit it too. Another helper can edit that file: read it again just before each edit, and change only the lines that hold the old name.",
         "- (g) Do not run tests. Do not commit and do not stage.",
-        "- (i) When a getter changes how existing code behaves, do not guess: keep the variable and end the final answer with one line: left for you: <file>:<name>: <reason>",
+        // "- (i) When a getter changes how existing code behaves, do not guess: keep the variable and end the final answer with one line: left for you: <file>:<name>: <reason>",
+        "- (i) When a getter changes how existing code behaves, do not guess: keep the variable.",
     ];
 }
 
@@ -89,6 +91,6 @@ export function formatRuleSectionOfFile(sourcePath: string, verbs: string[]): st
 
 export function formatExportedValuePrompt(job: ExportedValueJob, verbs: string[]): string {
     // const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSection(verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
-    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSectionOfFile(job.sourcePath, verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet), job.sourcePath)];
+    const lines = [...formatHeaderSection(job), ...formatFileSection(job), ...formatMessageSection(job), ...formatRuleSectionOfFile(job.sourcePath, verbs), ...formatTestKeepSection(), ...formatDebtCheckSection(getDebtCheckCommand(job.fileSet, DebtKind.GlobalVariable), job.sourcePath)];
     return `${lines.join("\n")}\n`;
 }

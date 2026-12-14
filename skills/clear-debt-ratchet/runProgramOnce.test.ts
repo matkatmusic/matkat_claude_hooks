@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { createFakeRepo, executeOnce, executeSecondCall, getAnswerPath, readAnswer } from "./runProgramOnceTestHelpers.ts";
+// import { createFakeRepo, executeOnce, executeSecondCall, getAnswerPath, readAnswer } from "./runProgramOnceTestHelpers.ts";
+import { createFakeRepo, executeOnce, getAnswerPath, readAnswer } from "./runProgramOnceTestHelpers.ts";
 
 test("test_second_run_of_the_same_call_number_does_not_run_the_program", () => {
     // a program that counts its runs
@@ -29,15 +30,17 @@ test("test_two_runs_of_the_same_call_give_the_same_answer_file", () => {
     assert.equal(readFileSync(getAnswerPath(repo), "utf8"), firstText);
 });
 
-test("test_remove_program_answers_removes_the_old_answer_and_the_left_for_you_file", () => {
-    // an answer file and a left for you file of an earlier launch
-    const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ["left for you: old"] }));`);
+// test("test_remove_program_answers_removes_the_old_answer_and_the_left_for_you_file", () => {
+test("test_remove_program_answers_removes_the_old_answer", () => {
+    // an answer file of an earlier launch
+    // const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ["left for you: old"] }));`);
+    const repo = createFakeRepo(`console.log("{}");`);
     executeOnce(repo);
     const run = spawnSync("bun", [`${import.meta.dirname}/removeProgramAnswers.ts`], { cwd: repo, encoding: "utf8" });
-    // both are gone
+    // the answer file is gone
     assert.equal(run.status, 0, run.stderr);
     assert.equal(existsSync(getAnswerPath(repo)), false);
-    assert.equal(existsSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`), false);
+    // assert.equal(existsSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`), false);
 });
 
 test("test_loading_remove_program_answers_removes_nothing", () => {
@@ -89,6 +92,7 @@ test("test_warnings_on_stderr_are_not_a_failure", () => {
     assert.equal(existsSync(getAnswerPath(repo)), true);
 });
 
+/* Turned off: the loop writes no "left for you" file.
 test("test_left_for_you_lines_go_to_the_file_and_the_answer_holds_the_count", () => {
     // a program with two lines for the user
     const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ["left for you: one", "left for you: two"] }));`);
@@ -121,6 +125,8 @@ test("test_a_line_that_leaves_nothing_is_not_written", () => {
     assert.equal(readFileSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`, "utf8"), "left for you: none of the tests ran\n");
     assert.deepEqual(readAnswer(repo), { leftForYouCount: 1 });
 });
+
+*/
 
 test("test_files_with_debt_become_a_count_and_the_debt_log_path", () => {
     // a program with a list of two files with debt

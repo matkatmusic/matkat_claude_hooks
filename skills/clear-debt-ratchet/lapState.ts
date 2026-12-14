@@ -1,6 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { getFixWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+import { getRunStatePath, getStartTestsPath } from "./runState.ts";
+/* Out of use: S_TURN_OFF_OLD. runState.ts holds the memory of a run now.
 import { LapPhase } from "./lapAction.ts";
 import { DebtPhase } from "./debtPhases.ts";
 import type { TypeCheckError } from "./typeChecks.ts";
@@ -119,6 +122,7 @@ export function removeGivenUpFiles(projectTop: string, onlyPhase?: DebtPhase): v
     if (onlyPhase === DebtPhase.Names)
         writeGivenUpLists(projectTop, { ...givenUpFiles, renameFiles: [] });
 }
+*/
 
 // The file texts from before the lap work: testGuard.ts compares with them.
 export function getTestSnapshotPath(projectTop: string): string {
@@ -126,8 +130,10 @@ export function getTestSnapshotPath(projectTop: string): string {
 }
 
 export function removeLapState(projectTop: string): void {
-    writeGivenUpFiles(projectTop);
+    // writeGivenUpFiles(projectTop);
     rmSync(getTestSnapshotPath(projectTop), { force: true });
-    rmSync(getLapStatePath(projectTop), { force: true });
-    rmSync(getTypeBaselinePath(projectTop), { force: true });
+    // rmSync(getLapStatePath(projectTop), { force: true });
+    // rmSync(getTypeBaselinePath(projectTop), { force: true });
+    rmSync(getRunStatePath(projectTop), { force: true });
+    rmSync(getStartTestsPath(projectTop), { force: true });
 }

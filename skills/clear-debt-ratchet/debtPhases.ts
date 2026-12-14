@@ -1,4 +1,5 @@
 // The four phases of /clear-debt-ratchet in their order. A lap works on the first phase that has debt.
+/* Out of use: S_TURN_OFF_OLD. Only listTestFileMessages below stays live.
 import { listDebtLines } from "./debtLines.ts";
 import type { LapFacts } from "./lapAction.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
@@ -10,6 +11,7 @@ export enum DebtPhase {
     Names = "names",
     Rest = "rest",
 }
+*/
 
 // The rules of the debt-ratchet that make test file form debt.
 export function listTestFileMessages(): string[] {
@@ -20,6 +22,7 @@ export function listTestFileMessages(): string[] {
     return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE, pythonTestFileMessage];
 }
 
+/* Out of use: S_TURN_OFF_OLD.
 export function listTestFormLines(log: DebtLog): string[] {
     const formLines: string[] = [];
     const messages = listTestFileMessages();
@@ -93,3 +96,4 @@ export function isEarlierPhase(phase: DebtPhase, otherPhase: DebtPhase): boolean
 export function formatEarlierPhaseReason(phase: DebtPhase, facts: LapFacts, untriedSplitFiles: string[]): string {
     return `run /clear-debt-ratchet ${phase} first to clear ${formatEarlierDebt(phase, facts, untriedSplitFiles)}`;
 }
+*/

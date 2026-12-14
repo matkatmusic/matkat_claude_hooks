@@ -1,6 +1,7 @@
 // The parts of a fix prompt that only a Python file gets.
 import { basename, dirname } from "node:path";
 import type { FixFacts } from "./buildFixPrompt.ts";
+import { DebtKind } from "./debtKinds.ts";
 
 export function getPythonTestRuleLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
@@ -32,20 +33,21 @@ export function getPythonTestKeepLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
     if (!isPython)
         return [];
-    return ["When a removed test class gives two tests one name, stop. Write this one line in your report: left for you: <file>: <reason>"];
+    // return ["When a removed test class gives two tests one name, stop. Write this one line in your report: left for you: <file>: <reason>"];
+    return ["When a removed test class gives two tests one name, stop."];
 }
 
 export function getPythonTopLevelRuleLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
     if (!isPython)
         return [];
-    if (facts.isTestFormOnly)
+    if (facts.kind === DebtKind.TestForm)
         return [];
     return [
         "",
         "## Top-level variables",
         "Replace each top-level variable with a getter function (getName) and call it at every use.",
         "When a getter changes how the existing code behaves, do not guess. Keep the variable.",
-        "For each kept variable, end your final answer with one line: left for you: <file>:<name>: <reason>",
+        // "For each kept variable, end your final answer with one line: left for you: <file>:<name>: <reason>",
     ];
 }

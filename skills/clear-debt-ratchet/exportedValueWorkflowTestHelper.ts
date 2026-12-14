@@ -9,10 +9,12 @@ interface ValueWorkflowTracker {
     prompts: string[];
     inFlight: number;
     maxInFlight: number;
+    agentTypes: (string | undefined)[];
 }
 
 interface ValueWorkflowRun extends Omit<ValueWorkflowTracker, "inFlight"> {
-    result: { fixedSourceCount: number; sourcesWithoutReport: string[]; leftForYouLines: string[] };
+    // result: { fixedSourceCount: number; sourcesWithoutReport: string[]; leftForYouLines: string[] };
+    result: { fixedSourceCount: number; sourcesWithoutReport: string[] };
 }
 
 export function createBatch(sourcePaths: string[]): ValueBatch {
@@ -22,7 +24,8 @@ export function createBatch(sourcePaths: string[]): ValueBatch {
     return batch;
 }
 
-async function executeFakeAgent(tracker: ValueWorkflowTracker, pathsWithoutReport: string[], report: string, prompt: string, options: { label: string }): Promise<string | null> {
+async function executeFakeAgent(tracker: ValueWorkflowTracker, pathsWithoutReport: string[], report: string, prompt: string, options: { label: string; agentType?: string }): Promise<string | null> {
+    tracker.agentTypes.push(options.agentType);
     const sourcePath = options.label.slice("value:".length);
     tracker.events.push(`start ${sourcePath}`);
     tracker.prompts.push(prompt);
@@ -52,13 +55,15 @@ function createWorkflowFunction(batches: ValueBatch[], maxHelpers: number): Func
     const template = readFileSync(join(import.meta.dirname, "clearDebtExportedValues.workflow.js"), "utf8");
     const workflowBody = buildExportedValueWorkflow(template, batches, maxHelpers).replace("export const meta", "const meta");
     const AsyncFunction: FunctionConstructor = Object.getPrototypeOf(executeNothing).constructor;
-    return new AsyncFunction("agent", "parallel", "phase", "log", workflowBody);
+    // return new AsyncFunction("agent", "parallel", "phase", "log", workflowBody);
+    return new AsyncFunction("agent", "parallel", "phase", "log", "args", workflowBody);
 }
 
-export async function executeValueWorkflow(batches: ValueBatch[], maxHelpers: number, pathsWithoutReport: string[] = [], report = "done"): Promise<ValueWorkflowRun> {
-    const tracker: ValueWorkflowTracker = { events: [], prompts: [], inFlight: 0, maxInFlight: 0 };
+export async function executeValueWorkflow(batches: ValueBatch[], maxHelpers: number, pathsWithoutReport: string[] = [], report = "done", args: unknown = undefined): Promise<ValueWorkflowRun> {
+    const tracker: ValueWorkflowTracker = { events: [], prompts: [], inFlight: 0, maxInFlight: 0, agentTypes: [] };
     const fakeAgent = executeFakeAgent.bind(undefined, tracker, pathsWithoutReport, report);
     const workflowFunction = createWorkflowFunction(batches, maxHelpers);
-    const result = await workflowFunction(fakeAgent, executeInParallel, logNothing, logNothing);
-    return { result, events: tracker.events, prompts: tracker.prompts, maxInFlight: tracker.maxInFlight };
+    // const result = await workflowFunction(fakeAgent, executeInParallel, logNothing, logNothing);
+    const result = await workflowFunction(fakeAgent, executeInParallel, logNothing, logNothing, args);
+    return { result, events: tracker.events, prompts: tracker.prompts, maxInFlight: tracker.maxInFlight, agentTypes: tracker.agentTypes };
 }

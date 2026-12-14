@@ -3,6 +3,10 @@ import { strict as assert } from "node:assert";
 import { formatExportedValuePrompt } from "./formatExportedValuePrompt.ts";
 import { createJob } from "./formatExportedValuePromptTestHelpers.ts";
 
+test("test_the_value_prompt_checks_only_the_global_variable_kind", () => {
+    assert.ok(formatExportedValuePrompt(createJob(), []).includes("--kind globalVariable"));
+});
+
 test("test_prompt_holds_each_file_of_the_job", () => {
     // Action: write the prompt of a job with a source file and one importer.
     const lines = formatExportedValuePrompt(createJob(), []).split("\n");

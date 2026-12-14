@@ -6,39 +6,41 @@ import { getNewTestFirstLines, getReadAgainLine, getStopRuleLines } from "./form
 import { getDebtCheckCommand } from "./formatDebtCheck.ts";
 import { getKeptNamesRuleLine } from "./formatFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
-import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createMixedDetail, createMixedFormRepo, createRepeatedDetail, getOtherMessage, getVerbMessage, listSectionTitles, readFirstPrompt } from "./shortFixPromptTestHelpers.ts";
-import { launchLap } from "./startLapLaunch.ts";
-import { createSettings } from "./startLapLaunchTestHelper.ts";
-import { collectTestFormFacts } from "./testFormFacts.ts";
+// import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createMixedFormRepo, createRepeatedDetail, getOtherMessage, getVerbMessage, readFirstPrompt } from "./shortFixPromptTestHelpers.ts";
+import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createRepeatedDetail, getVerbMessage } from "./shortFixPromptTestHelpers.ts";
+// import { launchLap } from "./startLapLaunch.ts";
+// import { createSettings } from "./startLapLaunchTestHelper.ts";
 
-test("test_a_tests_phase_prompt_of_a_py_test_file_holds_only_the_form_command", () => {
-    const repo = createRepo({ "test_a.py": "x\nx\n" });
-    const facts = collectTestFormFacts(`${repo}/test_a.py`, repo, createMixedDetail("test_a.py"));
-    const prompt = formatFixPrompt(facts);
-    assert.ok(facts.checkCommand.includes(`checkDebt.ts" --test-form-only "${repo}/test_a.py"`));
-    assertPromptHoldsLoop(prompt, facts.checkCommand);
-    assert.deepEqual(listSectionTitles(prompt), ["## Debt check", "## Tests"]);
-    assert.ok(prompt.includes(`${repo}/aTestHelpers.py`));
-});
+// testFormFacts.ts is turned off. startFixLap.test.ts checks the sections of a testForm prompt.
+// test("test_a_tests_phase_prompt_of_a_py_test_file_holds_only_the_form_command", () => {
+//     const repo = createRepo({ "test_a.py": "x\nx\n" });
+//     const facts = collectTestFormFacts(`${repo}/test_a.py`, repo, createMixedDetail("test_a.py"));
+//     const prompt = formatFixPrompt(facts);
+//     assert.ok(facts.checkCommand.includes(`checkDebt.ts" --test-form-only "${repo}/test_a.py"`));
+//     assertPromptHoldsLoop(prompt, facts.checkCommand);
+//     assert.deepEqual(listSectionTitles(prompt), ["## Debt check", "## Tests"]);
+//     assert.ok(prompt.includes(`${repo}/aTestHelpers.py`));
+// });
+//
+// test("test_a_tests_phase_prompt_of_a_ts_test_file_holds_only_the_form_command", () => {
+//     const repo = createRepo({ "a.test.ts": "x\nx\n" });
+//     const facts = collectTestFormFacts(`${repo}/a.test.ts`, repo, createMixedDetail("a.test.ts"));
+//     const prompt = formatFixPrompt(facts);
+//     assert.ok(facts.checkCommand.includes(`checkDebt.ts" --test-form-only "${repo}/a.test.ts"`));
+//     assertPromptHoldsLoop(prompt, facts.checkCommand);
+//     assert.equal(prompt.includes(getOtherMessage()), false);
+//     assert.deepEqual(listSectionTitles(prompt), ["## Debt check", "## Tests"]);
+//     assert.ok(prompt.includes(`${repo}/aTestHelpers.ts`));
+// });
 
-test("test_a_tests_phase_prompt_of_a_ts_test_file_holds_only_the_form_command", () => {
-    const repo = createRepo({ "a.test.ts": "x\nx\n" });
-    const facts = collectTestFormFacts(`${repo}/a.test.ts`, repo, createMixedDetail("a.test.ts"));
-    const prompt = formatFixPrompt(facts);
-    assert.ok(facts.checkCommand.includes(`checkDebt.ts" --test-form-only "${repo}/a.test.ts"`));
-    assertPromptHoldsLoop(prompt, facts.checkCommand);
-    assert.equal(prompt.includes(getOtherMessage()), false);
-    assert.deepEqual(listSectionTitles(prompt), ["## Debt check", "## Tests"]);
-    assert.ok(prompt.includes(`${repo}/aTestHelpers.ts`));
-});
-
-test("test_a_tests_phase_lap_writes_a_prompt_with_only_the_form_work", () => {
-    const { repo, log } = createMixedFormRepo();
-    launchLap(createSettings(repo), log, [], []);
-    const prompt = readFirstPrompt(repo);
-    assert.ok(prompt.includes("--test-form-only"));
-    assert.equal(prompt.includes(getOtherMessage()), false);
-});
+// launchLap is turned off. startFixLap.test.ts checks the prompt of a testForm fix.
+// test("test_a_tests_phase_lap_writes_a_prompt_with_only_the_form_work", () => {
+//     const { repo, log } = createMixedFormRepo();
+//     launchLap(createSettings(repo), log, [], []);
+//     const prompt = readFirstPrompt(repo);
+//     assert.ok(prompt.includes("--kind testForm"));
+//     assert.equal(prompt.includes(getOtherMessage()), false);
+// });
 
 test("test_a_rest_phase_prompt_of_each_file_kind_gives_the_full_command_and_no_lists", () => {
     for (const path of ["a.py", "a.ts", "a.css", "a.html"]) {
@@ -46,7 +48,7 @@ test("test_a_rest_phase_prompt_of_each_file_kind_gives_the_full_command_and_no_l
         const detail = createDetail({ eslintMessages: [{ line: 1, column: 1, message: "rule-message" }], longCommentLines: [1] });
         const facts = collectRestFacts(repo, path, detail);
         const prompt = formatFixPrompt(facts);
-        assert.equal(facts.checkCommand.includes("--test-form-only"), false);
+        assert.equal(facts.checkCommand.includes("--kind"), false);
         assertPromptHoldsLoop(prompt, facts.checkCommand);
         assert.equal(prompt.includes("rule-message"), false);
         assert.equal(prompt.includes("## Long comment lines"), false);
@@ -86,7 +88,7 @@ test("test_a_py_prompt_holds_the_stop_rule", () => {
 });
 
 test("test_the_stop_rule_runs_a_command_once_with_all_messages", () => {
-    const fakeCommand = `bun "x/checkDebt.ts" --test-form-only "a.test.ts"`;
+    const fakeCommand = `bun "x/checkDebt.ts" --kind testForm "a.test.ts"`;
     const stopRule = getStopRuleLines(fakeCommand).join("\n");
     assert.ok(stopRule.includes(`${fakeCommand} --all`));
 });

@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // A function that cannot be renamed leaves its file to the user, and the loop goes on.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -58,3 +59,4 @@ test("test_each_command_clears_only_its_own_given_up_list", () => {
     }
     assert.deepEqual(listsAfter, [[["/long.ts"], ["/named.ts"]], [["/long.ts"], []], [[], ["/named.ts"]], [[], []]]);
 });
+*/

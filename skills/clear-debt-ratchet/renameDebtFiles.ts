@@ -3,13 +3,13 @@
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, relative } from "node:path";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
-import { addPutBackGroups, removePutBackUnits } from "./failedRenames.ts";
+// import { addPutBackGroups, removePutBackUnits } from "./failedRenames.ts";
 import { formatImportText } from "./importText.ts";
-import { readLapState } from "./lapState.ts";
+// import { readLapState } from "./lapState.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
-import { collectPythonChanges, isPythonPathText, listOldPythonStems } from "./pythonImports.ts";
+import { collectPythonChanges, isPythonPathText, listOldPythonStems, listRenamedPythonStems } from "./pythonImports.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits } from "./renameUnits.ts";
@@ -118,14 +118,13 @@ export function applyRenames(repoRoot: string, renames: Map<string, string>): Re
     return changes;
 }
 
-function printRenameSummary(renames: Map<string, string>, changes: RepoChanges): void {
-    console.log(`renamed files: ${renames.size}`);
-    console.log(`files with changed import text: ${changes.newTexts.size}`);
-    console.log(`comment lines with an old name: ${changes.commentLineCount}`);
-    for (const line of changes.leftovers)
-        console.log(line);
-}
-
+// function printRenameSummary(renames: Map<string, string>, changes: RepoChanges): void {
+//     console.log(`renamed files: ${renames.size}`);
+//     console.log(`files with changed import text: ${changes.newTexts.size}`);
+//     console.log(`comment lines with an old name: ${changes.commentLineCount}`);
+//     for (const line of changes.leftovers)
+//         console.log(line);
+// }
 // function main(): void {
 //     const { logPath, repoRoot } = readDebtPaths(process.cwd());
 //     const renames = listRenames(Object.keys(readFileNameLog(logPath).files));
@@ -135,15 +134,16 @@ function printRenameSummary(renames: Map<string, string>, changes: RepoChanges):
 // Files that share a new name are not renamed: the loop gives each group to an agent that picks the names.
 function main(): void {
     const { logPath, repoRoot } = readDebtPaths(process.cwd());
-    // const { cleanRenames, groups } = splitUnitsByNameClash(listRenameUnits(Object.keys(readFileNameLog(logPath).files)));
-    // A file that the test guard put back gets no new name and no pick agent.
-    const allUnits = listRenameUnits(Object.keys(readFileNameLog(logPath).files));
-    addPutBackGroups(repoRoot, splitUnitsByNameClash(allUnits).groups);
-    const units = removePutBackUnits(allUnits, readLapState(repoRoot).putBackFiles);
-    const { cleanRenames, groups } = splitUnitsByNameClash(units);
-    printRenameSummary(cleanRenames, applyRenames(repoRoot, cleanRenames));
-    for (const group of groups)
-        console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);
+    const { cleanRenames, groups } = splitUnitsByNameClash(listRenameUnits(Object.keys(readFileNameLog(logPath).files)));
+    // const allUnits = listRenameUnits(Object.keys(readFileNameLog(logPath).files));
+    // addPutBackGroups(repoRoot, splitUnitsByNameClash(allUnits).groups);
+    // const units = removePutBackUnits(allUnits, readLapState(repoRoot).putBackFiles);
+    // const { cleanRenames, groups } = splitUnitsByNameClash(units);
+    // printRenameSummary(cleanRenames, applyRenames(repoRoot, cleanRenames));
+    // for (const group of groups)
+    //     console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);
+    const { leftovers, commentLineCount } = applyRenames(repoRoot, cleanRenames);
+    console.log(JSON.stringify({ needsAgent: groups.length > 0 || leftovers.length > 0 || listRenamedPythonStems(cleanRenames) !== undefined, nameGroups: groups, leftoverLines: leftovers, commentLineCount, oldPythonStems: listRenamedPythonStems(cleanRenames) }));
 }
 
 if (import.meta.main)

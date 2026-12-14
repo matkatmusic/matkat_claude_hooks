@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, rmSync } from "node:fs";
 import { removeProgramAnswers } from "./fixWorkflowFolder.ts";
-import { executeStartLap } from "./startLapScriptTestHelpers.ts";
+// import { executeStartLap } from "./startLapScriptTestHelpers.ts";
 import { listLapTestFields } from "./submoduleTests.ts";
 import { containsProcess, createSubmoduleSource, createTmuxFolderWithServer } from "./submoduleTestsTestHelpers.ts";
 
@@ -39,10 +39,11 @@ test("test_a_new_run_removes_a_folder_with_a_dead_socket_that_a_stopped_run_left
     assert.equal(existsSync(folder), false);
 });
 
-test("test_the_first_start_lap_of_a_new_run_closes_the_left_server", { timeout: 120000 }, () => {
-    const repo = createSubmoduleSource({});
-    const { folder, serverId } = createTmuxFolderWithServer(repo);
-    removeProgramAnswers(repo);
-    executeStartLap(repo);
-    assert.deepEqual([existsSync(folder), containsProcess(serverId)], [false, false]);
-});
+// startLap.ts is turned off. startSketchLap.test.ts checks that a lap closes the tmux folders.
+// test("test_the_first_start_lap_of_a_new_run_closes_the_left_server", { timeout: 120000 }, () => {
+//     const repo = createSubmoduleSource({});
+//     const { folder, serverId } = createTmuxFolderWithServer(repo);
+//     removeProgramAnswers(repo);
+//     executeStartLap(repo);
+//     assert.deepEqual([existsSync(folder), containsProcess(serverId)], [false, false]);
+// });

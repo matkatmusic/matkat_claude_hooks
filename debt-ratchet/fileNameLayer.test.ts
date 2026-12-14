@@ -16,6 +16,15 @@ test("test_a_bad_file_name_gives_a_log_with_only_the_file_name_items", () => {
     assert.equal(log.total, 1);
 });
 
+test("test_the_skip_flag_gives_the_normal_log_of_a_repo_with_a_bad_file_name", () => {
+    const { repo, filePath } = setUpRepoWithFile("bad-name.ts");
+    const log = loadReportLog(repo, ["--skip-file-names"]);
+    // the other checks ran on both files
+    assert.equal(log.isFileNameLayer, undefined);
+    assert.ok(log.files[filePath] > 0);
+    assert.ok(Object.keys(log.files).length > 1);
+});
+
 test("test_the_file_name_layer_changes_no_file", () => {
     const { repo, filePath } = setUpRepoWithFile("bad-name.ts");
     loadReportLog(repo);

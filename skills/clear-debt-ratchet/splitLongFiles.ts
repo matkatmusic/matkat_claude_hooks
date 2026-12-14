@@ -7,9 +7,9 @@ import { findFreePartPath } from "./findFreePartPath.ts";
 import { findSplitLine } from "./findSplitLine.ts";
 import { addPythonSplits } from "./splitPythonFile.ts";
 import { createSource } from "./formatNewFileText.ts";
-import { isNeverSplitFile } from "./lapAction.ts";
+// import { isNeverSplitFile } from "./lapAction.ts";
 // import { formatTypeErrorKey, readLapState, readTypeBaseline, writeLapState } from "./lapState.ts";
-import { readLapState, writeLapState } from "./lapState.ts";
+// import { readLapState, writeLapState } from "./lapState.ts";
 import { moveTests } from "./moveTests.ts";
 import { addTestSplits } from "./splitLongTestFiles.ts";
 import { buildSplitTexts } from "./moveToNewFile.ts";
@@ -22,7 +22,8 @@ export interface SplitReport {
 }
 
 function isSkippedFile(filePath: string): boolean {
-    const isOtherKind = !filePath.endsWith(".ts") || isNeverSplitFile(filePath);
+    // const isOtherKind = !filePath.endsWith(".ts") || isNeverSplitFile(filePath);
+    const isOtherKind = !filePath.endsWith(".ts");
     if (isOtherKind)
         return true;
     return /\.(test|spec)\.ts$/.test(filePath);
@@ -119,25 +120,26 @@ export function splitLongFiles(repoRoot: string, filePaths: string[], maxFileLin
     return addPythonSplits(repoRoot, addTestSplits(repoRoot, report, [...filePaths, ...report.newFiles], maxFileLines), maxFileLines);
 }
 
-// Only a file that goes to a helper uses its one split try.
-function listTriedSplitFiles(triedFiles: string[], lapFiles: string[], leftFiles: string[]): string[] {
-    const keptFiles: string[] = [];
-    for (const filePath of triedFiles) {
-        const isOfThisLap = lapFiles.includes(filePath) || leftFiles.includes(filePath);
-        if (!isOfThisLap)
-            keptFiles.push(filePath);
-    }
-    return [...keptFiles, ...leftFiles];
-}
+// The sketch flow gives each long file a split in each lap, so no file is marked as tried.
+// // Only a file that goes to a helper uses its one split try.
+// function listTriedSplitFiles(triedFiles: string[], lapFiles: string[], leftFiles: string[]): string[] {
+//     const keptFiles: string[] = [];
+//     for (const filePath of triedFiles) {
+//         const isOfThisLap = lapFiles.includes(filePath) || leftFiles.includes(filePath);
+//         if (!isOfThisLap)
+//             keptFiles.push(filePath);
+//     }
+//     return [...keptFiles, ...leftFiles];
+// }
 
 function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
     const maxFileLines = Number(process.argv[2]);
     const lapFiles = JSON.parse(process.argv[3]) as string[];
     const report = splitLongFiles(repoRoot, lapFiles, maxFileLines);
-    const state = readLapState(repoRoot);
-    writeLapState(repoRoot, { ...state, triedSplitFiles: listTriedSplitFiles(state.triedSplitFiles, lapFiles, report.leftFiles) });
-    console.log(JSON.stringify(report));
+    // const state = readLapState(repoRoot);
+    // writeLapState(repoRoot, { ...state, triedSplitFiles: listTriedSplitFiles(state.triedSplitFiles, lapFiles, report.leftFiles) });
+    console.log(JSON.stringify({ ...report, needsAgent: report.leftFiles.length > 0 }));
 }
 
 if (import.meta.main) {

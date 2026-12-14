@@ -1,7 +1,7 @@
 // Runs the type check of the Python files that the debt ratchet scans.
 import { relative } from "node:path";
-// import { getPythonCommand } from "../../debt-ratchet/debtPython.ts";
-import { getPythonCommand, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
+import { getPythonCommand } from "../../debt-ratchet/debtPython.ts";
+// import { getPythonCommand, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { listPythonTestFaults } from "./pythonTestFaults.ts";
 import type { TypeCheckError } from "./typeChecks.ts";
@@ -17,17 +17,17 @@ export function listPythonPaths(repoRoot: string): string[] {
     return pythonPaths;
 }
 
-export function listPythonLeftForYouLines(pythonPaths: string[], hasPyright: boolean): string[] {
-    const hasNoFiles = pythonPaths.length === 0;
-    if (hasNoFiles)
-        return [];
-    const lines: string[] = [];
-    for (const path of listUnparsedPythonPaths(pythonPaths))
-        lines.push(`left for you: ${path} does not parse. It was skipped.`);
-    if (!hasPyright)
-        lines.push("left for you: pyright is not installed. The loop checked only that each .py file parses.");
-    return lines;
-}
+// export function listPythonLeftForYouLines(pythonPaths: string[], hasPyright: boolean): string[] {
+//     const hasNoFiles = pythonPaths.length === 0;
+//     if (hasNoFiles)
+//         return [];
+//     const lines: string[] = [];
+//     for (const path of listUnparsedPythonPaths(pythonPaths))
+//         lines.push(`left for you: ${path} does not parse. It was skipped.`);
+//     if (!hasPyright)
+//         lines.push("left for you: pyright is not installed. The loop checked only that each .py file parses.");
+//     return lines;
+// }
 
 export function parsePyrightErrors(repoRoot: string, output: string): TypeCheckError[] {
     const typeErrors: TypeCheckError[] = [];

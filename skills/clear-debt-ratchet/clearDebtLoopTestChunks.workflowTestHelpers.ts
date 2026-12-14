@@ -1,15 +1,17 @@
-// test-helpers
-import { createCheck, createFailingTest, createLap, createRecordFromGroups, createTestChunk, createTestJob, executeLoopWorkflow, type LoopRun } from "./loopWorkflowTestHelper.ts";
-import type { TestRepairChunk } from "./listTestRepairGroups.ts";
+// test-helpers Runs a red test step with groups of linked chunks, and builds those groups.
 
-// One red test run with the given groups in the record, then a green one.
+import { createTestChunk, createTestJob, type LoopRun } from "./loopWorkflowTestHelper.ts";
+import type { TestRepairChunk } from "./listTestRepairGroups.ts";
+import { executeRedThenStop } from "./sketchLoop.workflowTestHelpers.ts";
+
 export function executeRedThenGreen(groups: TestRepairChunk[][], extraAnswers: Record<string, unknown[]>, maxHelpers: number): Promise<LoopRun> {
-    const record = createRecordFromGroups(false, groups);
-    const failingTests = [];
-    for (const name of record.failingTests as string[])
-        failingTests.push(createFailingTest(name));
-    const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests }, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [record], "program:checkLapLast": [createCheck()], ...extraAnswers };
-    return executeLoopWorkflow(answers, {}, maxHelpers);
+    // const record = createRecordFromGroups(false, groups);
+    // const failingTests = [];
+    // for (const name of record.failingTests as string[])
+    //     failingTests.push(createFailingTest(name));
+    // const answers = { "program:startLap": [createLap("done"), createLap("done")], "test-run": [{ hasPassed: false, failingTests }, { hasPassed: true, failingTests: [] }], "program:recordFailingTests": [record], "program:checkLapLast": [createCheck()], ...extraAnswers };
+    // return executeLoopWorkflow(answers, {}, maxHelpers);
+    return executeRedThenStop(groups, extraAnswers, maxHelpers);
 }
 
 export function listRepairCalls(run: LoopRun): string[] {
@@ -22,7 +24,7 @@ export function listRepairCalls(run: LoopRun): string[] {
     return repairCalls;
 }
 
-// One group of test files that share shared.ts, cut into chunks of the given sizes.
+// Each size is the number of test files of one chunk. All files of the group share one source file.
 export function createLinkedGroup(prefix: string, ...chunkSizes: number[]): TestRepairChunk[] {
     const chunks: TestRepairChunk[] = [];
     for (const [chunkIndex, size] of chunkSizes.entries()) {

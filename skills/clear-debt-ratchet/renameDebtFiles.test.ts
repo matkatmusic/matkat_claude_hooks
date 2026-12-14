@@ -6,7 +6,8 @@ import { readDebtPaths } from "./orderDebtFixes.ts";
 import { getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
 import { getReportPath, getSourceText, addAllFilesInCommit, createRepo, readGitOutput, readRepoFile, executeBun, executeReportThenRename } from "./renameDebtTestHelper.ts";
-import { listGroupLines, listTypeScriptFileNames } from "./renameDebtFilesTestHelpers.ts";
+// import { listGroupLines, listTypeScriptFileNames } from "./renameDebtFilesTestHelpers.ts";
+import { listNameGroups, listTypeScriptFileNames } from "./renameDebtFilesTestHelpers.ts";
 
 test("test_the_script_throws_for_a_log_that_is_not_a_file_name_log", () => {
     const repo = createRepo({ "goodName.ts": getSourceText() });
@@ -35,6 +36,12 @@ test("test_git_gets_the_new_names_of_a_letter_case_renamed_file_and_its_test_fil
     const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(readGitOutput(repo, ["ls-files"]), ["name.test.ts", "name.ts", "tests/name.test.ts"]);
+});
+
+test("test_a_rename_with_nothing_left_needs_no_agent", () => {
+    const run = executeReportThenRename(createRepo({ "Name.ts": getSourceText() }));
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(run.stdout).needsAgent, false);
 });
 
 test("test_a_rename_that_changes_more_than_letter_case_is_not_staged", () => {
@@ -99,11 +106,24 @@ test("test_files_with_the_same_new_name_do_not_stop_the_rename", () => {
     const run = executeReportThenRename(repo);
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(listTypeScriptFileNames(repo).sort(), ["a-b.ts", "a_b.ts", "cD.ts"]);
-    const groupLines = listGroupLines(run.stdout);
-    assert.equal(groupLines.length, 1);
-    const group = JSON.parse(groupLines[0].slice("name group: ".length));
+    // const groupLines = listGroupLines(run.stdout);
+    // assert.equal(groupLines.length, 1);
+    // const group = JSON.parse(groupLines[0].slice("name group: ".length));
+    const nameGroups = listNameGroups(run.stdout);
+    assert.equal(nameGroups.length, 1);
+    const group = nameGroups[0];
     assert.deepEqual(group.listedPaths.sort(), [`${repo}/a-b.ts`, `${repo}/a_b.ts`]);
     assert.deepEqual(group.newPaths, [`${repo}/aB.ts`]);
+});
+
+test("test_rename_program_prints_one_json_answer", () => {
+    // the workflow reads the answer of the program as one JSON object
+    const repo = createRepo({ "bad_name.ts": getSourceText(), "user.ts": `import "./bad_name.ts";\n` });
+    const run = executeReportThenRename(repo);
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(run.stdout.startsWith("{"), run.stdout);
+    assert.deepEqual(JSON.parse(run.stdout).nameGroups, []);
+    assert.equal(readRepoFile(repo, "user.ts"), `import "./badName.ts";\n`);
 });
 
 test("test_the_script_throws_when_the_git_rename_fails", () => {

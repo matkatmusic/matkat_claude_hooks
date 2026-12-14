@@ -2,7 +2,9 @@
 import { resolve } from "node:path";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { collectFixFacts } from "./buildFixPrompt.ts";
-import type { DebtPhase } from "./debtPhases.ts";
+import { DebtKind } from "./debtKinds.ts";
+// import type { DebtPhase } from "./debtPhases.ts";
+import { filterDebtLog } from "./filterDebtLog.ts";
 import { listExportedValueJobs, splitJobsIntoBatches, type ExportedValueJob } from "./exportedValueJobs.ts";
 import { buildImporterMap } from "./importerMap.ts";
 import { LapActionName } from "./lapAction.ts";
@@ -11,6 +13,7 @@ import type { DebtLog } from "./orderDebtFixes.ts";
 import type { SourceFacts } from "./sourceFacts.ts";
 import { writeExportedValueWorkflowCopy } from "./writeExportedValueWorkflow.ts";
 import { writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
+import { collectSourceFacts } from "./writePromptFiles.ts";
 
 export interface LapSettings {
     maxHelpers: number;
@@ -18,7 +21,7 @@ export interface LapSettings {
     repoRoot: string;
     logPath: string;
     maxFileLines: number;
-    onlyPhase?: DebtPhase;
+    // onlyPhase?: DebtPhase;
 }
 
 export function buildValueBatches(repoRoot: string, log: DebtLog, factsByPath: Map<string, SourceFacts>): ExportedValueJob[][] {
@@ -66,9 +69,36 @@ export function launchValuesPhase(settings: LapSettings, log: DebtLog, fixFiles:
     return { action: LapActionName.Values, total: log.total, valueScriptPath: scriptPath, valueJobCount: jobCount };
 }
 
-export function launchFixPhase(settings: LapSettings, log: DebtLog, fixFiles: string[], isTestFormOnly = false): Record<string, unknown> {
+// A log key can be a full path or a repo path. Compare full paths.
+function listFixKeys(repoRoot: string, log: DebtLog, extraFiles: string[]): string[] {
+    const keysByPath = new Map<string, string>();
+    for (const key of [...Object.keys(log.files), ...extraFiles]) {
+        const path = resolve(repoRoot, key);
+        const isKnownPath = keysByPath.has(path);
+        if (!isKnownPath)
+            keysByPath.set(path, key);
+    }
+    return [...keysByPath.values()];
+}
+
+// An undefined kind gives all debt. The old loop gives its own file list as extra files.
+export function launchFixPhase(settings: LapSettings, log: DebtLog, kind: DebtKind | undefined, extraFiles: string[] = []): Record<string, unknown> {
     const { maxHelpers, filesPerAgent, repoRoot, logPath } = settings;
-    const fixCopy = writeFixWorkflowCopy(maxHelpers, filesPerAgent, repoRoot, logPath, fixFiles, isTestFormOnly);
+    const kindLog = kind === undefined ? log : filterDebtLog(log, kind);
+    const fixFiles = listFixKeys(repoRoot, kindLog, extraFiles);
+    const fixCopy = writeFixWorkflowCopy(maxHelpers, filesPerAgent, repoRoot, logPath, fixFiles, kind);
     const fixScriptPath = fixCopy.fixJobCount > 0 ? fixCopy.scriptPath : undefined;
     return { action: LapActionName.Fix, total: log.total, fixScriptPath, fixFileCount: fixCopy.fixFileCount };
+}
+
+// Exported values go to the value helpers, all other global variables go to fix helpers.
+export function launchGlobalsFix(settings: LapSettings, log: DebtLog): Record<string, unknown> {
+    const { repoRoot } = settings;
+    const globalsLog = filterDebtLog(log, DebtKind.GlobalVariable);
+    const files = Object.keys(globalsLog.files);
+    const batches = buildValueBatches(repoRoot, globalsLog, collectSourceFacts(repoRoot, globalsLog, files));
+    const hasValueJobs = batches.length > 0;
+    if (hasValueJobs)
+        return launchValuesPhase(settings, log, files, batches);
+    return launchFixPhase(settings, log, DebtKind.GlobalVariable);
 }

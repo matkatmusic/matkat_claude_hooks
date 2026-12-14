@@ -82,6 +82,16 @@ export function listSubmoduleTests(repoRoot: string): SubmoduleTests {
     return { testStepLines, submodulesWithoutTestCommand };
 }
 
+export function removeTestedNames(names: string[], testedNames: string[]): string[] {
+    const untestedNames: string[] = [];
+    for (const name of names) {
+        const isTested = testedNames.includes(name);
+        if (!isTested)
+            untestedNames.push(name);
+    }
+    return untestedNames;
+}
+
 // Only a done or stop lap goes to the test step.
 export function listLapTestFields(action: unknown, repoRoot: string): Partial<SubmoduleTests> {
     // An agent can stop before its last line: each lap closes what the earlier laps of this run left.

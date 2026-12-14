@@ -10,7 +10,7 @@ test("test_rename_changes_a_later_export_and_a_re_export", () => {
     // h.ts exports the function after its declaration.
     renameExportedFunction(repo, `${repo}/h.ts`, "getOther", "readOther");
     // The declaration and the export both have the new name.
-    assert.equal(readRepoFile(repo, "h.ts"), `function readOther(): number {\n    return 2;\n}\nexport { readOther };\n`);
+    assert.equal(readRepoFile(repo, "h.ts"), "function readOther(): number {\n    return 2;\n}\nexport { readOther };\n");
     // The re-export and its importer have the new name too.
     assert.equal(readRepoFile(repo, "i.ts"), `export { readOther } from "./h.ts";\n`);
     assert.equal(readRepoFile(repo, "j.ts"), `import { readOther } from "./i.ts";\nexport const sum = readOther();\n`);
@@ -38,7 +38,7 @@ test("test_old_name_in_a_js_file_is_reported_as_left_over", () => {
     const { run } = createRenamedFixture();
     // The comment on line 1 of f.js is in the left over list.
     const leftForYouLines = listLeftForYouLines(run);
-    assert.ok(leftForYouLines.includes(`left for you: f.js:1: // getValue`), run.stdout);
+    assert.ok(leftForYouLines.includes("leftover: f.js:1: // getValue"), run.stdout);
 });
 
 test("test_rename_changes_the_declaration_and_the_call_in_an_importer", () => {
@@ -88,5 +88,5 @@ test("test_old_name_in_a_text_literal_is_reported_as_left_over", () => {
     assert.equal(run.status, 0, run.stderr);
     // The text literal on line 3 of b.ts is in the left over list.
     const leftForYouLines = listLeftForYouLines(run);
-    assert.ok(leftForYouLines.includes(`left for you: b.ts:3: console.log("getValue failed");`), run.stdout);
+    assert.ok(leftForYouLines.includes(`leftover: b.ts:3: console.log("getValue failed");`), run.stdout);
 });

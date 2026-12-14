@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. The sketch gives each long file a split in each lap.
 // Which long files get a split lap, and which ones the loop gave up on.
 import type { LapState } from "./lapState.ts";
 
@@ -36,3 +37,4 @@ export function listUnreportedSkippedFiles(splitFiles: string[], state: LapState
     }
     return skippedFiles;
 }
+*/

@@ -1,3 +1,6 @@
+// Turned off as a whole: the test step no longer jumps back to a lap. sketchLoopTestPhase.workflow.test.ts and
+// recordFailingTests.test.ts check the new test phase.
+/*
 // How the loop workflow ends: the test step and its failing tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -60,3 +63,4 @@ test("test_passed_suite_with_failing_names_is_a_pass", async () => {
 //     assert.deepEqual(run.report.failingTestsOfLastTestRun, ["b"]);
 // }
 // test("test_nine_laps_and_one_jump_end_the_loop_with_limit", assertNineLapsAndOneJumpEndTheLoopWithLimit);
+*/

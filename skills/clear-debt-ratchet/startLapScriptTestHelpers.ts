@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD. getLongSourceText is in startSketchLapTestHelpers.ts now.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 
@@ -12,3 +13,4 @@ export function executeStartLap(repo: string): { action: string; leftForYou: str
     assert.equal(run.status, 0, run.stderr);
     return JSON.parse(run.stdout);
 }
+*/

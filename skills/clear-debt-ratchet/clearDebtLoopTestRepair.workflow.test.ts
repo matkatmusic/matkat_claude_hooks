@@ -51,12 +51,13 @@ import { executeRedThenGreen, listTestRepairCalls } from "./clearDebtLoopTestRep
 // test("test_two_batches_of_one_job_run_one_after_the_other", assertTwoBatchesOfOneJobRunOneAfterTheOther);
 // test("test_more_jobs_than_helpers_all_get_an_agent", assertMoreJobsThanHelpersAllGetAnAgent);
 
-test("test_the_test_run_schema_requires_the_file_and_the_name_of_each_failing_test", async () => {
-    // A red run: the test-run agent gets a schema.
-    const run = await executeRedThenGreen([[createTestJob("a")]], {}, 2);
-    // Each failing test needs a file and a name.
-    assert.deepEqual(run.optionsByLabel["test-run"].schema!.properties.failingTests.items.required, ["file", "name"]);
-});
+// Turned off: the test result is a file, and recordFailingTests.ts checks the file and the name of each failing test.
+// test("test_the_test_run_schema_requires_the_file_and_the_name_of_each_failing_test", async () => {
+//     // A red run: the test-run agent gets a schema.
+//     const run = await executeRedThenGreen([[createTestJob("a")]], {}, 2);
+//     // Each failing test needs a file and a name.
+//     assert.deepEqual(run.optionsByLabel["test-run"].schema!.properties.failingTests.items.required, ["file", "name"]);
+// });
 
 test("test_a_dead_repair_agent_is_in_the_report_and_the_others_continue", async () => {
     // The agent of file b dies.

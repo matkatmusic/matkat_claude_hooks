@@ -14,13 +14,24 @@ test("test_a_python_importer_follows_a_renamed_python_file", () => {
     assert.equal(readRepoFile(repo, "mainUse.py"), "from fooBar import run\n");
 });
 
-test("test_a_python_rename_reports_what_it_cannot_follow", () => {
-    // rename one .py file
+// The warning is not a place: the repair agent gets it as an instruction.
+// test("test_a_python_rename_reports_what_it_cannot_follow", () => {
+//     // rename one .py file
+//     const repo = createRepo({ "foo_bar.py": "" });
+//     const run = executeRenameOfLog(repo, ["foo_bar.py"]);
+//     assert.equal(run.status, 0, run.stderr);
+//     // stdout holds the 'left for you: Python file renames' line
+//     assert.ok(run.stdout.includes("left for you: Python file renames"));
+// });
+test("test_a_clean_python_file_rename_gives_no_leftover_line", () => {
+    // a repo with one Python file with a bad name and no user of it
     const repo = createRepo({ "foo_bar.py": "" });
+    // run the file rename
     const run = executeRenameOfLog(repo, ["foo_bar.py"]);
     assert.equal(run.status, 0, run.stderr);
-    // stdout holds the 'left for you: Python file renames' line
-    assert.ok(run.stdout.includes("left for you: Python file renames"));
+    // no leftover line, and the answer names the old Python module
+    const answer = JSON.parse(run.stdout);
+    assert.deepEqual([answer.leftoverLines, answer.oldPythonStems], [[], ["foo_bar"]]);
 });
 
 test("test_a_typescript_rename_leaves_python_files_unchanged", () => {
@@ -41,7 +52,7 @@ test("test_a_rewritten_patch_target_gives_no_left_for_you_line", () => {
     assert.equal(readRepoFile(repo, "use.py"), `monkeypatch.setattr("fooBar.run", 1)\n${kept}`);
     assert.ok(!run.stdout.includes("use.py:1:"), run.stdout);
     for (const lineNumber of [2, 3, 4, 5])
-        assert.ok(run.stdout.includes(`left for you: use.py:${lineNumber}:`), run.stdout);
+        assert.ok(run.stdout.includes(`leftover: use.py:${lineNumber}:`), run.stdout);
 });
 
 test("test_a_python_file_that_does_not_parse_keeps_its_patch_target", () => {
@@ -50,7 +61,7 @@ test("test_a_python_file_that_does_not_parse_keeps_its_patch_target", () => {
     const run = executeRenameOfLog(repo, ["foo_bar.py"]);
     assert.equal(run.status, 0, run.stderr);
     assert.equal(readRepoFile(repo, "broken.py"), text);
-    assert.ok(run.stdout.includes("left for you: broken.py:1:"), run.stdout);
+    assert.ok(run.stdout.includes("leftover: broken.py:1:"), run.stdout);
 });
 
 test("test_a_typescript_rename_keeps_a_python_patch_target", () => {
@@ -68,9 +79,10 @@ test("test_a_python_rename_treats_text_files_as_a_typescript_rename_does", () =>
     assert.equal(run.status, 0, run.stderr);
     // a .md line is only counted, for the two languages
     assert.equal(readRepoFile(repo, "README.md"), markdown);
-    assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
-    assert.ok(!run.stdout.includes("left for you: README.md"), run.stdout);
+    // assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
+    assert.equal(JSON.parse(run.stdout).commentLineCount, 1);
+    assert.ok(!run.stdout.includes("leftover: README.md"), run.stdout);
     // another text file gives a line, for the two languages
-    assert.ok(run.stdout.includes("left for you: notes.txt:1:"), run.stdout);
-    assert.ok(run.stdout.includes("left for you: notes.txt:2:"), run.stdout);
+    assert.ok(run.stdout.includes("leftover: notes.txt:1:"), run.stdout);
+    assert.ok(run.stdout.includes("leftover: notes.txt:2:"), run.stdout);
 });

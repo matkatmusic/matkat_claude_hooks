@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { LapActionName } from "./lapAction.ts";
@@ -12,3 +13,4 @@ test("test_a_fix_lap_lists_the_tracer_line_for_an_untested_python_file", () => {
 test("test_a_fix_lap_with_a_tested_python_file_has_no_line", () => {
     assert.deepEqual(listPythonTestLines(LapActionName.Fix, createPythonLog(false), ["a.py"]), []);
 });
+*/

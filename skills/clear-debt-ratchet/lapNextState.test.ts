@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // The lap state after each action.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -7,6 +8,7 @@ import { computeNextLapState } from "./lapNextState.ts";
 import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
 import { assertActionSetsThePhase } from "./lapNextStateTestHelpers.ts";
 
+*/
 /* Out of use, user decision: a long file gets one split lap, then it is skipped. The loop does not stop for it.
 test("test_split_that_changed_nothing_stops_on_every_later_call", () => {
     // Setup: the same long file at each of three calls.
@@ -22,6 +24,7 @@ test("test_split_that_changed_nothing_stops_on_every_later_call", () => {
     assert.deepEqual(actions, [LapActionName.Split, LapActionName.Stop, LapActionName.Stop]);
 });
 */
+/*
 
 test("test_lap_start_counts_the_lap_and_stores_its_debt_lines", () => {
     // The second lap starts.
@@ -67,3 +70,4 @@ test("test_split_action_keeps_the_phase_and_adds_the_split_files", () => {
     // each file is stored one time
     assert.deepEqual(nextState.triedSplitFiles, ["a.ts", "b.ts"]);
 });
+*/

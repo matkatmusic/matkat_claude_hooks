@@ -29,7 +29,7 @@ export interface FixFacts {
     exportedValueNames: string[];
     exportedFunctionsToName: string[];
     flaggedExportedValueNames: string[];
-    isTestFormOnly?: boolean;
+    kind?: import("./debtKinds.ts").DebtKind;
 }
 
 interface EslintRules {
@@ -99,13 +99,13 @@ function listEslintMessagesOfDetail(sourcePath: string, detail: DebtLog["details
     return eslintMessages;
 }
 
-function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[]): Pick<FixFacts, "sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[], kind: FixFacts["kind"]): Pick<FixFacts,"sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
     const testPath = detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath);
     return {
         sourcePath,
         testPath,
         // checkCommand: getDebtCheckCommand(testPath === undefined ? [sourcePath] : [sourcePath, testPath]),
-        checkCommand: getDebtCheckCommand(listCheckPaths(sourcePath, testPath)),
+        checkCommand: getDebtCheckCommand(listCheckPaths(sourcePath, testPath), kind),
         isNewTestFile: detail.missingTest,
         eslintMessages: readEslintLines(sourcePath, eslintMessages),
         hasArrayCallMessage: containsMessage(eslintMessages, "Use a for loop"),
@@ -131,7 +131,7 @@ function getTestFacts(detail: DebtLog["details"][string], facts: SourceFacts, ha
     };
 }
 
-export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[]): FixFacts {
+export function collectFixFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], sourceFacts: SourceFacts | undefined, renameEntries: RenameEntry[], kind?: FixFacts["kind"]): FixFacts {
     const rules = loadEslintRules();
     const facts = sourceFacts ?? { exportedNames: [], untestable: [], hasBlockedInitializer: false, exportedValues: [] };
     const eslintMessages = listEslintMessagesOfDetail(sourcePath, detail);
@@ -140,10 +140,10 @@ export function collectFixFacts(sourcePath: string, projectTop: string, detail: 
     const hasTopLevelMessage = containsMessage(listLocalMessages(eslintMessages, facts.exportedValues), topLevelStart);
     const hasImportWork = hasTopLevelMessage || facts.hasBlockedInitializer;
     // This also checks that each message line is in the file.
-    const fileFacts = getFileFacts(sourcePath, projectTop, detail, eslintMessages);
+    const fileFacts = getFileFacts(sourcePath, projectTop, detail, eslintMessages, kind);
     const { keptNames, namesToPick } = splitExportedNames(sourcePath, facts.exportedNames, eslintMessages, listExportedFunctionsToName(sourcePath, projectTop, renameEntries));
     return {
-        ...fileFacts, hasImportWork, ...getVerbFacts(eslintMessages, rules, facts, keptNames),
+        ...fileFacts, kind, hasImportWork, ...getVerbFacts(eslintMessages, rules, facts, keptNames),
         ...getTestFacts(detail, facts, hasImportWork),
         ...getExportFacts(eslintMessages, facts.exportedValues, namesToPick),
     };

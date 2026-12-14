@@ -8,7 +8,8 @@ import { writeFileSync } from "node:fs";
 import { addPythonTestFacts } from "./projectPythonTests.ts";
 import { findPythonTestCommands } from "./pythonTestCommands.ts";
 import { createLapReport, createPythonProject, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
-import { mergeLapReport } from "./startLap.ts";
+// import { mergeLapReport } from "./startLap.ts";
+import { mergeLapReport } from "./checkCodeChange.ts";
 import { listLapTestFields, listSubmoduleTests } from "./submoduleTests.ts";
 import { createRepoWithChangedSubmodule, createSubmoduleSource, executeShellLine, formatPackageText } from "./submoduleTestsTestHelpers.ts";
 
@@ -16,7 +17,7 @@ test("test_addPythonTestFacts_adds_commands_to_a_done_lap", () => {
     // report with action done, temp repo with a test file
     const repo = createSubmoduleSource({ "test_a.py": "" });
     const report = createLapReport("done");
-    addPythonTestFacts(report, [], repo, ["test_a.py"]);
+    addPythonTestFacts(report, repo, ["test_a.py"]);
     // assert the test step lines hold the command
     assert.ok((report.testStepLines as string[]).includes(formatRunnerCommand(repo, "python3", ".")));
 });
@@ -24,37 +25,37 @@ test("test_addPythonTestFacts_adds_commands_to_a_done_lap", () => {
 test("test_addPythonTestFacts_adds_commands_to_a_stop_lap", () => {
     const repo = createSubmoduleSource({ "test_a.py": "" });
     const report = createLapReport("stop");
-    addPythonTestFacts(report, [], repo, ["test_a.py"]);
+    addPythonTestFacts(report, repo, ["test_a.py"]);
     assert.ok((report.testStepLines as string[]).includes(formatRunnerCommand(repo, "python3", ".")));
 });
 
 test("test_addPythonTestFacts_leaves_a_fix_lap_unchanged", () => {
     // report with action fix
     const report = createLapReport("fix");
-    addPythonTestFacts(report, [], createSubmoduleSource({ "test_a.py": "" }), ["test_a.py"]);
+    addPythonTestFacts(report, createSubmoduleSource({ "test_a.py": "" }), ["test_a.py"]);
     // assert no new line and no new key
     assert.deepEqual(report, createLapReport("fix"));
 });
 
 test("test_addPythonTestFacts_leaves_a_lap_with_no_python_path_unchanged", () => {
-    const leftForYou: string[] = [];
+    // const leftForYou: string[] = [];
     const report = createLapReport("done");
-    addPythonTestFacts(report, leftForYou, createSubmoduleSource({}), []);
-    assert.deepEqual([report, leftForYou], [createLapReport("done"), []]);
+    addPythonTestFacts(report, createSubmoduleSource({}), []);
+    // assert.deepEqual([report, leftForYou], [createLapReport("done"), []]);
+    assert.deepEqual(report, createLapReport("done"));
 });
 
-test("test_addPythonTestFacts_says_left_for_you_with_no_test_file", () => {
-    const leftForYou: string[] = [];
-    const report = createLapReport("done");
-    addPythonTestFacts(report, leftForYou, createSubmoduleSource({ "a.py": "" }), ["a.py"]);
-    assert.deepEqual([report.testStepLines, leftForYou.length], [[], 1]);
-    assert.ok(leftForYou[0].startsWith("left for you:"));
-});
-
+// test("test_addPythonTestFacts_says_left_for_you_with_no_test_file", () => {
+//     const leftForYou: string[] = [];
+//     const report = createLapReport("done");
+//     addPythonTestFacts(report, leftForYou, createSubmoduleSource({ "a.py": "" }), ["a.py"]);
+//     assert.deepEqual([report.testStepLines, leftForYou.length], [[], 1]);
+//     assert.ok(leftForYou[0].startsWith("left for you:"));
+// });
 test("test_addPythonTestFacts_does_not_name_a_submodule_with_a_python_command", () => {
     const repo = createRepoWithPythonSubmodules({});
     const report = { ...createLapReport("done"), submodulesWithoutTestCommand: ["lib", "web"] };
-    addPythonTestFacts(report, [], repo, ["lib/test_lib.py"]);
+    addPythonTestFacts(report, repo, ["lib/test_lib.py"]);
     assert.deepEqual(report.submodulesWithoutTestCommand, ["web"]);
     listLapTestFields("fix", repo);
 });
@@ -65,7 +66,7 @@ test("test_addPythonTestFacts_changes_the_submodule_header", () => {
     const submoduleHeader = listSubmoduleTests(repo).testStepLines[0];
     const report = { ...createLapReport("done"), testStepLines: [submoduleHeader] };
     writeFileSync(`${repo}/test_a.py`, "");
-    addPythonTestFacts(report, [], repo, ["test_a.py"]);
+    addPythonTestFacts(report, repo, ["test_a.py"]);
     assert.ok(!(report.testStepLines as string[]).includes(submoduleHeader));
     listLapTestFields("fix", repo);
 });
@@ -74,7 +75,7 @@ test("test_mergeLapReport_puts_python_commands_before_submodule_lines", () => {
     // a changed submodule with a test script, and a Python test in the root
     const repo = createRepoWithChangedSubmodule(formatPackageText("bun test"));
     writeFileSync(`${repo}/test_a.py`, "");
-    const lines = mergeLapReport({ action: "done" }, [], repo, ["test_a.py"]).testStepLines as string[];
+    const lines = mergeLapReport({ action: "done" }, repo, ["test_a.py"]).testStepLines as string[];
     const text = lines.join("\n");
     const commandPosition = text.indexOf(formatRunnerCommand(repo, "python3", "."));
     const isCommandPresent = commandPosition >= 0;

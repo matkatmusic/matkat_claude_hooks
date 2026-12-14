@@ -1,8 +1,14 @@
 // The steps of the skill body launch the loop workflow.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listLoopSteps } from "./skillBodyLoopSteps.ts";
+import { getAfterLoopRule, listLoopSteps } from "./skillBodyLoopSteps.ts";
 
+test("test_the_report_step_forbids_changes_before_the_report_instructions", () => {
+    // the step after the workflow holds the rule, and the chat reads the rule before the report
+    const reportStep = listLoopSteps("/p/loop.workflow.js")[1];
+    assert.ok(reportStep.includes(getAfterLoopRule()));
+    assert.ok(reportStep.indexOf(getAfterLoopRule()) < reportStep.indexOf("submodulesWithoutTestCommand"));
+});
 
 
 test("test_loop_steps_are_two", () => {
@@ -12,6 +18,14 @@ test("test_loop_steps_are_two", () => {
 
 test("test_first_step_holds_the_workflow_input", () => {
     assert.ok(listLoopSteps("/p/loop.workflow.js")[0].includes(`{"scriptPath":"/p/loop.workflow.js"}`));
+});
+
+test("test_the_report_step_tells_the_user_each_stuck_item", () => {
+    assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("stuckItems"));
+});
+
+test("test_the_report_step_tells_the_user_when_no_test_suite_ran", () => {
+    assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("hasSuiteRun"));
 });
 
 /* The prose loop steps went out of use: the loop is now clearDebtLoop.workflow.js.

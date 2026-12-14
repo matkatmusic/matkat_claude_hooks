@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. The command takes no phase word now.
 // Counts the debt with no file change, and gives the line that ends a phase command at its start.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -54,3 +55,4 @@ export function findPhaseEndLine(projectTop: string, onlyPhase: DebtPhase): stri
         return findFileNameEndLine(log, onlyPhase);
     return findLogEndLine(projectTop, log, maxFileLines, onlyPhase);
 }
+*/

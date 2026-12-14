@@ -1,4 +1,6 @@
 #!/usr/bin/env bun
+// The tests of buildRepairJobs and listLapLoadFailures are in scanRunDebt.test.ts now.
+/* The old tests:
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { tmpdir } from "node:os";
@@ -37,3 +39,4 @@ test("test_jobs_are_sorted_by_file_path", () => {
     // The jobs come out in path order.
     assert.deepEqual([jobs[0].filePath, jobs[1].filePath, jobs[2].filePath], ["/repo/a.ts", "/repo/b.ts", "/repo/c.ts"]);
 });
+*/

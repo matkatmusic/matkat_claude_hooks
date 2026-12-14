@@ -4,6 +4,8 @@ import json
 import os
 import sys
 
+from pythonParameterFaults import listParameterFaults
+
 
 def isTypeCheckingBlock(node: ast.AST) -> bool:
     isIf = isinstance(node, ast.If)
@@ -77,28 +79,7 @@ def listImportFaults(tree: ast.AST, projectNames: set) -> list:
     return faults
 
 
-# A decorator such as mock.patch gives the arguments, so a decorated test can run.
-def isArgumentRequired(node: ast.AST) -> bool:
-    isFunction = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    if not isFunction:
-        return False
-    isPlainTest = node.name.startswith("test_") and not node.decorator_list
-    if not isPlainTest:
-        return False
-    positional = node.args.posonlyargs + node.args.args
-    hasRequiredPositional = len(positional) > len(node.args.defaults)
-    hasRequiredKeyword = None in node.args.kw_defaults
-    return hasRequiredPositional or hasRequiredKeyword
-
-
-def listParameterFaults(tree: ast.Module) -> list:
-    faults = []
-    for node in tree.body:
-        if isArgumentRequired(node):
-            faults.append({"line": node.lineno, "kind": "parameter", "name": node.name})
-    return faults
-
-
+# The check of test parameters is in pythonParameterFaults.py.
 # A file that does not parse is reported by the parse check, not here.
 def parseSource(source: str) -> ast.Module:
     try:

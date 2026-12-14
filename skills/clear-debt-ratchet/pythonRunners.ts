@@ -68,15 +68,16 @@ export function readPythonRunners(repoRoot: string, pythonPaths: string[]): Pyth
     return JSON.parse(readFileSync(runnersPath, "utf8")) as PythonRunners;
 }
 
-export function listPytestMissingLines(runners: PythonRunners): string[] {
-    const lines: string[] = [];
-    for (const [folder, runner] of Object.entries(runners)) {
-        const isMissing = runner === PythonRunner.PytestMissing;
-        if (isMissing)
-            lines.push(`left for you: ${folder} names pytest, but pytest is not installed. The loop used the plain test runner.`);
-    }
-    return lines;
-}
+// The run start names a missing pytest in missingTools.
+// export function listPytestMissingLines(runners: PythonRunners): string[] {
+//     const lines: string[] = [];
+//     for (const [folder, runner] of Object.entries(runners)) {
+//         const isMissing = runner === PythonRunner.PytestMissing;
+//         if (isMissing)
+//             lines.push(`left for you: ${folder} names pytest, but pytest is not installed. The loop used the plain test runner.`);
+//     }
+//     return lines;
+// }
 
 function formatRunnerLines(runner: PythonRunner): string[] {
     const heading = ["", "## Python test runner"];
@@ -85,7 +86,7 @@ function formatRunnerLines(runner: PythonRunner): string[] {
         return [...heading, `The test runner of this project is ${PythonRunner.Pytest}.`];
     return [
         ...heading,
-        `The test runner of this project is ${PythonRunner.Plain}, run by runPythonTests.py. It runs each TestCase class and each test_ function of a test_*.py file. It calls a test_ function with no argument.`,
+        `The test runner of this project is ${PythonRunner.Plain}, run by runPythonTests.py. It runs each TestCase class, each test_ function and each test_ method of a class whose name starts with Test in a test_*.py file. Outside a TestCase, async tests run too. It calls a test_ function or method with no argument.`,
         "Use only the standard library and the modules of this project. Do not import pytest or a module that is not installed.",
         "Use no pytest fixture such as tmp_path or monkeypatch: use tempfile and unittest.mock. Use assert, try and except for an expected exception, and a for loop in place of parametrize.",
     ];

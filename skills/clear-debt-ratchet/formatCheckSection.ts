@@ -1,6 +1,6 @@
 // The check section of a fix prompt: one command loop for every file kind.
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatNoHideSentences } from "./formatDebtCheck.ts";
+import { formatFullCheckLines, formatNoHideSentences } from "./formatDebtCheck.ts";
 
 // Some messages never clear, and they can hide others behind the limit of 25 per run.
 export function getStopRuleLines(checkCommand: string): string[] {
@@ -11,7 +11,7 @@ export function getStopRuleLines(checkCommand: string): string[] {
         "Then run your last command one time with --all at the end, for all messages:",
         `    ${checkCommand} --all`,
         "Fix each message that you are allowed to fix. Then stop. Do not start the loop again.",
-        "End your answer with one line for each message that stays in your own file or on a line that you changed: left for you: <file>: <message>",
+        // "End your answer with one line for each message that stays in your own file or on a line that you changed: left for you: <file>: <message>",
     ];
 }
 
@@ -39,11 +39,12 @@ function getFirstRunLines(facts: FixFacts): string[] {
     return [...getNewTestFirstLines(facts), "Run this command:", `    ${facts.checkCommand}`];
 }
 
-// In the tests phase the command has --test-form-only, so the same loop does only that work.
+// With --kind in the command, the same loop does only the work of that kind.
 export function formatCheckSection(facts: FixFacts): string[] {
     return [
         "",
         "## Debt check",
+        ...formatFullCheckLines(facts.checkCommand),
         ...getFirstRunLines(facts),
         "Fix each message that it prints. Run the command again. Repeat until it prints nothing.",
         getReadAgainLine(),

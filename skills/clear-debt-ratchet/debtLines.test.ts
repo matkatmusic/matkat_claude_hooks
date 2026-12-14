@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { listDebtLines, listDebtMessages } from "./debtLines.ts";
-import { LapActionName } from "./lapAction.ts";
-import { assertActionAfterLines, buildLog, buildLogOfLines } from "./debtLinesTestHelpers.ts";
+// import { LapActionName } from "./lapAction.ts";
+// import { assertActionAfterLines, buildLog, buildLogOfLines } from "./debtLinesTestHelpers.ts";
+import { buildLog, buildLogOfLines } from "./debtLinesTestHelpers.ts";
 
 test("test_each_debt_entry_gives_one_sorted_line", () => {
     // One eslint entry, one long comment line, one missing test; a clean file gives nothing.
@@ -28,18 +29,19 @@ test("test_two_entries_with_the_same_message_stay_two_lines", () => {
     assert.deepEqual(listDebtMessages(listDebtLines(buildLogOfLines([7, 9]))), ["/b.ts: bad name", "/b.ts: bad name"]);
 });
 
-test("test_same_entries_on_the_same_lines_stop", () => {
-    assertActionAfterLines([3, 5], [5, 3], LapActionName.Stop);
-});
-
-test("test_one_entry_on_a_new_line_starts_the_lap", () => {
-    assertActionAfterLines([3], [4], LapActionName.Fix);
-});
-
-test("test_one_fixed_and_one_new_entry_with_the_same_message_start_the_lap", () => {
-    assertActionAfterLines([3, 5], [5, 9], LapActionName.Fix);
-});
-
-test("test_one_entry_less_starts_the_lap", () => {
-    assertActionAfterLines([3, 5], [3], LapActionName.Fix);
-});
+// selectLapAction is turned off: runState.ts and selectDebtBlock.ts hold the stop rule now.
+// test("test_same_entries_on_the_same_lines_stop", () => {
+//     assertActionAfterLines([3, 5], [5, 3], LapActionName.Stop);
+// });
+//
+// test("test_one_entry_on_a_new_line_starts_the_lap", () => {
+//     assertActionAfterLines([3], [4], LapActionName.Fix);
+// });
+//
+// test("test_one_fixed_and_one_new_entry_with_the_same_message_start_the_lap", () => {
+//     assertActionAfterLines([3, 5], [5, 9], LapActionName.Fix);
+// });
+//
+// test("test_one_entry_less_starts_the_lap", () => {
+//     assertActionAfterLines([3, 5], [3], LapActionName.Fix);
+// });

@@ -22,6 +22,22 @@ export function executeCommand(command: string): SpawnSyncReturns<string> {
     return spawnSync("sh", ["-c", command], { cwd: createFolder({}), encoding: "utf8" });
 }
 
+export function listCommandLines(prompt: string): string[] {
+    const lines = prompt.split("\n");
+    const commandLines: string[] = [];
+    for (const line of lines) {
+        const isCommand = line.includes("checkDebt.ts");
+        if (isCommand)
+            commandLines.push(line);
+    }
+    return commandLines;
+}
+
 export function listSentencesOfDebtCheck(prompt: string, checkCommand: string): string {
-    return prompt.split("## Debt check")[1].replace(checkCommand, "");
+    const parts = prompt.split("## Debt check");
+    let sentences = parts[1].replace(checkCommand, "");
+    // The full check names the paths too, and it is a command, not a sentence.
+    for (const commandLine of listCommandLines(sentences))
+        sentences = sentences.replace(commandLine, "");
+    return sentences;
 }

@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
@@ -15,3 +16,4 @@ import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
 //     assert.equal(state.lapCount, 3);
 //     assert.deepEqual(state.loadableFiles, []);
 // });
+*/

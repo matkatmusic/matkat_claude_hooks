@@ -1,3 +1,5 @@
+// Turned off as a whole: clearDebtLoopSketch.workflow.js is the last part of the loop template now.
+/*
 // Last part of the loop template: the check step, the test step and the loop. The rename phase is in clearDebtLoopRename.workflow.js.
 // 2 repair rounds at most. False means: the workflow ends.
 async function executeCheck(label, commandEnd) {
@@ -149,3 +151,4 @@ if (await executeClearAnswers()) {
     }
 }
 return report
+*/

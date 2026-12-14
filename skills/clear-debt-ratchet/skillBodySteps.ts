@@ -1,6 +1,6 @@
 // The numbered steps of the /clear-debt-ratchet skill body.
 import { resolve } from "node:path";
-import type { DebtPhase } from "./debtPhases.ts";
+// import type { DebtPhase } from "./debtPhases.ts";
 import { formatWorkflowStep } from "./formatWorkflowStep.ts";
 import { getFixWorkflowCopyPath, getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
@@ -12,7 +12,7 @@ export interface SkillBodySettings {
     workingFolder: string;
     logPath: string;
     maxFileLines: number;
-    onlyPhase?: DebtPhase;
+    // onlyPhase?: DebtPhase;
 }
 
 function getReportCommand(): string {

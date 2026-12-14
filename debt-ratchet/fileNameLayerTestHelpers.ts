@@ -26,8 +26,8 @@ export function setUpRepoWithFile(name: string): { repo: string; filePath: strin
     return { repo, filePath: realpathSync(`${repo}/${name}`) };
 }
 
-export function loadReportLog(repo: string): DebtLog {
-    const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`], { cwd: repo, encoding: "utf8" });
+export function loadReportLog(repo: string, programArguments: string[] = []): DebtLog {
+    const run = spawnSync("bun", [`${import.meta.dirname}/debtRatchetReport.ts`, ...programArguments], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const logPath = run.stdout.match(/^Debt log written: (.+)$/m)![1];
     const log = JSON.parse(readFileSync(logPath, "utf8"));
