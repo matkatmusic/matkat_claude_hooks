@@ -1,7 +1,9 @@
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatDebtCheckSection, formatTestKeepSection } from "./formatDebtCheck.ts";
+import { formatCheckSection } from "./formatCheckSection.ts";
+import { formatTestKeepSection } from "./formatDebtCheck.ts";
 import { formatExportedValueSection } from "./formatExportedValueSection.ts";
-import { formatEditedFileLines, formatEslintSection, formatRenameSection, formatLoopSection, formatLongLineSection, formatNewTestSection } from "./formatFixPrompt.ts";
+// import { formatEditedFileLines, formatEslintSection, formatRenameSection, formatLoopSection, formatLongLineSection, formatNewTestSection } from "./formatFixPrompt.ts";
+import { formatEditedFileLines, formatRenameSection, formatLoopSection, formatNewTestSection } from "./formatFixPrompt.ts";
 import { getPythonTestKeepLines, getPythonTopLevelRuleLines } from "./formatPythonFixSections.ts";
 
 function getTestRunRuleLines(): string[] {
@@ -23,13 +25,14 @@ function getTestRunRuleLines(): string[] {
 export function formatFixPrompt(facts: FixFacts): string {
     const lines = formatEditedFileLines(facts);
     lines.push(
-        ...formatEslintSection(facts),
+        // ...formatEslintSection(facts),
         ...formatRenameSection(facts),
         ...formatExportedValueSection(facts),
         ...formatLoopSection(facts),
         ...getPythonTopLevelRuleLines(facts),
-        ...formatLongLineSection(facts),
-        ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
+        // ...formatLongLineSection(facts),
+        // ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
+        ...formatNewTestSection(facts), ...formatCheckSection(facts),
         ...formatTestKeepSection(), ...getPythonTestKeepLines(facts),
         ...getTestRunRuleLines(),
     );

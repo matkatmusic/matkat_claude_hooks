@@ -66,9 +66,9 @@ export function launchValuesPhase(settings: LapSettings, log: DebtLog, fixFiles:
     return { action: LapActionName.Values, total: log.total, valueScriptPath: scriptPath, valueJobCount: jobCount };
 }
 
-export function launchFixPhase(settings: LapSettings, log: DebtLog, fixFiles: string[]): Record<string, unknown> {
+export function launchFixPhase(settings: LapSettings, log: DebtLog, fixFiles: string[], isTestFormOnly = false): Record<string, unknown> {
     const { maxHelpers, filesPerAgent, repoRoot, logPath } = settings;
-    const fixCopy = writeFixWorkflowCopy(maxHelpers, filesPerAgent, repoRoot, logPath, fixFiles);
+    const fixCopy = writeFixWorkflowCopy(maxHelpers, filesPerAgent, repoRoot, logPath, fixFiles, isTestFormOnly);
     const fixScriptPath = fixCopy.fixJobCount > 0 ? fixCopy.scriptPath : undefined;
     return { action: LapActionName.Fix, total: log.total, fixScriptPath, fixFileCount: fixCopy.fixFileCount };
 }

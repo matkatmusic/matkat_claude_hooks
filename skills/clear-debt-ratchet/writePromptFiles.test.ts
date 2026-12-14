@@ -111,10 +111,10 @@ test("test_file_with_local_and_exported_value_debt_gets_one_fix_job", () => {
     assert.equal(fixJobs.length, 1);
     assert.equal(fixJobs[0][0], `${repo}/a.ts`);
     assert.equal(listPromptFiles(repo).length, 1);
-    // The prompt names the exported value, and holds its message line.
+    // The prompt names the exported value. It holds no message line.
     const prompt = readFileSync(fixJobs[0][1], "utf8");
     assert.ok(prompt.includes("LIMIT"));
-    assert.ok(prompt.includes("export const LIMIT"));
+    // assert.ok(prompt.includes("export const LIMIT"));
 });
 
 test("test_the_rename_list_of_the_log_reaches_the_prompt", () => {

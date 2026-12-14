@@ -39,6 +39,8 @@ export function getPythonTopLevelRuleLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
     if (!isPython)
         return [];
+    if (facts.isTestFormOnly)
+        return [];
     return [
         "",
         "## Top-level variables",

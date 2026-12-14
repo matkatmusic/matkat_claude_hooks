@@ -15,7 +15,9 @@ test("test_a_verb_message_gives_the_real_verb_list_and_the_exported_names", () =
     assert.deepEqual(facts.exportedNames, ["oldName"]);
     const prompt = formatFixPrompt(facts);
     assert.ok(prompt.includes(facts.verbs.join(", ")));
-    assert.ok(prompt.includes("oldName"));
+    // The prompt lists no kept name: the check command flags the bad names.
+    // assert.ok(prompt.includes("oldName"));
+    assert.equal(prompt.includes("oldName"), false);
 });
 
 test("test_without_a_verb_message_there_is_no_verb_list", () => {
