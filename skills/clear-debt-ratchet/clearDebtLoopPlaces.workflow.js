@@ -25,8 +25,13 @@ function addOpenPlaces(places) {
 
 // The agent gives numbers back: a reworded place would look new in each lap.
 function buildLeftoverSchema(placeCount) {
-    const number = { type: 'integer', minimum: 1, maximum: placeCount }
-    return buildSchema({ unrepairedNumbers: { type: 'array', items: number }, foundPlaces: { type: 'array', items: text } }, ['unrepairedNumbers', 'foundPlaces'])
+    // const number = { type: 'integer', minimum: 1, maximum: placeCount }
+    // return buildSchema({ unrepairedNumbers: { type: 'array', items: number }, foundPlaces: { type: 'array', items: text } }, ['unrepairedNumbers', 'foundPlaces'])
+    // agent() does not start with a number range of 1 to 0.
+    let numbers = { type: 'array', items: { type: 'integer' }, maxItems: 0 }
+    if (placeCount > 0)
+        numbers = { type: 'array', items: { type: 'integer', minimum: 1, maximum: placeCount } }
+    return buildSchema({ unrepairedNumbers: numbers, foundPlaces: { type: 'array', items: text } }, ['unrepairedNumbers', 'foundPlaces'])
 }
 
 function buildLeftoverPrompt(places, oldPythonStems) {

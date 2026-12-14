@@ -1,6 +1,7 @@
 // test-helpers The fake agent, workflow and parallel functions that the loop workflow test helper hands to the workflow.
 import { executeFakeClear, executeFakePrograms, listProgramCalls, popAgentAnswer, type ProgramCall } from "./loopWorkflowProgramFakes.ts";
 import type { AgentOptions, LoopRun } from "./loopWorkflowTestHelper.ts";
+import { assertSchemaAdmitsAValue } from "./loopWorkflowSchemaCheck.ts";
 
 export interface LoopTracker extends Omit<LoopRun, "report"> {
     inFlight: number;
@@ -43,6 +44,7 @@ function addFakeAgentCall(tracker: LoopTracker, prompt: string, options: AgentOp
 
 // Each label has a queue of answers. A program with no answer left is a fault of the test.
 export async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, prompt: string, options: AgentOptions): Promise<unknown> {
+    assertSchemaAdmitsAValue(options.schema);
     addFakeAgentCall(tracker, prompt, options);
     await new Promise((resolve) => setTimeout(resolve, 1));
     tracker.inFlight = tracker.inFlight - 1;

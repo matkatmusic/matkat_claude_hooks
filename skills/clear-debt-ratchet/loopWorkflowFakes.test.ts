@@ -132,3 +132,12 @@ test("test_a_complete_outcome_runs_only_the_first_program", async () => {
     await executeFakeAgent(tracker, answers, {}, getStartPrompt(), { label: "test-run" });
     assert.deepEqual(tracker.programs, ["recordTypeBaseline"]);
 });
+
+test("test_a_schema_with_an_empty_number_range_starts_no_agent", async () => {
+    // the range with no number is deep in the schema
+    const schema = { type: "object", properties: { numbers: { type: "array", items: { type: "integer", minimum: 1, maximum: 0 } } }, required: ["numbers"] };
+    const tracker = createTracker();
+    const call = executeFakeAgent(tracker, {}, {}, "p", { label: "rename-leftovers", schema: schema as never });
+    await assert.rejects(call, /admits no number/);
+    assert.deepEqual(tracker.calls, []);
+});
