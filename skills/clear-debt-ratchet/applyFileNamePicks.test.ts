@@ -57,6 +57,13 @@ test("test_a_picked_python_stem_with_the_test_prefix_is_rejected", () => {
     assert.deepEqual(readdirSync(repo).sort(), [".git", "a_B.py"]);
 });
 
+test("test_the_program_prints_each_leftover_line_for_the_repair_agent", () => {
+    const repo = createRepo({ "a_b.ts": "", "run.txt": "bun a_b.ts\n" });
+    const run = executePicks(repo, [{ path: `${repo}/a_b.ts`, newStem: "aBParse" }]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["left for you: run.txt:1: bun a_b.ts"]);
+});
+
 test("test_a_pick_for_a_missing_file_is_rejected", () => {
     const repo = createClashingRepo();
     const run = executePicks(repo, [{ path: `${repo}/none.ts`, newStem: "aBParse" }]);

@@ -26,6 +26,15 @@ test("test_B_RENAME_FILES_gives_a_name_group_to_a_pick_agent", async () => {
     assert.deepEqual(run.calls, ["program:renameDebtFiles", "file-names:/repo/a_b.ts", "program:applyFileNamePicks"]);
 });
 
+test("test_B_RENAME_FILES_gives_the_leftover_lines_of_picked_names_to_one_editor_agent", async () => {
+    const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
+    const answers = createNameAnswers([group]);
+    answers["program:applyFileNamePicks"] = [{ leftoverLines: ["left for you: run.txt:1: bun a_b.ts"] }];
+    const run = await executeRenamePart(`executeFileNames(${JSON.stringify([group])})`, answers);
+    assert.deepEqual(run.calls, ["file-names:/repo/a_b.ts", "program:applyFileNamePicks", "rename-leftovers"]);
+    assert.equal(run.result, true);
+});
+
 test("test_B_RENAME_FILES_stops_when_the_program_fails", async () => {
     const answers = { "program:renameDebtFiles": [{ hasProgramFailed: true, programError: "name taken" }] };
     const run = await executeRenamePart("executeFileRename()", answers);

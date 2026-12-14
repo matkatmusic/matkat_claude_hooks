@@ -53,10 +53,15 @@ async function executeFileNames(groups) {
         validatePicksCoverGroup(group)
         picks.push(...group.picks)
     }
+    return executeFileNameApply(picks)
+}
+async function executeFileNameApply(picks) {
     const applied = await executeProgram('program:applyFileNamePicks', 'Rename', `applyFileNamePicks.ts" ${formatShellText(JSON.stringify(picks))}`)
     if (applied === null)
         return false
-    report.leftForYouCount += applied.leftForYouCount
+    // report.leftForYouCount += applied.leftForYouCount
+    if (applied.leftoverLines.length > 0)
+        await executeLeftoverRepair(applied.leftoverLines)
     return true
 }
 function executeLeftoverRepair(leftoverLines) {

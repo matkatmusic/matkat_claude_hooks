@@ -70,7 +70,8 @@ function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
     const picks: FileNamePick[] = JSON.parse(process.argv[2]);
     const changes = applyRenames(repoRoot, listPickRenames(picks));
-    console.log(JSON.stringify({ leftForYou: changes.leftovers }));
+    // console.log(JSON.stringify({ leftForYou: changes.leftovers }));
+    console.log(JSON.stringify({ leftoverLines: changes.leftovers }));
 }
 
 if (import.meta.main)
