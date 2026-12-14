@@ -1,129 +1,136 @@
 flowchart TD
-  %% ==props==: {"blockId":"B_NEW","width":218,"height":56}
-  B_NEW["user invokes #96;/clear-debt-ratchet#96;"]
-  B_NEW --> B_DEBT_FIXING_LOOP_START
+  %% ==props==: {"blockId":"B_USER_INVOKES_CLEAR_DEBT_RATCHET","width":218,"height":56}
+  B_USER_INVOKES_CLEAR_DEBT_RATCHET["user invokes #96;/clear-debt-ratchet#96;"]
+  B_USER_INVOKES_CLEAR_DEBT_RATCHET --> B_DEBT_FIXING_LOOP_START
   B_GET_ALL_FILES_IN_REPO --> B_GENERATE_DEBT_RATCHET_LOG
-  Q_NEW_1{{"Did the full suite pass?"}}
-  Q_CHOICE_NEW_1_Y["Yes"]
-  Q_CHOICE_NEW_1_N["No"]
-  B_NEW_15 --> Q_NEW_1
-  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
-  Q_NEW_1 --> Q_CHOICE_NEW_1_N
-  Q_NEW_2{{"Are any tests failing?"}}
-  Q_CHOICE_NEW_2_Y["Yes"]
-  Q_CHOICE_NEW_2_N["No"]
-  B_NEW_13 --> Q_NEW_2
-  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
-  Q_NEW_2 --> Q_CHOICE_NEW_2_N
-  Q_CHOICE_NEW_2_Y --> B_NEW_18
-  Q_NEW_3{{"Did any code change since the previous Full Suite run ended and the follow-up Debt-Fixing loop ended?"}}
-  Q_CHOICE_NEW_3_Y["Yes"]
-  Q_CHOICE_NEW_3_N["No"]
-  B_NEW_11 --> Q_NEW_3
-  Q_NEW_3 --> Q_CHOICE_NEW_3_Y
-  Q_NEW_3 --> Q_CHOICE_NEW_3_N
-  Q_CHOICE_NEW_3_Y --> B_NEW_12
-  Q_NEW_4{{"Did the code fix result in the test(s) passing?"}}
-  Q_CHOICE_NEW_4_Y["Yes"]
-  Q_CHOICE_NEW_4_N["No"]
-  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
-  Q_NEW_4 --> Q_CHOICE_NEW_4_N
-  Q_CHOICE_NEW_4_Y --> B_NEW_14
-  B_NEW_18["Fix the code used by the failing test(s)"]
-  B_NEW_16 --> B_NEW_18
-  Q_CHOICE_NEW_4_N --> B_NEW_18
-  B_NEW_12 --> Q_NEW_1
-  Q_CHOICE_NEW_1_N --> B_NEW_18
+  Q_FULL_SUITE_PASSED_CHECK{{"Did the full suite pass?"}}
+  Q_CHOICE_FULL_SUITE_PASSED_CHECK_Y["Yes"]
+  Q_CHOICE_FULL_SUITE_PASSED_CHECK_N["No"]
+  Q_FULL_SUITE_PASSED_CHECK --> Q_CHOICE_FULL_SUITE_PASSED_CHECK_Y
+  Q_FULL_SUITE_PASSED_CHECK --> Q_CHOICE_FULL_SUITE_PASSED_CHECK_N
+  Q_CODE_CHANGED_CHECK{{"Did any code change since the previous Full Suite run ended and the follow-up Debt-Fixing loop ended?"}}
+  Q_CHOICE_CODE_CHANGED_CHECK_Y["Yes"]
+  Q_CHOICE_CODE_CHANGED_CHECK_N["No"]
+  Q_CODE_CHANGED_CHECK --> Q_CHOICE_CODE_CHANGED_CHECK_Y
+  Q_CODE_CHANGED_CHECK --> Q_CHOICE_CODE_CHANGED_CHECK_N
+  Q_CHOICE_CODE_CHANGED_CHECK_Y --> B_RUN_FULL_TEST_SUITE
+  Q_CODE_FIX_PASSED_CHECK{{"Did the code fix result in the test(s) passing?"}}
+  Q_CHOICE_CODE_FIX_PASSED_CHECK_Y["Yes"]
+  Q_CHOICE_CODE_FIX_PASSED_CHECK_N["No"]
+  Q_CODE_FIX_PASSED_CHECK --> Q_CHOICE_CODE_FIX_PASSED_CHECK_Y
+  Q_CODE_FIX_PASSED_CHECK --> Q_CHOICE_CODE_FIX_PASSED_CHECK_N
+  Q_CHOICE_CODE_FIX_PASSED_CHECK_Y --> B_FAILING_TESTS_PASS_AGAIN
+  B_FIX_CODE_OF_FAILING_TESTS["Fix the code used by the failing test(s)"]
+  Q_SAME_FAILING_TESTS_CHECK{{"Are the same tests failing as after the last code fix?<br/>(first fix: No)"}}
+  Q_CHOICE_SAME_FAILING_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FAILING_TESTS_CHECK_N["No"]
+  Q_CHOICE_CODE_FIX_PASSED_CHECK_N --> Q_SAME_FAILING_TESTS_CHECK
+  Q_SAME_FAILING_TESTS_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_CHECK_Y
+  Q_SAME_FAILING_TESTS_CHECK --> Q_CHOICE_SAME_FAILING_TESTS_CHECK_N
+  B_STOP_NO_TEST_REPAIRED["Stop: the last code fix repaired no test"]
+  Q_CHOICE_SAME_FAILING_TESTS_CHECK_Y --> B_STOP_NO_TEST_REPAIRED
+  B_STOP_NO_TEST_REPAIRED --> B_REPORT_CHANGES_TO_USER
+  Q_CHOICE_SAME_FAILING_TESTS_CHECK_N --> B_FIX_CODE_OF_FAILING_TESTS
+  B_RUN_FULL_TEST_SUITE --> Q_FULL_SUITE_PASSED_CHECK
+  Q_SAME_FULL_SUITE_FAILS_CHECK{{"Are the same tests failing as in the last full suite run?<br/>(first full suite run: No)"}}
+  Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_N["No"]
+  Q_CHOICE_FULL_SUITE_PASSED_CHECK_N --> Q_SAME_FULL_SUITE_FAILS_CHECK
+  Q_SAME_FULL_SUITE_FAILS_CHECK --> Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_Y
+  Q_SAME_FULL_SUITE_FAILS_CHECK --> Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_N
+  B_STOP_SAME_FULL_SUITE_FAILS["Stop: the same tests fail in the full suite again"]
+  Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_Y --> B_STOP_SAME_FULL_SUITE_FAILS
+  B_STOP_SAME_FULL_SUITE_FAILS --> B_REPORT_CHANGES_TO_USER
+  Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_N --> B_FIX_CODE_OF_FAILING_TESTS
   B_DEBT_FIXING_LOOP_START["Debt-Fixing Phase Loop"]
-  B_NEW_1 --> B_DEBT_FIXING_LOOP_START
   B_DEBT_FIXING_LOOP_START --> B_GET_ALL_FILES_IN_REPO
-  B_NEW_3 --> B_GENERATE_DEBT_RATCHET_LOG
   Q_DEBT_FOUND_CHECK{{"Was any debt found?"}}
   Q_CHOICE_DEBT_FOUND_CHECK_Y["Yes"]
   Q_CHOICE_DEBT_FOUND_CHECK_N["No"]
-  B_NEW_4 --> Q_DEBT_FOUND_CHECK
   Q_DEBT_FOUND_CHECK --> Q_CHOICE_DEBT_FOUND_CHECK_Y
   Q_DEBT_FOUND_CHECK --> Q_CHOICE_DEBT_FOUND_CHECK_N
-  Q_CHOICE_DEBT_FOUND_CHECK_Y --> Q_NEEDS_RENAMING_DEBT_CHECK
-  Q_CHOICE_DEBT_FOUND_CHECK_N --> B_NEW_21
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK{{"Is the debt the same as after the last lap of the Debt-Fixing loop?<br/>(first lap: No)"}}
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N["No"]
+  Q_CHOICE_DEBT_FOUND_CHECK_Y --> Q_SAME_DEBT_AS_LAST_LAP_CHECK
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y
+  Q_SAME_DEBT_AS_LAST_LAP_CHECK --> Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N
+  B_STOP_NO_DEBT_REMOVED["Stop: the last lap removed no debt"]
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y --> B_STOP_NO_DEBT_REMOVED
+  B_STOP_NO_DEBT_REMOVED --> B_REPORT_CHANGES_TO_USER
+  Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N --> Q_NEEDS_RENAMING_DEBT_CHECK
+  Q_CHOICE_DEBT_FOUND_CHECK_N --> B_EXIT_DEBT_FIXING_LOOP
   Q_NEEDS_RENAMING_DEBT_CHECK{{"Is there any 'File needs renaming' debt?"}}
   Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_N["No"]
-  B_NEW_5 --> Q_NEEDS_RENAMING_DEBT_CHECK
   Q_NEEDS_RENAMING_DEBT_CHECK --> Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y
   Q_NEEDS_RENAMING_DEBT_CHECK --> Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_N
-  Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y --> B_NEW_23
+  Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y --> B_RENAME_FILES
   Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_N --> Q_NEEDS_SPLITTING_DEBT_CHECK
   Q_NEEDS_SPLITTING_DEBT_CHECK{{"Is there any 'File too long, needs splitting' debt?"}}
   Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_N["No"]
-  B_NEW_6 --> Q_NEEDS_SPLITTING_DEBT_CHECK
   Q_NEEDS_SPLITTING_DEBT_CHECK --> Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y
   Q_NEEDS_SPLITTING_DEBT_CHECK --> Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_N
-  Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y --> B_NEW_24
+  Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y --> B_SPLIT_FILES
   Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_N --> Q_RENAME_FUNCTIONS_CHECK
   Q_RENAME_FUNCTIONS_CHECK{{"Is there any 'FUNCTION_VERBS' debt?"}}
   Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y["Yes"]
   Q_CHOICE_RENAME_FUNCTIONS_CHECK_N["No"]
-  B_NEW_7 --> Q_RENAME_FUNCTIONS_CHECK
   Q_RENAME_FUNCTIONS_CHECK --> Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y
   Q_RENAME_FUNCTIONS_CHECK --> Q_CHOICE_RENAME_FUNCTIONS_CHECK_N
-  Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y --> B_NEW_25
+  Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y --> B_RENAME_FUNCTIONS
   Q_CHOICE_RENAME_FUNCTIONS_CHECK_N --> Q_FUNCTION_BODY_TOO_LONG_CHECK
   Q_FUNCTION_BODY_TOO_LONG_CHECK{{"Is there any 'function is too long' debt?"}}
   Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y["Yes"]
   Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_N["No"]
-  B_NEW_8 --> Q_FUNCTION_BODY_TOO_LONG_CHECK
   Q_FUNCTION_BODY_TOO_LONG_CHECK --> Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y
   Q_FUNCTION_BODY_TOO_LONG_CHECK --> Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_N
-  Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y --> B_NEW_26
+  Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y --> B_REFACTOR_LONG_FUNCTIONS
   Q_ANY_OTHER_DEBT{{"Is there any other debt?"}}
   Q_CHOICE_ANY_OTHER_DEBT_Y["Yes"]
   Q_CHOICE_ANY_OTHER_DEBT_N["No"]
   Q_ANY_OTHER_DEBT --> Q_CHOICE_ANY_OTHER_DEBT_Y
   Q_ANY_OTHER_DEBT --> Q_CHOICE_ANY_OTHER_DEBT_N
-  Q_CHOICE_ANY_OTHER_DEBT_Y --> B_NEW_27
+  Q_CHOICE_ANY_OTHER_DEBT_Y --> B_FIX_OTHER_DEBT
   Q_CHOICE_ANY_OTHER_DEBT_N --> B_GET_ALL_FILES_IN_REPO
-  B_NEW_17 --> B_NEW_21
-  B_NEW_28["The clear-debt-ratchet run is complete"]
-  Q_CHOICE_NEW_3_N --> B_NEW_28
-  B_NEW_28 --> B_NEW_22
-  B_NEW_21 --> Q_NEW_3
+  B_RUN_IS_COMPLETE["The clear-debt-ratchet run is complete"]
+  Q_CHOICE_CODE_CHANGED_CHECK_N --> B_RUN_IS_COMPLETE
+  B_RUN_IS_COMPLETE --> B_REPORT_CHANGES_TO_USER
+  B_EXIT_DEBT_FIXING_LOOP --> Q_CODE_CHANGED_CHECK
   Q_GLOBAL_VARIABLES_DEBT_CHECK{{"Is there any 'global variables' debt?"}}
   Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_N["No"]
   Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_N --> Q_GLOBAL_VARIABLES_DEBT_CHECK
   Q_GLOBAL_VARIABLES_DEBT_CHECK --> Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y
   Q_GLOBAL_VARIABLES_DEBT_CHECK --> Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_N
-  Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y --> B_NEW_10
+  Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y --> B_CONVERT_GLOBAL_VARIABLES
   Q_TEST_FILE_FORM_DEBT_CHECK{{"Is there any 'Test file form' debt?"}}
   Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_N["No"]
   Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_N --> Q_TEST_FILE_FORM_DEBT_CHECK
   Q_TEST_FILE_FORM_DEBT_CHECK --> Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y
   Q_TEST_FILE_FORM_DEBT_CHECK --> Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_N
-  Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y --> B_NEW_30
+  Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y --> B_FIX_TEST_FILE_FORM_DEBT
   Q_TYPE_CHECK_DEBT_CHECK{{"is there any 'type check' debt?"}}
   Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_TYPE_CHECK_DEBT_CHECK_N["No"]
   Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_N --> Q_TYPE_CHECK_DEBT_CHECK
   Q_TYPE_CHECK_DEBT_CHECK --> Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y
   Q_TYPE_CHECK_DEBT_CHECK --> Q_CHOICE_TYPE_CHECK_DEBT_CHECK_N
-  Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y --> B_NEW_31
-  B_FULL_SUITE_PASSING_CHECK_INFO["  - if the full suite passes, re-run the Debt-fixing loop and fix any new debt created from the full suite phase."]
-  B_FULL_SUITE_PASSING_CHECK_INFO --> Q_NEW_1
-  B_NEW_18 --> B_NEW_2
-  B_NEW_14 --> B_NEW_12
-  Q_CHOICE_NEW_1_Y --> B_REMEMBER_TEST_SUITE_RESULT
+  Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y --> B_FIX_TYPE_CHECK_DEBT
+  B_FIX_CODE_OF_FAILING_TESTS --> B_RERUN_FAILING_TESTS
+  B_FAILING_TESTS_PASS_AGAIN --> B_RUN_FULL_TEST_SUITE
+  Q_CHOICE_FULL_SUITE_PASSED_CHECK_Y --> B_REMEMBER_TEST_SUITE_RESULT
   Q_CHOICE_TYPE_CHECK_DEBT_CHECK_N --> Q_ANY_OTHER_DEBT
-  B_NEW_27 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_23 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_24 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_25 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_30 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_26 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_10 --> B_DEBT_FIXING_LOOP_START
-  B_NEW_31 --> B_DEBT_FIXING_LOOP_START
+  B_FIX_OTHER_DEBT --> B_DEBT_FIXING_LOOP_START
+  B_RENAME_FILES --> B_DEBT_FIXING_LOOP_START
+  B_SPLIT_FILES --> B_DEBT_FIXING_LOOP_START
+  B_RENAME_FUNCTIONS --> B_DEBT_FIXING_LOOP_START
+  B_FIX_TEST_FILE_FORM_DEBT --> B_DEBT_FIXING_LOOP_START
+  B_REFACTOR_LONG_FUNCTIONS --> B_DEBT_FIXING_LOOP_START
+  B_CONVERT_GLOBAL_VARIABLES --> B_DEBT_FIXING_LOOP_START
+  B_FIX_TYPE_CHECK_DEBT --> B_DEBT_FIXING_LOOP_START
   classDef information fill:#ffffff,stroke:#000000
   classDef Decision fill:#ffff00,stroke:#000000
   classDef Yes-path fill:#00ff00,stroke:#000000
@@ -133,46 +140,30 @@ flowchart TD
   classDef Question fill:#79d4fb,stroke:#000000
   classDef Answer fill:#5df9b5,stroke:#000000
 classDef Phase-start fill:#2eff51,stroke:#ff0f83
-class B_NEW_1,B_NEW_3,B_NEW_4,B_NEW_5,B_NEW_6,B_NEW_7,B_NEW_8,B_NEW_11,B_NEW_13,B_NEW_14,B_NEW_15,B_NEW_16,B_NEW_17,B_NEW_28,B_NEW_29,B_FULL_SUITE_PASSING_CHECK_INFO information
-class Q_NEW_1,Q_NEW_2,Q_NEW_3,Q_NEW_4,Q_DEBT_FOUND_CHECK,Q_NEEDS_RENAMING_DEBT_CHECK,Q_NEEDS_SPLITTING_DEBT_CHECK,Q_RENAME_FUNCTIONS_CHECK,Q_FUNCTION_BODY_TOO_LONG_CHECK,Q_ANY_OTHER_DEBT,Q_GLOBAL_VARIABLES_DEBT_CHECK,Q_TEST_FILE_FORM_DEBT_CHECK,Q_TYPE_CHECK_DEBT_CHECK Decision
-class Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_DEBT_FOUND_CHECK_Y,Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y,Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y,Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y,Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y,Q_CHOICE_ANY_OTHER_DEBT_Y,Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y,Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y,Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y Yes-path
-class Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_2_N,Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_DEBT_FOUND_CHECK_N,Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_N,Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_N,Q_CHOICE_RENAME_FUNCTIONS_CHECK_N,Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_N,Q_CHOICE_ANY_OTHER_DEBT_N,Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_N,Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_N,Q_CHOICE_TYPE_CHECK_DEBT_CHECK_N No-path
-class B_NEW_18,B_NEW_12,B_GET_ALL_FILES_IN_REPO,B_GENERATE_DEBT_RATCHET_LOG,B_NEW_21,B_NEW_22,B_NEW_23,B_NEW_24,B_NEW_25,B_NEW_26,B_NEW_27,B_NEW,B_NEW_10,B_NEW_30,B_NEW_31,B_NEW_2,B_REMEMBER_TEST_SUITE_RESULT Action
+class B_FAILING_TESTS_PASS_AGAIN,B_RUN_IS_COMPLETE information
+class Q_FULL_SUITE_PASSED_CHECK,Q_CODE_CHANGED_CHECK,Q_CODE_FIX_PASSED_CHECK,Q_DEBT_FOUND_CHECK,Q_NEEDS_RENAMING_DEBT_CHECK,Q_NEEDS_SPLITTING_DEBT_CHECK,Q_RENAME_FUNCTIONS_CHECK,Q_FUNCTION_BODY_TOO_LONG_CHECK,Q_ANY_OTHER_DEBT,Q_GLOBAL_VARIABLES_DEBT_CHECK,Q_TEST_FILE_FORM_DEBT_CHECK,Q_TYPE_CHECK_DEBT_CHECK,Q_SAME_DEBT_AS_LAST_LAP_CHECK,Q_SAME_FAILING_TESTS_CHECK,Q_SAME_FULL_SUITE_FAILS_CHECK Decision
+class Q_CHOICE_FULL_SUITE_PASSED_CHECK_Y,Q_CHOICE_CODE_CHANGED_CHECK_Y,Q_CHOICE_CODE_FIX_PASSED_CHECK_Y,Q_CHOICE_DEBT_FOUND_CHECK_Y,Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_Y,Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_Y,Q_CHOICE_RENAME_FUNCTIONS_CHECK_Y,Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_Y,Q_CHOICE_ANY_OTHER_DEBT_Y,Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_Y,Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_Y,Q_CHOICE_TYPE_CHECK_DEBT_CHECK_Y,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_Y,Q_CHOICE_SAME_FAILING_TESTS_CHECK_Y,Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_Y Yes-path
+class Q_CHOICE_FULL_SUITE_PASSED_CHECK_N,Q_CHOICE_CODE_CHANGED_CHECK_N,Q_CHOICE_CODE_FIX_PASSED_CHECK_N,Q_CHOICE_DEBT_FOUND_CHECK_N,Q_CHOICE_NEEDS_RENAMING_DEBT_CHECK_N,Q_CHOICE_NEEDS_SPLITTING_DEBT_CHECK_N,Q_CHOICE_RENAME_FUNCTIONS_CHECK_N,Q_CHOICE_FUNCTION_BODY_TOO_LONG_CHECK_N,Q_CHOICE_ANY_OTHER_DEBT_N,Q_CHOICE_GLOBAL_VARIABLES_DEBT_CHECK_N,Q_CHOICE_TEST_FILE_FORM_DEBT_CHECK_N,Q_CHOICE_TYPE_CHECK_DEBT_CHECK_N,Q_CHOICE_SAME_DEBT_AS_LAST_LAP_CHECK_N,Q_CHOICE_SAME_FAILING_TESTS_CHECK_N,Q_CHOICE_SAME_FULL_SUITE_FAILS_CHECK_N No-path
+class B_FIX_CODE_OF_FAILING_TESTS,B_RUN_FULL_TEST_SUITE,B_GET_ALL_FILES_IN_REPO,B_GENERATE_DEBT_RATCHET_LOG,B_EXIT_DEBT_FIXING_LOOP,B_REPORT_CHANGES_TO_USER,B_RENAME_FILES,B_SPLIT_FILES,B_RENAME_FUNCTIONS,B_REFACTOR_LONG_FUNCTIONS,B_FIX_OTHER_DEBT,B_USER_INVOKES_CLEAR_DEBT_RATCHET,B_CONVERT_GLOBAL_VARIABLES,B_FIX_TEST_FILE_FORM_DEBT,B_FIX_TYPE_CHECK_DEBT,B_RERUN_FAILING_TESTS,B_REMEMBER_TEST_SUITE_RESULT,B_STOP_NO_DEBT_REMOVED,B_STOP_NO_TEST_REPAIRED,B_STOP_SAME_FULL_SUITE_FAILS Action
 class B_DEBT_FIXING_LOOP_START Phase-start
-%% class B_NEW_27 Checkpoint
-  %% ==props==: {"blockId":"B_NEW_1","alignment":"center","justification":"left"}
-  B_NEW_1["Here is what the Debt-fixing loop should be:<br/><br/>  - get all files in repo.<br/>  - For every file in the repo, perform a debt ratchet check To build the list of fixes needed in that file.<br/>  - If there is no debt, exit the loop.<br/>  - for every file with a  'needs renaming' debt: perform any renames first and Correct any import statements affected by the renaming, then continue.<br/>  - for every file with a 'needs splitting' debt: perform the split and correct any import statements affected by the split, then continue.<br/>  - for every file with a 'FUNCTION_VERBS' debt: perform the function rename and correct any import statements affected by the split, then continue.<br/>  - for every file with 'function too long' debt: perform the refactoring of the named functions and correct any import statements affected by the refactor, then continue.<br/>  - For every file with 'any other debt' debt: correct the debt and continue.<br/><br/>  After the loop exits, the Full Suite phase starts.<br/><br/>  - If no code changed between the previous Full Suite run and the followup Debt-Fixing loop: end the workflow because the debt-clearing work is done.<br/>  - run the test suite.<br/>  - if any tests fail, fix the code used by that test until that test passes.<br/>  - once all individually failing tests are passing again, run the full suite.<br/>  - if the full suite passes, re-run the Debt-fixing loop and fix any new debt created from the full suite phase."]
   %% ==props==: {"blockId":"B_GET_ALL_FILES_IN_REPO","width":218,"height":56}
   B_GET_ALL_FILES_IN_REPO["get all files in repo"]
-  B_NEW_3["  - For every file in the repo, perform a debt ratchet check To build the list of fixes needed in that file."]
-  B_NEW_4["  - If there is no debt, exit the loop."]
-  B_NEW_5["  - for every file with a  'needs renaming' debt: perform any renames first and Correct any import statements affected by the renaming, then continue."]
-  B_NEW_6["  - for every file with a 'needs splitting' debt: perform the split and correct any import statements affected by the split, then continue.<br/>"]
-  B_NEW_7["  - for every file with a 'FUNCTION_VERBS' debt: perform the function rename and correct any import statements affected by the rename, then continue.<br/>"]
-  B_NEW_8["  - for every file with 'function too long' debt: perform the refactoring of the named functions and correct any import statements affected by the refactor, then continue.<br/>"]
-  B_NEW_11["  - If no code changed between the previous Full Suite run and the followup Debt-Fixing loop: end the workflow because the debt-clearing work is done.<br/> "]
-  B_NEW_12["Run the full test suite"]
-  B_NEW_13["  - if any tests fail, fix the code used by that test until that test passes.<br/>"]
-  B_NEW_14["  - once all individually failing tests are passing again, run the full suite."]
-  B_NEW_15["  - if the full suite passes, re-run the Debt-fixing loop and fix any new debt created from the full suite phase."]
-  B_NEW_16["Fix the code used by the failing test, then run that failing test to see if the code change causes the test to pass"]
-  B_NEW_17["Debt-clearing work is done"]
+  B_RUN_FULL_TEST_SUITE["Run the full test suite"]
+  B_FAILING_TESTS_PASS_AGAIN["once all individually failing tests are passing again, run the full suite."]
   B_GENERATE_DEBT_RATCHET_LOG["run #96;/debt-ratchet#96;"]
   B_GENERATE_DEBT_RATCHET_LOG --> Q_DEBT_FOUND_CHECK
-  B_NEW_21["Exit the Debt-fixing loop"]
-  B_NEW_22["Report what was changed to the user"]
-  B_NEW_23["for each file that needs renaming, spawn agents.<br/>each agent renames and then corrects any import statements affected by the renaming"]
-  B_NEW_24["Spawn agents.<br/>Each agent performs the split for a particular file and corrects any import statements affected by the split."]
-  B_NEW_25["Spawn agents<br/>each agent performs the function rename for a particular file and corrects any import statements affected by the rename"]
-  B_NEW_26["Spawn agents. <br/>each agent performs the refactoring of the named functions and corrects any import statements affected by the refactor."]
-  B_NEW_27["spawn agents.<br/>correct the debt"]
-  B_NEW_29["  After the loop exits, the Full Suite phase starts."]
-  B_NEW_29 --> Q_NEW_3
-  B_NEW_10["spawn agents.<br/>each agent converts one file's global/top-level variables into getter functions and updates all affected files that import the original top-level variables"]
-  B_NEW_30["Spawn agents<br/>each agent fixes the Test File Form debt"]
-  B_NEW_31["spawn agents.<br/>each agent fixes the type-check errors for the file(s) it is assigned"]
-  B_NEW_2["For every test that was failing previously, run that individual test again, now that the code has been patched."]
-  B_NEW_2 --> Q_NEW_4
+  B_EXIT_DEBT_FIXING_LOOP["Exit the Debt-fixing loop"]
+  B_REPORT_CHANGES_TO_USER["Report what was changed to the user"]
+  B_RENAME_FILES["for each file that needs renaming, spawn agents.<br/>each agent renames and then corrects any import statements affected by the renaming"]
+  B_SPLIT_FILES["Spawn agents.<br/>Each agent performs the split for a particular file and corrects any import statements affected by the split."]
+  B_RENAME_FUNCTIONS["Spawn agents<br/>each agent performs the function rename for a particular file and corrects any import statements affected by the rename"]
+  B_REFACTOR_LONG_FUNCTIONS["Spawn agents. <br/>each agent performs the refactoring of the named functions and corrects any import statements affected by the refactor."]
+  B_FIX_OTHER_DEBT["spawn agents.<br/>correct the debt"]
+  B_CONVERT_GLOBAL_VARIABLES["spawn agents.<br/>each agent converts one file's global/top-level variables into getter functions and updates all affected files that import the original top-level variables"]
+  B_FIX_TEST_FILE_FORM_DEBT["Spawn agents<br/>each agent fixes the Test File Form debt"]
+  B_FIX_TYPE_CHECK_DEBT["spawn agents.<br/>each agent fixes the type-check errors for the file(s) it is assigned"]
+  B_RERUN_FAILING_TESTS["For every test that was failing previously, run that individual test again, now that the code has been patched."]
+  B_RERUN_FAILING_TESTS --> Q_CODE_FIX_PASSED_CHECK
   B_REMEMBER_TEST_SUITE_RESULT["Remember that the full suite passed for this round before the follow-up debt-fixing phase/loop start"]
   B_REMEMBER_TEST_SUITE_RESULT --> B_DEBT_FIXING_LOOP_START
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
@@ -190,5 +181,5 @@ class B_DEBT_FIXING_LOOP_START Phase-start
 %% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"lastSelectedNodeId":"B_GET_ALL_FILES_IN_REPO","outputScrollLeft":1779.5,"outputScrollTop":823.5,"mainZoomPercent":80,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"lastSelectedNodeId":null,"outputScrollLeft":2866,"outputScrollTop":792.5,"mainZoomPercent":80,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====
