@@ -49,6 +49,33 @@ export function listRestoredPaths(before: FileTexts, after: FileTexts): string[]
     return findTestChanges(before, after).filePaths;
 }
 
+export function formatScriptTests(names: string[]): string {
+    let text = "";
+    for (const name of names)
+        text += `test("${name}", run);\n`;
+    return text;
+}
+
+export function formatPythonTests(names: string[]): string {
+    let text = "";
+    for (const name of names)
+        text += `def ${name}():\n    pass\n\n\n`;
+    return text;
+}
+
+// a and b share the test main. a then holds the given text in place of main, and one new test.
+export function listPathsAfterScriptTurnOff(turnedOffText: string): string[] {
+    const before = { "a.test.ts": formatScriptTests(["main", "a1"]), "b.test.ts": formatScriptTests(["main"]) };
+    const after = { "a.test.ts": turnedOffText + formatScriptTests(["a1", "new"]), "b.test.ts": formatScriptTests(["main"]) };
+    return listRestoredPaths(before, after);
+}
+
+export function listPathsAfterPythonTurnOff(turnedOffText: string): string[] {
+    const before = { "test_a.py": formatPythonTests(["test_main", "test_a1"]), "test_b.py": formatPythonTests(["test_main"]) };
+    const after = { "test_a.py": turnedOffText + formatPythonTests(["test_a1", "test_new"]), "test_b.py": formatPythonTests(["test_main"]) };
+    return listRestoredPaths(before, after);
+}
+
 // Two old test files: a holds the tests a and x, and b holds the test y.
 export function moveStartFiles(): FileTexts {
     return { "a.test.ts": `test("a", run);\ntest("x", run);\n`, "b.test.ts": `test("y", run);\n` };

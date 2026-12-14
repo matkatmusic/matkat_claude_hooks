@@ -12,14 +12,18 @@ function listDroppedNames(file: ChangedFile, lostNames: NameCounts): string[] {
     return droppedNames;
 }
 
-export function listLostByFile(changedFiles: ChangedFile[], lostNames: NameCounts, newNames: NameCounts): Map<string, Set<string>> {
+// export function listLostByFile(changedFiles: ChangedFile[], lostNames: NameCounts, newNames: NameCounts): Map<string, Set<string>> {
+// views[index] is changedFiles[index] with the tests of its new paths.
+export function listLostByFile(changedFiles: ChangedFile[], views: ChangedFile[], lostNames: NameCounts, newNames: NameCounts): Map<string, Set<string>> {
     const lostByFile = new Map<string, Set<string>>();
-    for (const file of changedFiles) {
+    // for (const file of changedFiles) {
+    for (const [index, file] of changedFiles.entries()) {
         const lostHere = listDroppedNames(file, lostNames);
         const hasNoLoss = lostHere.length === 0;
         if (hasNoLoss)
             continue;
-        const isSplitHere = isSplit(file, lostHere, newNames);
+        // const isSplitHere = isSplit(file, lostHere, newNames);
+        const isSplitHere = isSplit(file, views[index], lostHere, newNames);
         if (!isSplitHere)
             lostByFile.set(file.filePath, new Set(lostHere));
     }

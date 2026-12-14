@@ -2,7 +2,8 @@
 import { readTestFacts, type TestFacts } from "./testFacts.ts";
 import { countNames, type ChangedFile, type FileTexts } from "./testGuard.ts";
 
-function listNewOffTitles(oldTitles: string[], newTitles: string[]): Set<string> {
+// function listNewOffTitles(oldTitles: string[], newTitles: string[]): Set<string> {
+export function listNewOffTitles(oldTitles: string[], newTitles: string[]): Set<string> {
     const newOffTitles = new Set(newTitles);
     for (const title of oldTitles)
         newOffTitles.delete(title);
@@ -15,7 +16,9 @@ function readChangedFile(filePath: string, oldFacts: TestFacts, newFacts: TestFa
     const counts = { before: countNames(liveBefore), after: countNames(liveAfter), liveBefore, liveAfter };
     const comments = { commentedBefore: new Set(oldFacts.commentedTitles), commentedAfter: new Set(newFacts.commentedTitles) };
     const offTests = { hasMoreOffTests: newFacts.offTitles.length > oldFacts.offTitles.length, hasFewerOffTests: newFacts.offTitles.length < oldFacts.offTitles.length };
-    return { filePath, ...counts, ...comments, ...offTests, newOffTitles: listNewOffTitles(oldFacts.offTitles, newFacts.offTitles) };
+    const offTitles = { offTitlesBefore: oldFacts.offTitles, offTitlesAfter: newFacts.offTitles };
+    // return { filePath, ...counts, ...comments, ...offTests, newOffTitles: listNewOffTitles(oldFacts.offTitles, newFacts.offTitles) };
+    return { filePath, ...counts, ...comments, ...offTests, ...offTitles, newOffTitles: listNewOffTitles(oldFacts.offTitles, newFacts.offTitles) };
 }
 
 function listChangedPaths(before: FileTexts, after: FileTexts): string[] {

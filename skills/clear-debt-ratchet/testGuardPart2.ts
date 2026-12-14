@@ -43,7 +43,8 @@ export function isGained(file: ChangedFile, name: string): boolean {
     return readCount(file.after, name) > readCount(file.before, name);
 }
 
-function findNewName(file: ChangedFile, newNames: NameCounts): string | undefined {
+// function findNewName(file: ChangedFile, newNames: NameCounts): string | undefined {
+export function findNewName(file: ChangedFile, newNames: NameCounts): string | undefined {
     for (const newName of newNames.keys()) {
         const isNewHere = isGained(file, newName);
         if (isNewHere)
@@ -78,21 +79,22 @@ export function removeLoopNames(changedFiles: ChangedFile[], lostNames: NameCoun
     }
 }
 
+// removeRenames is now in testGuardPart5.ts.
 // A new name for a shared name repairs a same name message.
-export function removeRenames(changedFiles: ChangedFile[], sharedNames: Set<string>, lostNames: NameCounts, newNames: NameCounts): void {
-    for (const name of sharedNames) {
-        for (const file of changedFiles) {
-            const isRenameSpot = lostNames.has(name) && isDropped(file, name);
-            if (!isRenameSpot)
-                continue;
-            const newName = findNewName(file, newNames);
-            if (newName === undefined)
-                continue;
-            newNames.delete(newName);
-            lostNames.delete(name);
-        }
-    }
-}
+// export function removeRenames(changedFiles: ChangedFile[], sharedNames: Set<string>, lostNames: NameCounts, newNames: NameCounts): void {
+//     for (const name of sharedNames) {
+//         for (const file of changedFiles) {
+//             const isRenameSpot = lostNames.has(name) && isDropped(file, name);
+//             if (!isRenameSpot)
+//                 continue;
+//             const newName = findNewName(file, newNames);
+//             if (newName === undefined)
+//                 continue;
+//             newNames.delete(newName);
+//             lostNames.delete(name);
+//         }
+//     }
+// }
 
 export function addName(namesByFile: Map<string, Set<string>>, filePath: string, name: string): void {
     const names = namesByFile.get(filePath) ?? new Set<string>();
@@ -100,7 +102,8 @@ export function addName(namesByFile: Map<string, Set<string>>, filePath: string,
     namesByFile.set(filePath, names);
 }
 
-function isCommentedNow(file: ChangedFile, lostName: string): boolean {
+// function isCommentedNow(file: ChangedFile, lostName: string): boolean {
+export function isCommentedNow(file: ChangedFile, lostName: string): boolean {
     for (const liveTest of file.liveBefore) {
         const isCommented = liveTest.name === lostName && file.commentedAfter.has(liveTest.title);
         if (isCommented)
@@ -119,16 +122,20 @@ function countGainedTests(file: ChangedFile, newNames: NameCounts): number {
     return gainedCount;
 }
 
-// A split: two or more new live tests in this file for each test that the file lost.
-export function isSplit(file: ChangedFile, lostHere: string[], newNames: NameCounts): boolean {
-    if (file.hasMoreOffTests)
+// A split: two or more new live tests in this file or its new paths for each test that the file lost.
+// export function isSplit(file: ChangedFile, lostHere: string[], newNames: NameCounts): boolean {
+export function isSplit(file: ChangedFile, view: ChangedFile, lostHere: string[], newNames: NameCounts): boolean {
+    // if (file.hasMoreOffTests)
+    if (view.hasMoreOffTests)
         return false;
     let lostCount = 0;
     for (const name of lostHere) {
-        const isCommented = isCommentedNow(file, name);
+        // const isCommented = isCommentedNow(file, name);
+        const isCommented = isCommentedNow(view, name);
         if (isCommented)
             return false;
         lostCount += readCount(file.before, name) - readCount(file.after, name);
     }
-    return countGainedTests(file, newNames) >= 2 * lostCount;
+    // return countGainedTests(file, newNames) >= 2 * lostCount;
+    return countGainedTests(view, newNames) >= 2 * lostCount;
 }

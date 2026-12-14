@@ -6,7 +6,10 @@ import { getTestSnapshotPath, addPutBackFiles } from "./lapState.ts";
 // import { type ChangedFile, type FileTexts, type TestChanges, listChangedFiles } from "./testGuard.ts";
 import { type ChangedFile, type FileTexts, type TestChanges } from "./testGuard.ts";
 import { listChangedFiles } from "./testGuardChangedFiles.ts";
-import { findUnmovedNames, removeLoopNames, removeRenames, listSharedNames } from "./testGuardPart2.ts";
+// import { findUnmovedNames, removeLoopNames, removeRenames, listSharedNames } from "./testGuardPart2.ts";
+import { findUnmovedNames, removeLoopNames, listSharedNames } from "./testGuardPart2.ts";
+// import { removeRenames } from "./testGuardPart5.ts";
+import { removeRenames, listViews, listGoneViews } from "./testGuardPart5.ts";
 import { listCauses, listLostByFile, listTurnedOnByFile, listReceivers } from "./testGuardPart3.ts";
 
 function listPaths(changedFiles: ChangedFile[]): string[] {
@@ -16,18 +19,30 @@ function listPaths(changedFiles: ChangedFile[]): string[] {
     return filePaths;
 }
 
-export function findTestChanges(before: FileTexts, after: FileTexts): TestChanges {
-    const changedFiles = listChangedFiles(before, after);
-    const { lostNames, newNames } = findUnmovedNames(changedFiles);
-    removeLoopNames(changedFiles, lostNames, newNames);
-    removeRenames(changedFiles, listSharedNames(before, lostNames), lostNames, newNames);
-    const { causeFiles, lines } = listCauses(changedFiles, listLostByFile(changedFiles, lostNames, newNames), listTurnedOnByFile(changedFiles, newNames));
-    const filePaths = listPaths(causeFiles);
-    for (const file of listReceivers(changedFiles, causeFiles)) {
+function addReceivers(filePaths: string[], lines: string[], receivers: ChangedFile[]): void {
+    for (const file of receivers) {
         filePaths.push(file.filePath);
         // lines.push(`left for you: ${file.filePath}: it took tests from a restored file, so it is back to its old text.`);
         lines.push(`left for you: ${file.filePath}: it took or gave tests of a restored file, so it is back to its old text.`);
     }
+}
+
+export function findTestChanges(before: FileTexts, after: FileTexts): TestChanges {
+    const changedFiles = listChangedFiles(before, after);
+    const { lostNames, newNames } = findUnmovedNames(changedFiles);
+    // removeLoopNames(changedFiles, lostNames, newNames);
+    // removeRenames(changedFiles, listSharedNames(before, lostNames), lostNames, newNames);
+    // const { causeFiles, lines } = listCauses(changedFiles, listLostByFile(changedFiles, lostNames, newNames), listTurnedOnByFile(changedFiles, newNames));
+    const sharedNames = listSharedNames(before, lostNames);
+    const views = listViews(changedFiles, sharedNames);
+    const goneViews = listGoneViews(changedFiles, views);
+    removeLoopNames(goneViews, lostNames, newNames);
+    // removeRenames(views, sharedNames, lostNames, newNames);
+    removeRenames(goneViews, sharedNames, lostNames, newNames);
+    const { causeFiles, lines } = listCauses(changedFiles, listLostByFile(changedFiles, goneViews, lostNames, newNames), listTurnedOnByFile(changedFiles, newNames));
+    const filePaths = listPaths(causeFiles);
+    // The receiver loop moved to addReceivers.
+    addReceivers(filePaths, lines, listReceivers(changedFiles, causeFiles));
     return { filePaths: filePaths.sort(), lines };
 }
 
