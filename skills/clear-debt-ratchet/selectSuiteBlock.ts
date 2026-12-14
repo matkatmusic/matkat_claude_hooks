@@ -18,11 +18,15 @@ export function selectCodeChangeBlock(current: Record<string, string>, state: Ru
     return SketchBlock.B_RUN_IS_COMPLETE;
 }
 
-export const NAMELESS_FAILING_TEST: FailingTest = { file: "", name: "the suite failed with no test name" };
+// export const NAMELESS_FAILING_TEST: FailingTest = { file: "", name: "the suite failed with no test name" };
+export function createNamelessFailingTest(): FailingTest {
+    return { file: "", name: "the suite failed with no test name" };
+}
 
 export function formatFailingKey(failingTests: FailingTest[]): string {
     const isNameless = failingTests.length === 0;
-    const tests = isNameless ? [NAMELESS_FAILING_TEST] : failingTests;
+    // const tests = isNameless ? [NAMELESS_FAILING_TEST] : failingTests;
+    const tests = isNameless ? [createNamelessFailingTest()] : failingTests;
     const names: string[] = [];
     for (const { file, name } of tests)
         names.push(`${file}::${name}`);
@@ -32,7 +36,9 @@ export function formatFailingKey(failingTests: FailingTest[]): string {
 export function selectSuiteBlock(hasPassed: boolean, failKey: string, suiteFailKeys: string[]): SketchBlock {
     if (hasPassed)
         return SketchBlock.B_REMEMBER_TEST_SUITE_RESULT;
-    if (suiteFailKeys.includes(failKey))
+    // if (suiteFailKeys.includes(failKey))
+    const isRepeatFail = suiteFailKeys.includes(failKey);
+    if (isRepeatFail)
         return SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS;
     return SketchBlock.B_FIX_CODE_OF_FAILING_TESTS;
 }
@@ -41,7 +47,10 @@ export function selectRerunBlock(stillFailing: FailingTest[], rerunFailKeys: str
     const hasFailingTests = stillFailing.length > 0;
     if (!hasFailingTests)
         return SketchBlock.B_FAILING_TESTS_PASS_AGAIN;
-    if (rerunFailKeys.includes(formatFailingKey(stillFailing)))
+    // if (rerunFailKeys.includes(formatFailingKey(stillFailing)))
+    const failKey = formatFailingKey(stillFailing);
+    const isRepeatFail = rerunFailKeys.includes(failKey);
+    if (isRepeatFail)
         return SketchBlock.B_STOP_NO_TEST_REPAIRED;
     return SketchBlock.B_FIX_CODE_OF_FAILING_TESTS;
 }
