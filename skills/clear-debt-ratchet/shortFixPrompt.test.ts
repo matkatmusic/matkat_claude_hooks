@@ -6,9 +6,10 @@ import { getNewTestFirstLines, getReadAgainLine, getStopRuleLines } from "./form
 import { getDebtCheckCommand } from "./formatDebtCheck.ts";
 import { getKeptNamesRuleLine } from "./formatFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
-import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createMixedFormRepo, createRepeatedDetail, getOtherMessage, getVerbMessage, readFirstPrompt } from "./shortFixPromptTestHelpers.ts";
-import { launchLap } from "./startLapLaunch.ts";
-import { createSettings } from "./startLapLaunchTestHelper.ts";
+// import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createMixedFormRepo, createRepeatedDetail, getOtherMessage, getVerbMessage, readFirstPrompt } from "./shortFixPromptTestHelpers.ts";
+import { assertPromptSizeIsSteady, assertPromptHoldsLoop, collectRestFacts, createRepeatedDetail, getVerbMessage } from "./shortFixPromptTestHelpers.ts";
+// import { launchLap } from "./startLapLaunch.ts";
+// import { createSettings } from "./startLapLaunchTestHelper.ts";
 
 // testFormFacts.ts is turned off. startFixLap.test.ts checks the sections of a testForm prompt.
 // test("test_a_tests_phase_prompt_of_a_py_test_file_holds_only_the_form_command", () => {
@@ -32,13 +33,14 @@ import { createSettings } from "./startLapLaunchTestHelper.ts";
 //     assert.ok(prompt.includes(`${repo}/aTestHelpers.ts`));
 // });
 
-test("test_a_tests_phase_lap_writes_a_prompt_with_only_the_form_work", () => {
-    const { repo, log } = createMixedFormRepo();
-    launchLap(createSettings(repo), log, [], []);
-    const prompt = readFirstPrompt(repo);
-    assert.ok(prompt.includes("--kind testForm"));
-    assert.equal(prompt.includes(getOtherMessage()), false);
-});
+// launchLap is turned off. startFixLap.test.ts checks the prompt of a testForm fix.
+// test("test_a_tests_phase_lap_writes_a_prompt_with_only_the_form_work", () => {
+//     const { repo, log } = createMixedFormRepo();
+//     launchLap(createSettings(repo), log, [], []);
+//     const prompt = readFirstPrompt(repo);
+//     assert.ok(prompt.includes("--kind testForm"));
+//     assert.equal(prompt.includes(getOtherMessage()), false);
+// });
 
 test("test_a_rest_phase_prompt_of_each_file_kind_gives_the_full_command_and_no_lists", () => {
     for (const path of ["a.py", "a.ts", "a.css", "a.html"]) {

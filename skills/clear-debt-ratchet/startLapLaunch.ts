@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. launchSketchBox.ts replaces this file.
 // Picks the action of one lap of /clear-debt-ratchet and launches it.
 import { resolve } from "node:path";
 import { listDebtLines } from "./debtLines.ts";
@@ -146,4 +147,4 @@ function launchOpenLap(settings: LapSettings, log: DebtLog, splitFiles: string[]
     addLoadableFiles(nextState, choice.action, listLapLoadableFiles.bind(null, settings.repoRoot, openLog, lapFixFiles, factsByPath));
     writeLapState(settings.repoRoot, nextState);
     return report;
-}
+} */

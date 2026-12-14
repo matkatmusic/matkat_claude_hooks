@@ -11,7 +11,7 @@ export function getStopRuleLines(checkCommand: string): string[] {
         "Then run your last command one time with --all at the end, for all messages:",
         `    ${checkCommand} --all`,
         "Fix each message that you are allowed to fix. Then stop. Do not start the loop again.",
-        "End your answer with one line for each message that stays in your own file or on a line that you changed: left for you: <file>: <message>",
+        // "End your answer with one line for each message that stays in your own file or on a line that you changed: left for you: <file>: <message>",
     ];
 }
 

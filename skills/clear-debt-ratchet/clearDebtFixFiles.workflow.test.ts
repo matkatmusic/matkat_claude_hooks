@@ -22,11 +22,12 @@ test("the prompt gives the read instruction one time and lists each of 3 paths o
     // Verification: the list after "Paths:" holds each prompt path one time, in order.
     assert.deepEqual(run.prompts[0].split("\nPaths:\n")[1]?.split("\n"), ["/a b.ts.prompt.md", "/c.ts.prompt.md", "/d.ts.prompt.md"]);
 });
-test("the result holds the left for you lines of the helpers", async () => {
-    // Setup: the helper of one file writes one such line.  Action: run the workflow.
-    const run = await executeWorkflow(createValues(["/a.ts"], 1), [], { "/a.ts": "done\nleft for you: /a.ts: reason" });
-    assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
-});
+// The workflow reads no "left for you" line now.
+// test("the result holds the left for you lines of the helpers", async () => {
+//     // Setup: the helper of one file writes one such line.  Action: run the workflow.
+//     const run = await executeWorkflow(createValues(["/a.ts"], 1), [], { "/a.ts": "done\nleft for you: /a.ts: reason" });
+//     assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
+// });
 test("one agent runs for each file in fixFiles", async () => {
     // Setup: 7 files and 3 helpers.  Action: run the workflow.
     const run = await executeWorkflow(createValues(getSevenFiles(), 3));
@@ -52,13 +53,15 @@ test("the result holds only the number of fixed files and the files without a re
     // Setup: 3 files whose agents all end.  Action: run the workflow.
     const run = await executeWorkflow(createValues(["/c1.ts", "/c2.ts", "/c3.ts"], 2));
     // Verification: the result holds a count and one empty list, and nothing else.
-    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3, leftForYouLines: [] });
+    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3, leftForYouLines: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 3 });
 });
 test("a file whose agent gave no report is listed in filesWithoutReport", async () => {
     // Setup: 2 files; the agent of the second file gives no report.  Action: run the workflow.
     const run = await executeWorkflow(createValues(["/e1.ts", "/e2.ts"], 2), ["/e2.ts"]);
     // Verification: only the second file is listed, and it does not count as fixed.
-    assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1, leftForYouLines: [] });
+    // assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1, leftForYouLines: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: ["/e2.ts"], fixedFileCount: 1 });
 });
 test("with 3 files per agent, groups follow the fix list order and the last group is smaller", async () => {
     // Action: 7 files, 3 helpers, 3 files per agent.
@@ -89,14 +92,16 @@ test("with more helpers than groups, no agent starts with zero files", async () 
 test("every file of a group whose agent gave no report is listed in filesWithoutReport", async () => {
     // Setup: the agent of the second group gives no report.
     const run = await executeWorkflow(createValues(getSevenFiles(), 1, 3), ["/a4.ts"]);
-    assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4, leftForYouLines: [] });
+    // assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4, leftForYouLines: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: getGroupsOfThree()[1], fixedFileCount: 4 });
 });
 test("an empty fixFiles list starts no agent", async () => {
     // Setup: no files.  Action: run the workflow.
     const run = await executeWorkflow(createValues([], 4));
     // Verification: no agent ran and the result lists nothing.
     assert.equal(run.startedPaths.length, 0);
-    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0, leftForYouLines: [] });
+    // assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0, leftForYouLines: [] });
+    assert.deepEqual(run.result, { filesWithoutReport: [], fixedFileCount: 0 });
 });
 test("a path with quotes, backslashes, dollar signs and backticks reaches its agent unchanged", async () => {
     // Setup: paths with characters that can break a filled copy.

@@ -1,7 +1,7 @@
 // test-helpers
 import { writeFileSync } from "node:fs";
 import { listTestFileMessages } from "./debtPhases.ts";
-import { createEmptyLapState, writeLapState } from "./lapState.ts";
+// import { createEmptyLapState, writeLapState } from "./lapState.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import { createDebtRepo } from "./startLapLaunchTestHelper.ts";
 
@@ -16,16 +16,16 @@ export function createFormRepo(): { repo: string; log: DebtLog } {
     return { repo, log: bothLog };
 }
 
-// The test guard put one file of the form repo back to its old text.
-export function createPutBackRepo(putBackFile: string): { repo: string; log: DebtLog } {
-    const { repo, log } = createFormRepo();
-    writeLapState(repo, { ...createEmptyLapState(), putBackFiles: [`${repo}/${putBackFile}`] });
-    return { repo, log };
-}
-
-// The only debt is in a.ts, and the test guard put a.ts back.
-export function createPutBackSourceRepo(): { repo: string; log: DebtLog } {
-    const { repo, log } = createDebtRepo();
-    writeLapState(repo, { ...createEmptyLapState(), putBackFiles: [`${repo}/a.ts`] });
-    return { repo, log };
-}
+// // The test guard put one file of the form repo back to its old text.
+// export function createPutBackRepo(putBackFile: string): { repo: string; log: DebtLog } {
+//     const { repo, log } = createFormRepo();
+//     writeLapState(repo, { ...createEmptyLapState(), putBackFiles: [`${repo}/${putBackFile}`] });
+//     return { repo, log };
+// }
+//
+// // The only debt is in a.ts, and the test guard put a.ts back.
+// export function createPutBackSourceRepo(): { repo: string; log: DebtLog } {
+//     const { repo, log } = createDebtRepo();
+//     writeLapState(repo, { ...createEmptyLapState(), putBackFiles: [`${repo}/a.ts`] });
+//     return { repo, log };
+// }

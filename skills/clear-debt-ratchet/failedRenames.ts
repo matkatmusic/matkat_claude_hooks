@@ -1,4 +1,5 @@
-#!/usr/bin/env bun
+// #!/usr/bin/env bun
+/* Out of use: S_TURN_OFF_OLD. The sketch keeps no list of given-up files.
 // Usage: bun failedRenames.ts '<json list of file paths>'. A listed file gets no more fix work.
 import { resolve } from "node:path";
 import { addPutBackFiles, readLapState, writeLapState } from "./lapState.ts";
@@ -124,3 +125,4 @@ function main(): void {
 
 if (import.meta.main)
     main();
+*/

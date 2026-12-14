@@ -7,7 +7,7 @@ import { findFreePartPath } from "./findFreePartPath.ts";
 import { findSplitLine } from "./findSplitLine.ts";
 import { addPythonSplits } from "./splitPythonFile.ts";
 import { createSource } from "./formatNewFileText.ts";
-import { isNeverSplitFile } from "./lapAction.ts";
+// import { isNeverSplitFile } from "./lapAction.ts";
 // import { formatTypeErrorKey, readLapState, readTypeBaseline, writeLapState } from "./lapState.ts";
 // import { readLapState, writeLapState } from "./lapState.ts";
 import { moveTests } from "./moveTests.ts";
@@ -22,7 +22,8 @@ export interface SplitReport {
 }
 
 function isSkippedFile(filePath: string): boolean {
-    const isOtherKind = !filePath.endsWith(".ts") || isNeverSplitFile(filePath);
+    // const isOtherKind = !filePath.endsWith(".ts") || isNeverSplitFile(filePath);
+    const isOtherKind = !filePath.endsWith(".ts");
     if (isOtherKind)
         return true;
     return /\.(test|spec)\.ts$/.test(filePath);

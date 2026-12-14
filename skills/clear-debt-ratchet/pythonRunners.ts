@@ -68,15 +68,16 @@ export function readPythonRunners(repoRoot: string, pythonPaths: string[]): Pyth
     return JSON.parse(readFileSync(runnersPath, "utf8")) as PythonRunners;
 }
 
-export function listPytestMissingLines(runners: PythonRunners): string[] {
-    const lines: string[] = [];
-    for (const [folder, runner] of Object.entries(runners)) {
-        const isMissing = runner === PythonRunner.PytestMissing;
-        if (isMissing)
-            lines.push(`left for you: ${folder} names pytest, but pytest is not installed. The loop used the plain test runner.`);
-    }
-    return lines;
-}
+// The run start names a missing pytest in missingTools.
+// export function listPytestMissingLines(runners: PythonRunners): string[] {
+//     const lines: string[] = [];
+//     for (const [folder, runner] of Object.entries(runners)) {
+//         const isMissing = runner === PythonRunner.PytestMissing;
+//         if (isMissing)
+//             lines.push(`left for you: ${folder} names pytest, but pytest is not installed. The loop used the plain test runner.`);
+//     }
+//     return lines;
+// }
 
 function formatRunnerLines(runner: PythonRunner): string[] {
     const heading = ["", "## Python test runner"];

@@ -33,7 +33,8 @@ export function getPythonTestKeepLines(facts: FixFacts): string[] {
     const isPython = facts.sourcePath.endsWith(".py");
     if (!isPython)
         return [];
-    return ["When a removed test class gives two tests one name, stop. Write this one line in your report: left for you: <file>: <reason>"];
+    // return ["When a removed test class gives two tests one name, stop. Write this one line in your report: left for you: <file>: <reason>"];
+    return ["When a removed test class gives two tests one name, stop."];
 }
 
 export function getPythonTopLevelRuleLines(facts: FixFacts): string[] {
@@ -47,6 +48,6 @@ export function getPythonTopLevelRuleLines(facts: FixFacts): string[] {
         "## Top-level variables",
         "Replace each top-level variable with a getter function (getName) and call it at every use.",
         "When a getter changes how the existing code behaves, do not guess. Keep the variable.",
-        "For each kept variable, end your final answer with one line: left for you: <file>:<name>: <reason>",
+        // "For each kept variable, end your final answer with one line: left for you: <file>:<name>: <reason>",
     ];
 }

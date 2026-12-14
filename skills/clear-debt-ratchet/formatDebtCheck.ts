@@ -58,7 +58,8 @@ export function formatTestKeepSection(): string[] {
         // "A check after your work puts a file back to its old text",
         "The debt check reports each test that is off or gone.",
         // "when a test in it is off, on or gone.",
-        "When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>",
+        // "When you cannot do your task and obey these rules, stop. Write this one line in your report: left for you: <file>: <reason>",
+        "When you cannot do your task and obey these rules, stop.",
     ];
 }
 

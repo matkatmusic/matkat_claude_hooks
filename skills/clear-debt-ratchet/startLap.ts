@@ -1,4 +1,5 @@
-#!/usr/bin/env bun
+// #!/usr/bin/env bun
+/* Out of use: S_TURN_OFF_OLD. startSketchLap.ts replaces this file.
 // Starts one lap of /clear-debt-ratchet and prints what the lap has to do as one JSON object.
 import { spawnSync } from "node:child_process";
 // import { listFileNameGroups, validateFileNamesAreRenamed, type FileNameGroupLine } from "./fileNameGroupLines.ts";
@@ -107,3 +108,4 @@ function main(): void {
 if (import.meta.main) {
     main();
 }
+*/

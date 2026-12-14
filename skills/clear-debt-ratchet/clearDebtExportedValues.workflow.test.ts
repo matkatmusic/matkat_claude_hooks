@@ -10,14 +10,16 @@ test("test_two_batches_run_one_after_the_other", async () => {
     // Verification: the first batch ends before the second batch starts.
     assert.deepEqual(run.events.slice(0, 4), ["start /a1.ts", "start /a2.ts", "end /a1.ts", "end /a2.ts"]);
     assert.deepEqual(run.events.slice(4), ["start /b1.ts", "start /b2.ts", "end /b1.ts", "end /b2.ts"]);
-    assert.deepEqual(run.result, { fixedSourceCount: 4, sourcesWithoutReport: [], leftForYouLines: [] });
+    // assert.deepEqual(run.result, { fixedSourceCount: 4, sourcesWithoutReport: [], leftForYouLines: [] });
+    assert.deepEqual(run.result, { fixedSourceCount: 4, sourcesWithoutReport: [] });
 });
 
-test("test_the_result_holds_the_left_for_you_lines_of_the_helpers", async () => {
-    // Setup: the helper writes one such line.  Action: run the workflow.
-    const run = await executeValueWorkflow([createBatch(["/a.ts"])], 1, [], "done\nleft for you: /a.ts: reason");
-    assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
-});
+// The workflow reads no "left for you" line now.
+// test("test_the_result_holds_the_left_for_you_lines_of_the_helpers", async () => {
+//     // Setup: the helper writes one such line.  Action: run the workflow.
+//     const run = await executeValueWorkflow([createBatch(["/a.ts"])], 1, [], "done\nleft for you: /a.ts: reason");
+//     assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
+// });
 
 test("test_jobs_of_one_batch_never_pass_max_helpers", async () => {
     // Setup: one batch of 5 jobs and 2 helpers.
@@ -35,7 +37,8 @@ test("test_job_without_report_is_listed", async () => {
     // Action: run the workflow.
     const run = await executeValueWorkflow(batches, 2, ["/b1.ts"]);
     // Verification: only that source is listed, and it does not count as fixed.
-    assert.deepEqual(run.result, { fixedSourceCount: 1, sourcesWithoutReport: ["/b1.ts"], leftForYouLines: [] });
+    // assert.deepEqual(run.result, { fixedSourceCount: 1, sourcesWithoutReport: ["/b1.ts"], leftForYouLines: [] });
+    assert.deepEqual(run.result, { fixedSourceCount: 1, sourcesWithoutReport: ["/b1.ts"] });
 });
 
 test("test_agent_gets_the_prompt_path_of_its_job", async () => {

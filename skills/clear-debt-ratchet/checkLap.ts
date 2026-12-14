@@ -1,4 +1,5 @@
-#!/usr/bin/env bun
+// #!/usr/bin/env bun
+/* Out of use: S_TURN_OFF_OLD. scanRunDebt.ts replaces this file.
 // Reports the type errors and load crashes that a lap left behind.
 // import { existsSync, rmSync } from "node:fs";
 import { rmSync } from "node:fs";
@@ -101,3 +102,4 @@ async function main(): Promise<void> {
 if (import.meta.main) {
     main();
 }
+*/

@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { readdirSync, rmSync } from "node:fs";
 import { addPutBackFiles } from "./lapState.ts";
@@ -61,3 +62,4 @@ export function listLeftNames(repo: string, stdout: string): string[] {
     }
     return names.sort();
 }
+*/

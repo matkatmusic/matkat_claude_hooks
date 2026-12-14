@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // A file that the test guard put back keeps its bad name: no rename and no pick agent.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -105,3 +106,4 @@ test("test_the_rest_command_stops_for_put_back_names", () => {
 //     const report = JSON.parse(run.stdout);
 //     assert.deepEqual([report.action, report.leftForYou.length], ["stop", 2]);
 // });
+*/

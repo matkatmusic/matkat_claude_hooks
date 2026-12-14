@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD.
 import { writeFileSync } from "node:fs";
 import { createFolder } from "./skillBodyTestHelper.ts";
 
@@ -8,3 +9,4 @@ export function createFormRepo(): { repo: string; testText: string } {
     writeFileSync(`${repo}/a.test.ts`, testText);
     return { repo, testText };
 }
+*/

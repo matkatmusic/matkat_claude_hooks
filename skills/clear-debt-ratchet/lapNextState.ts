@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. runState.ts replaces the lap state.
 // The lap state to store after an action.
 import { LapActionName, LapPhase, listUnreportedSkippedFiles, listUntriedSplitFiles, type LapChoice, type LapFacts } from "./lapAction.ts";
 import { listPhaseLines, type DebtPhase } from "./debtPhases.ts";
@@ -35,3 +36,4 @@ export function computeNextLapState(state: LapState, choice: LapChoice, facts: L
     nextState.nextPhase = getPhaseAfter(choice.action);
     return nextState;
 }
+*/

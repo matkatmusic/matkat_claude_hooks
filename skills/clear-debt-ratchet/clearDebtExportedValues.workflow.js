@@ -13,7 +13,7 @@ function buildFixPrompt(promptPath) {
     return `Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`
 }
 const sourcesWithoutReport = []
-const leftForYouLines = []
+// const leftForYouLines = []
 let fixedSourceCount = 0
 let batchJobs = []
 let nextIndex = 0
@@ -27,11 +27,11 @@ async function runWorker() {
             sourcesWithoutReport.push(sourcePath)
             continue
         }
-        for (const line of report.split('\n'))
-            if (line.startsWith('left for you:')) {
-                log(line)
-                leftForYouLines.push(line)
-            }
+        // for (const line of report.split('\n'))
+        //     if (line.startsWith('left for you:')) {
+        //         log(line)
+        //         leftForYouLines.push(line)
+        //     }
         fixedSourceCount = fixedSourceCount + 1
     }
 }
@@ -45,4 +45,5 @@ for (const batch of valueBatches) {
     await parallel(workers)
 }
 log(`done: ${fixedSourceCount} source files, ${sourcesWithoutReport.length} without a report`)
-return { fixedSourceCount, sourcesWithoutReport, leftForYouLines }
+// return { fixedSourceCount, sourcesWithoutReport, leftForYouLines }
+return { fixedSourceCount, sourcesWithoutReport }

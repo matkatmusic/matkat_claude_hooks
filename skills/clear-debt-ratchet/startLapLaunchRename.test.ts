@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // launchLap picks the action of one lap, stores the lap state, and returns the report.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -111,3 +112,4 @@ test("test_a_typescript_rename_lap_has_no_left_for_you_line", () => {
     const report = launchLap(createSettings(repo), { ...log, exportedFunctionsToRename: renames }, [], ["a.ts"]);
     assert.equal(report.leftForYou, undefined);
 });
+*/

@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. No file imports it.
 // The facts of one prompt job. In the tests phase: the test file form work only.
 // Turned off: filterDebtLog with DebtKind.TestForm gives the form messages, and buildFixPrompt gives the facts.
 // import type { EslintMessage } from "../../debt-ratchet/debtEslint.ts";
@@ -32,3 +33,4 @@
 //     const checkCommand = getDebtCheckCommand(listCheckPaths(sourcePath, facts.testPath), DebtKind.TestForm);
 //     return { ...facts, checkCommand, isTestFormOnly: true };
 // }
+*/

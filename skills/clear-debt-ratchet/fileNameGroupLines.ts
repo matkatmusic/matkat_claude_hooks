@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. renameDebtFiles.ts prints one JSON object now.
 // The "name group:" lines that renameDebtFiles.ts prints for files that share a new name.
 import { removeFailedRenameFiles } from "./failedRenames.ts";
 import { readLapState } from "./lapState.ts";
@@ -40,3 +41,4 @@ export function validateFileNamesAreRenamed(order: { log: DebtLog; logPath: stri
         }
     }
 }
+*/

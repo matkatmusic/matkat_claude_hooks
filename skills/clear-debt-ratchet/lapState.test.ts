@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { mkdtempSync } from "node:fs";
@@ -23,3 +24,4 @@ test("test_state_written_then_read_is_the_same", () => {
     // Reading gives the same state.
     assert.deepEqual(readLapState(projectTop), state);
 });
+*/

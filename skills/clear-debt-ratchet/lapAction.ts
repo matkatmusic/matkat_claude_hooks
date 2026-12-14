@@ -1,4 +1,5 @@
 // Picks the one action of a lap call. A lap works on the first debt phase that has debt.
+/* Out of use: S_TURN_OFF_OLD. Only LapActionName below stays live.
 import type { LapState } from "./lapState.ts";
 import { listDebtMessages } from "./debtLines.ts";
 import { isNeverSplitFile, listUnreportedSkippedFiles, listUntriedSplitFiles } from "./longFileLists.ts";
@@ -10,6 +11,7 @@ export enum LapPhase {
     Values = "values",
     Fix = "fix",
 }
+*/
 
 export enum LapActionName {
     Done = "done",
@@ -22,6 +24,7 @@ export enum LapActionName {
     NameFiles = "nameFiles",
 }
 
+/* Out of use: S_TURN_OFF_OLD.
 export interface LapFacts {
     total: number;
     splitFiles: string[];
@@ -136,3 +139,4 @@ export function selectLapAction(facts: LapFacts, state: LapState, onlyPhase?: De
     }
     return selectLapStartAction(phase, facts, state);
 }
+*/

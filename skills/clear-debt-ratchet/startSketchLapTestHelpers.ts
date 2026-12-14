@@ -7,6 +7,10 @@ import { writeModLoadBaseline } from "./listModLoadFailures.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import type { LapAnswer } from "./startSketchLap.ts";
 
+export function getLongSourceText(): string {
+    return `export function getTotal(): number {\n    var total = 0;\n${"    total += 1;\n".repeat(1100)}    return total;\n}\n`;
+}
+
 // The run start writes the mod load baseline in a real run.
 export async function executeSketchLap(repo: string): Promise<LapAnswer> {
     await writeModLoadBaseline(repo);

@@ -77,7 +77,8 @@ function formatPythonRuleSection(verbs: string[]): string[] {
         ...formatVerbRule(verbs),
         "- (f) If a file outside the list uses the value, edit it too. Another helper can edit that file: read it again just before each edit, and change only the lines that hold the old name.",
         "- (g) Do not run tests. Do not commit and do not stage.",
-        "- (i) When a getter changes how existing code behaves, do not guess: keep the variable and end the final answer with one line: left for you: <file>:<name>: <reason>",
+        // "- (i) When a getter changes how existing code behaves, do not guess: keep the variable and end the final answer with one line: left for you: <file>:<name>: <reason>",
+        "- (i) When a getter changes how existing code behaves, do not guess: keep the variable.",
     ];
 }
 

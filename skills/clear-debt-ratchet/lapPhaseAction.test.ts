@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // The rules for the start of a lap and for its phases.
 import { test } from "node:test";
 import { LapActionName, LapPhase } from "./lapAction.ts";
@@ -46,3 +47,4 @@ test("test_renames_come_before_the_fix_of_the_rest_phase", () => {
 test("test_lap_limit_does_not_cut_a_lap_that_runs", () => {
     assertChoice({}, { phaseLapCounts: { rest: 10 }, nextPhase: LapPhase.Fix }, LapActionName.Fix, false);
 });
+*/

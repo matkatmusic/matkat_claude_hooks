@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD.
 import { strict as assert } from "node:assert";
 import { LapActionName, LapPhase } from "./lapAction.ts";
 import { computeNextLapState } from "./lapNextState.ts";
@@ -14,3 +15,4 @@ export function assertActionSetsThePhase(action: LapActionName, nextPhase: LapPh
     assert.equal(nextState.lapCount, 1);
     assert.deepEqual(nextState.lastLapDebtLines, ["old"]);
 }
+*/

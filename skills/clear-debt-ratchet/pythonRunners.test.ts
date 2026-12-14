@@ -4,7 +4,8 @@ import { strict as assert } from "node:assert";
 import { realpathSync } from "node:fs";
 import { createRepoWithPythonSubmodules } from "./pythonTestCommandsTestHelpers.ts";
 import { findPythonRunner, findPythonTestCommands, PythonRunner } from "./pythonTestCommands.ts";
-import { listPytestMissingLines, readPythonRunners, writePythonRunners } from "./pythonRunners.ts";
+// import { listPytestMissingLines, readPythonRunners, writePythonRunners } from "./pythonRunners.ts";
+import { readPythonRunners, writePythonRunners } from "./pythonRunners.ts";
 import { addVirtualEnvironment, createFakeToolFolder, createRepo, writeProjectFile } from "./pythonRunnersTestHelpers.ts";
 
 test("test_a_project_with_pytest_installed_keeps_pytest", () => {
@@ -66,8 +67,9 @@ test("test_a_submodule_with_its_own_environment_has_its_own_runner", () => {
     assert.deepEqual([runners[repo], runners[`${repo}/lib`]], [PythonRunner.Plain, PythonRunner.Pytest]);
 });
 
-test("test_a_missing_pytest_gives_one_left_for_you_line", () => {
-    const lines = listPytestMissingLines({ "/r": PythonRunner.PytestMissing, "/r/lib": PythonRunner.Plain });
-    assert.equal(lines.length, 1);
-    assert.ok(lines[0].startsWith("left for you:"), lines[0]);
-});
+// The run start names a missing pytest in missingTools now.
+// test("test_a_missing_pytest_gives_one_left_for_you_line", () => {
+//     const lines = listPytestMissingLines({ "/r": PythonRunner.PytestMissing, "/r/lib": PythonRunner.Plain });
+//     assert.equal(lines.length, 1);
+//     assert.ok(lines[0].startsWith("left for you:"), lines[0]);
+// });

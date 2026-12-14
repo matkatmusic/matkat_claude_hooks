@@ -1,3 +1,4 @@
+/* Out of use: S_TURN_OFF_OLD. The loop leaves no line for the user.
 // The lines that a lap leaves for the user because of Python files.
 import { LapActionName } from "./lapAction.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
@@ -27,3 +28,4 @@ export function listPythonTestLines(action: LapActionName, log: DebtLog, fixFile
     }
     return [];
 }
+*/

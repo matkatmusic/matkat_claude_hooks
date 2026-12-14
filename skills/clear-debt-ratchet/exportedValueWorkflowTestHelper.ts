@@ -12,7 +12,8 @@ interface ValueWorkflowTracker {
 }
 
 interface ValueWorkflowRun extends Omit<ValueWorkflowTracker, "inFlight"> {
-    result: { fixedSourceCount: number; sourcesWithoutReport: string[]; leftForYouLines: string[] };
+    // result: { fixedSourceCount: number; sourcesWithoutReport: string[]; leftForYouLines: string[] };
+    result: { fixedSourceCount: number; sourcesWithoutReport: string[] };
 }
 
 export function createBatch(sourcePaths: string[]): ValueBatch {

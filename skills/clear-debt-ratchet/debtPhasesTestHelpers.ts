@@ -1,4 +1,5 @@
 // test-helpers
+/* Out of use: S_TURN_OFF_OLD.
 import { strict as assert } from "node:assert";
 import type { DebtPhase } from "./debtPhases.ts";
 import { type LapActionName, selectLapAction, type LapFacts } from "./lapAction.ts";
@@ -14,3 +15,4 @@ export function assertPhaseCommand(facts: Partial<LapFacts>, onlyPhase: DebtPhas
     const choice = selectLapAction(buildLapFacts(facts), buildLapState({}), onlyPhase);
     assert.deepEqual([choice.action, choice.reason], [action, reason]);
 }
+*/

@@ -65,8 +65,10 @@ function addLog(tracker: LoopTracker, line: string): void {
     tracker.logs.push(line);
 }
 
-export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2, onlyPhase = ""): Promise<LoopRun> {
-    const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo", onlyPhase });
+// export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2, onlyPhase = ""): Promise<LoopRun> {
+export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2): Promise<LoopRun> {
+    // const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo", onlyPhase });
+    const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo" });
     const body = filled.replace("export const meta", "const meta");
     const tracker: LoopTracker = createTracker();
     const AsyncFunction = getAsyncFunctionConstructor();

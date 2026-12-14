@@ -1,8 +1,8 @@
 // test-helpers
-import { strict as assert } from "node:assert";
-import { listDebtLines } from "./debtLines.ts";
-import { LapActionName, selectLapAction } from "./lapAction.ts";
-import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
+// import { strict as assert } from "node:assert";
+// import { listDebtLines } from "./debtLines.ts";
+// import { LapActionName, selectLapAction } from "./lapAction.ts";
+// import { buildLapFacts, buildLapState } from "./lapTestHelper.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 
 export function buildLog(lineCount: number): DebtLog {
@@ -21,9 +21,9 @@ export function buildLogOfLines(lines: number[]): DebtLog {
     return log;
 }
 
-// The action of a call when the last lap started with other debt entry lines.
-export function assertActionAfterLines(lastLines: number[], lines: number[], action: LapActionName): void {
-    const state = buildLapState({ lapCount: 1, lastLapDebtLines: listDebtLines(buildLogOfLines(lastLines)) });
-    const facts = buildLapFacts({ debtLines: listDebtLines(buildLogOfLines(lines)) });
-    assert.equal(selectLapAction(facts, state).action, action);
-}
+// // The action of a call when the last lap started with other debt entry lines.
+// export function assertActionAfterLines(lastLines: number[], lines: number[], action: LapActionName): void {
+//     const state = buildLapState({ lapCount: 1, lastLapDebtLines: listDebtLines(buildLogOfLines(lastLines)) });
+//     const facts = buildLapFacts({ debtLines: listDebtLines(buildLogOfLines(lines)) });
+//     assert.equal(selectLapAction(facts, state).action, action);
+// }

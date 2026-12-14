@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // The lap start program runs as a real program in a repo.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -55,3 +56,4 @@ test("test_file_still_long_after_its_split_lap_gives_one_left_for_you_line", { t
 //     assert.equal(report.action, "fix");
 //     assert.ok(report.leftForYou.length > 0);
 // });
+*/

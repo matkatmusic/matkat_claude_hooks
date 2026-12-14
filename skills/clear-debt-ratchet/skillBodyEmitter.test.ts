@@ -7,8 +7,9 @@ import { basename } from "node:path";
 import { buildSkillBody } from "./skillBodyEmitter.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
-import { readLapState, writeLapState } from "./lapState.ts";
-import { buildLapState } from "./lapTestHelper.ts";
+// import { readLapState, writeLapState } from "./lapState.ts";
+// import { buildLapState } from "./lapTestHelper.ts";
+import { createEmptyRunState, readRunState, writeRunState } from "./runState.ts";
 import { createFolder, getMaxFileLines, writeDebtLog } from "./skillBodyTestHelper.ts";
 
 // Obsolete: startLap.ts makes the log, so a missing log is not a stop.
@@ -47,7 +48,12 @@ test("test_B_USER_INVOKES_CLEAR_DEBT_RATCHET_to_B_DEBT_FIXING_LOOP_START", () =>
     assert.ok(readFileSync(copyPath, "utf8").includes("startSketchLap.ts"));
 });
 
-test("test_skill_body_without_a_debt_log_still_has_the_loop_steps",() => {
+test("test_the_skill_body_names_the_missing_tools_field_of_the_report", () => {
+    const repo = createFolder();
+    assert.ok(buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines()).includes("missingTools"));
+});
+
+test("test_skill_body_without_a_debt_log_still_has_the_loop_steps", () => {
     // a repo with no debt log
     const repo = createFolder();
     const body = buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
@@ -55,12 +61,20 @@ test("test_skill_body_without_a_debt_log_still_has_the_loop_steps",() => {
     assert.equal(body.match(/^### Step \d+$/gm)?.length, 2);
 });
 
-test("test_build_skill_body_removes_an_old_lap_state_file", () => {
-    // a lap state that an earlier call left
+// The lap state is turned off: the run state holds the lap count now.
+// test("test_build_skill_body_removes_an_old_lap_state_file", () => {
+//     // a lap state that an earlier call left
+//     const repo = createFolder();
+//     writeLapState(repo, buildLapState({ lapCount: 1 }));
+//     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
+//     assert.equal(readLapState(repo).lapCount, 0);
+// });
+test("test_build_skill_body_removes_an_old_run_state_file", () => {
+    // a run state that an earlier call left
     const repo = createFolder();
-    writeLapState(repo, buildLapState({ lapCount: 1 }));
+    writeRunState(repo, { ...createEmptyRunState(), lapCount: 1 });
     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
-    assert.equal(readLapState(repo).lapCount, 0);
+    assert.equal(readRunState(repo).lapCount, 0);
 });
 
 test("test_skill_start_clears_old_answers", () => {

@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // A phase command checks the earlier phases with a scan that changes no file.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -70,3 +71,4 @@ test("test_a_phase_with_no_debt_has_nothing_to_do", { timeout: 60000 }, () => {
     rmSync(readDebtPaths(repo).logPath);
     assert.equal(endLine, "nothing to do: the split phase has no debt");
 });
+*/

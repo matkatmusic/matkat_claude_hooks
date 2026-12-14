@@ -1,3 +1,4 @@
+/* Turned off: S_TURN_OFF_OLD turned off the code that this file tests.
 // launchLap works on the first debt phase, and a phase command works on its phase only.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
@@ -64,3 +65,4 @@ test("test_a_phase_command_stops_when_an_earlier_phase_has_debt", () => {
     const report = launchLap({ ...createSettings(repo), onlyPhase: DebtPhase.Rest }, log, [], ["a.ts", "b.test.ts"]);
     assert.deepEqual([report.action, report.reason], ["stop", "run /clear-debt-ratchet tests first to clear 1 lines of test file form debt"]);
 });
+*/
