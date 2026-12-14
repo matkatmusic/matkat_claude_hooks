@@ -58,7 +58,7 @@ def listDecoratorNotes(
     for function in functions:
         if function.decorator_list:
             place = f"{shownPath}:{function.lineno}"
-            note = f"left for you: {place}: {oldName} has a decorator."
+            note = f"leftover: {place}: {oldName} has a decorator."
             notes.append(f"{note} A framework can use the function name.")
     return notes
 

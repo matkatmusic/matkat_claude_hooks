@@ -25,14 +25,15 @@ export function getAnswersFolder(projectTop: string): string {
     return `${getFixWorkflowFolder(projectTop)}/answers`;
 }
 
-export function getLeftForYouPath(projectTop: string): string {
-    return `${getFixWorkflowFolder(projectTop)}/leftForYou.txt`;
-}
+// The loop writes no report file of its own now.
+// export function getLeftForYouPath(projectTop: string): string {
+//     return `${getFixWorkflowFolder(projectTop)}/leftForYou.txt`;
+// }
 
 // An answer file of an earlier skill call is a wrong answer.
 export function removeProgramAnswers(projectTop: string): void {
     rmSync(getAnswersFolder(projectTop), { recursive: true, force: true });
-    rmSync(getLeftForYouPath(projectTop), { force: true });
+    // rmSync(getLeftForYouPath(projectTop), { force: true });
 }
 
 // --no-index: a tracked file in the folder must not hide the rule.

@@ -93,7 +93,7 @@ export function listLeftForYouLines(run: SpawnSyncReturns<string>): string[] {
     const outputLines = listOutputLines(run.stdout);
     const leftForYouLines: string[] = [];
     for (const line of outputLines) {
-        const isLeftForYouLine = line.startsWith("left for you:");
+        const isLeftForYouLine = line.startsWith("leftover:");
         if (isLeftForYouLine) {
             leftForYouLines.push(line);
         }

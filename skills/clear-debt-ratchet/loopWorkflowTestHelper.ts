@@ -10,8 +10,9 @@ export interface LoopReport {
     reason: string | null;
     failingTestsOfLastTestRun: string[];
     testNote: string | null;
-    leftForYouCount: number;
-    leftForYouPath: string;
+    // leftForYouCount: number;
+    // leftForYouPath: string;
+    unrepairedPlaces: string[];
     filesWithDebtCount: number;
     debtLogPath: string | null;
     filesWithoutReport: string[];
@@ -87,14 +88,14 @@ export function createTracker(): LoopTracker {
 }
 
 export function createLap(action: string, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
-    return { action, total: 3, leftForYouCount: 0, reason: "", filesWithDebtCount: 0, debtLogPath: "/logs/repo.json", lapCount: 1, testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
+    return { action, total: 3, reason: "", filesWithDebtCount: 0, debtLogPath: "/logs/repo.json", lapCount: 1, testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
 }
 
 export { createFailingTest, createRecord, createRecordFromGroups, createTestChunk, createTestJob } from "./loopRecordTestHelper.ts";
 
 // The answer of a runner whose program exited with a non-zero code. The other fields are empty.
 export function createProgramFailure(error: string): Record<string, unknown> {
-    return { hasProgramFailed: true, programError: error, action: "stop", total: 0, leftForYou: [], repairJobs: [], isSameAsLastRun: false, failingTests: [], groups: [] };
+    return { hasProgramFailed: true, programError: error, action: "stop", total: 0, repairJobs: [], isSameAsLastRun: false, failingTests: [], groups: [] };
 }
 
 export function createCheck(...problemFiles: string[]): Record<string, unknown> {

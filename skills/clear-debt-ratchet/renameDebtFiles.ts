@@ -9,7 +9,7 @@ import { formatImportText } from "./importText.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
-import { collectPythonChanges, isPythonPathText, listOldPythonStems } from "./pythonImports.ts";
+import { collectPythonChanges, isPythonPathText, listOldPythonStems, listRenamedPythonStems } from "./pythonImports.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits } from "./renameUnits.ts";
@@ -143,7 +143,7 @@ function main(): void {
     // for (const group of groups)
     //     console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);
     const { leftovers, commentLineCount } = applyRenames(repoRoot, cleanRenames);
-    console.log(JSON.stringify({ nameGroups: groups, leftoverLines: leftovers, commentLineCount }));
+    console.log(JSON.stringify({ nameGroups: groups, leftoverLines: leftovers, commentLineCount, oldPythonStems: listRenamedPythonStems(cleanRenames) }));
 }
 
 if (import.meta.main)

@@ -37,11 +37,12 @@ export function renamePythonFunction(repoRoot: string, filePath: string, oldName
     const { parsedPaths, unparsedPaths } = listPythonPaths(repoRoot);
     const leftoverLines: string[] = [];
     for (const path of unparsedPaths)
-        leftoverLines.push(`left for you: ${relative(repoRoot, path)} does not parse. The rename did not read it.`);
+        leftoverLines.push(`leftover: ${relative(repoRoot, path)} does not parse. The rename did not read it.`);
     const request = { repoRoot, file: filePath, oldName, newName, files: parsedPaths };
     const answer = executePythonScript<{ changedFiles: number; notes: string[] }>(resolve(import.meta.dirname, "renamePythonFunction.py"), request);
     leftoverLines.push(...answer.notes);
     leftoverLines.push(...listOldNameLines(repoRoot, oldName, /\.(py|sh|json|md|toml|yaml|yml|cfg|ini|txt)$/));
-    leftoverLines.push(`left for you: the Python rename tool does not follow getattr, strings, importlib or entry points. Search for ${oldName} by hand.`);
+    // A warning is not a place: the rename helper gets it as an instruction.
+    // leftoverLines.push(`left for you: the Python rename tool does not follow getattr, strings, importlib or entry points. Search for ${oldName} by hand.`);
     return { changedFiles: answer.changedFiles, leftoverLines };
 }

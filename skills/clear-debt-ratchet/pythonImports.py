@@ -68,7 +68,7 @@ def formatUnresolvedNote(
     statement: ast.stmt, sourceBytes: bytes, shownPath: str
 ) -> str:
     lineText = sourceBytes.splitlines()[statement.lineno - 1].decode("utf-8")
-    return f"left for you: {shownPath}:{statement.lineno}: {lineText.strip()}"
+    return f"leftover: {shownPath}:{statement.lineno}: {lineText.strip()}"
 
 
 def listStatementEdits(

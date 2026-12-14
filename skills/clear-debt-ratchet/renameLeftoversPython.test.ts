@@ -6,5 +6,5 @@ import { createSplitRepo } from "./splitTestHelper.ts";
 test("test_a_toml_line_with_the_old_name_is_listed_for_python", () => {
     const repo = createSplitRepo({ "pyproject.toml": "run = 'mod:userCheck'\n" });
     const lines = listOldNameLines(repo, "userCheck", /\.(py|sh|json|md|toml|yaml|yml|cfg|ini|txt)$/);
-    assert.deepEqual(lines, ["left for you: pyproject.toml:1: run = 'mod:userCheck'"]);
+    assert.deepEqual(lines, ["leftover: pyproject.toml:1: run = 'mod:userCheck'"]);
 });

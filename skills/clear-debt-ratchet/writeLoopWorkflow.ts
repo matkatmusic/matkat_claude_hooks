@@ -1,7 +1,8 @@
 // Writes the filled loop workflow into the project.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { getAnswersFolder, getLeftForYouPath, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+// import { getAnswersFolder, getLeftForYouPath, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+import { getAnswersFolder, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 // import { getMaxLapCount } from "./lapAction.ts";
 
 export interface LoopWorkflowValues {
@@ -15,7 +16,8 @@ export interface LoopWorkflowValues {
 export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValues): string {
     // Turned off, the sketch has no lap limit: __MAX_LAP_COUNT__: getMaxLapCount(),
     // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot), __ONLY_PHASE__: values.onlyPhase ?? "" };
-    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot) };
+    // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot) };
+    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot) };
     function formatPlaceholderValue(placeholder: string): string {
         const hasValue = placeholder in valuesByPlaceholder;
         if (!hasValue)
@@ -29,7 +31,8 @@ export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValu
 // Three template parts, because a workflow script cannot import. The first holds `meta`; the last holds `return`.
 export function readLoopTemplate(): string {
     // return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSteps.workflow.js`, "utf8");
-    return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopTestPhase.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSketch.workflow.js`, "utf8");
+    // return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopTestPhase.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSketch.workflow.js`, "utf8");
+    return readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopPlaces.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopTestPhase.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopSketch.workflow.js`, "utf8");
 }
 
 // export function writeLoopWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, onlyPhase?: string): string {

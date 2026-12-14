@@ -89,7 +89,7 @@ def listAmbiguousNotes(
         if isUnsure:
             place = f"{path.relative_to(repoRoot).as_posix()}:{node.lineno}"
             lineText = sourceLines[node.lineno - 1].decode("utf-8")
-            notes.append(f"left for you: {place}: {lineText.strip()}")
+            notes.append(f"leftover: {place}: {lineText.strip()}")
     return notes
 
 

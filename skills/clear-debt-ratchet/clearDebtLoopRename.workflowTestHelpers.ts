@@ -7,7 +7,8 @@ import { buildLoopWorkflow } from "./writeLoopWorkflow.ts";
 
 // The part with the loop is left out, so nothing runs until the given call.
 function buildRenamePart(call: string): string {
-    const template = readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8");
+    // const template = readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8");
+    const template = readFileSync(`${import.meta.dirname}/clearDebtLoop.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopJobs.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopRename.workflow.js`, "utf8") + readFileSync(`${import.meta.dirname}/clearDebtLoopPlaces.workflow.js`, "utf8");
     const filled = buildLoopWorkflow(template, { maxHelpers: 2, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo" });
     return `${filled.replace("export const meta", "const meta")}\nreturn await ${call}`;
 }

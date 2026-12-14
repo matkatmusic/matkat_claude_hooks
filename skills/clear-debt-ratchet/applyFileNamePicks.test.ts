@@ -61,7 +61,16 @@ test("test_the_program_prints_each_leftover_line_for_the_repair_agent", () => {
     const repo = createRepo({ "a_b.ts": "", "run.txt": "bun a_b.ts\n" });
     const run = executePicks(repo, [{ path: `${repo}/a_b.ts`, newStem: "aBParse" }]);
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["left for you: run.txt:1: bun a_b.ts"]);
+    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: run.txt:1: bun a_b.ts"]);
+});
+
+test("test_the_program_names_each_old_python_module", () => {
+    // a Python file gets a picked name
+    const repo = createRepo({ "a_B.py": "" });
+    const run = executePicks(repo, [{ path: `${repo}/a_B.py`, newStem: "printA" }]);
+    assert.equal(run.status, 0, run.stderr);
+    // the repair agent gets the old module name
+    assert.deepEqual(JSON.parse(run.stdout).oldPythonStems, ["a_B"]);
 });
 
 test("test_a_pick_for_a_missing_file_is_rejected", () => {

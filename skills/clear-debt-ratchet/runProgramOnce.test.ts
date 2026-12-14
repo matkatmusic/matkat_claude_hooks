@@ -30,15 +30,17 @@ test("test_two_runs_of_the_same_call_give_the_same_answer_file", () => {
     assert.equal(readFileSync(getAnswerPath(repo), "utf8"), firstText);
 });
 
-test("test_remove_program_answers_removes_the_old_answer_and_the_left_for_you_file", () => {
-    // an answer file and a left for you file of an earlier launch
-    const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ["left for you: old"] }));`);
+// test("test_remove_program_answers_removes_the_old_answer_and_the_left_for_you_file", () => {
+test("test_remove_program_answers_removes_the_old_answer", () => {
+    // an answer file of an earlier launch
+    // const repo = createFakeRepo(`console.log(JSON.stringify({ leftForYou: ["left for you: old"] }));`);
+    const repo = createFakeRepo(`console.log("{}");`);
     executeOnce(repo);
     const run = spawnSync("bun", [`${import.meta.dirname}/removeProgramAnswers.ts`], { cwd: repo, encoding: "utf8" });
-    // both are gone
+    // the answer file is gone
     assert.equal(run.status, 0, run.stderr);
     assert.equal(existsSync(getAnswerPath(repo)), false);
-    assert.equal(existsSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`), false);
+    // assert.equal(existsSync(`${repo}/.claude_hooks/clear-debt-ratchet/leftForYou.txt`), false);
 });
 
 test("test_loading_remove_program_answers_removes_nothing", () => {

@@ -18,7 +18,7 @@ function splitUnparsedFiles(files: PythonFile[]): PythonImports {
     for (const file of files) {
         const isUnparsed = unparsedPaths.has(file.path);
         if (isUnparsed)
-            split.unresolvedLines.push(`left for you: ${file.path} does not parse. Its imports were not changed.`);
+            split.unresolvedLines.push(`leftover: ${file.path} does not parse. Its imports were not changed.`);
         else
             split.files.push(file);
     }
@@ -43,6 +43,15 @@ export function listOldPythonStems(renames: Map<string, string>): Set<string> {
             oldStems.add(basename(oldPath, ".py"));
     }
     return oldStems;
+}
+
+// No field when no .py file got a new name: the loop then starts no search.
+export function listRenamedPythonStems(renames: Map<string, string>): string[] | undefined {
+    const stems = [...listOldPythonStems(renames)];
+    const hasNoStem = stems.length === 0;
+    if (hasNoStem)
+        return undefined;
+    return stems;
 }
 
 // A written path in a .py file changes only when a .py file is renamed.
@@ -88,6 +97,7 @@ export function collectPythonChanges(repoRoot: string, renames: Map<string, stri
         changes.newSources.set(file.path, file.source);
     changes.unresolvedLines.push(...imports.unresolvedLines);
     // changes.unresolvedLines.push("left for you: Python file renames do not follow importlib, __import__ or module names built at run time. Check them by hand.");
-    changes.unresolvedLines.push("left for you: Python file renames do not follow __import__ or module names built at run time. Check them by hand.");
+    // A warning is not a place: the repair agent gets it as an instruction.
+    // changes.unresolvedLines.push("left for you: Python file renames do not follow __import__ or module names built at run time. Check them by hand.");
     return changes;
 }

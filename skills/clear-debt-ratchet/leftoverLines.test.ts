@@ -13,7 +13,7 @@ test("test_a_line_with_the_path_of_a_renamed_style_file_is_left_for_you", () => 
     const run = executeRenameOfLog(repo, ["my-page.css"]);
     assert.equal(run.status, 0, run.stderr);
     // the line of page.html is reported
-    assert.ok(run.stdout.includes("left for you: page.html:1:"));
+    assert.ok(run.stdout.includes("leftover: page.html:1:"));
 });
 
 test("test_a_python_module_name_in_a_string_is_left_for_you", () => {

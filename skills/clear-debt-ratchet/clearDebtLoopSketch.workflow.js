@@ -29,6 +29,8 @@ async function executeHelperBox(lap) {
         report.filesWithoutReport.push(...(await executeHelperWorkflow(lap.fixScriptPath)).filesWithoutReport)
     if (lap.repairJobs)
         await executePool(lap.repairJobs, executeRepairJob)
+    if (lap.openPlaces)
+        report.unrepairedPlaces = await executePlaceRepair(lap.openPlaces)
 }
 async function executeFixBox(lap) {
     report.lapCount = report.lapCount + 1
@@ -39,7 +41,8 @@ async function executeFixBox(lap) {
 }
 // One scan and its box. Gives the box where it ends, or null when the run cannot go on.
 async function executeLap() {
-    const lap = await executeProgram('program:startSketchLap', 'Lap', `startSketchLap.ts" ${maxHelpers} ${filesPerAgent}`)
+    // const lap = await executeProgram('program:startSketchLap', 'Lap', `startSketchLap.ts" ${maxHelpers} ${filesPerAgent}`)
+    const lap = await executeProgram('program:startSketchLap', 'Lap', `startSketchLap.ts" ${maxHelpers} ${filesPerAgent} ${formatShellText(JSON.stringify(report.unrepairedPlaces))}`)
     if (lap === null)
         return null
     log(lap.block)

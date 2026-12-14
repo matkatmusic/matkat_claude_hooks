@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
+import { listRenamedPythonStems } from "./pythonImports.ts";
 import { applyRenames } from "./renameDebtFiles.ts";
 // import { getCamelCaseFileName, listFilesToRename } from "./renameList.ts";
 import { getRuleFileName, listFilesToRename } from "./renameList.ts";
@@ -69,9 +70,12 @@ function listPickRenames(picks: FileNamePick[]): Map<string, string> {
 function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
     const picks: FileNamePick[] = JSON.parse(process.argv[2]);
-    const changes = applyRenames(repoRoot, listPickRenames(picks));
+    // const changes = applyRenames(repoRoot, listPickRenames(picks));
+    const renames = listPickRenames(picks);
+    const changes = applyRenames(repoRoot, renames);
     // console.log(JSON.stringify({ leftForYou: changes.leftovers }));
-    console.log(JSON.stringify({ leftoverLines: changes.leftovers }));
+    // console.log(JSON.stringify({ leftoverLines: changes.leftovers }));
+    console.log(JSON.stringify({ leftoverLines: changes.leftovers, oldPythonStems: listRenamedPythonStems(renames) }));
 }
 
 if (import.meta.main)

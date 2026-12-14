@@ -67,7 +67,7 @@ def test_an_import_that_does_not_resolve_is_reported():
     sources = {"lib/foo_bar.py": "", "app/use.py": "import foo_bar\n"}
     source, unresolved = formatFooBarRename(sources, "lib/foo_bar.py", "app/use.py")
     assert source == "import foo_bar\n"
-    assert unresolved == ["left for you: app/use.py:1: import foo_bar"]
+    assert unresolved == ["leftover: app/use.py:1: import foo_bar"]
 
 
 def test_an_import_with_two_matches_is_reported_and_unchanged():
@@ -79,4 +79,4 @@ def test_an_import_with_two_matches_is_reported_and_unchanged():
     }
     source, unresolved = formatFooBarRename(sources, "foo_bar.py", "use.py")
     assert source == "import foo_bar\n"
-    assert unresolved == ["left for you: use.py:1: import foo_bar"]
+    assert unresolved == ["leftover: use.py:1: import foo_bar"]

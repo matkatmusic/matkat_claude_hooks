@@ -52,7 +52,7 @@ def test_a_pytest_fixture_is_not_renamed():
 def test_a_decorated_function_is_renamed_and_noted():
     run, sources = renameUserCheck({"mod.py": "@cached\n" + getDefinition()})
     assert "def validateUser" in sources["mod.py"], run.stderr
-    note = "left for you: mod.py:2: userCheck has a decorator."
+    note = "leftover: mod.py:2: userCheck has a decorator."
     assert json.loads(run.stdout)["notes"] == [
         note + " A framework can use the function name."
     ]

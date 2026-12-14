@@ -44,11 +44,11 @@ async function executeHelperWorkflow(scriptPath) {
     return result
 }
 const answersFolder = __ANSWERS_FOLDER__
-// const leftForYouPath = __LEFT_FOR_YOU_PATH__
+// const leftForYouPath = the LEFT_FOR_YOU_PATH slot, out of use
 let programCallCount = 0
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
-const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
+const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], unrepairedPlaces: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
 
 function buildSchema(properties, required) {
     return { type: 'object', properties, required }
@@ -66,7 +66,7 @@ const fileNamePickSchema = buildSchema({ picks: { type: 'array', items: buildSch
 // const checkSchema = buildSchema({ repairJobs: { type: 'array', items: buildSchema({ filePath: text, problems: textList }, ['filePath', 'problems']) } }, ['repairJobs'])
 const failedRenameList = { type: 'array', items: buildSchema({ path: text, functionName: text, error: text }, ['path', 'functionName', 'error']) }
 // const renameRunSchema = buildSchema({ failedRenames: failedRenameList }, ['failedRenames'])
-const renameRunSchema = buildSchema({ failedRenames: failedRenameList, leftLines: { type: 'array', items: text } }, ['failedRenames'])
+const renameRunSchema = buildSchema({ failedRenames: failedRenameList, leftLines: { type: 'array', items: text } }, ['failedRenames', 'leftLines'])
 const nameSchema = buildSchema({ newName: text }, ['newName'])
 // const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])

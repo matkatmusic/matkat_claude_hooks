@@ -78,17 +78,17 @@ test("test_build_skill_body_removes_an_old_run_state_file", () => {
 });
 
 test("test_skill_start_clears_old_answers", () => {
-    // an answer file and a left for you file that an earlier call left
+    // an answer file that an earlier call left
     const repo = createFolder();
     const folder = `${repo}/.claude_hooks/clear-debt-ratchet`;
     mkdirSync(`${folder}/answers`, { recursive: true });
     writeFileSync(`${folder}/answers/1.workflow.js`, "old\n");
-    writeFileSync(`${folder}/leftForYou.txt`, "old\n");
+    // writeFileSync(`${folder}/leftForYou.txt`, "old\n");
     // the skill starts again
     buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());
-    // both are gone
+    // the answer file is gone
     assert.equal(existsSync(`${folder}/answers/1.workflow.js`), false);
-    assert.equal(existsSync(`${folder}/leftForYou.txt`), false);
+    // assert.equal(existsSync(`${folder}/leftForYou.txt`), false);
 });
 
 test("test_the script reads the command text from stdin and prints only the body", () => {

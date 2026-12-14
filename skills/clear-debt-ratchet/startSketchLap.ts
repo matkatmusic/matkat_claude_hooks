@@ -91,6 +91,13 @@ function parsePositiveNumber(text: string, meaning: string): number {
     return Number(text);
 }
 
+// A place that a rename could not repair is debt: two laps with the same places stop the run.
+function addOpenPlaces(debt: RunDebt): string[] {
+    const openPlaces: string[] = JSON.parse(process.argv[4]);
+    debt.other.push(...openPlaces);
+    return openPlaces;
+}
+
 async function main(): Promise<void> {
     const maxHelpers = parsePositiveNumber(String(process.argv[2]), "the max number of helpers");
     const filesPerAgent = parsePositiveNumber(String(process.argv[3]), "the number of files per agent");
@@ -100,6 +107,7 @@ async function main(): Promise<void> {
     const { log, splitFiles } = readDebtOrder();
     const state = readRunState(repoRoot);
     const scan = await scanRunDebt(repoRoot, { log, splitFiles }, state);
+    const openPlaces = addOpenPlaces(scan.debt);
     writeRemainingDebt(repoRoot, scan.debt);
     updateTestSnapshot(repoRoot, scan.lossLines.length);
     // // A file name layer log holds only file names: its line counts make no debt.
@@ -107,7 +115,7 @@ async function main(): Promise<void> {
     // const debt = buildRunDebt(log, longFiles, [], [], []);
     // console.log(JSON.stringify({ block: selectLoopBlock(debt, []), debtCounts: countDebt(debt) }));
     const settings = { maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines };
-    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan }, state)));
+    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state)));
 }
 
 if (import.meta.main) {

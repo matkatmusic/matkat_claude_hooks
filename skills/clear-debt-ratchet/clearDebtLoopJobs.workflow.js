@@ -14,13 +14,14 @@ async function executePool(jobs, executeJob) {
         workers.push(executeWorker)
     await parallel(workers)
 }
-async function executeEditor(lines, label, phaseTitle, subject) {
+// async function executeEditor(lines, label, phaseTitle, subject) {
+async function executeEditor(lines, label, phaseTitle, subject, schema) {
     // const result = await agent([...lines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
     let runnerLines = []
     for (const path of [subject].flat())
         if (path.endsWith('.py'))
             runnerLines = pythonRunnerLines
-    const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
+    const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, schema, model: 'sonnet' })
     // logLeftForYou(result)
     if (result === null) {
         // The subject is a path, or a list of paths for a chunk of test files.
@@ -29,6 +30,7 @@ async function executeEditor(lines, label, phaseTitle, subject) {
         else
             report.filesWithoutReport.push(subject)
     }
+    return result
 }
 function executeSplitJob(maxFileLines, path) {
     // const lines = [`Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`, 'Update every import of the moved code. Find the imports with `rg`.', 'Move or split the tests so that each new file has a test file.', 'Do not run tests.']

@@ -55,6 +55,14 @@ export async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Rec
     return answer;
 }
 
+// The leftover repair agent answers with fields, each other helper with text.
+function getHelperAnswer(label: string): unknown {
+    const isLeftoverRepair = label === "rename-leftovers";
+    if (isLeftoverRepair)
+        return { unrepairedNumbers: [], foundPlaces: [] };
+    return "done";
+}
+
 function getDefaultAnswer(label: string): unknown {
     const isClear = label === "program:clearAnswers";
     if (isClear)
@@ -73,7 +81,8 @@ function getDefaultAnswer(label: string): unknown {
     const isProgram = label.startsWith("program:");
     if (isProgram)
         throw new Error(`The test gave no answer for ${label}`);
-    return "done";
+    // return "done";
+    return getHelperAnswer(label);
 }
 
 function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): unknown {

@@ -18,6 +18,7 @@ export interface BoxFields {
     valueScriptPath?: string;
     repairJobs?: RepairJob[];
     pythonRunnerLines?: string[];
+    openPlaces?: string[];
 }
 
 export interface SketchLap {
@@ -25,6 +26,7 @@ export interface SketchLap {
     log: DebtLog;
     splitFiles: string[];
     scan: RunDebtScan;
+    openPlaces: string[];
 }
 
 function launchKindFix(kind: DebtKind, extraFiles: string[], lap: SketchLap): BoxFields {
@@ -66,7 +68,12 @@ function launchOtherBox(lap: SketchLap): BoxFields {
     const lostTestFiles: string[] = [];
     for (const { filePath } of lap.scan.lossLines)
         lostTestFiles.push(filePath);
-    return launchKindFix(DebtKind.Other, lostTestFiles, lap);
+    // return launchKindFix(DebtKind.Other, lostTestFiles, lap);
+    const fields = launchKindFix(DebtKind.Other, lostTestFiles, lap);
+    const hasOpenPlaces = lap.openPlaces.length > 0;
+    if (hasOpenPlaces)
+        fields.openPlaces = lap.openPlaces;
+    return fields;
 }
 
 // The exit block and the stop block have no launcher.

@@ -60,14 +60,16 @@ async function executeFileNameApply(picks) {
     if (applied === null)
         return false
     // report.leftForYouCount += applied.leftForYouCount
-    if (applied.leftoverLines.length > 0)
-        await executeLeftoverRepair(applied.leftoverLines)
+    // if (applied.leftoverLines.length > 0)
+    //     await executeLeftoverRepair(applied.leftoverLines)
+    await executeRenameRepair(applied)
     return true
 }
-function executeLeftoverRepair(leftoverLines) {
-    const lines = [`The rename program renamed files of the project ${repoRoot}. It could not change the places below. Update each of these places.`, ...leftoverLines]
-    return executeEditor(lines, 'rename-leftovers', 'Rename', 'the leftover lines of the file rename')
-}
+// executeLeftoverRepair is in clearDebtLoopPlaces.workflow.js now.
+// function executeLeftoverRepair(leftoverLines) {
+//     const lines = [`The rename program renamed files of the project ${repoRoot}. It could not change the places below. Update each of these places.`, ...leftoverLines]
+//     return executeEditor(lines, 'rename-leftovers', 'Rename', 'the leftover lines of the file rename')
+// }
 // The program renames the files. Agents pick the names that clash and update the places that the program cannot change.
 async function executeFileRename() {
     const renamed = await executeProgram('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
@@ -78,8 +80,9 @@ async function executeFileRename() {
         if (!hasNames)
             return false
     }
-    if (renamed.leftoverLines.length > 0)
-        await executeLeftoverRepair(renamed.leftoverLines)
+    // if (renamed.leftoverLines.length > 0)
+    //     await executeLeftoverRepair(renamed.leftoverLines)
+    await executeRenameRepair(renamed)
     return true
 }
 async function executeRenames(renames) {
@@ -105,12 +108,15 @@ async function executeRenames(renames) {
         // 'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
         // 'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
         'A command prints a line for each place that it cannot change. Update each of these places.',
+        'A command on a .py file does not follow getattr, strings, importlib or entry points. Search for each old name of a .py function with `rg` and update each use.',
+        'Return in leftLines each place that still needs a change and that you could not change, as the command printed it or as path:line: text. A place that needs no change is done.',
         commitRule,
     ]
     const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)
+    addOpenPlaces(removeLeftoverPrefix(run.leftLines))
     // logLeftForYou((run.leftLines ?? []).join('\n'))
     // if (run.failedRenames.length === 0)
     //     return true

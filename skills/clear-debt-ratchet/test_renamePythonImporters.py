@@ -73,7 +73,7 @@ def test_an_ambiguous_import_of_the_function_is_noted():
     files = {"mod.py": getDefinition(), "src/mod.py": getDefinition(), "use.py": use}
     run, sources = renameUserCheck(files)
     assert sources["use.py"] == use, run.stderr
-    note = "left for you: use.py:1: from mod import userCheck"
+    note = "leftover: use.py:1: from mod import userCheck"
     assert json.loads(run.stdout)["notes"] == [note]
 
 

@@ -41,7 +41,7 @@ test("test_rename_picks_names_before_the_rename_run", async () => {
     const answers = createEndAnswers(createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/a.ts", functionName: "alpha" }, { path: "/b.ts", functionName: "beta" }] }));
     answers["name:alpha"] = [{ newName: "getAlpha" }];
     answers["name:beta"] = [{ newName: "getBeta" }];
-    answers["rename-run"] = [{ failedRenames: [] }];
+    answers["rename-run"] = [{ failedRenames: [], leftLines: [] }];
     const run = await executeLoopWorkflow(answers);
     assert.deepEqual(run.calls, [...listStartCalls(), "name:alpha", "name:beta", "rename-run", ...listEndCalls()]);
     // the run agent gets the picked names in the order of the entries
@@ -65,7 +65,7 @@ test("test_failed_renames_are_in_the_report_and_the_loop_goes_on", async () => {
     for (const entry of renames)
         answers[`name:${entry.functionName}`] = [{ newName: `get_${entry.functionName}` }];
     const failedRenames = [{ path: "/b.ts", functionName: "b", error: "one" }, { path: "/d.ts", functionName: "d", error: "two" }];
-    answers["rename-run"] = [{ failedRenames }];
+    answers["rename-run"] = [{ failedRenames, leftLines: [] }];
     const run = await executeLoopWorkflow(answers);
     // no program records a failed rename now: the next scan finds the debt again
     assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", ...listEndCalls()]);

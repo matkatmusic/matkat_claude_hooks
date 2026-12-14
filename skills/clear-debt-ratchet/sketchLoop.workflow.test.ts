@@ -6,7 +6,7 @@ import { SketchBlock } from "./sketchBlock.ts";
 import { createCodeChange, createFixLapsThenExit, createSketchLap, executeFixLap, listCallsAroundWork } from "./sketchLoop.workflowTestHelpers.ts";
 
 test("test_B_RENAME_FILES_to_B_DEBT_FIXING_LOOP_START", async () => {
-    const renamed = { nameGroups: [], leftoverLines: ["left for you: /repo/a.ts: ./bad_name"] };
+    const renamed = { nameGroups: [], leftoverLines: ["leftover: /repo/a.ts: ./bad_name"] };
     const run = await executeFixLap(createSketchLap(SketchBlock.B_RENAME_FILES, { fileNameRename: true }), { "program:renameDebtFiles": [renamed] });
     assert.deepEqual(run.calls, listCallsAroundWork(["program:renameDebtFiles", "rename-leftovers"]));
 });
@@ -19,7 +19,7 @@ test("test_B_SPLIT_FILES_to_B_DEBT_FIXING_LOOP_START", async () => {
 
 test("test_B_RENAME_FUNCTIONS_to_B_DEBT_FIXING_LOOP_START", async () => {
     const lap = createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/repo/a.ts", functionName: "thing" }] });
-    const run = await executeFixLap(lap, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [] }] });
+    const run = await executeFixLap(lap, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines: [] }] });
     assert.deepEqual(run.calls, listCallsAroundWork(["name:thing", "rename-run"]));
 });
 
