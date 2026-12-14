@@ -78,11 +78,15 @@ export function listReturnedLines(boxShapes: string[], linesBefore: string[], cu
     return returnedLines;
 }
 
-function listFirstKindLines(debt: RunDebt): string[] {
+// The type errors have the other-debt box, so the lines of that box are of both kinds.
+// function listFirstKindLines(debt: RunDebt): string[] {
+export function listBoxLines(debt: RunDebt): string[] {
     for (const kind of Object.values(DebtKind)) {
         const hasDebtOfKind = debt[kind].length > 0;
+        const isTypeKind = kind === DebtKind.TypeError;
         if (hasDebtOfKind)
-            return debt[kind];
+            // return debt[kind];
+            return isTypeKind ? [...debt.typeError, ...debt.other] : debt[kind];
     }
     return [];
 }
@@ -124,7 +128,7 @@ export function createBoxWork(state: RunState, debt: RunDebt, workDebt: RunDebt,
     const hasNoWork = !isDebtPresent(workDebt);
     if (hasNoWork)
         return { block: SketchBlock.B_STOP_NO_DEBT_REMOVED, debt: workDebt, reason: getCycleReason(state, debt) };
-    const boxLines = listFirstKindLines(workDebt);
+    const boxLines = listBoxLines(workDebt);
     const isNewLap = addNewLap(state, debt, workDebt, isRetry);
     if (!isNewLap) {
         state.cycleLines.push(...boxLines);

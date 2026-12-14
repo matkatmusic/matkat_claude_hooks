@@ -54,8 +54,10 @@ test("test_B_GENERATE_DEBT_RATCHET_LOG_to_Q_DEBT_FOUND_CHECK", { timeout: 120000
     const tsconfig = "{ \"compilerOptions\": { \"noEmit\": true, \"allowImportingTsExtensions\": true, \"types\": [] }, \"files\": [\"a.ts\"] }\n";
     // the type check reads only the tsconfig files that git holds
     const answer = await executeSketchLap(createSubmoduleSource({ "a.ts": wrongType, "a.test.ts": testText, "tsconfig.json": tsconfig }));
-    assert.equal(answer.block, SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+    // assert.equal(answer.block, SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+    assert.equal(answer.block, SketchBlock.B_FIX_OTHER_DEBT);
     assert.equal(answer.repairJobs?.length, 1);
+    assert.equal(answer.fixScriptPath, undefined);
 });
 
 test("test_a_lost_test_stays_debt_in_the_next_lap", { timeout: 120000 }, async () => {

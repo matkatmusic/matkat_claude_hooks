@@ -1,11 +1,13 @@
 // The work of each fix box of the sketch: the fields of the lap answer and the files that load.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { listBoxLines } from "./cycleItems.ts";
 import { DebtKind } from "./debtKinds.ts";
+import { filterDebtLog } from "./filterDebtLog.ts";
 import { isLoadCandidate } from "./loadCheck.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
 import type { RunDebt } from "./runDebt.ts";
-import { buildRepairJobs, type RepairJob, type RunDebtScan } from "./scanRunDebt.ts";
+import { buildUnfixedRepairJobs, type RepairJob, type RunDebtScan } from "./scanRunDebt.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { launchFixPhase, launchGlobalsFix, listLapLoadableFiles, type LapSettings } from "./startFixLap.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
@@ -68,8 +70,17 @@ function launchGlobalsBox(lap: SketchLap): BoxFields {
     return { valueScriptPath, fixScriptPath };
 }
 
-function formatRepairFields(lap: SketchLap): BoxFields {
-    return { repairJobs: buildRepairJobs(lap.scan.typeErrors, lap.scan.loadFailures) };
+// function formatRepairFields(lap: SketchLap): BoxFields {
+//     return { repairJobs: buildRepairJobs(lap.scan.typeErrors, lap.scan.loadFailures) };
+// }
+
+// No empty list: a box with repair jobs gives the next scan to its last job.
+function addRepairFields(lap: SketchLap, lostTestFiles: string[], fields: BoxFields): void {
+    const fixFiles = [...Object.keys(filterDebtLog(lap.log, DebtKind.Other).files), ...lostTestFiles];
+    const repairJobs = buildUnfixedRepairJobs(lap.settings.repoRoot, fixFiles, lap.scan);
+    const hasRepairJobs = repairJobs.length > 0;
+    if (hasRepairJobs)
+        fields.repairJobs = repairJobs;
 }
 
 // A lost test is not in the log, so its file goes to the fix phase as an extra file.
@@ -79,6 +90,7 @@ function launchOtherBox(lap: SketchLap): BoxFields {
         lostTestFiles.push(filePath);
     // return launchKindFix(DebtKind.Other, lostTestFiles, lap);
     const fields = launchKindFix(DebtKind.Other, lostTestFiles, lap);
+    addRepairFields(lap, lostTestFiles, fields);
     const hasOpenPlaces = lap.openPlaces.length > 0;
     if (hasOpenPlaces)
         fields.openPlaces = lap.openPlaces;
@@ -97,24 +109,24 @@ export function listBoxLaunchers(): Partial<Record<SketchBlock, (lap: SketchLap)
         [SketchBlock.B_REFACTOR_LONG_FUNCTIONS]: launchKindFix.bind(null, DebtKind.LongFunction, []),
         [SketchBlock.B_CONVERT_GLOBAL_VARIABLES]: launchGlobalsBox,
         [SketchBlock.B_FIX_TEST_FILE_FORM_DEBT]: launchKindFix.bind(null, DebtKind.TestForm, []),
-        [SketchBlock.B_FIX_TYPE_CHECK_DEBT]: formatRepairFields,
+        // [SketchBlock.B_FIX_TYPE_CHECK_DEBT]: formatRepairFields,
         [SketchBlock.B_FIX_OTHER_DEBT]: launchOtherBox,
     };
 }
 
-// The files of the first kind with debt are the files of the box. Each debt line starts with its path.
+// The files of the box lines. Each debt line starts with its path.
 function listBoxFiles(debt: RunDebt): string[] {
     const filePaths = new Set<string>();
-    for (const kind of Object.values(DebtKind)) {
-        for (const debtLine of debt[kind]) {
-            const filePath = debtLine.slice(0, debtLine.indexOf(": "));
-            const isCandidate = isLoadCandidate(filePath, false);
-            if (isCandidate)
-                filePaths.add(filePath);
-        }
-        const hasDebtOfKind = debt[kind].length > 0;
-        if (hasDebtOfKind)
-            break;
+    // for (const kind of Object.values(DebtKind)) {
+    //     for (const debtLine of debt[kind]) {
+    //     const hasDebtOfKind = debt[kind].length > 0;
+    //     if (hasDebtOfKind)
+    //         break;
+    for (const debtLine of listBoxLines(debt)) {
+        const filePath = debtLine.slice(0, debtLine.indexOf(": "));
+        const isCandidate = isLoadCandidate(filePath, false);
+        if (isCandidate)
+            filePaths.add(filePath);
     }
     return [...filePaths];
 }

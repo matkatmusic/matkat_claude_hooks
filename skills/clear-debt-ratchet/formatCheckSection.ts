@@ -1,6 +1,6 @@
 // The check section of a fix prompt: one command loop for every file kind.
 import type { FixFacts } from "./buildFixPrompt.ts";
-import { formatFullCheckLines, formatNoHideSentences } from "./formatDebtCheck.ts";
+import { formatFullCheckLines, formatNoHideSentences, formatTypeErrorRule } from "./formatDebtCheck.ts";
 
 // Some messages never clear, and they can hide others behind the limit of 25 per run.
 export function getStopRuleLines(checkCommand: string): string[] {
@@ -48,7 +48,7 @@ export function formatCheckSection(facts: FixFacts): string[] {
         ...getFirstRunLines(facts),
         "Fix each message that it prints. Run the command again. Repeat until it prints nothing.",
         getReadAgainLine(),
-        `In a file other than ${facts.sourcePath}, fix only a message on a line that you changed. Do not report the others.`,
+        `In a file other than ${facts.sourcePath}, fix only a message on a line that you changed. Do not report the others. ${formatTypeErrorRule()}`,
         ...getStopRuleLines(facts.checkCommand),
         ...getExitCodeLines(),
         // The command fails on other file kinds.

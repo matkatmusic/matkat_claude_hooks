@@ -28,7 +28,8 @@ test("test_clear_failure_ends_the_loop", async () => {
 
 test("test_start_lap_failure_on_a_later_lap_ends_the_loop", async () => {
     // Scenario: lap 1 starts a repair, lap 2 fails. No report step.
-    const lap = createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
+    // const lap = createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
+    const lap = createSketchLap(SketchBlock.B_FIX_OTHER_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
     const run = await executeLoopWorkflow({ "program:startSketchLap": [lap, createProgramFailure("boom")] });
     // assert.deepEqual(run.calls, [...listStartCalls(), "repair:/repo/a.ts", "program:startSketchLap", "program:closeTmuxFolders"]);
     // The repair agent is the last job of its box, so it runs the scan of lap 2.

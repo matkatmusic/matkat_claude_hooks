@@ -25,7 +25,8 @@ export function createRepairJobs(): { filePath: string; problems: string[] }[] {
 }
 
 export function createRepairLap(jobs = createRepairJobs(), extraFields: Record<string, unknown> = {}): Record<string, unknown> {
-    return createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: jobs, ...extraFields });
+    // return createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: jobs, ...extraFields });
+    return createSketchLap(SketchBlock.B_FIX_OTHER_DEBT, { repairJobs: jobs, ...extraFields });
 }
 
 // The answer of a test agent: 'recorded' or 'complete'.

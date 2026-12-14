@@ -79,8 +79,13 @@ function getNewMessageRuleLines(): string[] {
         "Run the full check again after your edits. It must show no message that the first output did not show.",
         "A message that only moved to another line or file is not new. A new line count does not make it new.",
         "When your edit adds a message, change your edit. Obey both rules, for example with small functions.",
-        "Do not repair the old messages of other kinds.",
+        // "Do not repair the old messages of other kinds.",
+        "Do not repair the old messages of other kinds. Type errors are not part of this rule.",
     ];
+}
+
+export function formatTypeErrorRule(): string {
+    return "Repair each type error that the check shows for a file in your command, also on a line that you did not change.";
 }
 
 // A command with --kind shows one kind. The full check is the same command with no --kind and no message limit.
@@ -108,7 +113,7 @@ export function formatDebtCheckSection(checkCommand: string, sourcePath: string)
         "Exit code 2 means that a path in the command does not exist. Remove that path from the command and run the command again.",
         "On exit code 3, stop and report the output.",
         // Old text: repair until the check shows no message for each file in the command.
-        `Repair until the check shows no message for ${sourcePath}. In each other file that the command names, and in each file that you add, repair only a message on a line that you changed.`,
+        `Repair until the check shows no message for ${sourcePath}. In each other file that the command names, and in each file that you add, repair only a message on a line that you changed. ${formatTypeErrorRule()}`,
         "A repair of one message must not bring back another message. When two rules pull against each other (for example the named const rule and the function length rule), pick a change that meets both, such as a new helper function.",
         // Old text: if you cannot reach 0 messages for a file, name the conflicting messages.  Also: no eslint-disable comment.
         `If you cannot reach 0 messages for ${sourcePath}, name the two messages that conflict in your report. ${formatNoHideSentences(sourcePath)}`,
