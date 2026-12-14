@@ -8,7 +8,8 @@ import { writeFileSync } from "node:fs";
 import { addPythonTestFacts } from "./projectPythonTests.ts";
 import { findPythonTestCommands } from "./pythonTestCommands.ts";
 import { createLapReport, createPythonProject, createRepoWithPythonSubmodules, formatRunnerCommand } from "./pythonTestCommandsTestHelpers.ts";
-import { mergeLapReport } from "./startLap.ts";
+// import { mergeLapReport } from "./startLap.ts";
+import { mergeLapReport } from "./checkCodeChange.ts";
 import { listLapTestFields, listSubmoduleTests } from "./submoduleTests.ts";
 import { createRepoWithChangedSubmodule, createSubmoduleSource, executeShellLine, formatPackageText } from "./submoduleTestsTestHelpers.ts";
 

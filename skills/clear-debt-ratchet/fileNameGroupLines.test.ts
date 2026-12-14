@@ -1,4 +1,6 @@
 // The name group lines of renameDebtFiles.ts are read, and a log with only file names is rejected.
+// Obsolete: renameDebtFiles.ts prints one JSON object now, so no code reads the old text lines.
+/*
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { listFileNameGroups, validateFileNamesAreRenamed } from "./fileNameGroupLines.ts";
@@ -66,3 +68,4 @@ test("test_validateFileNamesAreRenamed_passes_when_a_group_exists", () => {
     // Step: expect no throw.
     assert.doesNotThrow(validateOnlyFileNamesWithOneGroup);
 });
+*/

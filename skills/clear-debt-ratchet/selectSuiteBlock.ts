@@ -1,6 +1,22 @@
 // The four test questions of clear-debt-ratchet-sketch.mmd.
 import type { FailingTest } from "./listTestRepairBatches.ts";
+import type { RunState } from "./runState.ts";
 import { SketchBlock } from "./sketchBlock.ts";
+import { listChangedPaths } from "./testGuardChangedFiles.ts";
+
+// Before the first suite run, a run that found debt is tested even with no change.
+export function selectCodeChangeBlock(current: Record<string, string>, state: RunState): SketchBlock {
+    const testedHashes = state.suiteFileHashes ?? state.startFileHashes;
+    const hasChange = listChangedPaths(testedHashes, current).length > 0;
+    if (hasChange)
+        return SketchBlock.B_RUN_FULL_TEST_SUITE;
+    const hasNoSuiteRun = state.suiteFileHashes === undefined;
+    if (hasNoSuiteRun) {
+        if (state.hasFoundDebt)
+            return SketchBlock.B_RUN_FULL_TEST_SUITE;
+    }
+    return SketchBlock.B_RUN_IS_COMPLETE;
+}
 
 export const NAMELESS_FAILING_TEST: FailingTest = { file: "", name: "the suite failed with no test name" };
 

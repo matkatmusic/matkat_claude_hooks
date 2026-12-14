@@ -71,7 +71,9 @@ test("test_failed_renames_are_in_the_report_and_the_check_still_runs", async () 
     answers["rename-run"] = [{ failedRenames }];
     answers["program:failedRenames"] = [{ recordedCount: 2 }];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", "program:failedRenames", ...listEndCalls()]);
+    // assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", "program:failedRenames", ...listEndCalls()]);
+    // no program records a failed rename now: the next scan finds the debt again
+    assert.deepEqual(run.calls.slice(run.calls.indexOf("rename-run")), ["rename-run", ...listEndCalls()]);
     assert.deepEqual(run.report.failedRenames, failedRenames);
 });
 

@@ -68,7 +68,8 @@ test("test_a_python_rename_treats_text_files_as_a_typescript_rename_does", () =>
     assert.equal(run.status, 0, run.stderr);
     // a .md line is only counted, for the two languages
     assert.equal(readRepoFile(repo, "README.md"), markdown);
-    assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
+    // assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
+    assert.equal(JSON.parse(run.stdout).commentLineCount, 1);
     assert.ok(!run.stdout.includes("left for you: README.md"), run.stdout);
     // another text file gives a line, for the two languages
     assert.ok(run.stdout.includes("left for you: notes.txt:1:"), run.stdout);

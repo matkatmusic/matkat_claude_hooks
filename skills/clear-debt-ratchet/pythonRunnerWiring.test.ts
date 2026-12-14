@@ -9,7 +9,8 @@ import { PythonRunner } from "./pythonTestCommands.ts";
 import { writePythonRunners } from "./pythonRunners.ts";
 import { addVirtualEnvironment, createRepo, readPromptOfPythonFile, readSplitPrompt, writeProjectFile } from "./pythonRunnersTestHelpers.ts";
 import { createLapReport } from "./pythonTestCommandsTestHelpers.ts";
-import { mergeLapReport } from "./startLap.ts";
+// import { mergeLapReport } from "./startLap.ts";
+import { mergeLapReport } from "./checkCodeChange.ts";
 
 test("test_the_end_test_command_keeps_the_runner_from_before_the_run", () => {
     const repo = createRepo({ "test_a.py": "" });

@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { formatFailingKey, NAMELESS_FAILING_TEST, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
+import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { createEmptyRunState } from "./runState.ts";
+import { formatFailingKey, NAMELESS_FAILING_TEST, selectCodeChangeBlock, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
+import { createFolder } from "./skillBodyTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 
 const alpha = { file: "a.test.ts", name: "alpha" };
@@ -49,4 +53,42 @@ test("test_Q_SAME_FAILING_TESTS_CHECK_yes_to_B_STOP_NO_TEST_REPAIRED", () => {
 
 test("test_Q_SAME_FAILING_TESTS_CHECK_no_to_B_FIX_CODE_OF_FAILING_TESTS", () => {
     assert.equal(selectRerunBlock([alpha], []), SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
+});
+
+test("test_Q_CODE_CHANGED_CHECK_yes_to_B_RUN_FULL_TEST_SUITE", () => {
+    const state = { ...createEmptyRunState(), suiteFileHashes: { "/r/a.ts": "1" } };
+    assert.equal(selectCodeChangeBlock({ "/r/a.ts": "2" }, state), SketchBlock.B_RUN_FULL_TEST_SUITE);
+});
+
+test("test_Q_CODE_CHANGED_CHECK_no_to_B_RUN_IS_COMPLETE", () => {
+    // the start hashes differ, but the suite already saw this code
+    const state = { ...createEmptyRunState(), startFileHashes: { "/r/a.ts": "1" }, suiteFileHashes: { "/r/a.ts": "2" }, hasFoundDebt: true };
+    assert.equal(selectCodeChangeBlock({ "/r/a.ts": "2" }, state), SketchBlock.B_RUN_IS_COMPLETE);
+});
+
+test("test_no_suite_yet_and_debt_found_runs_the_suite", () => {
+    const state = { ...createEmptyRunState(), startFileHashes: { "/r/a.ts": "1" }, hasFoundDebt: true };
+    assert.equal(selectCodeChangeBlock({ "/r/a.ts": "1" }, state), SketchBlock.B_RUN_FULL_TEST_SUITE);
+});
+
+test("test_no_suite_yet_and_a_changed_file_runs_the_suite", () => {
+    const state = { ...createEmptyRunState(), startFileHashes: { "/r/a.ts": "1" } };
+    assert.equal(selectCodeChangeBlock({ "/r/a.ts": "2" }, state), SketchBlock.B_RUN_FULL_TEST_SUITE);
+});
+
+test("test_a_run_with_no_debt_and_no_change_is_complete", () => {
+    const state = { ...createEmptyRunState(), startFileHashes: { "/r/a.ts": "1" } };
+    assert.equal(selectCodeChangeBlock({ "/r/a.ts": "1" }, state), SketchBlock.B_RUN_IS_COMPLETE);
+});
+
+test("test_checkCodeChange_prints_the_block_and_the_test_step_lines", () => {
+    // no run state: the one file differs from the empty start hashes
+    const repo = createFolder();
+    writeFileSync(`${repo}/a.txt`, "x\n");
+    const run = spawnSync("bun", [`${import.meta.dirname}/checkCodeChange.ts`], { cwd: repo, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    const answer = JSON.parse(run.stdout);
+    assert.equal(answer.block, SketchBlock.B_RUN_FULL_TEST_SUITE);
+    assert.ok(Array.isArray(answer.testStepLines));
+    assert.deepEqual(answer.submodulesWithoutTestCommand, []);
 });

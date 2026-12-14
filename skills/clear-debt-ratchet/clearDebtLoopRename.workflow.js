@@ -59,6 +59,24 @@ async function executeFileNames(groups) {
     report.leftForYouCount += applied.leftForYouCount
     return true
 }
+function executeLeftoverRepair(leftoverLines) {
+    const lines = [`The rename program renamed files of the project ${repoRoot}. It could not change the places below. Update each of these places.`, ...leftoverLines]
+    return executeEditor(lines, 'rename-leftovers', 'Rename', 'the leftover lines of the file rename')
+}
+// The program renames the files. Agents pick the names that clash and update the places that the program cannot change.
+async function executeFileRename() {
+    const renamed = await executeProgram('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
+    if (renamed === null)
+        return false
+    if (renamed.nameGroups.length > 0) {
+        const hasNames = await executeFileNames(renamed.nameGroups)
+        if (!hasNames)
+            return false
+    }
+    if (renamed.leftoverLines.length > 0)
+        await executeLeftoverRepair(renamed.leftoverLines)
+    return true
+}
 async function executeRenames(renames) {
     await executePool(renames, executeNamePick)
     const commands = []
@@ -76,24 +94,28 @@ async function executeRenames(renames) {
         ...commands,
         'When the program refuses the new name, pick a different name and run the program again.',
         'When a command fails, rename the function by hand before you run the next command. Change the name in its file and in each file that imports or uses the old name. Find these files with `rg` in the repo.',
-        'In a hand rename, change log text and test names as for a `left for you` line.',
+        // 'In a hand rename, change log text and test names as for a `left for you` line.',
+        'In a hand rename, change log text and test names too.',
         'Add a command to failedRenames only when the hand rename also fails, with the error text. Return an empty list when no rename fails.',
-        'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
-        'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
+        // 'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
+        // 'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
+        'A command prints a line for each place that it cannot change. Update each of these places.',
         commitRule,
     ]
     const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)
-    logLeftForYou((run.leftLines ?? []).join('\n'))
-    if (run.failedRenames.length === 0)
-        return true
-    // A failed rename counts as given up: the loop goes on, and the file is left for the user.
-    // Only the paths go on the command line: a long error text can break it.
-    const failedPaths = []
-    for (const failedRename of run.failedRenames)
-        failedPaths.push(failedRename.path)
-    const record = await executeProgram('program:failedRenames', 'Rename', `failedRenames.ts" ${formatShellText(JSON.stringify(failedPaths))}`)
-    return record !== null
+    // logLeftForYou((run.leftLines ?? []).join('\n'))
+    // if (run.failedRenames.length === 0)
+    //     return true
+    // // A failed rename counts as given up: the loop goes on, and the file is left for the user.
+    // // Only the paths go on the command line: a long error text can break it.
+    // const failedPaths = []
+    // for (const failedRename of run.failedRenames)
+    //     failedPaths.push(failedRename.path)
+    // const record = await executeProgram('program:failedRenames', 'Rename', `failedRenames.ts" ${formatShellText(JSON.stringify(failedPaths))}`)
+    // return record !== null
+    // The next scan counts a failed rename again, so no program records it.
+    return true
 }

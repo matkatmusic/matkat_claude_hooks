@@ -1,31 +1,81 @@
 #!/usr/bin/env bun
-// Stores the failing tests, tells if they are the same as the last run, and batches them.
-import { readLapState, writeLapState } from "./lapState.ts";
+// Stores the result of a test run, names the next box of the sketch and groups the failing tests.
+// import { readLapState, writeLapState } from "./lapState.ts";
+import { listFileHashes } from "./fileHashes.ts";
 // import { listTestRepairBatches, type FailingTest } from "./listTestRepairBatches.ts";
 import type { FailingTest } from "./listTestRepairBatches.ts";
 import { listTestRepairGroups } from "./listTestRepairGroups.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
+import { readRunState, writeRunState, type RunState } from "./runState.ts";
+import { formatFailingKey, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
+import { SketchBlock } from "./sketchBlock.ts";
 
-export function storeFailingTests(repoRoot: string, testNames: string[]): { isSameAsLastRun: boolean; failingTests: string[] } {
-    const failingTests = [...testNames].sort();
-    const state = readLapState(repoRoot);
-    // An undefined list gives undefined, so the first run is never the same.
-    const isSameAsLastRun = JSON.stringify(state.lastFailingTests) === JSON.stringify(failingTests);
-    writeLapState(repoRoot, { ...state, lastFailingTests: failingTests });
-    return { isSameAsLastRun, failingTests };
+export enum TestRunKind {
+    Suite = "suite",
+    Rerun = "rerun",
 }
 
-// The batches come first: a bad path throws before the state file changes.
+export interface TestRun { kind: TestRunKind; hasPassed: boolean; failingTests: FailingTest[]; note: string }
+
+// export function storeFailingTests(repoRoot: string, testNames: string[]): { isSameAsLastRun: boolean; failingTests: string[] } {
+//     const failingTests = [...testNames].sort();
+//     const state = readLapState(repoRoot);
+//     // An undefined list gives undefined, so the first run is never the same.
+//     const isSameAsLastRun = JSON.stringify(state.lastFailingTests) === JSON.stringify(failingTests);
+//     writeLapState(repoRoot, { ...state, lastFailingTests: failingTests });
+//     return { isSameAsLastRun, failingTests };
+// }
+
+function selectBlockOfRun(run: TestRun, state: RunState): SketchBlock {
+    const isRerun = run.kind === TestRunKind.Rerun;
+    if (isRerun)
+        return selectRerunBlock(run.failingTests, state.rerunFailKeys);
+    return selectSuiteBlock(run.hasPassed, formatFailingKey(run.failingTests), state.suiteFailKeys);
+}
+
+// A test with no file cannot go to a repair agent.
+function listGroupsOfBlock(block: SketchBlock, failingTests: FailingTest[]): ReturnType<typeof listTestRepairGroups> {
+    const isRepair = block === SketchBlock.B_FIX_CODE_OF_FAILING_TESTS;
+    if (!isRepair)
+        return [];
+    for (const failingTest of failingTests) {
+        const hasNoFile = failingTest.file === "";
+        if (hasNoFile)
+            return [];
+    }
+    return listTestRepairGroups(failingTests);
+}
+
+// The hashes are of the code that this suite run tested, passed or failed.
+function addSuiteRun(repoRoot: string, run: TestRun, state: RunState): void {
+    state.suiteFileHashes = listFileHashes(repoRoot);
+    if (!run.hasPassed)
+        state.suiteFailKeys.push(formatFailingKey(run.failingTests));
+}
+
+function addRerun(run: TestRun, state: RunState): void {
+    const hasFailingTests = run.failingTests.length > 0;
+    if (hasFailingTests)
+        state.rerunFailKeys.push(formatFailingKey(run.failingTests));
+}
+
+// The groups come first: a bad path throws before the state file changes.
+export function storeTestRun(repoRoot: string, run: TestRun): { block: SketchBlock; groups: ReturnType<typeof listTestRepairGroups>; failingTests: FailingTest[] } {
+    const state = readRunState(repoRoot);
+    const block = selectBlockOfRun(run, state);
+    const groups = listGroupsOfBlock(block, run.failingTests);
+    const isSuite = run.kind === TestRunKind.Suite;
+    if (isSuite)
+        addSuiteRun(repoRoot, run, state);
+    else
+        addRerun(run, state);
+    writeRunState(repoRoot, state);
+    return { block, groups, failingTests: run.failingTests };
+}
+
 function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
-    const failingTests: FailingTest[] = JSON.parse(process.argv[2]);
-    // const batches = listTestRepairBatches(failingTests);
-    const groups = listTestRepairGroups(failingTests);
-    const names: string[] = [];
-    for (const failingTest of failingTests)
-        names.push(failingTest.name);
-    // console.log(JSON.stringify({ ...storeFailingTests(repoRoot, names), batches }));
-    console.log(JSON.stringify({ ...storeFailingTests(repoRoot, names), groups }));
+    console.log(JSON.stringify(storeTestRun(repoRoot, JSON.parse(process.argv[2]))));
 }
 
 if (import.meta.main) {

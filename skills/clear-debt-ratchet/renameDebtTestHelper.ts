@@ -76,11 +76,21 @@ export function renameTexts(files: Record<string, string>): { repo: string; run:
 }
 
 export function readCommentLineCount(run: SpawnSyncReturns<string>): number {
-    return Number(run.stdout.match(/comment lines with an old name: (\d+)/)![1]);
+    // return Number(run.stdout.match(/comment lines with an old name: (\d+)/)![1]);
+    return JSON.parse(run.stdout).commentLineCount;
+}
+
+// renameDebtFiles.ts prints one JSON object. The function rename programs print text lines.
+function listOutputLines(stdout: string): string[] {
+    const isJson = stdout.startsWith("{");
+    if (isJson)
+        return JSON.parse(stdout).leftoverLines;
+    return stdout.split("\n");
 }
 
 export function listLeftForYouLines(run: SpawnSyncReturns<string>): string[] {
-    const outputLines = run.stdout.split("\n");
+    // const outputLines = run.stdout.split("\n");
+    const outputLines = listOutputLines(run.stdout);
     const leftForYouLines: string[] = [];
     for (const line of outputLines) {
         const isLeftForYouLine = line.startsWith("left for you:");

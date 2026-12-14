@@ -1,0 +1,42 @@
+// The rename part of the loop workflow, run alone with fake agents.
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
+import { createGroup, createNameAnswers } from "./clearDebtLoopFileNames.workflowTestHelpers.ts";
+import { executeRenamePart } from "./clearDebtLoopRename.workflowTestHelpers.ts";
+
+test("test_B_RENAME_FILES_gives_the_leftover_lines_to_one_editor_agent", async () => {
+    const answers = { "program:renameDebtFiles": [{ nameGroups: [], leftoverLines: ["left for you: run.txt:1: bun a-b.ts"] }] };
+    const run = await executeRenamePart("executeFileRename()", answers);
+    assert.deepEqual(run.calls, ["program:renameDebtFiles", "rename-leftovers"]);
+    assert.equal(run.result, true);
+});
+
+test("test_B_RENAME_FILES_with_no_leftover_line_runs_no_editor_agent", async () => {
+    const answers = { "program:renameDebtFiles": [{ nameGroups: [], leftoverLines: [] }] };
+    const run = await executeRenamePart("executeFileRename()", answers);
+    assert.deepEqual(run.calls, ["program:renameDebtFiles"]);
+    assert.equal(run.result, true);
+});
+
+test("test_B_RENAME_FILES_gives_a_name_group_to_a_pick_agent", async () => {
+    const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
+    const answers = createNameAnswers([group]);
+    answers["program:renameDebtFiles"] = [{ nameGroups: [group], leftoverLines: [] }];
+    const run = await executeRenamePart("executeFileRename()", answers);
+    assert.deepEqual(run.calls, ["program:renameDebtFiles", "file-names:/repo/a_b.ts", "program:applyFileNamePicks"]);
+});
+
+test("test_B_RENAME_FILES_stops_when_the_program_fails", async () => {
+    const answers = { "program:renameDebtFiles": [{ hasProgramFailed: true, programError: "name taken" }] };
+    const run = await executeRenamePart("executeFileRename()", answers);
+    assert.equal(run.result, false);
+});
+
+test("test_B_RENAME_FUNCTIONS_goes_on_after_a_failed_rename_with_no_record_program", async () => {
+    // the next scan finds the debt again, so no program records the failed rename
+    const answers = { "name:value": [{ newName: "getValue" }], "rename-run": [{ failedRenames: [{ path: "/repo/a.ts", functionName: "value", error: "taken" }] }], "program:failedRenames": [{}] };
+    const renames = [{ path: "/repo/a.ts", functionName: "value" }];
+    const run = await executeRenamePart(`executeRenames(${JSON.stringify(renames)})`, answers);
+    assert.deepEqual(run.calls, ["name:value", "rename-run"]);
+    assert.equal(run.result, true);
+});
