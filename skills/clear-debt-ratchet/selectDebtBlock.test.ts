@@ -1,33 +1,31 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildRunDebt, formatDebtKey } from "./runDebt.ts";
-import { selectFixBlock, selectLoopBlock } from "./selectDebtBlock.ts";
+import { buildRunDebt } from "./runDebt.ts";
+import { selectFixBlock } from "./selectDebtBlock.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 
-test("test_Q_DEBT_FOUND_CHECK_no_to_B_EXIT_DEBT_FIXING_LOOP", () => {
-    const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
-    assert.equal(selectLoopBlock(debt, []), SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
-});
-
-test("test_Q_DEBT_FOUND_CHECK_yes_to_Q_SAME_DEBT_AS_LAST_LAP_CHECK", () => {
-    const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
-    debt.typeError.push("/r/a.ts: TS2322: x");
-    assert.equal(selectLoopBlock(debt, []), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
-});
-
-test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_yes_to_B_STOP_NO_DEBT_REMOVED", () => {
-    const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
-    debt.other.push("/r/a.ts: long comment");
-    const debtKeys = [formatDebtKey(debt), "second key", "third key"];
-    assert.equal(selectLoopBlock(debt, debtKeys), SketchBlock.B_STOP_NO_DEBT_REMOVED);
-});
-
-test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_no_to_Q_NEEDS_RENAMING_DEBT_CHECK", () => {
-    const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
-    debt.fileName.push("/r/a-b.ts: bad file name");
-    assert.equal(selectLoopBlock(debt, []), SketchBlock.B_RENAME_FILES);
-});
+// The tests of the loop questions are in stuckItemsArrows.test.ts: selectLoopBlock is turned off.
+// test("test_Q_DEBT_FOUND_CHECK_no_to_B_EXIT_DEBT_FIXING_LOOP", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     assert.equal(selectLoopBlock(debt, []), SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
+// });
+// test("test_Q_DEBT_FOUND_CHECK_yes_to_Q_SAME_DEBT_AS_LAST_LAP_CHECK", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     debt.typeError.push("/r/a.ts: TS2322: x");
+//     assert.equal(selectLoopBlock(debt, []), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+// });
+// test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_yes_to_B_STOP_NO_DEBT_REMOVED", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     debt.other.push("/r/a.ts: long comment");
+//     const debtKeys = [formatDebtKey(debt), "second key", "third key"];
+//     assert.equal(selectLoopBlock(debt, debtKeys), SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// });
+// test("test_Q_SAME_DEBT_AS_LAST_LAP_CHECK_no_to_Q_NEEDS_RENAMING_DEBT_CHECK", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     debt.fileName.push("/r/a-b.ts: bad file name");
+//     assert.equal(selectLoopBlock(debt, []), SketchBlock.B_RENAME_FILES);
+// });
 
 test("test_Q_NEEDS_RENAMING_DEBT_CHECK_yes_to_B_RENAME_FILES", () => {
     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);

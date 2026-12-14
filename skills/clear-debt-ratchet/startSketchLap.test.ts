@@ -87,15 +87,16 @@ test("test_local_names_with_no_exported_name_go_to_a_fix_helper", { timeout: 120
     assert.ok(existsSync(String(answer.fixScriptPath)));
 });
 
-test("test_a_second_lap_with_no_change_gives_the_stop", { timeout: 120000 }, async () => {
-    const repo = createRepo({ "a.ts": getSourceText() });
-    await executeSketchLap(repo);
-    // const second = await executeSketchLap(repo);
-    const second = await executeSketchLap(repo, [], 2);
-    assert.equal(second.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
-    assert.deepEqual(Object.keys(second), ["block", "debtCounts"]);
-    assert.ok(readFileSync(getRemainingDebtPath(repo), "utf8").startsWith(`${repo}/a.ts: `));
-});
+// Turned off: a lap with no change now sets its items aside and goes on. See stuckLap.test.ts.
+// test("test_a_second_lap_with_no_change_gives_the_stop", { timeout: 120000 }, async () => {
+//     const repo = createRepo({ "a.ts": getSourceText() });
+//     await executeSketchLap(repo);
+//     // const second = await executeSketchLap(repo);
+//     const second = await executeSketchLap(repo, [], 2);
+//     assert.equal(second.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+//     assert.deepEqual(Object.keys(second), ["block", "debtCounts"]);
+//     assert.ok(readFileSync(getRemainingDebtPath(repo), "utf8").startsWith(`${repo}/a.ts: `));
+// });
 
 test("test_a_fix_lap_stores_its_debt_and_its_loadable_files", { timeout: 120000 }, async () => {
     const repo = createRepo({ "a.ts": getSourceText() });

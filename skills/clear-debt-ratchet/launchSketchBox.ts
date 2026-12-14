@@ -1,4 +1,5 @@
 // The work of each fix box of the sketch: the fields of the lap answer and the files that load.
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DebtKind } from "./debtKinds.ts";
 import { isLoadCandidate } from "./loadCheck.ts";
@@ -19,6 +20,7 @@ export interface BoxFields {
     repairJobs?: RepairJob[];
     pythonRunnerLines?: string[];
     openPlaces?: string[];
+    stuckPlaces?: string[];
 }
 
 export interface SketchLap {
@@ -27,6 +29,8 @@ export interface SketchLap {
     splitFiles: string[];
     scan: RunDebtScan;
     openPlaces: string[];
+    stuckPlaces?: string[];
+    nameLog?: DebtLog;
 }
 
 function launchKindFix(kind: DebtKind, extraFiles: string[], lap: SketchLap): BoxFields {
@@ -34,7 +38,12 @@ function launchKindFix(kind: DebtKind, extraFiles: string[], lap: SketchLap): Bo
     return { fixScriptPath };
 }
 
-function formatFileNameFields(): BoxFields {
+// function formatFileNameFields(): BoxFields {
+//     return { fileNameRename: true };
+// }
+// The rename program reads the log on disk: it gets only the names that are not stuck.
+function formatFileNameFields(lap: SketchLap): BoxFields {
+    writeFileSync(lap.settings.logPath, JSON.stringify(lap.nameLog ?? lap.log));
     return { fileNameRename: true };
 }
 
@@ -73,6 +82,9 @@ function launchOtherBox(lap: SketchLap): BoxFields {
     const hasOpenPlaces = lap.openPlaces.length > 0;
     if (hasOpenPlaces)
         fields.openPlaces = lap.openPlaces;
+    const hasStuckPlaces = hasOpenPlaces && lap.stuckPlaces !== undefined && lap.stuckPlaces.length > 0;
+    if (hasStuckPlaces)
+        fields.stuckPlaces = lap.stuckPlaces;
     return fields;
 }
 

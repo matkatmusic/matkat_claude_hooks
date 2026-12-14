@@ -54,5 +54,6 @@ async function executeSuiteRun(skipWhenComplete) {
     report.submodulesWithoutTestCommand = check.submodulesWithoutTestCommand
     if (run.outcome === 'complete')
         return { block: check.block }
+    report.hasSuiteRun = true
     return executeReadRecord(recordNumber, check.testStepLines)
 }

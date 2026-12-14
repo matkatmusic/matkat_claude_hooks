@@ -13,6 +13,8 @@ export interface LoopReport {
     // leftForYouCount: number;
     // leftForYouPath: string;
     unrepairedPlaces: string[];
+    stuckItems: string[];
+    hasSuiteRun: boolean;
     filesWithDebtCount: number;
     debtLogPath: string | null;
     filesWithoutReport: string[];

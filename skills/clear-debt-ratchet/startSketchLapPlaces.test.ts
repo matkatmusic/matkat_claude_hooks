@@ -14,10 +14,11 @@ test("test_only_open_places_give_the_other_debt_box", { timeout: 120000 }, async
     assert.deepEqual(answer.openPlaces, ["a.txt:1: x"]);
 });
 
-test("test_the_same_open_places_two_times_stop_the_run", { timeout: 120000 }, async () => {
-    const repo = createRepo({ "a.txt": "x\n" });
-    await executeSketchLap(repo, ["a.txt:1: x"]);
-    // const second = await executeSketchLap(repo, ["a.txt:1: x"]);
-    const second = await executeSketchLap(repo, ["a.txt:1: x"], 2);
-    assert.equal(second.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
-});
+// Turned off: a stuck place now gets one retry first. See stuckLap.test.ts.
+// test("test_the_same_open_places_two_times_stop_the_run", { timeout: 120000 }, async () => {
+//     const repo = createRepo({ "a.txt": "x\n" });
+//     await executeSketchLap(repo, ["a.txt:1: x"]);
+//     // const second = await executeSketchLap(repo, ["a.txt:1: x"]);
+//     const second = await executeSketchLap(repo, ["a.txt:1: x"], 2);
+//     assert.equal(second.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// });

@@ -58,7 +58,8 @@ const answersFolder = __ANSWERS_FOLDER__
 // let programCallCount: in clearDebtLoopPrograms.workflow.js now.
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
-const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], unrepairedPlaces: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
+// const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], unrepairedPlaces: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
+const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, stuckItems: [], changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], hasSuiteRun: false, failingTests: [], filesWithoutReport: [], failedRenames: [], unrepairedPlaces: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
 
 function buildSchema(properties, required) {
     return { type: 'object', properties, required }

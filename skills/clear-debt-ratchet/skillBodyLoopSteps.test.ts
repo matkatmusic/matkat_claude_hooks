@@ -14,6 +14,14 @@ test("test_first_step_holds_the_workflow_input", () => {
     assert.ok(listLoopSteps("/p/loop.workflow.js")[0].includes(`{"scriptPath":"/p/loop.workflow.js"}`));
 });
 
+test("test_the_report_step_tells_the_user_each_stuck_item", () => {
+    assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("stuckItems"));
+});
+
+test("test_the_report_step_tells_the_user_when_no_test_suite_ran", () => {
+    assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("hasSuiteRun"));
+});
+
 /* The prose loop steps went out of use: the loop is now clearDebtLoop.workflow.js.
 function assertLoopStepsAreSix(): void {
     // start, split, phase, check, test, last

@@ -14,10 +14,14 @@ export interface RunState {
     loadableFiles: string[];
     // The answer of the latest lap with a box, so a second scan of that call gives it again.
     lastLap?: { callNumber: number; answer: object };
+    // The debt lines that a box could not repair, and those that had their new try.
+    stuckLines: string[];
+    retriedLines: string[];
+    lastBox?: { lines: string[]; isRetry: boolean };
 }
 
 export function createEmptyRunState(): RunState {
-    return { lapCount: 0, debtKeys: [], suiteFailKeys: [], rerunFailKeys: [], hasFoundDebt: false, startFileHashes: {}, suiteFileHashes: undefined, loadableFiles: [] };
+    return { lapCount: 0, debtKeys: [], suiteFailKeys: [], rerunFailKeys: [], hasFoundDebt: false, startFileHashes: {}, suiteFileHashes: undefined, loadableFiles: [], stuckLines: [], retriedLines: [] };
 }
 
 export function getRunStatePath(projectTop: string): string {

@@ -8,7 +8,7 @@ import type { TypeCheckError } from "./typeChecks.ts";
 
 export type RunDebt = Record<DebtKind, string[]>;
 
-function createEmptyDebt(): RunDebt {
+export function createEmptyDebt(): RunDebt {
     const debt = {} as RunDebt;
     for (const kind of Object.values(DebtKind))
         debt[kind] = [];

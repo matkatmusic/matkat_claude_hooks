@@ -5,10 +5,28 @@ import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { writeModLoadBaseline } from "./listModLoadFailures.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
+import { SketchBlock } from "./sketchBlock.ts";
 import type { LapAnswer } from "./startSketchLap.ts";
 
 export function getLongSourceText(): string {
     return `export function getTotal(): number {\n    var total = 0;\n${"    total += 1;\n".repeat(1100)}    return total;\n}\n`;
+}
+
+// Runs laps with no change to the files until the stop.
+export async function listLapsUntilStop(repo: string, openPlaces: string[] = []): Promise<LapAnswer[]> {
+    const laps: LapAnswer[] = [];
+    while (laps.at(-1)?.block !== SketchBlock.B_STOP_NO_DEBT_REMOVED) {
+        laps.push(await executeSketchLap(repo, openPlaces, laps.length + 1));
+        assert.ok(laps.length < 15, "the run does not end");
+    }
+    return laps;
+}
+
+export function listLapBlocks(laps: LapAnswer[]): SketchBlock[] {
+    const blocks: SketchBlock[] = [];
+    for (const lap of laps)
+        blocks.push(lap.block);
+    return blocks;
 }
 
 // The run start writes the mod load baseline in a real run.

@@ -1,43 +1,40 @@
 #!/usr/bin/env bun
 // Scans the whole repo for one lap and prints the next box of the sketch as one JSON object.
-import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { DebtKind } from "./debtKinds.ts";
-import { listBoxLaunchers, listBoxLoadableFiles, type BoxFields, type SketchLap } from "./launchSketchBox.ts";
-import { readDebtOrder, readDebtPaths } from "./orderDebtFixes.ts";
-import { listPythonPaths } from "./pythonChecks.ts";
-import { listProjectRunnerLines } from "./pythonRunners.ts";
-import { formatDebtKey, type RunDebt } from "./runDebt.ts";
-import { readRunState, writeRunState, type RunState } from "./runState.ts";
+import { readDebtPaths } from "./orderDebtFixes.ts";
+import { listNameLines, readLapOrder } from "./readLapOrder.ts";
+import type { RunDebt } from "./runDebt.ts";
+import { readRunState } from "./runState.ts";
 // import { buildRunDebt, type RunDebt } from "./runDebt.ts";
 import { scanRunDebt } from "./scanRunDebt.ts";
-import { selectLoopBlock } from "./selectDebtBlock.ts";
-import type { SketchBlock } from "./sketchBlock.ts";
+import { buildLapAnswer } from "./sketchLapAnswer.ts";
 import { writeTestSnapshot } from "./testGuardPart4.ts";
 import { removeEarlierTmuxFolders } from "./tmuxFolders.ts";
 import { getRemainingDebtPath } from "./writeRunReport.ts";
 
-export interface LapAnswer extends BoxFields {
-    block: SketchBlock;
-    debtCounts: Record<string, number>;
-}
+export type { LapAnswer } from "./sketchLapAnswer.ts";
 
-// The output is captured, so only the JSON object reaches stdout.
-function scanRepo(): void {
-    const programPath = `${import.meta.dirname}/../../debt-ratchet/debtRatchetReport.ts`;
-    const run = spawnSync("bun", [programPath], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-    const hasFailed = run.status !== 0;
-    if (hasFailed)
-        throw new Error(`${programPath} failed: ${run.error?.message ?? run.stderr}`);
-}
-
-function countDebt(debt: RunDebt): Record<string, number> {
-    const debtCounts: Record<string, number> = {};
-    for (const kind of Object.values(DebtKind))
-        debtCounts[kind] = debt[kind].length;
-    return debtCounts;
-}
+// LapAnswer, countDebt and listRunnerFields are in sketchLapAnswer.ts now. scanRepo is in readLapOrder.ts now.
+// Old lap answer, turned off: a repeated debt stopped the run at once.
+// function addFixLap(state: RunState, lap: SketchLap): void {
+//     state.debtKeys.push(formatDebtKey(lap.scan.debt));
+//     ...
+// }
+// function buildLapAnswer(lap: SketchLap, state: RunState, callNumber: number): LapAnswer {
+//     const { repoRoot } = lap.settings;
+//     const block = selectLoopBlock(lap.scan.debt, state.debtKeys);
+//     const answer = { block, debtCounts: countDebt(lap.scan.debt) };
+//     const launchBox = listBoxLaunchers()[block];
+//     if (launchBox === undefined)
+//         return answer;
+//     const fields = launchBox(lap);
+//     addFixLap(state, lap);
+//     const lapAnswer = { ...answer, ...fields, ...listRunnerFields(repoRoot) };
+//     state.lastLap = { callNumber, answer: lapAnswer };
+//     writeRunState(repoRoot, state);
+//     return lapAnswer;
+// }
 
 // The lines are in the order of the sketch questions, so the stuck kind comes first.
 function writeRemainingDebt(repoRoot: string, debt: RunDebt): void {
@@ -51,42 +48,6 @@ function updateTestSnapshot(repoRoot: string, lossCount: number): void {
     const hasLosses = lossCount > 0;
     if (!hasLosses)
         writeTestSnapshot(repoRoot);
-}
-
-// The helpers that edit a .py file get these lines.
-function listRunnerFields(repoRoot: string): BoxFields {
-    const pythonPaths = listPythonPaths(repoRoot);
-    const hasPythonFiles = pythonPaths.length > 0;
-    if (!hasPythonFiles)
-        return {};
-    return { pythonRunnerLines: listProjectRunnerLines(repoRoot, pythonPaths) };
-}
-
-function addFixLap(state: RunState, lap: SketchLap): void {
-    state.debtKeys.push(formatDebtKey(lap.scan.debt));
-    state.hasFoundDebt = true;
-    state.lapCount += 1;
-    state.loadableFiles = [...new Set([...state.loadableFiles, ...listBoxLoadableFiles(lap)])];
-}
-
-// The state changes after the launch: a launch that fails must not count as a lap.
-// function buildLapAnswer(lap: SketchLap, state: RunState): LapAnswer {
-function buildLapAnswer(lap: SketchLap, state: RunState, callNumber: number): LapAnswer {
-    const { repoRoot } = lap.settings;
-    const block = selectLoopBlock(lap.scan.debt, state.debtKeys);
-    const answer = { block, debtCounts: countDebt(lap.scan.debt) };
-    const launchBox = listBoxLaunchers()[block];
-    if (launchBox === undefined)
-        return answer;
-    const fields = launchBox(lap);
-    addFixLap(state, lap);
-    // writeRunState(repoRoot, state);
-    // return { ...answer, ...fields, ...listRunnerFields(repoRoot) };
-    const lapAnswer = { ...answer, ...fields, ...listRunnerFields(repoRoot) };
-    // One write holds the debt key and the answer, so they cannot differ.
-    state.lastLap = { callNumber, answer: lapAnswer };
-    writeRunState(repoRoot, state);
-    return lapAnswer;
 }
 
 function printStoredLap(repoRoot: string, callNumber: number): boolean {
@@ -106,7 +67,7 @@ function parsePositiveNumber(text: string, meaning: string): number {
     return Number(text);
 }
 
-// A place that a rename could not repair is debt: two laps with the same places stop the run.
+// A place that a rename could not repair is debt: it follows the stuck item rules.
 function addOpenPlaces(debt: RunDebt): string[] {
     const openPlaces: string[] = JSON.parse(process.argv[4]);
     debt.other.push(...openPlaces);
@@ -116,10 +77,13 @@ function addOpenPlaces(debt: RunDebt): string[] {
 async function printNewLap(paths: ReturnType<typeof readDebtPaths>, maxHelpers: number, filesPerAgent: number, callNumber: number): Promise<void> {
     const { repoRoot, logPath, maxFileLines } = paths;
     removeEarlierTmuxFolders(repoRoot);
-    scanRepo();
-    const { log, splitFiles } = readDebtOrder();
+    // scanRepo();
+    // const { log, splitFiles } = readDebtOrder();
     const state = readRunState(repoRoot);
+    const { log, splitFiles, isNameScan, nameLog } = readLapOrder(state);
     const scan = await scanRunDebt(repoRoot, { log, splitFiles }, state);
+    if (nameLog)
+        scan.debt.fileName = listNameLines(nameLog);
     const openPlaces = addOpenPlaces(scan.debt);
     writeRemainingDebt(repoRoot, scan.debt);
     updateTestSnapshot(repoRoot, scan.lossLines.length);
@@ -129,7 +93,8 @@ async function printNewLap(paths: ReturnType<typeof readDebtPaths>, maxHelpers: 
     // console.log(JSON.stringify({ block: selectLoopBlock(debt, []), debtCounts: countDebt(debt) }));
     const settings = { maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines };
     // console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state)));
-    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state, callNumber)));
+    // console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state, callNumber)));
+    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces, nameLog }, state, callNumber, isNameScan)));
 }
 
 // The stored answer comes before every other step: a new scan removes the folders of the box.

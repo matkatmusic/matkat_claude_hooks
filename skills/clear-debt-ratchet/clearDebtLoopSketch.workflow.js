@@ -48,7 +48,8 @@ async function executeHelperBox(lap) {
         // await executePool(lap.repairJobs, executeRepairJob)
         await executeJobsThenScan(lap.repairJobs, executeRepairJob, lap.openPlaces)
     if (lap.openPlaces)
-        report.unrepairedPlaces = await executePlaceRepair(lap.openPlaces)
+        // report.unrepairedPlaces = await executePlaceRepair(lap.openPlaces)
+        report.unrepairedPlaces = [...(lap.stuckPlaces ?? []), ...await executePlaceRepair(lap.openPlaces)]
 }
 async function executeFixBox(lap) {
     report.lapCount = report.lapCount + 1
@@ -69,7 +70,8 @@ async function executeLap() {
         return null
     log(lap.block)
     pythonRunnerLines = lap.pythonRunnerLines ?? []
-    Object.assign(report, { reason: lap.reason ?? null, debtCounts: lap.debtCounts })
+    // Object.assign(report, { reason: lap.reason ?? null, debtCounts: lap.debtCounts })
+    Object.assign(report, { reason: lap.reason ?? null, debtCounts: lap.debtCounts, stuckItems: lap.stuckItems ?? [] })
     if (lap.block === 'B_STOP_NO_DEBT_REMOVED')
         return lap.block
     // Taken before the work of the box: each agent that can run the next scan uses this number.
