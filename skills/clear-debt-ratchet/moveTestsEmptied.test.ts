@@ -7,7 +7,9 @@ import { splitLongFiles } from "./splitLongFiles.ts";
 import { createSplitRepo, formatFunctions } from "./splitTestHelper.ts";
 import { formatNameTests } from "./moveTestsAfterCutsTestHelpers.ts";
 import { executeSplit } from "./splitLongFilesTestHelpers.ts";
-import { resetTestChanges } from "./testGuardPart4.ts";
+// import { resetTestChanges } from "./testGuardPart4.ts";
+import { getTestSnapshotPath } from "./lapState.ts";
+import { listTestLosses } from "./testLosses.ts";
 
 // All tests of Part2 move on to Part3.
 test("test_a_middle_part_leaves_no_empty_test_file", { timeout: 60000 }, () => {
@@ -22,7 +24,8 @@ test("test_the_test_guard_accepts_a_removed_test_file", { timeout: 60000 }, asyn
     // executeSplit saves the test texts from before, as a run does
     const files = { "a.ts": formatFunctions(13, 14), "a.test.ts": formatNameTests(["getValue13"]) };
     const { repo } = await executeSplit(files, ["a.ts"], 80);
-    assert.deepEqual(resetTestChanges(repo), []);
+    // assert.deepEqual(resetTestChanges(repo), []);
+    assert.deepEqual(listTestLosses(repo, getTestSnapshotPath(repo)), []);
     assert.equal(existsSync(`${repo}/a.test.ts`), false);
 });
 

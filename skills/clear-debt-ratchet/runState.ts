@@ -1,0 +1,41 @@
+// The memory of one whole run: the stop rules and the code change question read it.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { getFixWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+
+export interface RunState {
+    lapCount: number;
+    debtKeys: string[];
+    suiteFailKeys: string[];
+    rerunFailKeys: string[];
+    hasFoundDebt: boolean;
+    startFileHashes: Record<string, string>;
+    suiteFileHashes: Record<string, string> | undefined;
+    loadableFiles: string[];
+}
+
+export function createEmptyRunState(): RunState {
+    return { lapCount: 0, debtKeys: [], suiteFailKeys: [], rerunFailKeys: [], hasFoundDebt: false, startFileHashes: {}, suiteFileHashes: undefined, loadableFiles: [] };
+}
+
+export function getRunStatePath(projectTop: string): string {
+    return `${dirname(getFixWorkflowCopyPath(projectTop))}/run.json`;
+}
+
+export function getStartTestsPath(projectTop: string): string {
+    return `${dirname(getFixWorkflowCopyPath(projectTop))}/runStartTests.json`;
+}
+
+export function readRunState(projectTop: string): RunState {
+    const statePath = getRunStatePath(projectTop);
+    const hasState = existsSync(statePath);
+    if (!hasState)
+        return createEmptyRunState();
+    return JSON.parse(readFileSync(statePath, "utf8")) as RunState;
+}
+
+export function writeRunState(projectTop: string, state: RunState): void {
+    const statePath = getRunStatePath(projectTop);
+    mkdirSync(dirname(statePath), { recursive: true });
+    writeFileSync(statePath, JSON.stringify(state));
+}

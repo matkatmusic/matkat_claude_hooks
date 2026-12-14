@@ -1,31 +1,33 @@
 // test-helpers
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+// import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { createRepo } from "./renameDebtTestHelper.ts";
 import { type FileTexts } from "./testGuard.ts";
-import { findTestChanges, resetTestChanges, writeTestSnapshot } from "./testGuardPart4.ts";
+// import { findTestChanges, resetTestChanges, writeTestSnapshot } from "./testGuardPart4.ts";
+import { findTestChanges, writeTestSnapshot } from "./testGuardPart4.ts";
 import { listLiveTests } from "./testNamesPart2.ts";
 
-// The saved path is the end of a "left for you" line.
-export function readRejectedPath(line: string): string {
-    return line.split("Rejected text: ")[1];
-}
-
-export function findLineOfFile(lines: string[], filePath: string): string {
-    for (const line of lines) {
-        const isLineOfFile = line.startsWith(`left for you: ${filePath}:`);
-        if (isLineOfFile)
-            return line;
-    }
-    throw new Error(`No line for ${filePath}`);
-}
-
-// Puts the rejected text on disk, runs the check, and gives the saved copy.
-export function writeRejectedText(repo: string, filePath: string, rejectedText: string): { savedPath: string; savedText: string } {
-    writeFileSync(filePath, rejectedText);
-    const savedPath = readRejectedPath(resetTestChanges(repo)[0]);
-    return { savedPath, savedText: readFileSync(savedPath, "utf8") };
-}
+// // The saved path is the end of a "left for you" line.
+// export function readRejectedPath(line: string): string {
+//     return line.split("Rejected text: ")[1];
+// }
+//
+// export function findLineOfFile(lines: string[], filePath: string): string {
+//     for (const line of lines) {
+//         const isLineOfFile = line.startsWith(`left for you: ${filePath}:`);
+//         if (isLineOfFile)
+//             return line;
+//     }
+//     throw new Error(`No line for ${filePath}`);
+// }
+//
+// // Puts the rejected text on disk, runs the check, and gives the saved copy.
+// export function writeRejectedText(repo: string, filePath: string, rejectedText: string): { savedPath: string; savedText: string } {
+//     writeFileSync(filePath, rejectedText);
+//     const savedPath = readRejectedPath(resetTestChanges(repo)[0]);
+//     return { savedPath, savedText: readFileSync(savedPath, "utf8") };
+// }
 
 // A git repo with a submodule "sub" that holds one test file.
 export function createSubmoduleGuardRepo(): { repo: string; testPath: string } {

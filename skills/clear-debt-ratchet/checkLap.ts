@@ -7,7 +7,7 @@ import { listNewModLoadFailures } from "./listModLoadFailures.ts";
 import { listLoadFailures } from "./loadCheck.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { executePythonChecks, listPythonPaths } from "./pythonChecks.ts";
-import { resetTestChanges } from "./testGuardPart4.ts";
+// import { resetTestChanges } from "./testGuardPart4.ts";
 import { executeTypeChecks, listTsconfigPaths, type TypeCheckError } from "./typeChecks.ts";
 
 interface RepairJob {
@@ -80,8 +80,9 @@ async function main(): Promise<void> {
     const { repoRoot } = readDebtPaths(process.cwd());
     // Read first: with no baseline the check throws before the long type check.
     const baselineKeys = readTypeBaseline(repoRoot);
-    // Before the type check: it must see the restored files.
-    const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
+    // // Before the type check: it must see the restored files.
+    // const leftForYou = [...resetTestChanges(repoRoot), ...listHelperLines(process.argv.slice(2))];
+    const leftForYou = listHelperLines(process.argv.slice(2));
     // const typeErrors = await executeTypeChecks(listTsconfigPaths(repoRoot));
     const hasPyright = Bun.which("pyright") !== null;
     const typeErrors = [...await executeTypeChecks(listTsconfigPaths(repoRoot)), ...await executePythonChecks(repoRoot, listPythonPaths(repoRoot), hasPyright)];

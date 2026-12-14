@@ -21,7 +21,8 @@ function readChangedFile(filePath: string, oldFacts: TestFacts, newFacts: TestFa
     return { filePath, ...counts, ...comments, ...offTests, ...offTitles, newOffTitles: listNewOffTitles(oldFacts.offTitles, newFacts.offTitles) };
 }
 
-function listChangedPaths(before: FileTexts, after: FileTexts): string[] {
+// function listChangedPaths(before: FileTexts, after: FileTexts): string[] {
+export function listChangedPaths(before: FileTexts, after: FileTexts): string[] {
     const changedPaths: string[] = [];
     for (const filePath of new Set([...Object.keys(before), ...Object.keys(after)])) {
         const isChanged = before[filePath] !== after[filePath];

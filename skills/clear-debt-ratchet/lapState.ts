@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { getFixWorkflowCopyPath } from "./fixWorkflowFolder.ts";
+import { getRunStatePath, getStartTestsPath } from "./runState.ts";
 import { LapPhase } from "./lapAction.ts";
 import { DebtPhase } from "./debtPhases.ts";
 import type { TypeCheckError } from "./typeChecks.ts";
@@ -130,4 +131,6 @@ export function removeLapState(projectTop: string): void {
     rmSync(getTestSnapshotPath(projectTop), { force: true });
     rmSync(getLapStatePath(projectTop), { force: true });
     rmSync(getTypeBaselinePath(projectTop), { force: true });
+    rmSync(getRunStatePath(projectTop), { force: true });
+    rmSync(getStartTestsPath(projectTop), { force: true });
 }

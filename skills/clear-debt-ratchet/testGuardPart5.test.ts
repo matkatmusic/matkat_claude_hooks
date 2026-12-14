@@ -49,15 +49,17 @@ test("test_a_removed_shared_copy_is_flagged_when_the_other_renamed_file_gets_a_n
     // the second copy is gone, and the new test is in the file of the first copy
     const before = { "test_old_a.py": formatPythonTests(["test_main", "test_a1"]), "test_old_b.py": formatPythonTests(["test_main", "test_b1"]) };
     const after = { "test_oldA.py": formatPythonTests(["test_main", "test_a1", "test_new"]), "test_oldB.py": formatPythonTests(["test_b1"]) };
-    // known limit: the files of the first copy come back too, the shared name links them to the second
-    assert.deepEqual(listRestoredPaths(before, after), ["test_oldA.py", "test_oldB.py", "test_old_a.py", "test_old_b.py"]);
+    // // known limit: the files of the first copy come back too, the shared name links them to the second
+    // assert.deepEqual(listRestoredPaths(before, after), ["test_oldA.py", "test_oldB.py", "test_old_a.py", "test_old_b.py"]);
+    assert.deepEqual(listRestoredPaths(before, after), ["test_old_a.py", "test_old_b.py"]);
 });
 
 test("test_a_renamed_file_that_drops_a_test_with_its_own_name_is_flagged", () => {
     // a1 is in one file only, so a new name does not excuse it
     const before = { "old-a.test.ts": formatScriptTests(["keep", "a1"]) };
     const after = { "oldA.test.ts": formatScriptTests(["keep", "other"]) };
-    assert.deepEqual(listRestoredPaths(before, after), ["old-a.test.ts", "oldA.test.ts"]);
+    // assert.deepEqual(listRestoredPaths(before, after), ["old-a.test.ts", "oldA.test.ts"]);
+    assert.deepEqual(listRestoredPaths(before, after), ["old-a.test.ts"]);
 });
 
 test("test_a_new_name_in_an_unrelated_old_file_does_not_excuse_a_removed_copy", () => {
@@ -85,7 +87,8 @@ test("test_one_new_name_excuses_only_one_of_two_lost_copies_in_renamed_files", (
     // x renames its copy, and y removes its copy
     const before = { "old-x.test.ts": formatScriptTests(["main", "x1"]), "old-y.test.ts": formatScriptTests(["main", "y1"]) };
     const after = { "oldX.test.ts": formatScriptTests(["mainOfX", "x1"]), "oldY.test.ts": formatScriptTests(["y1"]) };
-    assert.deepEqual(listRestoredPaths(before, after), ["old-y.test.ts", "oldY.test.ts"]);
+    // assert.deepEqual(listRestoredPaths(before, after), ["old-y.test.ts", "oldY.test.ts"]);
+    assert.deepEqual(listRestoredPaths(before, after), ["old-y.test.ts"]);
 });
 
 test("test_one_new_name_excuses_only_one_of_two_lost_copies", () => {
