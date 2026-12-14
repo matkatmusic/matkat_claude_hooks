@@ -215,7 +215,18 @@ function executeSplitJob(maxFileLines, path) {
     return executeEditor(lines, `split:${path}`, 'Split', path)
 }
 function executeRepairJob(job) {
-    const lines = [`Repair these problems of ${job.filePath}:`, ...job.problems, 'Edit only that file.', 'Do not run tests.']
+    // const lines = [`Repair these problems of ${job.filePath}:`, ...job.problems, 'Edit only that file.', 'Do not run tests.']
+    const lines = [
+        `Repair these problems of ${job.filePath}:`,
+        ...job.problems,
+        'Edit only that file.',
+        'Do not run tests.',
+        'Then run this command. Exit code 1 means that it printed messages:',
+        `    bun "${skillFolder}/checkDebt.ts" --kind typeError ${formatShellText(job.filePath)}`,
+        'Repair each problem that it prints. Run the command again.',
+        'Stop when the command prints nothing, or when two runs in sequence print the same text.',
+        'On exit code 3, stop and report the output.',
+    ]
     return executeEditor(lines, `repair:${job.filePath}`, 'Check', job.filePath)
 }
 // function executeTestRepairJob(testName) {

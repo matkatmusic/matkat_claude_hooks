@@ -14,11 +14,11 @@ function buildRenamePart(call: string): string {
 
 function logNothing(): void {}
 
-export async function executeRenamePart(call: string, answersByLabel: Record<string, unknown[]>): Promise<{ result: unknown; calls: string[] }> {
+export async function executeRenamePart(call: string, answersByLabel: Record<string, unknown[]>): Promise<{ result: unknown; calls: string[]; promptsByLabel: Record<string, string> }> {
     const tracker = createTracker();
     const resultsByPath: Record<string, unknown> = {};
     const AsyncFunction = Object.getPrototypeOf(executeRenamePart).constructor;
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", "workflow", buildRenamePart(call));
     const result = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, logNothing, executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
-    return { result, calls: tracker.calls };
+    return { result, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel };
 }
