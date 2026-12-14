@@ -1,5 +1,5 @@
 // The box of one lap: debt that a box could not repair waits, then gets one more try.
-// removeLines, listFirstKindLines and createBoxWork are in cycleItems.ts.
+// removeLines, listBoxLines and createBoxWork are in cycleItems.ts.
 import { createBoxWork, listReturnedLines, removeLines } from "./cycleItems.ts";
 import { DebtKind } from "./debtKinds.ts";
 import { createEmptyDebt, isDebtPresent, type RunDebt } from "./runDebt.ts";

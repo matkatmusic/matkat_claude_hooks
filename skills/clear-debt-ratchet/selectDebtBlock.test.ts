@@ -99,20 +99,26 @@ test("test_Q_TEST_FILE_FORM_DEBT_CHECK_yes_to_B_FIX_TEST_FILE_FORM_DEBT", () => 
     assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_TEST_FILE_FORM_DEBT);
 });
 
-test("test_Q_TEST_FILE_FORM_DEBT_CHECK_no_to_Q_TYPE_CHECK_DEBT_CHECK", () => {
+// Old: type error debt had its own box, B_FIX_TYPE_CHECK_DEBT.
+// test("test_Q_TEST_FILE_FORM_DEBT_CHECK_no_to_Q_TYPE_CHECK_DEBT_CHECK", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     debt.typeError.push("/r/a.ts: TS2322: x");
+//     assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+// });
+// test("test_Q_TYPE_CHECK_DEBT_CHECK_yes_to_B_FIX_TYPE_CHECK_DEBT", () => {
+//     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
+//     debt.typeError.push("/r/a.ts: TS2322: x");
+//     debt.other.push("/r/a.ts: long comment");
+//     assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+// });
+test("test_type_error_debt_gets_the_other_debt_box", () => {
     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
     debt.typeError.push("/r/a.ts: TS2322: x");
-    assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
+    assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_OTHER_DEBT);
 });
 
-test("test_Q_TYPE_CHECK_DEBT_CHECK_yes_to_B_FIX_TYPE_CHECK_DEBT", () => {
-    const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
-    debt.typeError.push("/r/a.ts: TS2322: x");
-    debt.other.push("/r/a.ts: long comment");
-    assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_TYPE_CHECK_DEBT);
-});
-
-test("test_Q_TYPE_CHECK_DEBT_CHECK_no_to_Q_ANY_OTHER_DEBT", () => {
+// test("test_Q_TYPE_CHECK_DEBT_CHECK_no_to_Q_ANY_OTHER_DEBT", () => {
+test("test_Q_TEST_FILE_FORM_DEBT_CHECK_no_to_Q_ANY_OTHER_DEBT", () => {
     const debt = buildRunDebt({ files: {}, total: 0, details: {} }, [], [], [], []);
     debt.other.push("/r/a.ts: long comment");
     assert.equal(selectFixBlock(debt), SketchBlock.B_FIX_OTHER_DEBT);

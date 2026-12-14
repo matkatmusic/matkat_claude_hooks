@@ -53,8 +53,10 @@ test("test_B_CONVERT_GLOBAL_VARIABLES_to_B_DEBT_FIXING_LOOP_START", async () => 
     assert.deepEqual(run.calls, listCallsAroundWork(["workflow:/repo/values.js"]));
 });
 
-test("test_B_FIX_TYPE_CHECK_DEBT_to_B_DEBT_FIXING_LOOP_START", async () => {
-    const lap = createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
+// test("test_B_FIX_TYPE_CHECK_DEBT_to_B_DEBT_FIXING_LOOP_START", async () => {
+//     const lap = createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
+test("test_the_other_debt_box_runs_a_repair_helper_of_a_type_error", async () => {
+    const lap = createSketchLap(SketchBlock.B_FIX_OTHER_DEBT, { repairJobs: [{ filePath: "/repo/a.ts", problems: ["line 1: TS2322"] }] });
     const run = await executeFixLap(lap);
     assert.deepEqual(run.calls, listCallsAroundWork(["repair:/repo/a.ts"]));
     assert.ok(run.promptsByLabel["repair:/repo/a.ts"].includes("--kind typeError"));

@@ -34,6 +34,52 @@ test("test_type_error_kind_prints_the_error_of_the_path_only", { timeout: 120000
     assert.equal(result.stdout.includes("b.ts"), false, result.stdout);
 });
 
+test("test_another_kind_word_shows_the_type_errors_of_the_path", { timeout: 120000 }, () => {
+    const wrong = "export const WRONG: number = \"text\";\n";
+    const folder = createSplitRepo({ "a.ts": wrong, "b.ts": wrong });
+    const result = executeDebtCheck("--kind", "other", `${folder}/a.ts`);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stdout.includes("TS2322"), result.stdout);
+    assert.equal(result.stdout.includes("b.ts"), false, result.stdout);
+});
+
+test("test_no_kind_word_shows_the_type_errors_of_each_path", { timeout: 120000 }, () => {
+    const wrong = "export const WRONG: number = \"text\";\n";
+    const folder = createSplitRepo({ "a.test.ts": wrong, "aTestHelpers.ts": wrong });
+    const result = executeDebtCheck(`${folder}/a.test.ts`, `${folder}/aTestHelpers.ts`);
+    assert.equal(result.stdout.split("TS2322").length - 1, 2, result.stdout + result.stderr);
+});
+
+test("test_type_errors_count_toward_the_limit_of_one_batch", { timeout: 120000 }, () => {
+    const lines: string[] = [];
+    for (let index = 1; index <= 30; index++)
+        lines.push(`export const WRONG_${index}: number = "text";`);
+    const folder = createSplitRepo({ "a.ts": `${lines.join("\n")}\n` });
+    const batch = executeDebtCheck("--kind", "other", `${folder}/a.ts`);
+    const all = executeDebtCheck("--kind", "other", "--all", `${folder}/a.ts`);
+    assert.equal(batch.stdout.includes("line 30"), false, batch.stdout);
+    assert.ok(all.stdout.includes("line 30"), all.stdout + all.stderr);
+});
+
+test("test_a_type_script_file_that_does_not_parse_keeps_its_message", { timeout: 120000 }, () => {
+    const folder = createSplitRepo({ "a.ts": "export function f( {\n" });
+    const result = executeDebtCheck("--kind", "other", "--all", `${folder}/a.ts`);
+    assert.ok(result.stdout.includes("This file does not parse"), result.stdout + result.stderr);
+});
+
+test("test_a_python_file_that_does_not_parse_keeps_its_message", { timeout: 120000 }, () => {
+    const folder = createSplitRepo({ "a.py": "def get_x(:\n    pass\n" });
+    const result = executeDebtCheck("--kind", "other", "--all", `${folder}/a.py`);
+    assert.ok(result.stdout.includes("This file does not parse"), result.stdout + result.stderr);
+});
+
+// Needs pyright on the machine.
+test("test_the_check_shows_a_python_type_error", { timeout: 120000 }, () => {
+    const folder = createSplitRepo({ "a.py": "def get_value() -> int:\n    return \"1\"\n" });
+    const result = executeDebtCheck("--kind", "other", `${folder}/a.py`);
+    assert.ok(result.stdout.includes("reportReturnType"), result.stdout + result.stderr);
+});
+
 test("test_an_unknown_kind_word_is_a_crash", { timeout: 60000 }, () => {
     const folder = createFolder({ "sample.ts": "export {};\n" });
     const result = executeDebtCheck("--kind", "banana", `${folder}/sample.ts`);

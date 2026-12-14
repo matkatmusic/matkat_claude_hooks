@@ -13,7 +13,8 @@ function listKindBlocks(): [DebtKind, SketchBlock][] {
         [DebtKind.LongFunction, SketchBlock.B_REFACTOR_LONG_FUNCTIONS],
         [DebtKind.GlobalVariable, SketchBlock.B_CONVERT_GLOBAL_VARIABLES],
         [DebtKind.TestForm, SketchBlock.B_FIX_TEST_FILE_FORM_DEBT],
-        [DebtKind.TypeError, SketchBlock.B_FIX_TYPE_CHECK_DEBT],
+        // [DebtKind.TypeError, SketchBlock.B_FIX_TYPE_CHECK_DEBT],
+        [DebtKind.TypeError, SketchBlock.B_FIX_OTHER_DEBT],
         [DebtKind.Other, SketchBlock.B_FIX_OTHER_DEBT],
     ];
 }

@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import { dirname } from "node:path";
 import { RuleGroup, type CheckItem } from "./checkBatch.ts";
 import { filterItemsOfKind } from "./checkKinds.ts";
-import { DebtKind } from "./debtKinds.ts";
+import type { DebtKind } from "./debtKinds.ts";
 import { getTestSnapshotPath } from "./lapState.ts";
 import { readProjectRoot } from "./listSameNameMessages.ts";
 import { executePythonChecks, listPythonPaths } from "./pythonChecks.ts";
@@ -56,6 +56,7 @@ export async function listKindItems(paths: string[], fileItems: CheckItem[], kin
     const hasNoPath = paths.length === 0;
     if (hasNoPath)
         return keptItems;
-    const typeErrorItems = kind === DebtKind.TypeError ? await listTypeErrorItems(paths) : [];
+    // const typeErrorItems = kind === DebtKind.TypeError ? await listTypeErrorItems(paths) : [];
+    const typeErrorItems = await listTypeErrorItems(paths);
     return [...keptItems, ...listTestLossItems(paths), ...typeErrorItems];
 }

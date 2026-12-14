@@ -1,5 +1,6 @@
 // Gathers every debt of one lap, and the problems that a repair helper fixes.
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { getTestSnapshotPath } from "./lapState.ts";
 import { listNewModLoadFailures } from "./listModLoadFailures.ts";
 import { listLoadFailures } from "./loadCheck.ts";
@@ -39,6 +40,20 @@ export function buildRepairJobs(typeErrors: TypeCheckError[], loadFailures: Load
     for (const filePath of [...problemsByFile.keys()].sort())
         repairJobs.push({ filePath, problems: problemsByFile.get(filePath)! });
     return repairJobs;
+}
+
+// A fix helper sees the type errors of its file. Each other file gets a repair helper.
+export function buildUnfixedRepairJobs(repoRoot: string, fixFiles: string[], scan: RunDebtScan): RepairJob[] {
+    const fixPaths = new Set<string>();
+    for (const fixFile of fixFiles)
+        fixPaths.add(resolve(repoRoot, fixFile));
+    const unfixedErrors: TypeCheckError[] = [];
+    for (const typeError of scan.typeErrors) {
+        const hasFixHelper = fixPaths.has(typeError.filePath);
+        if (!hasFixHelper)
+            unfixedErrors.push(typeError);
+    }
+    return buildRepairJobs(unfixedErrors, scan.loadFailures);
 }
 
 // A lap can remove or rename a file: the type check finds a broken import of it.
