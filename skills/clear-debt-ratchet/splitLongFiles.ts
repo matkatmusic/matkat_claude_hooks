@@ -139,7 +139,7 @@ function main(): void {
     const report = splitLongFiles(repoRoot, lapFiles, maxFileLines);
     // const state = readLapState(repoRoot);
     // writeLapState(repoRoot, { ...state, triedSplitFiles: listTriedSplitFiles(state.triedSplitFiles, lapFiles, report.leftFiles) });
-    console.log(JSON.stringify(report));
+    console.log(JSON.stringify({ ...report, needsAgent: report.leftFiles.length > 0 }));
 }
 
 if (import.meta.main) {

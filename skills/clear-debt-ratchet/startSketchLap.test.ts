@@ -62,8 +62,10 @@ test("test_a_lost_test_stays_debt_in_the_next_lap", { timeout: 120000 }, async (
     const repo = createRepo({ "a.test.ts": "import { test } from \"node:test\";\n\ntest(\"alpha\", () => {});\n" });
     await executeSketchLap(repo);
     writeFileSync(`${repo}/a.test.ts`, "// test(\"alpha\", () => {});\n");
-    const first = await executeSketchLap(repo);
-    const second = await executeSketchLap(repo);
+    // const first = await executeSketchLap(repo);
+    // const second = await executeSketchLap(repo);
+    const first = await executeSketchLap(repo, [], 2);
+    const second = await executeSketchLap(repo, [], 3);
     assert.deepEqual([first.debtCounts.other, second.debtCounts.other], [1, 1]);
     assert.equal(first.block, SketchBlock.B_FIX_OTHER_DEBT);
     assert.ok(existsSync(String(first.fixScriptPath)));
@@ -88,7 +90,8 @@ test("test_local_names_with_no_exported_name_go_to_a_fix_helper", { timeout: 120
 test("test_a_second_lap_with_no_change_gives_the_stop", { timeout: 120000 }, async () => {
     const repo = createRepo({ "a.ts": getSourceText() });
     await executeSketchLap(repo);
-    const second = await executeSketchLap(repo);
+    // const second = await executeSketchLap(repo);
+    const second = await executeSketchLap(repo, [], 2);
     assert.equal(second.block, SketchBlock.B_STOP_NO_DEBT_REMOVED);
     assert.deepEqual(Object.keys(second), ["block", "debtCounts"]);
     assert.ok(readFileSync(getRemainingDebtPath(repo), "utf8").startsWith(`${repo}/a.ts: `));

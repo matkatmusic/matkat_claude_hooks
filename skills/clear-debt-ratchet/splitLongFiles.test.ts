@@ -111,7 +111,7 @@ test("test_the_split_program_marks_no_file_as_tried", { timeout: 60000 }, () => 
     const lapFiles = [`${repo}/a.ts`, `${repo}/long.ts`];
     const run = spawnSync("bun", [`${import.meta.dirname}/splitLongFiles.ts`, "20", JSON.stringify(lapFiles)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(JSON.parse(run.stdout), { newFiles: [`${repo}/aPart2.ts`], leftFiles: [`${repo}/long.ts`] });
+    assert.deepEqual(JSON.parse(run.stdout), { newFiles: [`${repo}/aPart2.ts`], leftFiles: [`${repo}/long.ts`], needsAgent: true });
     // assert.deepEqual(readLapState(repo).triedSplitFiles, []);
 });
 

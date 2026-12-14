@@ -143,7 +143,7 @@ function main(): void {
     // for (const group of groups)
     //     console.log(`name group: ${JSON.stringify({ newPaths: group.newPaths, listedPaths: group.listedPaths })}`);
     const { leftovers, commentLineCount } = applyRenames(repoRoot, cleanRenames);
-    console.log(JSON.stringify({ nameGroups: groups, leftoverLines: leftovers, commentLineCount, oldPythonStems: listRenamedPythonStems(cleanRenames) }));
+    console.log(JSON.stringify({ needsAgent: groups.length > 0 || leftovers.length > 0 || listRenamedPythonStems(cleanRenames) !== undefined, nameGroups: groups, leftoverLines: leftovers, commentLineCount, oldPythonStems: listRenamedPythonStems(cleanRenames) }));
 }
 
 if (import.meta.main)

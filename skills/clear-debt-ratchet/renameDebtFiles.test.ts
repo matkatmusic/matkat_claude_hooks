@@ -38,6 +38,12 @@ test("test_git_gets_the_new_names_of_a_letter_case_renamed_file_and_its_test_fil
     assert.deepEqual(readGitOutput(repo, ["ls-files"]), ["name.test.ts", "name.ts", "tests/name.test.ts"]);
 });
 
+test("test_a_rename_with_nothing_left_needs_no_agent", () => {
+    const run = executeReportThenRename(createRepo({ "Name.ts": getSourceText() }));
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(run.stdout).needsAgent, false);
+});
+
 test("test_a_rename_that_changes_more_than_letter_case_is_not_staged", () => {
     const repo = createRepo({ "a-b.ts": getSourceText() });
     addAllFilesInCommit(repo);

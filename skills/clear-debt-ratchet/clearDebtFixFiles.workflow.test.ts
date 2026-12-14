@@ -15,10 +15,14 @@ import { getGroupsOfThree, getSevenFiles, listPromptPaths, listPromptPathsByAgen
 test("the prompt gives the read instruction one time and lists each of 3 paths one time, in order", async () => {
     // Setup: 3 files for one agent.  Action: run the workflow.
     const run = await executeWorkflow(createValues(["/a b.ts", "/c.ts", "/d.ts"], 1, 3));
-    // Verification: the read instruction is there one time.
-    assert.equal(run.prompts[0].split("/read-file <path>").length - 1, 1);
-    // Verification: the plugin prefix note is there one time.
-    assert.equal(run.prompts[0].split("taskTools:read-file").length - 1, 1);
+    // // Verification: the read instruction is there one time.
+    // assert.equal(run.prompts[0].split("/read-file <path>").length - 1, 1);
+    // // Verification: the plugin prefix note is there one time.
+    // assert.equal(run.prompts[0].split("taskTools:read-file").length - 1, 1);
+    // The agent type has no Skill tool: the prompt asks for Read with offset and limit, and for no skill.
+    assert.equal(run.prompts[0].includes("read-file"), false);
+    assert.ok(run.prompts[0].includes("offset"));
+    assert.deepEqual(run.agentTypes, ["matkat-hooks:code-fixer"]);
     // Verification: the list after "Paths:" holds each prompt path one time, in order.
     assert.deepEqual(run.prompts[0].split("\nPaths:\n")[1]?.split("\n"), ["/a b.ts.prompt.md", "/c.ts.prompt.md", "/d.ts.prompt.md"]);
 });
@@ -28,6 +32,15 @@ test("the prompt gives the read instruction one time and lists each of 3 paths o
 //     const run = await executeWorkflow(createValues(["/a.ts"], 1), [], { "/a.ts": "done\nleft for you: /a.ts: reason" });
 //     assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
 // });
+test("test_the_last_fix_group_gets_the_scan_lines", async () => {
+    const answer = { scanResult: "ran", programError: "" };
+    const run = await executeWorkflow(createValues(["/a1.ts", "/a2.ts", "/a3.ts"], 3), [], { "/a3.ts": answer }, { scanLines: ["scan-line-x"], scanSchema: {} });
+    assert.equal(run.prompts.join("\n").split("scan-line-x").length - 1, 1);
+    assert.ok(run.prompts.at(-1)!.includes("scan-line-x"));
+    assert.equal(run.result.fixedFileCount, 3);
+    assert.equal((run.result as unknown as { scanResult: string }).scanResult, "ran");
+});
+
 test("one agent runs for each file in fixFiles", async () => {
     // Setup: 7 files and 3 helpers.  Action: run the workflow.
     const run = await executeWorkflow(createValues(getSevenFiles(), 3));

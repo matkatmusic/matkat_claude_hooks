@@ -70,7 +70,8 @@ function addFixLap(state: RunState, lap: SketchLap): void {
 }
 
 // The state changes after the launch: a launch that fails must not count as a lap.
-function buildLapAnswer(lap: SketchLap, state: RunState): LapAnswer {
+// function buildLapAnswer(lap: SketchLap, state: RunState): LapAnswer {
+function buildLapAnswer(lap: SketchLap, state: RunState, callNumber: number): LapAnswer {
     const { repoRoot } = lap.settings;
     const block = selectLoopBlock(lap.scan.debt, state.debtKeys);
     const answer = { block, debtCounts: countDebt(lap.scan.debt) };
@@ -79,8 +80,22 @@ function buildLapAnswer(lap: SketchLap, state: RunState): LapAnswer {
         return answer;
     const fields = launchBox(lap);
     addFixLap(state, lap);
+    // writeRunState(repoRoot, state);
+    // return { ...answer, ...fields, ...listRunnerFields(repoRoot) };
+    const lapAnswer = { ...answer, ...fields, ...listRunnerFields(repoRoot) };
+    // One write holds the debt key and the answer, so they cannot differ.
+    state.lastLap = { callNumber, answer: lapAnswer };
     writeRunState(repoRoot, state);
-    return { ...answer, ...fields, ...listRunnerFields(repoRoot) };
+    return lapAnswer;
+}
+
+function printStoredLap(repoRoot: string, callNumber: number): boolean {
+    const { lastLap } = readRunState(repoRoot);
+    const isSecondScan = lastLap?.callNumber === callNumber;
+    if (!isSecondScan)
+        return false;
+    console.log(JSON.stringify(lastLap.answer));
+    return true;
 }
 
 // The same check as in startLap.ts, which S_TURN_OFF_OLD turns off.
@@ -98,10 +113,8 @@ function addOpenPlaces(debt: RunDebt): string[] {
     return openPlaces;
 }
 
-async function main(): Promise<void> {
-    const maxHelpers = parsePositiveNumber(String(process.argv[2]), "the max number of helpers");
-    const filesPerAgent = parsePositiveNumber(String(process.argv[3]), "the number of files per agent");
-    const { repoRoot, logPath, maxFileLines } = readDebtPaths(process.cwd());
+async function printNewLap(paths: ReturnType<typeof readDebtPaths>, maxHelpers: number, filesPerAgent: number, callNumber: number): Promise<void> {
+    const { repoRoot, logPath, maxFileLines } = paths;
     removeEarlierTmuxFolders(repoRoot);
     scanRepo();
     const { log, splitFiles } = readDebtOrder();
@@ -115,7 +128,19 @@ async function main(): Promise<void> {
     // const debt = buildRunDebt(log, longFiles, [], [], []);
     // console.log(JSON.stringify({ block: selectLoopBlock(debt, []), debtCounts: countDebt(debt) }));
     const settings = { maxHelpers, filesPerAgent, repoRoot, logPath, maxFileLines };
-    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state)));
+    // console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state)));
+    console.log(JSON.stringify(buildLapAnswer({ settings, log, splitFiles, scan, openPlaces }, state, callNumber)));
+}
+
+// The stored answer comes before every other step: a new scan removes the folders of the box.
+async function main(): Promise<void> {
+    const maxHelpers = parsePositiveNumber(String(process.argv[2]), "the max number of helpers");
+    const filesPerAgent = parsePositiveNumber(String(process.argv[3]), "the number of files per agent");
+    const paths = readDebtPaths(process.cwd());
+    const callNumber = parsePositiveNumber(String(process.argv[5]), "the call number");
+    const isPrinted = printStoredLap(paths.repoRoot, callNumber);
+    if (!isPrinted)
+        await printNewLap(paths, maxHelpers, filesPerAgent, callNumber);
 }
 
 if (import.meta.main) {

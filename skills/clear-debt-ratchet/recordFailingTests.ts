@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // Stores the result of a test run, names the next box of the sketch and groups the failing tests.
 // import { readLapState, writeLapState } from "./lapState.ts";
+import { readFileSync } from "node:fs";
 import { listFileHashes } from "./fileHashes.ts";
 // import { listTestRepairBatches, type FailingTest } from "./listTestRepairBatches.ts";
 import type { FailingTest } from "./listTestRepairBatches.ts";
@@ -84,9 +85,44 @@ export function storeTestRun(repoRoot: string, run: TestRun): { block: SketchBlo
     return { block, groups, failingTests: run.failingTests };
 }
 
+function validateTextField(value: Record<string, unknown>, field: string): void {
+    const isText = typeof value[field] === "string";
+    if (!isText)
+        throw new Error(`The run file field ${field} is not text`);
+}
+
+function validateFailingTests(failingTests: unknown): void {
+    const isList = Array.isArray(failingTests);
+    if (!isList)
+        throw new Error("The run file field failingTests is not a list");
+    for (const failingTest of failingTests) {
+        validateTextField(failingTest, "file");
+        validateTextField(failingTest, "name");
+    }
+}
+
+// A test agent writes the file, so each field is checked before the state file changes.
+function validateTestRun(value: Record<string, unknown>): TestRun & { startError: string } {
+    const isKnownKind = Object.values(TestRunKind).includes(value.kind as TestRunKind);
+    if (!isKnownKind)
+        throw new Error(`The run file field kind is not suite or rerun: ${value.kind}`);
+    if (typeof value.hasPassed !== "boolean")
+        throw new Error("The run file field hasPassed is not true or false");
+    validateFailingTests(value.failingTests);
+    validateTextField(value, "note");
+    validateTextField(value, "startError");
+    return value as unknown as TestRun & { startError: string };
+}
+
+// function main(): void {
+//     const { repoRoot } = readDebtPaths(process.cwd());
+//     console.log(JSON.stringify(storeTestRun(repoRoot, JSON.parse(process.argv[2]))));
+// }
 function main(): void {
     const { repoRoot } = readDebtPaths(process.cwd());
-    console.log(JSON.stringify(storeTestRun(repoRoot, JSON.parse(process.argv[2]))));
+    const run = validateTestRun(JSON.parse(readFileSync(process.argv[2], "utf8")));
+    const note = run.startError || run.note;
+    console.log(JSON.stringify({ ...storeTestRun(repoRoot, { ...run, note }), note }));
 }
 
 if (import.meta.main) {

@@ -13,6 +13,9 @@ const skillFolder = __SKILL_FOLDER__
 const repoRoot = __REPO_ROOT__
 // const maxLapCount: turned off, the sketch has no lap limit.
 const commitRule = 'Do not commit and do not stage.'
+// The plugin agent types with short tool lists: agents/program-runner.md and agents/code-fixer.md.
+const programAgentType = 'matkat-hooks:program-runner'
+const editorAgentType = 'matkat-hooks:code-fixer'
 // A test repair can fix a wrong check, so these rules say nothing about what a test checks.
 const testKeepRule = [
     'Do not turn a test off. Do not turn a commented-out test on. Do not remove a test.',
@@ -38,14 +41,21 @@ let pythonRunnerLines = []
 //     helperLines = []
 //     return lines.length === 0 ? commandEnd : `${commandEnd} ${formatShellText(JSON.stringify(lines))}`
 // }
-async function executeHelperWorkflow(scriptPath) {
-    const result = await workflow({ scriptPath })
-    // helperLines.push(...result.leftForYouLines)
+// async function executeHelperWorkflow(scriptPath) {
+//     const result = await workflow({ scriptPath })
+//     // helperLines.push(...result.leftForYouLines)
+//     return result
+// }
+// The scan lines go in as args: the child workflow gives the scan result back.
+async function executeHelperWorkflow(scriptPath, scanLines) {
+    const result = await workflow({ scriptPath }, { scanLines, scanSchema })
+    if (scanLines.length > 0)
+        storeScanResult(result)
     return result
 }
 const answersFolder = __ANSWERS_FOLDER__
 // const leftForYouPath = the LEFT_FOR_YOU_PATH slot, out of use
-let programCallCount = 0
+// let programCallCount: in clearDebtLoopPrograms.workflow.js now.
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
 const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], unrepairedPlaces: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
@@ -92,45 +102,29 @@ async function executeRunner(lines, options) {
         report.deadAgent = options.label
     return output
 }
-// The runner only starts the program. The answer comes from the answer file: a long answer does not pass through a runner.
-// A failed program gives null, like a dead runner: the caller then ends the workflow.
-async function executeProgram(label, phaseTitle, commandEnd) {
-    // Taken before the first await, so two calls never share a number.
-    programCallCount = programCallCount + 1
-    const callNumber = programCallCount
-    const lines = [
-        `Run this command from ${repoRoot}, with a Bash timeout of 600000. Run it one time only. Do not open the answer file. Do nothing else.`,
-        `bun "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`,
-        'When the command exits with code 0, set hasProgramFailed to false. Warnings on stderr are not a failure.',
-        'When the command exits with a code that is not 0, set hasProgramFailed to true. Set programError to the text that the command printed.',
-    ]
-    const output = await executeRunner(lines, { label, phase: phaseTitle, schema: programSchema, model: 'sonnet', effort: 'low' })
-    if (output === null)
-        return null
-    if (output.hasProgramFailed) {
-        report.failedProgram = { name: label, error: output.programError }
-        return null
-    }
-    return workflow({ scriptPath: `${answersFolder}/${callNumber}.workflow.js` })
-}
-// A false end means: old answer files can stay, so no program of the loop runs.
-async function executeClearAnswers() {
-    const label = 'program:clearAnswers'
-    const lines = [
-        `Run this command from ${repoRoot}. Do nothing else.`,
-        `bun "${skillFolder}/removeProgramAnswers.ts"`,
-        'When the command exits with code 0, set hasProgramFailed to false. Warnings on stderr are not a failure.',
-        'When the command exits with a code that is not 0, set hasProgramFailed to true. Set programError to the text that the command printed.',
-    ]
-    const output = await executeRunner(lines, { label, phase: 'Lap', schema: programSchema, model: 'sonnet', effort: 'low' })
-    if (output === null)
-        return false
-    if (output.hasProgramFailed) {
-        report.failedProgram = { name: label, error: output.programError }
-        return false
-    }
-    return true
-}
+// The program calls are in clearDebtLoopPrograms.workflow.js now.
+// // The runner only starts the program. The answer comes from the answer file: a long answer does not pass through a runner.
+// // A failed program gives null, like a dead runner: the caller then ends the workflow.
+// async function executeProgram(label, phaseTitle, commandEnd) {
+//     // Taken before the first await, so two calls never share a number.
+//     programCallCount = programCallCount + 1
+//     const callNumber = programCallCount
+//     const lines = [
+//         `Run this command from ${repoRoot}, with a Bash timeout of 600000. Run it one time only. Do not open the answer file. Do nothing else.`,
+//         `bun "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`,
+//         'When the command exits with code 0, set hasProgramFailed to false. Warnings on stderr are not a failure.',
+//         'When the command exits with a code that is not 0, set hasProgramFailed to true. Set programError to the text that the command printed.',
+//     ]
+//     const output = await executeRunner(lines, { label, phase: phaseTitle, schema: programSchema, model: 'sonnet', effort: 'low' })
+//     if (output === null)
+//         return null
+//     if (output.hasProgramFailed) {
+//         report.failedProgram = { name: label, error: output.programError }
+//         return null
+//     }
+//     return workflow({ scriptPath: `${answersFolder}/${callNumber}.workflow.js` })
+// }
+// executeClearAnswers moved there too; the clear runs in program:start now.
 // // The first startLap runs eslint --fix, which can add type errors: the baseline is older than that.
 // async function executeTypeBaseline() {
 //     const baseline = await executeProgram('program:recordTypeBaseline', 'Lap', 'recordTypeBaseline.ts"')

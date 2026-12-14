@@ -58,15 +58,18 @@ test("test_last_step_repairs_then_checks_again", async () => {
 */
 
 test("test_dead_clear_runner_ends_the_workflow", async () => {
-    await assertDeadRunnerEndsTheWorkflow("program:clearAnswers", { "program:clearAnswers": [null] });
+    // await assertDeadRunnerEndsTheWorkflow("program:clearAnswers", { "program:clearAnswers": [null] });
+    await assertDeadRunnerEndsTheWorkflow("program:start", { "program:clearAnswers": [null] });
 });
 
 test("test_dead_start_lap_runner_ends_the_workflow", async () => {
-    await assertDeadRunnerEndsTheWorkflow("program:startSketchLap", { "program:startSketchLap": [null] });
+    // await assertDeadRunnerEndsTheWorkflow("program:startSketchLap", { "program:startSketchLap": [null] });
+    await assertDeadRunnerEndsTheWorkflow("program:start", { "program:startSketchLap": [null] });
 });
 
 test("test_dead_code_check_runner_ends_the_workflow", async () => {
-    await assertDeadRunnerEndsTheWorkflow("program:checkCodeChange", { ...createSuiteAnswers(), "program:checkCodeChange": [null] });
+    // The test agent runs the code check, so a dead code check is a dead test agent.
+    await assertDeadRunnerEndsTheWorkflow("test-run", { ...createSuiteAnswers(), "program:checkCodeChange": [null] });
 });
 
 test("test_dead_test_runner_ends_the_workflow", async () => {
@@ -74,7 +77,7 @@ test("test_dead_test_runner_ends_the_workflow", async () => {
 });
 
 test("test_dead_record_runner_ends_the_workflow", async () => {
-    await assertDeadRunnerEndsTheWorkflow("program:recordFailingTests", { ...createSuiteAnswers(), "test-run": [createTestRun(false, [createFailingTest("red")])], "program:recordFailingTests": [null] });
+    await assertDeadRunnerEndsTheWorkflow("test-run", {...createSuiteAnswers(), "test-run": [createTestRun(false, [createFailingTest("red")])], "program:recordFailingTests": [null] });
 });
 
 test("test_dead_rename_runner_ends_the_workflow", async () => {

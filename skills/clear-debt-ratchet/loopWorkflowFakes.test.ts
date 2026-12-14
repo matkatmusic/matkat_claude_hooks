@@ -2,8 +2,8 @@
 // No test, because the function calls code the script could not trace: - executeInParallel
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { executeFakeAgent } from "./loopWorkflowFakes.ts";
-import { createTracker } from "./loopWorkflowTestHelper.ts";
+import { executeFakeAgent, getAnswersFolder } from "./loopWorkflowFakes.ts";
+import { createTracker, getStartPrompt } from "./loopWorkflowTestHelper.ts";
 
 // async function assertAgentCallIsRecorded(): Promise<void> {
 //     // Run one agent call with a label and a prompt.
@@ -104,3 +104,31 @@ import { createTracker } from "./loopWorkflowTestHelper.ts";
 // if (import.meta.main) {
 //     main();
 // }
+
+test("test_one_prompt_with_two_programs_stores_two_answers", async () => {
+    const resultsByPath: Record<string, unknown> = {};
+    const answers = { "program:recordTypeBaseline": [{ missingTools: ["one"] }], "program:startSketchLap": [{ block: "two" }] };
+    await executeFakeAgent(createTracker(), answers, resultsByPath, getStartPrompt(), { label: "program:start" });
+    assert.deepEqual(resultsByPath[`${getAnswersFolder()}/1.workflow.js`], { missingTools: ["one"] });
+    assert.deepEqual(resultsByPath[`${getAnswersFolder()}/2.workflow.js`], { block: "two" });
+});
+
+test("test_a_then_program_does_not_run_when_the_first_needs_an_agent", async () => {
+    const tracker = createTracker();
+    const prompt = `bun "/skill/runProgramOnce.ts" 1 "/skill/splitLongFiles.ts" 150 --then 2 "/skill/startSketchLap.ts" 2 1 '[]' 2`;
+    await executeFakeAgent(tracker, { "program:splitLongFiles": [{ needsAgent: true }] }, {}, prompt, { label: "program:splitLongFiles" });
+    assert.deepEqual(tracker.programs, ["splitLongFiles"]);
+});
+
+test("test_a_scan_command_with_no_call_number_throws", async () => {
+    const prompt = `bun "/skill/runProgramOnce.ts" 3 "/skill/startSketchLap.ts" 2 1 '[]'`;
+    const call = executeFakeAgent(createTracker(), { "program:startSketchLap": [{}] }, {}, prompt, { label: "program:startSketchLap" });
+    await assert.rejects(call, /call number 3/);
+});
+
+test("test_a_complete_outcome_runs_only_the_first_program", async () => {
+    const tracker = createTracker();
+    const answers = { "test-run": [{ outcome: "complete" }], "program:recordTypeBaseline": [{}], "program:startSketchLap": [{}] };
+    await executeFakeAgent(tracker, answers, {}, getStartPrompt(), { label: "test-run" });
+    assert.deepEqual(tracker.programs, ["recordTypeBaseline"]);
+});

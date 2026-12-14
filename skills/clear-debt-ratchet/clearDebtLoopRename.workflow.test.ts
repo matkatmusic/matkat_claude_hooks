@@ -4,6 +4,21 @@ import { strict as assert } from "node:assert";
 import { createGroup, createNameAnswers } from "./clearDebtLoopFileNames.workflowTestHelpers.ts";
 import { executeRenamePart } from "./clearDebtLoopRename.workflowTestHelpers.ts";
 
+test("test_a_ran_scan_result_marks_the_next_scan_as_run", async () => {
+    const { result } = await executeRenamePart("(storeScanResult({ scanResult: 'ran' }), nextScan.hasRun)", {});
+    assert.equal(result, true);
+});
+
+test("test_a_dead_or_not_run_scan_result_changes_nothing", async () => {
+    const { result } = await executeRenamePart("(storeScanResult(null), storeScanResult({ scanResult: 'notRun' }), nextScan.hasRun)", {});
+    assert.equal(result, false);
+});
+
+test("test_a_failed_scan_result_sets_the_failed_program", async () => {
+    const { result } = await executeRenamePart("(storeScanResult({ scanResult: 'failed', programError: 'boom' }), report.failedProgram)", {});
+    assert.deepEqual(result, { name: "program:startSketchLap", error: "boom" });
+});
+
 test("test_B_RENAME_FILES_gives_the_leftover_lines_to_one_editor_agent", async () => {
     const answers = { "program:renameDebtFiles": [{ nameGroups: [], leftoverLines: ["leftover: run.txt:1: bun a-b.ts"] }] };
     const run = await executeRenamePart("executeFileRename()", answers);

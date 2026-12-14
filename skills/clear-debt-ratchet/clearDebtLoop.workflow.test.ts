@@ -19,10 +19,13 @@ test("test_split_runs_the_program_then_an_agent_for_each_left_file", async () =>
 
 test("test_the_run_start_comes_before_the_first_lap_and_runs_one_time", async () => {
     const run = await executeLoopWorkflow(createEndAnswers(createSketchLap(SketchBlock.B_FIX_OTHER_DEBT)));
-    assert.deepEqual(run.calls.slice(0, 3), listStartCalls());
+    // assert.deepEqual(run.calls.slice(0, 3), listStartCalls());
+    assert.deepEqual(run.calls.slice(0, 1), listStartCalls());
     const runStartCalls: string[] = [];
-    for (const call of run.calls) {
-        const isRunStartCall = call === "program:recordTypeBaseline";
+    // for (const call of run.calls) {
+    for (const call of run.programs) {
+        // const isRunStartCall = call === "program:recordTypeBaseline";
+        const isRunStartCall = call === "recordTypeBaseline";
         if (isRunStartCall)
             runStartCalls.push(call);
     }

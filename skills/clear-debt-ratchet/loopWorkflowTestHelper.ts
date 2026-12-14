@@ -41,6 +41,9 @@ export interface LoopRun {
     optionsByLabel: Record<string, AgentOptions>;
     maxInFlight: number;
     logs: string[];
+    // The program files that ran, in order.
+    programs: string[];
+    argsByScript: Record<string, unknown>;
 }
 
 export interface ObjectSchema {
@@ -54,6 +57,7 @@ export interface AgentOptions {
     model?: string;
     effort?: string;
     schema?: ObjectSchema;
+    agentType?: string;
 }
 
 async function executeNothing(): Promise<void> {}
@@ -74,8 +78,8 @@ export async function executeLoopWorkflow(answersByLabel: Record<string, unknown
     const tracker: LoopTracker = createTracker();
     const AsyncFunction = getAsyncFunctionConstructor();
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", "workflow", body);
-    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, addLog.bind(undefined, tracker), executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
-    return { report, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel, optionsByLabel: tracker.optionsByLabel, maxInFlight: tracker.maxInFlight, logs: tracker.logs };
+    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, addLog.bind(undefined, tracker), executeFakeWorkflow.bind(undefined, tracker, resultsByPath, answersByLabel));
+    return { report, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel, optionsByLabel: tracker.optionsByLabel, maxInFlight: tracker.maxInFlight, logs: tracker.logs, programs: tracker.programs, argsByScript: tracker.argsByScript };
 }
 
 // export function getAnswersFolder(): string {
@@ -83,8 +87,13 @@ export async function executeLoopWorkflow(answersByLabel: Record<string, unknown
 // }
 export { getAnswersFolder };
 
+// The command of program:start: the clear is left out, the fake runs the two programs.
+export function getStartPrompt(): string {
+    return `bun "/skill/runProgramOnce.ts" 1 "/skill/recordTypeBaseline.ts" && bun "/skill/runProgramOnce.ts" 2 "/skill/startSketchLap.ts" 2 1 '[]' 2`;
+}
+
 export function createTracker(): LoopTracker {
-    return { calls: [], promptsByLabel: {}, optionsByLabel: {}, maxInFlight: 0, inFlight: 0, logs: [] };
+    return { calls: [], promptsByLabel: {}, optionsByLabel: {}, maxInFlight: 0, inFlight: 0, logs: [], programs: [], argsByScript: {} };
 }
 
 export function createLap(action: string, extraFields: Record<string, unknown> = {}): Record<string, unknown> {

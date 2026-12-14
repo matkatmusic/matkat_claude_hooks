@@ -12,6 +12,8 @@ export interface RunState {
     startFileHashes: Record<string, string>;
     suiteFileHashes: Record<string, string> | undefined;
     loadableFiles: string[];
+    // The answer of the latest lap with a box, so a second scan of that call gives it again.
+    lastLap?: { callNumber: number; answer: object };
 }
 
 export function createEmptyRunState(): RunState {

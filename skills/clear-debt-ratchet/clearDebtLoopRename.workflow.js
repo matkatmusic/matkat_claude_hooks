@@ -1,7 +1,7 @@
 // Second part of the loop template: the rename phase. writeLoopWorkflow.ts joins the parts.
 async function executeNamePick(entry) {
     const lines = [`Read the function ${entry.functionName} in ${entry.path}.`, `Pick a new name that starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`, 'Return only the new name. Do not edit any file.']
-    const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet' })
+    const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet', agentType: editorAgentType })
     if (pick !== null)
         entry.newName = pick.newName
 }
@@ -30,7 +30,7 @@ async function executeFileNameGroup(group) {
         )
     }
     lines.push('Return each file of the list with its new name part. Do not edit or move any file.')
-    const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet' })
+    const pick = await executeRunner(lines, { label: `file-names:${group.listedPaths[0]}`, phase: 'Rename', schema: fileNamePickSchema, model: 'sonnet', agentType: editorAgentType })
     if (pick !== null)
         group.picks = pick.picks
 }
@@ -72,7 +72,8 @@ async function executeFileNameApply(picks) {
 // }
 // The program renames the files. Agents pick the names that clash and update the places that the program cannot change.
 async function executeFileRename() {
-    const renamed = await executeProgram('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
+    // const renamed = await executeProgram('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
+    const renamed = await executeProgramThenScan('program:renameDebtFiles', 'Rename', 'renameDebtFiles.ts"')
     if (renamed === null)
         return false
     if (renamed.nameGroups.length > 0) {
@@ -112,7 +113,7 @@ async function executeRenames(renames) {
         'Return in leftLines each place that still needs a change and that you could not change, as the command printed it or as path:line: text. A place that needs no change is done.',
         commitRule,
     ]
-    const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet' })
+    const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet', agentType: editorAgentType })
     if (run === null)
         return false
     report.failedRenames.push(...run.failedRenames)

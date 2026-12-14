@@ -56,8 +56,9 @@ function buildFixPrompt(promptPaths) {
         lines.push('Do the files below one at a time, in this order. The rules of each prompt file apply only to its own file.')
     // for (const promptPath of promptPaths)
     //     lines.push(`Invoke the skill /read-file "${promptPath}" and follow the instructions it gives (the skill name can have a plugin prefix, as in taskTools:read-file). If you have no read-file skill, read "${promptPath}" with the Read tool and follow its instructions.`)
-    lines.push('For each of the following paths, do the following:')
-    lines.push("Invoke the skill '/read-file <path>' if the skill exists and follow the instructions. The skill name can have a plugin prefix, as in taskTools:read-file. If the skill does not exist, read <path> instead with the Read tool and follow its instructions.")
+    // lines.push('For each of the following paths, do the following:')
+    // lines.push("Invoke the skill '/read-file <path>' if the skill exists and follow the instructions. The skill name can have a plugin prefix, as in taskTools:read-file. If the skill does not exist, read <path> instead with the Read tool and follow its instructions.")
+    lines.push('Read each path below with the Read tool, 200 lines at a time: give offset and limit, to the end of the file. Then follow its instructions.')
     lines.push('Paths:')
     lines.push(...promptPaths)
     return lines.join('\n')
@@ -66,39 +67,73 @@ const filesWithoutReport = []
 // const leftForYouLines = []
 let fixedFileCount = 0
 let nextIndex = 0
+// The sketch loop gives the lines of the next scan. The last group runs alone after the others and runs them.
+const scanLines = args?.scanLines ?? []
+const isScanRun = scanLines.length > 0 && fixJobs.length > 0
+const poolEnd = isScanRun ? Math.floor((fixJobs.length - 1) / filesPerAgent) * filesPerAgent : fixJobs.length
+async function executeGroup(group, extraLines, schema) {
+    const paths = []
+    const promptPaths = []
+    for (const [path, promptPath] of group) {
+        paths.push(path)
+        promptPaths.push(promptPath)
+    }
+    const report = await agent([buildFixPrompt(promptPaths), ...extraLines].join('\n'), { label: `fix:${paths[0]}`, phase: 'Fix', schema, model: 'sonnet', agentType: 'matkat-hooks:code-fixer' })
+    if (report === null) {
+        filesWithoutReport.push(...paths)
+        return null
+    }
+    fixedFileCount = fixedFileCount + group.length
+    return report
+}
 async function runWorker() {
-    while (nextIndex < fixJobs.length) {
-        // nextIndex = nextIndex + 1
+    while (nextIndex < poolEnd) {
         // No await between these two lines, so two workers never take the same job.
         const group = fixJobs.slice(nextIndex, nextIndex + filesPerAgent)
         nextIndex = nextIndex + filesPerAgent
-        // const [path, promptPath] = fixJobs[index]
-        const paths = []
-        const promptPaths = []
-        for (const [path, promptPath] of group) {
-            paths.push(path)
-            promptPaths.push(promptPath)
-        }
-        const report = await agent(buildFixPrompt(promptPaths), { label: `fix:${paths[0]}`, phase: 'Fix', model: 'sonnet' })
-        if (report === null) {
-            filesWithoutReport.push(...paths)
-            continue
-        }
-        // // The report is not returned: its "left for you" lines go to the run log and to the loop.
-        // for (const line of report.split('\n'))
-        //     if (line.startsWith('left for you:')) {
-        //         log(line)
-        //         leftForYouLines.push(line)
-        //     }
-        // fixedFileCount = fixedFileCount + 1
-        fixedFileCount = fixedFileCount + group.length
+        await executeGroup(group, [], undefined)
     }
 }
+// async function runWorker() {
+//     while (nextIndex < fixJobs.length) {
+//         // nextIndex = nextIndex + 1
+//         // No await between these two lines, so two workers never take the same job.
+//         const group = fixJobs.slice(nextIndex, nextIndex + filesPerAgent)
+//         nextIndex = nextIndex + filesPerAgent
+//         // const [path, promptPath] = fixJobs[index]
+//         const paths = []
+//         const promptPaths = []
+//         for (const [path, promptPath] of group) {
+//             paths.push(path)
+//             promptPaths.push(promptPath)
+//         }
+//         const report = await agent(buildFixPrompt(promptPaths), { label: `fix:${paths[0]}`, phase: 'Fix', model: 'sonnet' })
+//         if (report === null) {
+//             filesWithoutReport.push(...paths)
+//             continue
+//         }
+//         // // The report is not returned: its "left for you" lines go to the run log and to the loop.
+//         // for (const line of report.split('\n'))
+//         //     if (line.startsWith('left for you:')) {
+//         //         log(line)
+//         //         leftForYouLines.push(line)
+//         //     }
+//         // fixedFileCount = fixedFileCount + 1
+//         fixedFileCount = fixedFileCount + group.length
+//     }
+// }
 const workers = []
 for (let i = 0; i < maxHelpers; i++)
     workers.push(runWorker)
 phase('Fix')
 await parallel(workers)
+let scan = {}
+if (isScanRun) {
+    const report = await executeGroup(fixJobs.slice(poolEnd), scanLines, args.scanSchema)
+    if (report !== null)
+        scan = { scanResult: report.scanResult, programError: report.programError }
+}
 log(`done: ${fixedFileCount} of ${fixJobs.length} files, ${filesWithoutReport.length} without a report`)
 // return { filesWithoutReport, fixedFileCount, leftForYouLines }
-return { filesWithoutReport, fixedFileCount }
+// return { filesWithoutReport, fixedFileCount }
+return { filesWithoutReport, fixedFileCount, ...scan }

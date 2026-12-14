@@ -2,7 +2,8 @@
 // Usage: bun runProgramOnce.ts <call number> <program file> <program arguments...>
 import { spawnSync } from "node:child_process";
 // import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 // import { getAnswersFolder, getLeftForYouPath } from "./fixWorkflowFolder.ts";
 import { getAnswersFolder } from "./fixWorkflowFolder.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
@@ -85,7 +86,8 @@ function executeProgramToAnswerFile(programPath: string, programArguments: strin
         throw run.error;
     const hasFailed = run.status !== 0;
     if (hasFailed) {
-        console.log(`${run.stderr}${run.stdout}`.slice(-2000));
+        // console.log(`${run.stderr}${run.stdout}`.slice(-2000));
+        console.log(`${basename(programPath)} failed:\n${`${run.stderr}${run.stdout}`.slice(-2000)}`);
         process.exit(run.status ?? 1);
     }
     mkdirSync(getAnswersFolder(repoRoot), { recursive: true });
@@ -94,14 +96,41 @@ function executeProgramToAnswerFile(programPath: string, programArguments: strin
     writeFileSync(answerPath, formatAnswerScript(answer));
 }
 
-function main(): void {
-    const [callNumber, programPath, ...programArguments] = process.argv.slice(2);
-    const { repoRoot } = readDebtPaths(process.cwd());
+// Runs one call: a call with an answer file does not run again.
+function executeCall(repoRoot: string, callArguments: string[]): string {
+    const [callNumber, programPath, ...programArguments] = callArguments;
     const answerPath = `${getAnswersFolder(repoRoot)}/${callNumber}.workflow.js`;
     const hasAnswer = existsSync(answerPath);
     if (!hasAnswer)
         executeProgramToAnswerFile(programPath, programArguments, answerPath);
     console.log(`answer file: ${answerPath}`);
+    return answerPath;
+}
+
+// The answer file holds one line `return <JSON>`.
+function readNeedsAgent(answerPath: string): boolean {
+    const script = readFileSync(answerPath, "utf8");
+    const { needsAgent } = JSON.parse(script.slice(script.indexOf("\nreturn ") + "\nreturn ".length));
+    const isBoolean = typeof needsAgent === "boolean";
+    if (!isBoolean)
+        throw new Error(`The answer has no needsAgent field: ${answerPath}`);
+    return needsAgent;
+}
+
+// The calls after '--then' run only when the first program leaves no work for an agent.
+function main(): void {
+    const callArguments = process.argv.slice(2);
+    const { repoRoot } = readDebtPaths(process.cwd());
+    const thenPlace = callArguments.indexOf("--then");
+    const hasThen = thenPlace !== -1;
+    if (!hasThen) {
+        executeCall(repoRoot, callArguments);
+        return;
+    }
+    const firstAnswerPath = executeCall(repoRoot, callArguments.slice(0, thenPlace));
+    const needsAgent = readNeedsAgent(firstAnswerPath);
+    if (!needsAgent)
+        executeCall(repoRoot, callArguments.slice(thenPlace + 1));
 }
 
 if (import.meta.main)

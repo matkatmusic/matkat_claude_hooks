@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 // import { readLapState } from "./lapState.ts";
 // import { storeFailingTests } from "./recordFailingTests.ts";
 import { listFileHashes } from "./fileHashes.ts";
+import { writeRunFile } from "./recordFailingTestsTestHelpers.ts";
 import { readRunState } from "./runState.ts";
 import { formatFailingKey } from "./selectSuiteBlock.ts";
 import { SketchBlock } from "./sketchBlock.ts";
@@ -57,7 +58,7 @@ test("test_a_passed_suite_stores_the_file_hashes", () => {
     writeFileSync(`${repo}/a.ts`, "export {};\n");
     const hashes = listFileHashes(repo);
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: true, failingTests: [], note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_REMEMBER_TEST_SUITE_RESULT);
     assert.deepEqual(readRunState(repo).suiteFileHashes, hashes);
@@ -70,18 +71,18 @@ test("test_a_failed_suite_stores_its_key", () => {
     writeFileSync(`${repo}/a.test.ts`, "\n");
     const failingTests = [{ file: `${repo}/a.test.ts`, name: "a test" }];
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests, note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const expectedJob = { sourcePath: `${repo}/a.test.ts`, testNames: ["a test"], fileSet: [`${repo}/a.test.ts`] };
-    assert.deepEqual(JSON.parse(run.stdout), { block: SketchBlock.B_FIX_CODE_OF_FAILING_TESTS, groups: [[{ jobs: [expectedJob], fileSet: [`${repo}/a.test.ts`] }]], failingTests });
+    assert.deepEqual(JSON.parse(run.stdout), { block: SketchBlock.B_FIX_CODE_OF_FAILING_TESTS, groups: [[{ jobs: [expectedJob], fileSet: [`${repo}/a.test.ts`] }]], failingTests, note: "" });
     assert.deepEqual(readRunState(repo).suiteFailKeys, [formatFailingKey(failingTests)]);
 });
 
 test("test_the_same_failed_suite_again_gives_the_stop", () => {
     const repo = createFolder();
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [], note: "" });
-    spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS);
     assert.equal(readRunState(repo).suiteFailKeys.length, 2);
@@ -90,7 +91,7 @@ test("test_the_same_failed_suite_again_gives_the_stop", () => {
 test("test_a_failed_suite_with_no_test_name_gives_no_group", () => {
     const repo = createFolder();
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [], note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     const answer = JSON.parse(run.stdout);
     assert.deepEqual([answer.block, answer.groups], [SketchBlock.B_FIX_CODE_OF_FAILING_TESTS, []]);
@@ -99,7 +100,7 @@ test("test_a_failed_suite_with_no_test_name_gives_no_group", () => {
 test("test_a_failing_test_with_no_file_gives_no_group", () => {
     const repo = createFolder();
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [{ file: "", name: "red" }], note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.deepEqual(JSON.parse(run.stdout).groups, []);
 });
@@ -109,7 +110,7 @@ test("test_a_rerun_stores_its_key_and_keeps_the_suite_state", () => {
     writeFileSync(`${repo}/a.test.ts`, "\n");
     const failingTests = [{ file: `${repo}/a.test.ts`, name: "red" }];
     const rerun = JSON.stringify({ kind: "rerun", hasPassed: false, failingTests, note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(rerun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
     const state = readRunState(repo);
@@ -119,7 +120,7 @@ test("test_a_rerun_stores_its_key_and_keeps_the_suite_state", () => {
 test("test_a_rerun_with_no_failing_test_stores_no_key", () => {
     const repo = createFolder();
     const rerun = JSON.stringify({ kind: "rerun", hasPassed: true, failingTests: [], note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(rerun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_FAILING_TESTS_PASS_AGAIN);
     assert.deepEqual(readRunState(repo).rerunFailKeys, []);
@@ -128,16 +129,16 @@ test("test_a_rerun_with_no_failing_test_stores_no_key", () => {
 test("test_a_failed_rerun_with_no_test_name_gets_a_fix_and_then_the_stop", () => {
     const repo = createFolder();
     const rerun = JSON.stringify({ kind: "rerun", hasPassed: false, failingTests: [], note: "" });
-    const firstRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    const firstRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(rerun)], { cwd: repo, encoding: "utf8" });
     assert.equal(JSON.parse(firstRun.stdout).block, SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
-    const secondRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    const secondRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(rerun)], { cwd: repo, encoding: "utf8" });
     assert.equal(JSON.parse(secondRun.stdout).block, SketchBlock.B_STOP_NO_TEST_REPAIRED);
 });
 
 test("test_a_path_not_on_disk_stops_the_program_before_it_stores_anything", () => {
     const repo = createFolder();
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [{ file: `${repo}/none.test.ts`, name: "red" }], note: "" });
-    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, suiteRun], { cwd: repo, encoding: "utf8" });
+    const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.notEqual(run.status, 0);
     assert.deepEqual([readRunState(repo).suiteFailKeys, readRunState(repo).suiteFileHashes], [[], undefined]);
 });

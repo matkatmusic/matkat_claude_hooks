@@ -21,6 +21,15 @@ test("test_two_batches_run_one_after_the_other", async () => {
 //     assert.deepEqual(run.result.leftForYouLines, ["left for you: /a.ts: reason"]);
 // });
 
+test("test_only_the_last_value_job_gets_the_scan_lines", async () => {
+    const batches = [createBatch(["/a1.ts", "/a2.ts"]), createBatch(["/b1.ts", "/b2.ts"])];
+    const run = await executeValueWorkflow(batches, 5, [], "done", { scanLines: ["scan-line-x"], scanSchema: {} });
+    assert.equal(run.prompts.join("\n").split("scan-line-x").length - 1, 1);
+    assert.equal(run.events.at(-2), "start /b2.ts");
+    assert.ok(run.prompts.at(-1)!.includes("scan-line-x"));
+    assert.equal(run.result.fixedSourceCount, 4);
+});
+
 test("test_jobs_of_one_batch_never_pass_max_helpers", async () => {
     // Setup: one batch of 5 jobs and 2 helpers.
     const batches = [createBatch(["/a1.ts", "/a2.ts", "/a3.ts", "/a4.ts", "/a5.ts"])];
@@ -47,6 +56,10 @@ test("test_agent_gets_the_prompt_path_of_its_job", async () => {
     // Action: run the workflow.
     const run = await executeValueWorkflow(batches, 1);
     // Verification: the one-line agent message gives the quoted prompt path to the skill.
-    assert.ok(run.prompts[0].includes(`/read-file "/a b.ts.prompt.md"`));
+    // assert.ok(run.prompts[0].includes(`/read-file "/a b.ts.prompt.md"`));
+    assert.ok(run.prompts[0].includes(`"/a b.ts.prompt.md"`));
+    assert.ok(run.prompts[0].includes("offset"));
+    assert.equal(run.prompts[0].includes("read-file"), false);
+    assert.deepEqual(run.agentTypes, ["matkat-hooks:code-fixer"]);
     assert.equal(run.prompts[0].includes("\n"), false);
 });

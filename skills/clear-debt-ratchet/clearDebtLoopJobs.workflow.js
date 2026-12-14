@@ -15,13 +15,19 @@ async function executePool(jobs, executeJob) {
     await parallel(workers)
 }
 // async function executeEditor(lines, label, phaseTitle, subject) {
-async function executeEditor(lines, label, phaseTitle, subject, schema) {
+// async function executeEditor(lines, label, phaseTitle, subject, schema) {
+async function executeEditor(lines, label, phaseTitle, subject, schema, scanLines = []) {
+    // The last job of a box runs the next scan, so its answer is the scan result.
+    const answerSchema = scanLines.length > 0 ? scanSchema : schema
     // const result = await agent([...lines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, model: 'sonnet' })
     let runnerLines = []
     for (const path of [subject].flat())
         if (path.endsWith('.py'))
             runnerLines = pythonRunnerLines
-    const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, schema, model: 'sonnet' })
+    // const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule].join('\n'), { label, phase: phaseTitle, schema, model: 'sonnet' })
+    const result = await agent([...lines, ...runnerLines, testKeepRule, commitRule, ...scanLines].join('\n'), { label, phase: phaseTitle, schema: answerSchema, model: 'sonnet', agentType: editorAgentType })
+    if (scanLines.length > 0)
+        storeScanResult(result)
     // logLeftForYou(result)
     if (result === null) {
         // The subject is a path, or a list of paths for a chunk of test files.
@@ -32,7 +38,8 @@ async function executeEditor(lines, label, phaseTitle, subject, schema) {
     }
     return result
 }
-function executeSplitJob(maxFileLines, path) {
+// function executeSplitJob(maxFileLines, path) {
+function executeSplitJob(maxFileLines, path, scanLines) {
     // const lines = [`Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`, 'Update every import of the moved code. Find the imports with `rg`.', 'Move or split the tests so that each new file has a test file.', 'Do not run tests.']
     const lines = [
         `Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`,
@@ -76,9 +83,11 @@ function executeSplitJob(maxFileLines, path) {
             '- A test file holds only imports and test_ functions. Helpers go in a file whose first line is # test-helpers.',
             '- Do not import or run a new source file to check it.',
             '- When the old test file holds no test after the split and no other code, remove the old test file.')
-    return executeEditor(lines, `split:${path}`, 'Split', path)
+    // return executeEditor(lines, `split:${path}`, 'Split', path)
+    return executeEditor(lines, `split:${path}`, 'Split', path, undefined, scanLines)
 }
-function executeRepairJob(job) {
+// function executeRepairJob(job) {
+function executeRepairJob(job, scanLines) {
     // const lines = [`Repair these problems of ${job.filePath}:`, ...job.problems, 'Edit only that file.', 'Do not run tests.']
     const lines = [
         `Repair these problems of ${job.filePath}:`,
@@ -91,7 +100,8 @@ function executeRepairJob(job) {
         'Stop when the command prints nothing, or when two runs in sequence print the same text.',
         'On exit code 3, stop and report the output.',
     ]
-    return executeEditor(lines, `repair:${job.filePath}`, 'Check', job.filePath)
+    // return executeEditor(lines, `repair:${job.filePath}`, 'Check', job.filePath)
+    return executeEditor(lines, `repair:${job.filePath}`, 'Check', job.filePath, undefined, scanLines)
 }
 // function executeTestRepairJob(testName) {
 //     const lines = [`This test of the project ${repoRoot} fails: ${testName}`, 'Check that the test is correctly written. If it is not, repair the test. Else repair the code that the test uses.', 'Do not run the full test suite.']

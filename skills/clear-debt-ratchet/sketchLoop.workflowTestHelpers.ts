@@ -1,4 +1,5 @@
 // test-helpers The fake answers of one sketch loop run.
+import { strict as assert } from "node:assert";
 import type { FailingTest } from "./listTestRepairBatches.ts";
 import { createFailingTest, createTestChunk, createTestJob } from "./loopRecordTestHelper.ts";
 import { executeLoopWorkflow, type LoopRun } from "./loopWorkflowTestHelper.ts";
@@ -6,6 +7,30 @@ import { SketchBlock } from "./sketchBlock.ts";
 
 export function createTestRun(hasPassed: boolean, failingTests: FailingTest[] = [], startError = ""): Record<string, unknown> {
     return { hasPassed, failingTests, startError, note: "" };
+}
+
+// Each program agent is a program-runner, each other agent is a code-fixer.
+export function assertAgentTypes(run: LoopRun): void {
+    for (const label of run.calls) {
+        const isChildWorkflow = label.startsWith("workflow:");
+        if (isChildWorkflow)
+            continue;
+        const agentType = label.startsWith("program:") ? "matkat-hooks:program-runner" : "matkat-hooks:code-fixer";
+        assert.equal(run.optionsByLabel[label].agentType, agentType, label);
+    }
+}
+
+export function createRepairJobs(): { filePath: string; problems: string[] }[] {
+    return [{ filePath: "/repo/a.ts", problems: ["line 1: x"] }, { filePath: "/repo/b.ts", problems: ["line 1: x"] }];
+}
+
+export function createRepairLap(jobs = createRepairJobs(), extraFields: Record<string, unknown> = {}): Record<string, unknown> {
+    return createSketchLap(SketchBlock.B_FIX_TYPE_CHECK_DEBT, { repairJobs: jobs, ...extraFields });
+}
+
+// The answer of a test agent: 'recorded' or 'complete'.
+export function createTestAnswer(outcome: string): Record<string, unknown> {
+    return { hasProgramFailed: false, programError: "", outcome };
 }
 
 export function createRecordAnswer(block: SketchBlock, failingTests: FailingTest[] = [], groups: unknown[] = []): Record<string, unknown> {
@@ -30,7 +55,8 @@ export function createStopRecord(): Record<string, unknown> {
 
 // The calls of one fix of the red test.
 export function listFixCalls(): string[] {
-    return ["test-repair:/repo/red.test.ts", "test-rerun", "program:recordFailingTests"];
+    // return ["test-repair:/repo/red.test.ts", "test-rerun", "program:recordFailingTests"];
+    return ["test-repair:/repo/red.test.ts", "test-rerun"];
 }
 
 // The answers up to a suite run. Each call gives new lists: a run takes the answers out of them.
@@ -53,7 +79,10 @@ export function executeRedThenStop(groups: unknown[], answers: Record<string, un
 
 // The calls from the first lap scan of a run that goes to the suite and ends with the report.
 export function listTestPhaseCalls(laterCalls: string[]): string[] {
-    return ["program:startSketchLap", "program:checkCodeChange", "test-run", "program:recordFailingTests", ...laterCalls, "program:writeRunReport", "program:closeTmuxFolders"];
+    // return ["program:startSketchLap", "program:checkCodeChange", "test-run", "program:recordFailingTests", ...laterCalls, "program:writeRunReport", "program:closeTmuxFolders"];
+    // The first scan is in program:start, so the list starts after it.
+    // return ["program:checkCodeChange", "test-run", "program:recordFailingTests", ...laterCalls, "program:writeRunReport", "program:closeTmuxFolders"];
+    return ["test-run", ...laterCalls, "program:end"];
 }
 
 export function createSketchLap(block: SketchBlock, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
@@ -72,7 +101,8 @@ export function executeFixLap(fixLap: Record<string, unknown>, answers: Record<s
 
 // The calls up to the first lap scan.
 export function listStartCalls(): string[] {
-    return ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap"];
+    // return ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap"];
+    return ["program:start"];
 }
 
 export function createFixLapsThenExit(fixLapCount: number): Record<string, unknown>[] {
@@ -88,5 +118,7 @@ export function createStopLap(): Record<string, unknown> {
 }
 
 export function listCallsAroundWork(workCalls: string[]): string[] {
-    return ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", ...workCalls, "program:startSketchLap", "program:checkCodeChange", "program:writeRunReport", "program:closeTmuxFolders"];
+    // return ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", ...workCalls, "program:startSketchLap", "program:checkCodeChange", "program:writeRunReport", "program:closeTmuxFolders"];
+    // return ["program:start", ...workCalls, "program:startSketchLap", "program:checkCodeChange", "program:writeRunReport", "program:closeTmuxFolders"];
+    return ["program:start", ...workCalls, "program:startSketchLap", "test-run", "program:end"];
 }

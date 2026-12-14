@@ -7,13 +7,15 @@ import { SketchBlock } from "./sketchBlock.ts";
 import { createStopLap, executeTestPhase } from "./sketchLoop.workflowTestHelpers.ts";
 
 test("test_a_run_that_ends_complete_closes_the_tmux_folders", async () => {
-    const run = await executeTestPhase([], { "program:checkCodeChange": [{ block: SketchBlock.B_RUN_IS_COMPLETE }] });
-    assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
+    const run = await executeTestPhase([], { "program:checkCodeChange": [{ block: SketchBlock.B_RUN_IS_COMPLETE }], "test-run": [{ outcome: "complete" }] });
+    // assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
+    assert.equal(run.calls.at(-1), "program:end");
 });
 
 test("test_a_run_that_ends_with_no_progress_closes_the_tmux_folders", async () => {
     const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
-    assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
+    // assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
+    assert.equal(run.calls.at(-1), "program:end");
 });
 
 // Turned off: the sketch has no lap limit and no phase command.
@@ -39,7 +41,8 @@ test("test_a_run_with_a_dead_test_agent_closes_the_tmux_folders", async () => {
 
 test("test_a_failed_close_step_keeps_the_first_failed_program_in_the_report", async () => {
     const run = await executeLoopWorkflow({ "program:startSketchLap": [createProgramFailure("boom")], "program:closeTmuxFolders": [createProgramFailure("close failed")] });
-    assert.deepEqual(run.report.failedProgram, { name: "program:startSketchLap", error: "boom" });
+    // assert.deepEqual(run.report.failedProgram, { name: "program:startSketchLap", error: "boom" });
+    assert.deepEqual(run.report.failedProgram, { name: "program:start", error: "boom" });
 });
 
 test("test_a_dead_close_runner_keeps_the_first_dead_agent_in_the_report", async () => {
@@ -48,11 +51,13 @@ test("test_a_dead_close_runner_keeps_the_first_dead_agent_in_the_report", async 
 });
 
 test("test_a_failed_close_step_with_no_earlier_failure_is_in_the_report", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:closeTmuxFolders": [createProgramFailure("close failed")] });
-    assert.deepEqual(run.report.failedProgram, { name: "program:closeTmuxFolders", error: "close failed" });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:end": [createProgramFailure("close failed")] });
+    // assert.deepEqual(run.report.failedProgram, { name: "program:closeTmuxFolders", error: "close failed" });
+    assert.deepEqual(run.report.failedProgram, { name: "program:end", error: "close failed" });
 });
 
 test("test_the_close_step_runs_the_tmux_folders_program", async () => {
     const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
-    assert.ok(run.promptsByLabel["program:closeTmuxFolders"].includes('/skill/tmuxFolders.ts"'));
+    // assert.ok(run.promptsByLabel["program:closeTmuxFolders"].includes('/skill/tmuxFolders.ts"'));
+    assert.ok(run.promptsByLabel["program:end"].includes('/skill/tmuxFolders.ts"'));
 });

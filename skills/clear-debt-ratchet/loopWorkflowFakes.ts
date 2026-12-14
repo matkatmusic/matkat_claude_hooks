@@ -1,4 +1,5 @@
 // test-helpers The fake agent, workflow and parallel functions that the loop workflow test helper hands to the workflow.
+import { executeFakeClear, executeFakePrograms, listProgramCalls, popAgentAnswer, type ProgramCall } from "./loopWorkflowProgramFakes.ts";
 import type { AgentOptions, LoopRun } from "./loopWorkflowTestHelper.ts";
 
 export interface LoopTracker extends Omit<LoopRun, "report"> {
@@ -9,28 +10,28 @@ export function getAnswersFolder(): string {
     return "/repo/.claude_hooks/clear-debt-ratchet/answers";
 }
 
-// A program answer returns through workflow() from its call number file. The runner gives only failure fields.
-function storeProgramAnswer(resultsByPath: Record<string, unknown>, prompt: string, answer: unknown): unknown {
-    const hasNoFileAnswer = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
-    if (hasNoFileAnswer)
-        return answer;
-    const callNumber = prompt.match(/runProgramOnce\.ts" (\d+) /)?.[1];
-    // Like runProgramOnce.ts: a file that exists stays.
-    resultsByPath[`${getAnswersFolder()}/${callNumber}.workflow.js`] ??= answer;
-    return { hasProgramFailed: false, programError: "" };
-}
-
-function executeFakeClear(resultsByPath: Record<string, unknown>, answer: unknown): unknown {
-    const hasNotRun = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
-    if (hasNotRun)
-        return answer;
-    for (const scriptPath of Object.keys(resultsByPath)) {
-        const isAnswerFile = scriptPath.startsWith(getAnswersFolder());
-        if (isAnswerFile)
-            delete resultsByPath[scriptPath];
-    }
-    return answer;
-}
+// The program answers are stored in loopWorkflowProgramFakes.ts now.
+// function storeProgramAnswer(resultsByPath: Record<string, unknown>, prompt: string, answer: unknown): unknown {
+//     const hasNoFileAnswer = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+//     if (hasNoFileAnswer)
+//         return answer;
+//     const callNumber = prompt.match(/runProgramOnce\.ts" (\d+) /)?.[1];
+//     // Like runProgramOnce.ts: a file that exists stays.
+//     resultsByPath[`${getAnswersFolder()}/${callNumber}.workflow.js`] ??= answer;
+//     return { hasProgramFailed: false, programError: "" };
+// }
+//
+// function executeFakeClear(resultsByPath: Record<string, unknown>, answer: unknown): unknown {
+//     const hasNotRun = answer === null || (answer as Record<string, unknown>).hasProgramFailed === true;
+//     if (hasNotRun)
+//         return answer;
+//     for (const scriptPath of Object.keys(resultsByPath)) {
+//         const isAnswerFile = scriptPath.startsWith(getAnswersFolder());
+//         if (isAnswerFile)
+//             delete resultsByPath[scriptPath];
+//     }
+//     return answer;
+// }
 
 function addFakeAgentCall(tracker: LoopTracker, prompt: string, options: AgentOptions): void {
     tracker.calls.push(options.label);
@@ -45,14 +46,36 @@ export async function executeFakeAgent(tracker: LoopTracker, answersByLabel: Rec
     addFakeAgentCall(tracker, prompt, options);
     await new Promise((resolve) => setTimeout(resolve, 1));
     tracker.inFlight = tracker.inFlight - 1;
-    const answer = popAnswer(answersByLabel, options.label);
-    const isClear = options.label === "program:clearAnswers";
-    if (isClear)
-        return executeFakeClear(resultsByPath, answer);
-    const isProgram = options.label.startsWith("program:");
-    if (isProgram)
-        return storeProgramAnswer(resultsByPath, prompt, answer);
-    return answer;
+    // const answer = popAnswer(answersByLabel, options.label);
+    // const isClear = options.label === "program:clearAnswers";
+    // if (isClear)
+    //     return executeFakeClear(resultsByPath, answer);
+    // const isProgram = options.label.startsWith("program:");
+    // if (isProgram)
+    //     return storeProgramAnswer(resultsByPath, prompt, answer);
+    // return answer;
+    const calls = listProgramCalls(prompt);
+    const answer = popAgentAnswer(answersByLabel, options.label, calls);
+    // A dead agent runs no program.
+    if (answer === null)
+        return null;
+    return executeFakeCommands(tracker, answersByLabel, resultsByPath, prompt, calls, answer);
+}
+
+function executeFakeCommands(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, prompt: string, calls: ProgramCall[], answer: unknown): unknown {
+    const isClear = prompt.includes("removeProgramAnswers.ts");
+    if (isClear) {
+        const clearFailure = executeFakeClear(answersByLabel, resultsByPath);
+        if (clearFailure !== undefined)
+            return clearFailure;
+    }
+    const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls, answer);
+    if (failure === undefined)
+        return answer;
+    if (failure === null)
+        return null;
+    // A box agent reports a failed scan in scanResult.
+    return { ...(failure as Record<string, unknown>), scanResult: "failed" };
 }
 
 // The leftover repair agent answers with fields, each other helper with text.
@@ -60,6 +83,10 @@ function getHelperAnswer(label: string): unknown {
     const isLeftoverRepair = label === "rename-leftovers";
     if (isLeftoverRepair)
         return { unrepairedNumbers: [], foundPlaces: [] };
+    // A test agent with no queued answer finds the run complete: the record program needs no answer.
+    const isSuiteRun = label === "test-run";
+    if (isSuiteRun)
+        return { outcome: "complete" };
     return "done";
 }
 
@@ -85,7 +112,7 @@ function getDefaultAnswer(label: string): unknown {
     return getHelperAnswer(label);
 }
 
-function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): unknown {
+export function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): unknown {
     const answers = answersByLabel[label] ?? [];
     if (answers.length > 0) {
         const answer = answers.shift();
@@ -96,7 +123,12 @@ function popAnswer(answersByLabel: Record<string, unknown[]>, label: string): un
     return getDefaultAnswer(label);
 }
 
-export async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: Record<string, unknown>, reference: { scriptPath: string }): Promise<unknown> {
+export async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: Record<string, unknown>, answersByLabel: Record<string, unknown[]>, reference: { scriptPath: string }, args?: unknown): Promise<unknown> {
+    tracker.argsByScript[reference.scriptPath] = args;
+    // A child workflow that gives 'ran' has an agent that ran the scan of its args.
+    const result = resultsByPath[reference.scriptPath] as { scanResult?: string } | undefined;
+    if (result?.scanResult === "ran")
+        executeFakePrograms(tracker, answersByLabel, resultsByPath, listProgramCalls((args as { scanLines: string[] }).scanLines.join("\n")), {});
     // Reading an answer file is part of its program call, so it is not a call of its own.
     const isAnswerFile = reference.scriptPath.startsWith(getAnswersFolder());
     if (!isAnswerFile)

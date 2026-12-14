@@ -1,4 +1,5 @@
 // test-helpers
+import { strict as assert } from "node:assert";
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createFolder } from "./skillBodyTestHelper.ts";
@@ -12,6 +13,14 @@ export function createFakeRepo(programBody: string): string {
 
 export function executeOnce(repo: string, ...programArguments: string[]): SpawnSyncReturns<string> {
     return spawnSync("bun", [`${import.meta.dirname}/runProgramOnce.ts`, "1", `${repo}/fake.ts`, ...programArguments], { cwd: repo, encoding: "utf8" });
+}
+
+// Runs call 1 and then call 2. Gives the answer path of call 2.
+export function executeWithThen(needsAgent: boolean): string {
+    const repo = createFakeRepo(`console.log(JSON.stringify({ needsAgent: ${needsAgent} }));`);
+    const run = executeOnce(repo, "--then", "2", `${repo}/fake.ts`);
+    assert.equal(run.status, 0, run.stderr);
+    return `${repo}/.claude_hooks/clear-debt-ratchet/answers/2.workflow.js`;
 }
 
 // A later call of the same run: its own number, so the program runs again.
