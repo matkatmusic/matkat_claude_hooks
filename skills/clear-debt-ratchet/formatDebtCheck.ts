@@ -72,6 +72,7 @@ export function formatDebtCheckSection(checkCommand: string, sourcePath: string)
         `    ${checkCommand}`,
         "Exit code 1 means that the check found messages. That is the normal result, not a failure.",
         "Exit code 2 means that a path in the command does not exist. Remove that path from the command and run the command again.",
+        "On exit code 3, stop and report the output.",
         // Old text: repair until the check shows no message for each file in the command.
         `Repair until the check shows no message for ${sourcePath}. In each other file that the command names, and in each file that you add, repair only a message on a line that you changed.`,
         "A repair of one message must not bring back another message. When two rules pull against each other (for example the named const rule and the function length rule), pick a change that meets both, such as a new helper function.",

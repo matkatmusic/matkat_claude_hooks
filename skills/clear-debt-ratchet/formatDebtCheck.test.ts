@@ -130,3 +130,10 @@ test("test_the_value_prompt_holds_the_check_command_of_all_its_files", () => {
     // The prompt holds one command for both files.
     assert.ok(formatExportedValuePrompt(job, []).includes(getDebtCheckCommand(job.fileSet)));
 });
+
+test("test_the_value_prompt_tells_the_helper_what_exit_code_3_means", () => {
+    // A job with a source file and no importer.
+    const job = { sourcePath: "/p/a.ts", valueNames: ["VALUE"], messages: [], fileSet: ["/p/a.ts"] };
+    // The check can crash, so the prompt names that exit code.
+    assert.match(formatExportedValuePrompt(job, []), /exit code 3/i);
+});
