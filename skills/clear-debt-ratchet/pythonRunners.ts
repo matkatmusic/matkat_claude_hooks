@@ -86,7 +86,7 @@ function formatRunnerLines(runner: PythonRunner): string[] {
         return [...heading, `The test runner of this project is ${PythonRunner.Pytest}.`];
     return [
         ...heading,
-        `The test runner of this project is ${PythonRunner.Plain}, run by runPythonTests.py. It runs each TestCase class and each test_ function of a test_*.py file. It calls a test_ function with no argument.`,
+        `The test runner of this project is ${PythonRunner.Plain}, run by runPythonTests.py. It runs each TestCase class, each test_ function and each test_ method of a class whose name starts with Test in a test_*.py file. Outside a TestCase, async tests run too. It calls a test_ function or method with no argument.`,
         "Use only the standard library and the modules of this project. Do not import pytest or a module that is not installed.",
         "Use no pytest fixture such as tmp_path or monkeypatch: use tempfile and unittest.mock. Use assert, try and except for an expected exception, and a for loop in place of parametrize.",
     ];
