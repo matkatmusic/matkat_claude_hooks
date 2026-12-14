@@ -43,7 +43,7 @@ interface LapWork {
     state: LapState;
 }
 
-function launchAction({ action, reason }: LapChoice, lapCount: number, work: LapWork): Record<string, unknown> {
+function launchAction({ action, reason, phase }: LapChoice, lapCount: number, work: LapWork): Record<string, unknown> {
     const { settings, log, fixFiles, facts, batches, state } = work;
     if (action === LapActionName.Split)
         return { action, total: log.total, splitFiles: listUntriedSplitFiles(facts.splitFiles, state), maxFileLines: settings.maxFileLines };
@@ -52,7 +52,7 @@ function launchAction({ action, reason }: LapChoice, lapCount: number, work: Lap
     if (action === LapActionName.Values)
         return launchValuesPhase(settings, log, fixFiles, batches);
     if (action === LapActionName.Fix)
-        return launchFixPhase(settings, log, fixFiles);
+        return launchFixPhase(settings, log, fixFiles, phase === DebtPhase.TestForm);
     return { action, reason, total: log.total, filesWithDebt: listFilesWithDebt(log), lapCount };
 }
 

@@ -3,7 +3,7 @@ import { listTestFileMessages } from "./debtPhases.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 
 // The two endings differ, so two test files in one folder never share a helper file.
-function getTestHelperPath(testPath: string): string {
+export function getTestHelperPath(testPath: string): string {
     // return testPath.replace(/\.test\.ts$/, "TestHelpers.ts").replace(/\.spec\.ts$/, "SpecHelpers.ts");
     const typescriptHelperPath = testPath.replace(/\.test\.ts$/, "TestHelpers.ts").replace(/\.spec\.ts$/, "SpecHelpers.ts");
     return typescriptHelperPath.replace(/\/test_([^/]*)\.py$/, "/$1TestHelpers.py");

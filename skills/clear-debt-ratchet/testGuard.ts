@@ -22,6 +22,8 @@ export interface ChangedFile {
     hasMoreOffTests: boolean;
     hasFewerOffTests: boolean;
     newOffTitles: Set<string>;
+    offTitlesBefore: string[];
+    offTitlesAfter: string[];
 }
 
 export function readCount(counts: NameCounts, name: string): number {

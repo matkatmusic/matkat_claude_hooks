@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
+import { applyReflowToFile } from "../../comment-length-limiter/reflowComments.ts";
+import { computeDebtForFiles } from "../../debt-ratchet/debtComputeBatchPart2.ts";
 import { collectFixFacts } from "./buildFixPrompt.ts";
 import { formatExportedValuePrompt } from "./formatExportedValuePrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
@@ -89,13 +91,37 @@ test("test_the_check_command_reports_the_debt_of_the_test_file", () => {
     assert.match(run.stdout, /a\.test\.ts/);
 });
 
-test("test_the_check_command_leaves_the_file_unchanged", () => {
-    // The file has a fault that eslint can repair by itself.
-    const source = "export function getOne(): number {\n    var one = 1;\n    return one;\n}\n";
+// Off: the check now repairs before it counts, for every file kind, the same steps as the full scan.
+// test("test_the_check_command_leaves_the_file_unchanged", () => {
+//     // The file has a fault that eslint can repair by itself.
+//     const source = "export function getOne(): number {\n    var one = 1;\n    return one;\n}\n";
+//     const folder = createFolder({ "a.ts": source });
+//     executeCommand(collectFactsOfA(folder).checkCommand);
+//     // The check only reads.
+//     assert.equal(readFileSync(`${folder}/a.ts`, "utf8"), source);
+// });
+
+test("test_the_check_command_leaves_a_file_with_no_auto_fixable_message_unchanged", () => {
+    // eslint prints this name fault and cannot repair it.
+    const source = "export function totals(): void {\n}\n";
+    const folder = createFolder({ "a.ts": source });
+    const run = executeCommand(collectFactsOfA(folder).checkCommand);
+    assert.equal(run.status, 1, run.stdout + run.stderr);
+    assert.equal(readFileSync(`${folder}/a.ts`, "utf8"), source);
+});
+
+test("test_after_one_check_the_scan_steps_change_nothing_more", () => {
+    // a long comment that reflow joins, and two faults that eslint repairs
+    const source = "// one two\n// three four\nexport function getOne(): number {\n  var one = 1\n    return one;\n}\n";
     const folder = createFolder({ "a.ts": source });
     executeCommand(collectFactsOfA(folder).checkCommand);
-    // The check only reads.
-    assert.equal(readFileSync(`${folder}/a.ts`, "utf8"), source);
+    const checkedText = readFileSync(`${folder}/a.ts`, "utf8");
+    assert.notEqual(checkedText, source);
+    // the writes of the full scan, in its order
+    applyReflowToFile(`${folder}/a.ts`, true);
+    computeDebtForFiles([`${folder}/a.ts`], true);
+    applyReflowToFile(`${folder}/a.ts`, true);
+    assert.equal(readFileSync(`${folder}/a.ts`, "utf8"), checkedText);
 });
 
 test("test_the_value_prompt_holds_the_check_command_of_all_its_files", () => {

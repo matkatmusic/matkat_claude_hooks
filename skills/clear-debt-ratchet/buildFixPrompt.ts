@@ -6,7 +6,7 @@ import type { DebtLog } from "./orderDebtFixes.ts";
 import { findExistingTestPath, getNewTestPath } from "./findTestPath.ts";
 import { getExportFacts, listFlaggedExportedValues, listLocalMessages } from "./exportedValueMessages.ts";
 import { listExportedFunctionsToName, splitExportedNames, type RenameEntry } from "./exportedFunctionsToName.ts";
-import { getDebtCheckCommand } from "./formatDebtCheck.ts";
+import { getDebtCheckCommand, listCheckPaths } from "./formatDebtCheck.ts";
 
 export interface LongLine {
     line: number;
@@ -29,6 +29,7 @@ export interface FixFacts {
     exportedValueNames: string[];
     exportedFunctionsToName: string[];
     flaggedExportedValueNames: string[];
+    isTestFormOnly?: boolean;
 }
 
 interface EslintRules {
@@ -103,7 +104,8 @@ function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["d
     return {
         sourcePath,
         testPath,
-        checkCommand: getDebtCheckCommand(testPath === undefined ? [sourcePath] : [sourcePath, testPath]),
+        // checkCommand: getDebtCheckCommand(testPath === undefined ? [sourcePath] : [sourcePath, testPath]),
+        checkCommand: getDebtCheckCommand(listCheckPaths(sourcePath, testPath)),
         isNewTestFile: detail.missingTest,
         eslintMessages: readEslintLines(sourcePath, eslintMessages),
         hasArrayCallMessage: containsMessage(eslintMessages, "Use a for loop"),

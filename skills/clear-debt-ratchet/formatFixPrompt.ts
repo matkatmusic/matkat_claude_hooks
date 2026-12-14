@@ -3,18 +3,23 @@ import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatOutsideFileLines } from "./formatExportedValueSection.ts";
 import { getPythonTestRuleLines, listPythonTestHelperLines } from "./formatPythonFixSections.ts";
-import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
+// import { readWordLimit } from "../../comment-length-limiter/commentText.ts";
 
-export function formatEslintSection(facts: FixFacts): string[] {
-    const hasMessages = facts.eslintMessages.length > 0;
-    if (!hasMessages)
-        return [];
-    // const lines = ["", "## eslint messages", "Fix each one. This is the full list. Run no eslint."];
-    const lines = ["", "## eslint messages", "Fix each one."];
-    lines.push("The line and column numbers are from before your first edit. Find each place by its line text.");
-    for (const entry of facts.eslintMessages)
-        lines.push(`- line ${entry.line}, column ${entry.column}: ${entry.message}`, `    line text: ${entry.text}`);
-    return lines;
+// The helper reads the messages from the check command, so the prompt lists none.
+// export function formatEslintSection(facts: FixFacts): string[] {
+//     const hasMessages = facts.eslintMessages.length > 0;
+//     if (!hasMessages)
+//         return [];
+//     const lines = ["", "## eslint messages", "Fix each one."];
+//     lines.push("The line and column numbers are from before your first edit. Find each place by its line text.");
+//     for (const entry of facts.eslintMessages)
+//         lines.push(`- line ${entry.line}, column ${entry.column}: ${entry.message}`, `    line text: ${entry.text}`);
+//     return lines;
+// }
+
+// A list of kept names is long, and the check command flags the bad names.
+export function getKeptNamesRuleLine(): string {
+    return "Rename only a function that the check command flags. Do not rename any other exported name.";
 }
 
 export function formatRenameSection(facts: FixFacts): string[] {
@@ -24,7 +29,8 @@ export function formatRenameSection(facts: FixFacts): string[] {
     const lines = ["", "## Function names", `A function name starts with one of these verbs: ${facts.verbs.join(", ")}`];
     const hasExportedNames = facts.exportedNames.length > 0;
     if (hasExportedNames)
-        lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
+        // lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
+        lines.push(getKeptNamesRuleLine());
     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
     if (hasNamesToPick)
         lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
@@ -41,15 +47,16 @@ export function formatLoopSection(facts: FixFacts): string[] {
     return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
 }
 
-export function formatLongLineSection(facts: FixFacts): string[] {
-    const hasLongLines = facts.longLines.length > 0;
-    if (!hasLongLines)
-        return [];
-    const lines = ["", "## Long comment lines", `Rewrite the comments below to under ${readWordLimit()} words, keeping each on one line.`];
-    for (const entry of facts.longLines)
-        lines.push(`- line ${entry.line}: ${entry.text}`);
-    return lines;
-}
+// The check command prints the long comment lines.
+// export function formatLongLineSection(facts: FixFacts): string[] {
+//     const hasLongLines = facts.longLines.length > 0;
+//     if (!hasLongLines)
+//         return [];
+//     const lines = ["", "## Long comment lines", `Rewrite the comments below to under ${readWordLimit()} words, keeping each on one line.`];
+//     for (const entry of facts.longLines)
+//         lines.push(`- line ${entry.line}: ${entry.text}`);
+//     return lines;
+// }
 
 function formatUntestableNames(untestable: UntestableFunction[], reason: BlockReason): string[] {
     const names: string[] = [];

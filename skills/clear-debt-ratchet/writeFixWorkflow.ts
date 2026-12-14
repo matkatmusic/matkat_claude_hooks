@@ -33,14 +33,16 @@ export function buildFixWorkflow(templateText: string, values: FixWorkflowValues
     return templateText.replace(/__[A-Z_]+__/g, formatPlaceholderValue);
 }
 
-export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[]): { scriptPath: string; fixFileCount: number; fixJobCount: number } {
+export function writeFixWorkflowCopy(maxHelpers: number, filesPerAgent: number, projectTop: string, logPath: string, fixFiles: string[], isTestFormOnly = false): { scriptPath: string; fixFileCount: number; fixJobCount: number } {
     const template = readFileSync(`${import.meta.dirname}/clearDebtFixFiles.workflow.js`, "utf8");
     const log: DebtLog = JSON.parse(readFileSync(logPath, "utf8"));
     // A fix helper edits only its own files, so it cannot do a new file name.
     if (log.isFileNameLayer)
-        throw new Error(`The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.`);
+        // throw new Error(`The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.`);
+        throw new Error("The debt log holds only file names. Run renameDebtFiles.ts, then run debtRatchetReport.ts again.");
     addGitignoreLine(projectTop);
-    const fixJobs = writePromptFiles(projectTop, log, fixFiles);
+    // const fixJobs = writePromptFiles(projectTop, log, fixFiles);
+    const fixJobs = writePromptFiles(projectTop, log, fixFiles, undefined, isTestFormOnly);
     const filledWorkflow = buildFixWorkflow(template, { fixJobs, maxHelpers, filesPerAgent });
     const scriptPath = getFixWorkflowCopyPath(projectTop);
     const copyFolder = dirname(scriptPath);
