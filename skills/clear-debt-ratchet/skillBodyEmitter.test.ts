@@ -40,7 +40,14 @@ test("test_skill_body_writes_the_loop_copy_and_names_it", () => {
     assert.ok(body.includes(JSON.stringify({ scriptPath: copyPath })));
 });
 
-test("test_skill_body_without_a_debt_log_still_has_the_loop_steps", () => {
+test("test_B_USER_INVOKES_CLEAR_DEBT_RATCHET_to_B_DEBT_FIXING_LOOP_START", () => {
+    const repo = createFolder();
+    buildSkillBody("2 3", repo, `${repo}/log.json`, getMaxFileLines());
+    const copyPath = getLoopWorkflowCopyPath(readDebtPaths(repo).repoRoot);
+    assert.ok(readFileSync(copyPath, "utf8").includes("startSketchLap.ts"));
+});
+
+test("test_skill_body_without_a_debt_log_still_has_the_loop_steps",() => {
     // a repo with no debt log
     const repo = createFolder();
     const body = buildSkillBody("", repo, `${repo}/none.json`, getMaxFileLines());

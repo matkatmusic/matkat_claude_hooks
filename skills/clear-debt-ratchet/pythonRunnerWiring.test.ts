@@ -3,7 +3,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { executeRedThenGreen } from "./clearDebtLoopTestRepair.workflowTestHelpers.ts";
-import { createLap, createTestJob } from "./loopWorkflowTestHelper.ts";
+// import { createLap, createTestJob } from "./loopWorkflowTestHelper.ts";
+import { createTestJob } from "./loopWorkflowTestHelper.ts";
+import { SketchBlock } from "./sketchBlock.ts";
+import { createCodeChange } from "./sketchLoop.workflowTestHelpers.ts";
 import { addPythonTestFacts } from "./projectPythonTests.ts";
 import { PythonRunner } from "./pythonTestCommands.ts";
 import { writePythonRunners } from "./pythonRunners.ts";
@@ -63,8 +66,10 @@ test("test_the_split_prompt_of_a_python_file_holds_the_runner_lines", async () =
 
 test("test_the_test_repair_prompt_of_a_python_file_holds_the_runner_lines", async () => {
     const job = { ...createTestJob("a"), sourcePath: "/repo/test_a.py" };
-    const lap = createLap("done", { pythonRunnerLines: ["RUNNER-LINE"] });
-    const run = await executeRedThenGreen([[job]], { "program:startLap": [lap, lap] }, 2);
+    // const lap = createLap("done", { pythonRunnerLines: ["RUNNER-LINE"] });
+    // const run = await executeRedThenGreen([[job]], { "program:startLap": [lap, lap] }, 2);
+    const check = createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE, { pythonRunnerLines: ["RUNNER-LINE"] });
+    const run = await executeRedThenGreen([[job]], { "program:checkCodeChange": [check] }, 2);
     assert.ok(run.promptsByLabel["test-repair:/repo/test_a.py"].includes("RUNNER-LINE"));
 });
 

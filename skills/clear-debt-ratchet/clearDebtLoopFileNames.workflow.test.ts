@@ -15,7 +15,7 @@ test("test_agent_that_skips_a_file_throws", async () => {
 test("test_group_gets_one_agent_then_one_apply_then_the_lap_goes_on", async () => {
     const group = createGroup("/repo/a_b.ts", "/repo/a-b.ts");
     const run = await executeLoopWorkflow(createNameAnswers([group]));
-    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:startLap", "test-run", "program:checkLapLast", "program:closeTmuxFolders"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", "program:renameDebtFiles", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:startSketchLap", "program:checkCodeChange", "program:writeRunReport", "program:closeTmuxFolders"]);
     // the apply program gets the picks of the agent
     assert.ok(run.promptsByLabel["program:applyFileNamePicks"].includes("firstName"));
     // assert.deepEqual(run.report.leftForYou, ["left for you: a.txt"]);
@@ -40,7 +40,7 @@ test("test_dead_agent_ends_the_loop", async () => {
     const answers = createNameAnswers([group]);
     answers["file-names:/repo/a_b.ts"] = [null];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts", "program:closeTmuxFolders"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", "program:renameDebtFiles", "file-names:/repo/a_b.ts", "program:closeTmuxFolders"]);
     assert.equal(run.report.deadAgent, "file-names:/repo/a_b.ts");
 });
 
@@ -50,7 +50,7 @@ test("test_failed_apply_program_ends_the_loop_with_its_error", async () => {
     const answers = createNameAnswers([group]);
     answers["program:applyFileNamePicks"] = [createProgramFailure("The new name is already taken: /repo/firstName.ts")];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startLap", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:closeTmuxFolders"]);
+    assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", "program:renameDebtFiles", "file-names:/repo/a_b.ts", "program:applyFileNamePicks", "program:closeTmuxFolders"]);
     assert.deepEqual(run.report.failedProgram, { name: "program:applyFileNamePicks", error: "The new name is already taken: /repo/firstName.ts" });
 });
 

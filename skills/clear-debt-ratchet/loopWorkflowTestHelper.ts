@@ -23,6 +23,14 @@ export interface LoopReport {
     deadAgent: string | null;
     failedProgram: { name: string; error: string } | null;
     submodulesWithoutTestCommand: string[];
+    stopBlock: string | null;
+    failingTests: { file: string; name: string }[];
+    changedFilesCount: number;
+    changedFilesPath: string;
+    debtCounts: Record<string, number>;
+    remainingDebtPath: string;
+    lostTests: string[];
+    missingTools: string[];
 }
 
 export interface LoopRun {
@@ -31,6 +39,7 @@ export interface LoopRun {
     promptsByLabel: Record<string, string>;
     optionsByLabel: Record<string, AgentOptions>;
     maxInFlight: number;
+    logs: string[];
 }
 
 export interface ObjectSchema {
@@ -52,15 +61,18 @@ function getAsyncFunctionConstructor(): FunctionConstructor {
 }
 
 function logNothing(): void {}
+function addLog(tracker: LoopTracker, line: string): void {
+    tracker.logs.push(line);
+}
 
 export async function executeLoopWorkflow(answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown> = {}, maxHelpers = 2, onlyPhase = ""): Promise<LoopRun> {
     const filled = buildLoopWorkflow(readLoopTemplate(),{ maxHelpers, filesPerAgent: 1, skillFolder: "/skill", repoRoot: "/repo", onlyPhase });
     const body = filled.replace("export const meta", "const meta");
-    const tracker: LoopTracker = { calls: [], promptsByLabel: {}, optionsByLabel: {}, inFlight: 0, maxInFlight: 0 };
+    const tracker: LoopTracker = createTracker();
     const AsyncFunction = getAsyncFunctionConstructor();
     const workflowFunction = new AsyncFunction("agent", "parallel", "phase", "log", "workflow", body);
-    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, logNothing, executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
-    return { report, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel, optionsByLabel: tracker.optionsByLabel, maxInFlight: tracker.maxInFlight };
+    const report = await workflowFunction(executeFakeAgent.bind(undefined, tracker, answersByLabel, resultsByPath), executeInParallel, logNothing, addLog.bind(undefined, tracker), executeFakeWorkflow.bind(undefined, tracker, resultsByPath));
+    return { report, calls: tracker.calls, promptsByLabel: tracker.promptsByLabel, optionsByLabel: tracker.optionsByLabel, maxInFlight: tracker.maxInFlight, logs: tracker.logs };
 }
 
 // export function getAnswersFolder(): string {
@@ -69,7 +81,7 @@ export async function executeLoopWorkflow(answersByLabel: Record<string, unknown
 export { getAnswersFolder };
 
 export function createTracker(): LoopTracker {
-    return { calls: [], promptsByLabel: {}, optionsByLabel: {}, maxInFlight: 0, inFlight: 0 };
+    return { calls: [], promptsByLabel: {}, optionsByLabel: {}, maxInFlight: 0, inFlight: 0, logs: [] };
 }
 
 export function createLap(action: string, extraFields: Record<string, unknown> = {}): Record<string, unknown> {

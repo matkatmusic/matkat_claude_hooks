@@ -1,5 +1,6 @@
 // test-helpers
 import { strict as assert } from "node:assert";
+// import { createCheck, createLap, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { createCheck, createLap, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 
 // The last check still has problems after 2 repair rounds.

@@ -125,6 +125,15 @@ test("test_a_rerun_with_no_failing_test_stores_no_key", () => {
     assert.deepEqual(readRunState(repo).rerunFailKeys, []);
 });
 
+test("test_a_failed_rerun_with_no_test_name_gets_a_fix_and_then_the_stop", () => {
+    const repo = createFolder();
+    const rerun = JSON.stringify({ kind: "rerun", hasPassed: false, failingTests: [], note: "" });
+    const firstRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    assert.equal(JSON.parse(firstRun.stdout).block, SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
+    const secondRun = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, rerun], { cwd: repo, encoding: "utf8" });
+    assert.equal(JSON.parse(secondRun.stdout).block, SketchBlock.B_STOP_NO_TEST_REPAIRED);
+});
+
 test("test_a_path_not_on_disk_stops_the_program_before_it_stores_anything", () => {
     const repo = createFolder();
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [{ file: `${repo}/none.test.ts`, name: "red" }], note: "" });

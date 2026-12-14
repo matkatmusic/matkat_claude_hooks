@@ -7,7 +7,7 @@ import type { FailingTest } from "./listTestRepairBatches.ts";
 import { listTestRepairGroups } from "./listTestRepairGroups.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
 import { readRunState, writeRunState, type RunState } from "./runState.ts";
-import { formatFailingKey, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
+import { createNamelessFailingTest, formatFailingKey, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 
 export enum TestRunKind {
@@ -26,10 +26,20 @@ export interface TestRun { kind: TestRunKind; hasPassed: boolean; failingTests: 
 //     return { isSameAsLastRun, failingTests };
 // }
 
+// A failed rerun with no test name still counts as a failing test.
+function listStillFailing(run: TestRun): FailingTest[] {
+    if (run.hasPassed)
+        return run.failingTests;
+    const isNameless = run.failingTests.length === 0;
+    if (isNameless)
+        return [createNamelessFailingTest()];
+    return run.failingTests;
+}
+
 function selectBlockOfRun(run: TestRun, state: RunState): SketchBlock {
     const isRerun = run.kind === TestRunKind.Rerun;
     if (isRerun)
-        return selectRerunBlock(run.failingTests, state.rerunFailKeys);
+        return selectRerunBlock(listStillFailing(run), state.rerunFailKeys);
     return selectSuiteBlock(run.hasPassed, formatFailingKey(run.failingTests), state.suiteFailKeys);
 }
 
@@ -54,9 +64,10 @@ function addSuiteRun(repoRoot: string, run: TestRun, state: RunState): void {
 }
 
 function addRerun(run: TestRun, state: RunState): void {
-    const hasFailingTests = run.failingTests.length > 0;
+    const stillFailing = listStillFailing(run);
+    const hasFailingTests = stillFailing.length > 0;
     if (hasFailingTests)
-        state.rerunFailKeys.push(formatFailingKey(run.failingTests));
+        state.rerunFailKeys.push(formatFailingKey(stillFailing));
 }
 
 // The groups come first: a bad path throws before the state file changes.

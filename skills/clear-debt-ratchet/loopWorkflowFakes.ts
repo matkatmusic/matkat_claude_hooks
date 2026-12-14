@@ -61,9 +61,14 @@ function getDefaultAnswer(label: string): unknown {
         return { hasProgramFailed: false };
     const isBaseline = label === "program:recordTypeBaseline";
     if (isBaseline)
-        return { typeErrorsBeforeRunCount: 0 };
-    const isClose = label === "program:closeTmuxFolders";
-    if (isClose)
+        // return { typeErrorsBeforeRunCount: 0 };
+        return { missingTools: [] };
+    // const isClose = label === "program:closeTmuxFolders";
+    // if (isClose)
+    //     return {};
+    // These programs give no field that the tests need.
+    const hasEmptyAnswer = ["program:closeTmuxFolders", "program:writeRunReport"].includes(label);
+    if (hasEmptyAnswer)
         return {};
     const isProgram = label.startsWith("program:");
     if (isProgram)

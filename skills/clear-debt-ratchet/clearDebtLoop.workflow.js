@@ -11,7 +11,7 @@ const filesPerAgent = __FILES_PER_AGENT__
 const onlyPhase = __ONLY_PHASE__
 const skillFolder = __SKILL_FOLDER__
 const repoRoot = __REPO_ROOT__
-const maxLapCount = __MAX_LAP_COUNT__
+// const maxLapCount: turned off, the sketch has no lap limit.
 const commitRule = 'Do not commit and do not stage.'
 // A test repair can fix a wrong check, so these rules say nothing about what a test checks.
 const testKeepRule = [
@@ -42,10 +42,11 @@ async function executeHelperWorkflow(scriptPath) {
     return result
 }
 const answersFolder = __ANSWERS_FOLDER__
-const leftForYouPath = __LEFT_FOR_YOU_PATH__
+// const leftForYouPath = __LEFT_FOR_YOU_PATH__
 let programCallCount = 0
 // const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebt: [], failingTestsOfLastTestRun: [], testNote: null, leftForYou: [], filesWithoutReport: [], failedRenames: [], openProblems: [], hasNoTestRun: true, deadAgent: null, failedProgram: null }
-const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
+// const report = { total: null, lapCount: null, action: null, reason: null, filesWithDebtCount: 0, debtLogPath: null, failingTestsOfLastTestRun: [], testNote: null, leftForYouCount: 0, leftForYouPath, filesWithoutReport: [], failedRenames: [], openProblemsCount: 0, openProblemsPath: null, typeErrorsBeforeRunCount: null, hasNoTestRun: true, deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
+const report = { stopBlock: null, reason: null, lapCount: 0, debtCounts: {}, changedFilesCount: 0, changedFilesPath: null, remainingDebtPath: null, lostTests: [], missingTools: [], failingTests: [], filesWithoutReport: [], failedRenames: [], deadAgent: null, failedProgram: null, submodulesWithoutTestCommand: [] }
 
 function buildSchema(properties, required) {
     return { type: 'object', properties, required }
@@ -128,15 +129,15 @@ async function executeClearAnswers() {
     }
     return true
 }
-// The first startLap runs eslint --fix, which can add type errors: the baseline is older than that.
-async function executeTypeBaseline() {
-    const baseline = await executeProgram('program:recordTypeBaseline', 'Lap', 'recordTypeBaseline.ts"')
-    if (baseline === null)
-        return false
-    report.typeErrorsBeforeRunCount = baseline.typeErrorsBeforeRunCount
-    report.leftForYouCount += baseline.leftForYouCount ?? 0
-    return true
-}
+// // The first startLap runs eslint --fix, which can add type errors: the baseline is older than that.
+// async function executeTypeBaseline() {
+//     const baseline = await executeProgram('program:recordTypeBaseline', 'Lap', 'recordTypeBaseline.ts"')
+//     if (baseline === null)
+//         return false
+//     report.typeErrorsBeforeRunCount = baseline.typeErrorsBeforeRunCount
+//     report.leftForYouCount += baseline.leftForYouCount ?? 0
+//     return true
+// }
 async function executePool(jobs, executeJob) {
     let nextIndex = 0
     async function executeWorker() {
