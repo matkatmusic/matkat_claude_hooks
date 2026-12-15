@@ -80,7 +80,7 @@ Change a value in `dispatcher/user-dispatch.json`, in the section `claude-tmux`.
 | `CLAUDE_HOOKS_CLAUDE_TMUX_MODEL` | `fable` | Model of a chat started without `--model`. |
 | `CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_MODEL` | `sonnet` | Model of a helper chat without a typed model. |
 | `CLAUDE_HOOKS_CLAUDE_TMUX_DIALOG_WAIT_SECONDS` | `600` | Time a script waits for an open dialog to close. |
-| `CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS` | `600` | Time the old chat has to become idle and write the handoff file. |
+| `CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_WAIT_SECONDS` | `1800` | Time the old chat has to become idle and write the handoff file. |
 | `CLAUDE_HOOKS_CLAUDE_TMUX_CLOSE_WAIT_SECONDS` | `120` | Extra time for the old chat to close. |
 | `CLAUDE_HOOKS_CLAUDE_TMUX_HANDOFF_COMMAND` | text | Command sent to the old chat to write the handoff file. |
 | `CLAUDE_HOOKS_CLAUDE_TMUX_TAKEOVER_PROMPT` | text | First prompt of the new chat. |
