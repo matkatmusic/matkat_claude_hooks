@@ -69,9 +69,6 @@ def formatCut(request: dict, path: Path, newPath: Path) -> dict | None:
 
 def splitFile(request: dict) -> str | None:
     path = Path(request["file"]).resolve()
-    isTest = path.name.startswith("test_")
-    if isTest:
-        return None
     if path.name in ("conftest.py", "__init__.py"):
         return None
     newPath = findFreePartPath(path)
