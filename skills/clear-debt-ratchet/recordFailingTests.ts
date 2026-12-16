@@ -2,12 +2,12 @@
 // Stores the result of a test run, names the next box of the sketch and groups the failing tests.
 // import { readLapState, writeLapState } from "./lapState.ts";
 import { readFileSync } from "node:fs";
-import { listFileHashes } from "./fileHashes.ts";
+// import { listFileHashes } from "./fileHashes.ts";
 // import { listTestRepairBatches, type FailingTest } from "./listTestRepairBatches.ts";
 import type { FailingTest } from "./listTestRepairBatches.ts";
 import { listTestRepairGroups } from "./listTestRepairGroups.ts";
 import { readDebtPaths } from "./orderDebtFixes.ts";
-import { readRunState, writeRunState, type RunState } from "./runState.ts";
+import { readRunState, resetDebtLoopLists, writeRunState, type RunState } from "./runState.ts";
 import { createNamelessFailingTest, formatFailingKey, selectRerunBlock, selectSuiteBlock } from "./selectSuiteBlock.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 
@@ -41,7 +41,8 @@ function selectBlockOfRun(run: TestRun, state: RunState): SketchBlock {
     const isRerun = run.kind === TestRunKind.Rerun;
     if (isRerun)
         return selectRerunBlock(listStillFailing(run), state.rerunFailKeys);
-    return selectSuiteBlock(run.hasPassed, formatFailingKey(run.failingTests), state.suiteFailKeys);
+    // return selectSuiteBlock(run.hasPassed, formatFailingKey(run.failingTests), state.suiteFailKeys);
+    return selectSuiteBlock(run.hasPassed, formatFailingKey(run.failingTests), state);
 }
 
 // A test with no file cannot go to a repair agent.
@@ -57,14 +58,33 @@ function listGroupsOfBlock(block: SketchBlock, failingTests: FailingTest[]): Ret
     return listTestRepairGroups(failingTests);
 }
 
-// The hashes are of the code that this suite run tested, passed or failed.
-function addSuiteRun(repoRoot: string, run: TestRun, state: RunState): void {
-    state.suiteFileHashes = listFileHashes(repoRoot);
-    if (!run.hasPassed)
-        state.suiteFailKeys.push(formatFailingKey(run.failingTests));
+// The retry gives the stuck lines a new try, and the debt loop starts with empty lists.
+function applyRetry(state: RunState): void {
+    state.hasRetried = true;
+    state.stuckLines = [];
+    resetDebtLoopLists(state);
 }
 
-function addRerun(run: TestRun, state: RunState): void {
+// function addSuiteRun(repoRoot: string, run: TestRun, state: RunState): void {
+//     state.suiteFileHashes = listFileHashes(repoRoot);
+//     if (!run.hasPassed)
+//         state.suiteFailKeys.push(formatFailingKey(run.failingTests));
+// }
+// A failed suite run starts a new test phase: its failures are the first list of the phase.
+function addSuiteRun(run: TestRun, block: SketchBlock, state: RunState): void {
+    if (block === SketchBlock.B_RETRY_STUCK_ITEMS)
+        applyRetry(state);
+    if (run.hasPassed)
+        return;
+    const failKey = formatFailingKey(run.failingTests);
+    state.suiteFailKeys.push(failKey);
+    state.rerunFailKeys = [failKey];
+}
+
+// function addRerun(run: TestRun, state: RunState): void {
+function addRerun(run: TestRun, block: SketchBlock, state: RunState): void {
+    if (block === SketchBlock.B_FAILING_TESTS_PASS_AGAIN)
+        resetDebtLoopLists(state);
     const stillFailing = listStillFailing(run);
     const hasFailingTests = stillFailing.length > 0;
     if (hasFailingTests)
@@ -78,9 +98,9 @@ export function storeTestRun(repoRoot: string, run: TestRun): { block: SketchBlo
     const groups = listGroupsOfBlock(block, run.failingTests);
     const isSuite = run.kind === TestRunKind.Suite;
     if (isSuite)
-        addSuiteRun(repoRoot, run, state);
+        addSuiteRun(run, block, state);
     else
-        addRerun(run, state);
+        addRerun(run, block, state);
     writeRunState(repoRoot, state);
     return { block, groups, failingTests: run.failingTests };
 }

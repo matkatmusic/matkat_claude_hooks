@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 // import { readLapState } from "./lapState.ts";
 // import { storeFailingTests } from "./recordFailingTests.ts";
-import { listFileHashes } from "./fileHashes.ts";
+// import { listFileHashes } from "./fileHashes.ts";
 import { writeRunFile } from "./recordFailingTestsTestHelpers.ts";
 import { readRunState } from "./runState.ts";
 import { formatFailingKey } from "./selectSuiteBlock.ts";
@@ -53,15 +53,26 @@ import { createFolder } from "./skillBodyTestHelper.ts";
 //     assert.equal(readLapState(repo).lastFailingTests, undefined);
 // });
 
-test("test_a_passed_suite_stores_the_file_hashes", () => {
+// Out of use: the state holds no file hashes of the suite run, and no block remembers the result.
+// test("test_a_passed_suite_stores_the_file_hashes", () => {
+//     const repo = createFolder();
+//     writeFileSync(`${repo}/a.ts`, "export {};\n");
+//     const hashes = listFileHashes(repo);
+//     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: true, failingTests: [], note: "" });
+//     const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
+//     assert.equal(run.status, 0, run.stderr);
+//     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_REMEMBER_TEST_SUITE_RESULT);
+//     assert.deepEqual(readRunState(repo).suiteFileHashes, hashes);
+//     assert.deepEqual(readRunState(repo).suiteFailKeys, []);
+// });
+
+test("test_a_passed_suite_gives_the_complete_block_and_stores_no_failure", () => {
     const repo = createFolder();
     writeFileSync(`${repo}/a.ts`, "export {};\n");
-    const hashes = listFileHashes(repo);
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: true, failingTests: [], note: "" });
     const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_REMEMBER_TEST_SUITE_RESULT);
-    assert.deepEqual(readRunState(repo).suiteFileHashes, hashes);
+    assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_RUN_IS_COMPLETE);
     assert.deepEqual(readRunState(repo).suiteFailKeys, []);
 });
 
@@ -114,7 +125,8 @@ test("test_a_rerun_stores_its_key_and_keeps_the_suite_state", () => {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
     const state = readRunState(repo);
-    assert.deepEqual([state.rerunFailKeys, state.suiteFailKeys, state.suiteFileHashes], [[formatFailingKey(failingTests)], [], undefined]);
+    // assert.deepEqual([state.rerunFailKeys, state.suiteFailKeys, state.suiteFileHashes], [[formatFailingKey(failingTests)], [], undefined]);
+    assert.deepEqual([state.rerunFailKeys, state.suiteFailKeys], [[formatFailingKey(failingTests)], []]);
 });
 
 test("test_a_rerun_with_no_failing_test_stores_no_key", () => {
@@ -140,5 +152,6 @@ test("test_a_path_not_on_disk_stops_the_program_before_it_stores_anything", () =
     const suiteRun = JSON.stringify({ kind: "suite", hasPassed: false, failingTests: [{ file: `${repo}/none.test.ts`, name: "red" }], note: "" });
     const run = spawnSync("bun", [`${import.meta.dirname}/recordFailingTests.ts`, writeRunFile(suiteRun)], { cwd: repo, encoding: "utf8" });
     assert.notEqual(run.status, 0);
-    assert.deepEqual([readRunState(repo).suiteFailKeys, readRunState(repo).suiteFileHashes], [[], undefined]);
+    // assert.deepEqual([readRunState(repo).suiteFailKeys, readRunState(repo).suiteFileHashes], [[], undefined]);
+    assert.deepEqual([readRunState(repo).suiteFailKeys, readRunState(repo).rerunFailKeys], [[], []]);
 });

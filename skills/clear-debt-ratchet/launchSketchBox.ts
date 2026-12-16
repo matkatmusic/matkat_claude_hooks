@@ -1,8 +1,9 @@
-// The work of each fix box of the sketch: the fields of the lap answer and the files that load.
+// The work of each fix box: the fields of the lap answer and the files that load.
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { listBoxLines } from "./cycleItems.ts";
 import { DebtKind } from "./debtKinds.ts";
+import type { ExportedValueJob } from "./exportedValueJobs.ts";
 import { filterDebtLog } from "./filterDebtLog.ts";
 import { isLoadCandidate } from "./loadCheck.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
@@ -10,6 +11,7 @@ import type { RunDebt } from "./runDebt.ts";
 import { buildUnfixedRepairJobs, type RepairJob, type RunDebtScan } from "./scanRunDebt.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { launchFixPhase, launchGlobalsFix, listLapLoadableFiles, type LapSettings } from "./startFixLap.ts";
+import { getDebtFile } from "./stuckItems.ts";
 import { collectSourceFacts } from "./writePromptFiles.ts";
 
 export interface BoxFields {
@@ -23,6 +25,8 @@ export interface BoxFields {
     pythonRunnerLines?: string[];
     openPlaces?: string[];
     stuckPlaces?: string[];
+    // The lines that the box hands out, when they are fewer than all lines of its kind. Not printed.
+    handedLines?: string[];
 }
 
 export interface SketchLap {
@@ -56,18 +60,54 @@ function formatSplitFields(lap: SketchLap): BoxFields {
     return { splitFiles, maxFileLines: lap.settings.maxFileLines };
 }
 
+// Each file gets as many lines as the box has jobs for it. Its other lines stay open.
+function listHandedLines(repoRoot: string, debtLines: string[], countsByPath: Map<string, number>): string[] {
+    const handedLines: string[] = [];
+    for (const debtLine of debtLines) {
+        const filePath = resolve(repoRoot, getDebtFile(debtLine));
+        const remainingCount = countsByPath.get(filePath) ?? 0;
+        if (remainingCount === 0)
+            continue;
+        countsByPath.set(filePath, remainingCount - 1);
+        handedLines.push(debtLine);
+    }
+    return handedLines;
+}
+
+function listRenameHandedLines(lap: SketchLap, renames: NonNullable<DebtLog["exportedFunctionsToRename"]>): string[] {
+    const countsByPath = new Map<string, number>();
+    for (const rename of renames) {
+        const filePath = resolve(lap.settings.repoRoot, rename.path);
+        countsByPath.set(filePath, (countsByPath.get(filePath) ?? 0) + 1);
+    }
+    return listHandedLines(lap.settings.repoRoot, lap.scan.debt.functionName, countsByPath);
+}
+
 // The rename program does the exported names first: a fix helper edits only its own files.
 function launchRenameBox(lap: SketchLap): BoxFields {
     const renames = lap.log.exportedFunctionsToRename ?? [];
     const hasExportedRenames = renames.length > 0;
     if (hasExportedRenames)
-        return { renames };
+        // return { renames };
+        return { renames, handedLines: listRenameHandedLines(lap, renames) };
     return launchKindFix(DebtKind.FunctionName, [], lap);
 }
 
+function listValueJobCounts(valueJobs: ExportedValueJob[]): Map<string, number> {
+    const countsByPath = new Map<string, number>();
+    for (const valueJob of valueJobs)
+        countsByPath.set(valueJob.sourcePath, (countsByPath.get(valueJob.sourcePath) ?? 0) + valueJob.messages.length);
+    return countsByPath;
+}
+
+// With value jobs only the value helper runs: it fixes the exported values and no other global.
 function launchGlobalsBox(lap: SketchLap): BoxFields {
-    const { valueScriptPath, fixScriptPath } = launchGlobalsFix(lap.settings, lap.log) as BoxFields;
-    return { valueScriptPath, fixScriptPath };
+    // const { valueScriptPath, fixScriptPath } = launchGlobalsFix(lap.settings, lap.log) as BoxFields;
+    const { valueScriptPath, fixScriptPath, valueJobs } = launchGlobalsFix(lap.settings, lap.log) as BoxFields & { valueJobs?: ExportedValueJob[] };
+    if (valueJobs === undefined)
+        return { valueScriptPath, fixScriptPath };
+    const handedLines = listHandedLines(lap.settings.repoRoot, lap.scan.debt.globalVariable, listValueJobCounts(valueJobs));
+    return { valueScriptPath, fixScriptPath, handedLines };
 }
 
 // function formatRepairFields(lap: SketchLap): BoxFields {
@@ -83,7 +123,7 @@ function addRepairFields(lap: SketchLap, lostTestFiles: string[], fields: BoxFie
         fields.repairJobs = repairJobs;
 }
 
-// A lost test is not in the log, so its file goes to the fix phase as an extra file.
+// A lost test is not in the log: its file goes to the fix phase as an extra file.
 function launchOtherBox(lap: SketchLap): BoxFields {
     const lostTestFiles: string[] = [];
     for (const { filePath } of lap.scan.lossLines)
@@ -131,7 +171,7 @@ function listBoxFiles(debt: RunDebt): string[] {
     return [...filePaths];
 }
 
-// The load list reads the log entry of each file, so a file with no log debt gets an empty one.
+// The load list reads each file's log entry, so a file with no debt gets an empty one.
 export function listBoxLoadableFiles(lap: SketchLap): string[] {
     const { repoRoot } = lap.settings;
     const files = listBoxFiles(lap.scan.debt);

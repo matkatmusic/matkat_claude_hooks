@@ -1,5 +1,4 @@
-// test-helpers
-// A fake project where a box removes its lines, and a line of a cycle comes back as another line.
+// test-helpers: a fake project where a box removes its lines and a cycle line comes back.
 import { strict as assert } from "node:assert";
 import { removeLines } from "./cycleItems.ts";
 import { DebtKind } from "./debtKinds.ts";
@@ -53,13 +52,15 @@ function executeFakeBox(debt: RunDebt, workDebt: RunDebt, repairs: Map<string, F
     }
 }
 
-export function executeFakeProject(debt: RunDebt, state: RunState, repairs: Map<string, FakeLine>): { blocks: SketchBlock[]; lap: LapWork } {
+// export function executeFakeProject(debt: RunDebt, state: RunState, repairs: Map<string, FakeLine>): { blocks: SketchBlock[]; lap: LapWork } {
+export function executeFakeProject(debt: RunDebt, state: RunState, repairs: Map<string, FakeLine>, lapLimit = 20): { blocks: SketchBlock[]; lap: LapWork } {
     const blocks: SketchBlock[] = [];
     while (true) {
         const lap = selectLapWork(debt, state, false);
         blocks.push(lap.block);
-        assert.ok(blocks.length < 20, blocks.join(" "));
-        const isEnd = lap.block === SketchBlock.B_STOP_NO_DEBT_REMOVED || lap.block === SketchBlock.B_EXIT_DEBT_FIXING_LOOP;
+        assert.ok(blocks.length < lapLimit, blocks.join(" "));
+        // const isEnd = lap.block === SketchBlock.B_STOP_NO_DEBT_REMOVED || lap.block === SketchBlock.B_EXIT_DEBT_FIXING_LOOP;
+        const isEnd = lap.block === SketchBlock.B_EXIT_DEBT_FIXING_LOOP;
         if (isEnd)
             return { blocks, lap };
         executeFakeBox(debt, lap.debt, repairs);
