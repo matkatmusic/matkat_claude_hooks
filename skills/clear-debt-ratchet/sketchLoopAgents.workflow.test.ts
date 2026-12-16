@@ -48,6 +48,14 @@ test("test_one_agent_reruns_and_records", async () => {
     assert.ok(run.promptsByLabel["test-rerun"].includes(".testRun.json"));
 });
 
+test("test_the_record_command_of_each_test_agent_runs_in_the_repo_folder", async () => {
+    // The agent shell can start in another folder: the answer file goes to the answers folder of the folder where the command runs.
+    const run = await executeTestPhase([createFixRecord(), createStopRecord()]);
+    const recordCommand = /cd '\/repo' && bun "\/skill\/runProgramOnce\.ts" \d+ "\/skill\/recordFailingTests\.ts"/;
+    assert.match(run.promptsByLabel["test-run"], recordCommand);
+    assert.match(run.promptsByLabel["test-rerun"], recordCommand);
+});
+
 test("test_the_test_agents_and_program_agents_use_their_agent_types", async () => {
     assertAgentTypes(await executeTestPhase([createFixRecord(), createStopRecord()]));
 });

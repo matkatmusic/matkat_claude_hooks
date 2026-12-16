@@ -10,7 +10,9 @@ function listRecordLines(kind, recordNumber) {
         `Then write the result of the test run to the file ${runPath} with the Write tool, as one JSON object with these fields: kind ("${kind}"), hasPassed (true or false), failingTests (a list of objects with the fields file and name), note (text) and startError (text).`,
         'startError: when a test command exits with an error and its log holds no pass line and no fail line, no test ran: give the first line of that log. Give empty text when tests ran.',
         'Then run this command, with a Bash timeout of 600000:',
-        formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`),
+        // formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`),
+        // The agent shell can start in another folder, and the answer file goes to the folder where the command runs.
+        `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`)}`,
         'When the program rejects the file, correct the file and run the command again. Then set outcome to recorded.',
         testFailureLine,
     ]
