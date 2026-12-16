@@ -51,7 +51,8 @@ test("test_one_agent_reruns_and_records", async () => {
 test("test_the_record_command_of_each_test_agent_runs_in_the_repo_folder", async () => {
     // The agent shell can start in another folder: the answer file goes to the answers folder of the folder where the command runs.
     const run = await executeTestPhase([createFixRecord(), createStopRecord()]);
-    const recordCommand = /cd '\/repo' && bun "\/skill\/runProgramOnce\.ts" \d+ "\/skill\/recordFailingTests\.ts"/;
+    // A separate cd call does not carry over in a helper agent, and a hook blocks cd with &&: bun --cwd sets the folder in one command.
+    const recordCommand = /bun --cwd='\/repo' "\/skill\/runProgramOnce\.ts" \d+ "\/skill\/recordFailingTests\.ts"/;
     assert.match(run.promptsByLabel["test-run"], recordCommand);
     assert.match(run.promptsByLabel["test-rerun"], recordCommand);
 });

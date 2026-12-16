@@ -11,8 +11,10 @@ function listRecordLines(kind, recordNumber) {
         'startError: when a test command exits with an error and its log holds no pass line and no fail line, no test ran: give the first line of that log. Give empty text when tests ran.',
         'Then run this command, with a Bash timeout of 600000:',
         // formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`),
+        // `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`)}`,
         // The agent shell can start in another folder, and the answer file goes to the folder where the command runs.
-        `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`)}`,
+        // A hook blocks cd with &&, and a separate cd call does not carry over: bun --cwd sets the folder in one command.
+        formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`).replace('bun ', `bun --cwd=${formatShellText(repoRoot)} `),
         'When the program rejects the file, correct the file and run the command again. Then set outcome to recorded.',
         testFailureLine,
     ]
