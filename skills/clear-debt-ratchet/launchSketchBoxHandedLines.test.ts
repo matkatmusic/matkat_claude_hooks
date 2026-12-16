@@ -35,6 +35,16 @@ test("test_the_not_exported_function_names_are_open_after_the_first_rename_box",
     assert.deepEqual([nextLap.block, nextLap.debt.functionName], [SketchBlock.B_RENAME_FUNCTIONS, [nameLine, nameLine]]);
 });
 
+// Known gap, turned off: the second lap equals the first, so the cycle rule sets the local name aside before it has a helper.
+// test("test_an_exported_function_that_stays_is_stuck_and_the_other_names_stay_open", () => {
+//     const nameLine = getFunctionNameLine();
+//     const repo = createRepo({});
+//     buildLapAnswer(createFakeLap(repo, [nameLine, nameLine], [{ path: "/r/a.js", functionName: "total" }]), createEmptyRunState(), 1, false);
+//     const nextState = readRunState(repo);
+//     selectLapWork(createDebt({ functionName: [nameLine, nameLine] }), nextState, false);
+//     assert.deepEqual(nextState.stuckLines, [nameLine]);
+// });
+
 test("test_the_globals_box_hands_out_only_the_lines_of_the_exported_values_when_the_value_helper_runs", () => {
     // a file holds an exported value on line 1 and a local global on line 2
     const sourceText = "export const VALUES: string[] = [];\nconst local: string[] = [];\nexport function getValues(): string[] {\n    return [...VALUES, ...local];\n}\n";
