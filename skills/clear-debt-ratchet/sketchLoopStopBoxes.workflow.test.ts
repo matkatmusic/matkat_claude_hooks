@@ -5,8 +5,7 @@ import { executeLoopWorkflow, type LoopRun } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { createFixRecord, createRecordAnswer, createRedTests, createSketchLap } from "./sketchLoop.workflowTestHelpers.ts";
 
-// The enum of helper 54 has no member for this box yet.
-const B_STOP_DEBT_IS_STUCK = "B_STOP_DEBT_IS_STUCK" as SketchBlock;
+const B_STOP_DEBT_IS_STUCK = SketchBlock.B_STOP_DEBT_IS_STUCK;
 
 function createCodeChanges(): Record<string, unknown>[] {
     const checks: Record<string, unknown>[] = [];
@@ -88,5 +87,6 @@ test("test_a_first_scan_with_no_debt_still_runs_the_full_suite", async () => {
 });
 
 test("test_an_unknown_box_after_the_suite_stops_the_loop_with_an_error", async () => {
-    await assert.rejects(executeRecords([createRecordAnswer(SketchBlock.B_STOP_NO_DEBT_REMOVED)]), /no branch for the box B_STOP_NO_DEBT_REMOVED/);
+    // await assert.rejects(executeRecords([createRecordAnswer(SketchBlock.B_STOP_NO_DEBT_REMOVED)]), /no branch for the box B_STOP_NO_DEBT_REMOVED/);
+    await assert.rejects(executeRecords([createRecordAnswer(SketchBlock.B_RENAME_FILES)]), /no branch for the box B_RENAME_FILES/);
 });

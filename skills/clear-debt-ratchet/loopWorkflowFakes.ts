@@ -71,7 +71,8 @@ function executeFakeCommands(tracker: LoopTracker, answersByLabel: Record<string
         if (clearFailure !== undefined)
             return clearFailure;
     }
-    const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls, answer);
+    // const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls, answer);
+    const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls);
     if (failure === undefined)
         return answer;
     if (failure === null)
@@ -138,7 +139,7 @@ export async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: R
     // A child workflow that gives 'ran' has an agent that ran the scan of its args.
     const result = resultsByPath[reference.scriptPath] as { scanResult?: string } | undefined;
     if (result?.scanResult === "ran")
-        executeFakePrograms(tracker, answersByLabel, resultsByPath, listProgramCalls((args as { scanLines: string[] }).scanLines.join("\n")), {});
+        executeFakePrograms(tracker, answersByLabel, resultsByPath, listProgramCalls((args as { scanLines: string[] }).scanLines.join("\n")));
     // Reading an answer file is part of its program call, so it is not a call of its own.
     const isAnswerFile = reference.scriptPath.startsWith(getAnswersFolder());
     if (!isAnswerFile)

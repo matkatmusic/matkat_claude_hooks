@@ -8,7 +8,7 @@ import { createCodeChange, createSketchLap } from "./sketchLoop.workflowTestHelp
 // One lap with the given box, then the exit box and a code check that ends the run.
 export function createEndAnswers(firstLap: Record<string, unknown>): Record<string, unknown[]> {
     // return { "program:startLap": [firstLap, createLap("done")], "program:checkLap": [createCheck()], "test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
-    return { "program:startSketchLap": [firstLap, createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] };
+    return { "program:startSketchLap": [firstLap, createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange()] };
 }
 
 // The calls after the work of the box.

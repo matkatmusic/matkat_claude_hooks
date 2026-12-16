@@ -81,7 +81,7 @@ test("test_the_other_debt_box_runs_a_repair_helper_of_a_type_error", async () =>
 
 test("test_the_loop_has_no_lap_limit", async () => {
     const laps = createFixLapsThenExit(15);
-    const run = await executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange()] });
     const lapCalls: string[] = [];
     // The first scan is in program:start, so the program files are counted, not the agents.
     for (const call of run.programs) {
@@ -115,7 +115,7 @@ test("test_each_lap_logs_its_box", async () => {
 test("test_a_box_with_no_branch_fails_the_run", async () => {
     const answers = {
         "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)],
-        "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE)],
+        "program:checkCodeChange": [createCodeChange()],
         "test-run": [{ hasPassed: false, failingTests: [], startError: "", note: "" }],
         "program:recordFailingTests": [{ block: SketchBlock.B_RENAME_FILES, groups: [], failingTests: [] }],
     };

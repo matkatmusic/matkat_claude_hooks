@@ -14,7 +14,7 @@ import { createCodeChange, createFixRecord, createRecordAnswer, createRedTests, 
 
 test("test_B_RUN_IS_COMPLETE_to_B_REPORT_CHANGES_TO_USER", async () => {
     // const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] });
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE)], "program:recordFailingTests": [createRecordAnswer(SketchBlock.B_RUN_IS_COMPLETE)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange()], "program:recordFailingTests": [createRecordAnswer(SketchBlock.B_RUN_IS_COMPLETE)] });
     assert.deepEqual(run.calls.slice(1), ["test-run", "program:end"]);
     assert.equal(run.report.stopBlock, SketchBlock.B_RUN_IS_COMPLETE);
 });
@@ -72,7 +72,7 @@ test("test_B_RERUN_FAILING_TESTS_to_Q_CODE_FIX_PASSED_CHECK", async () => {
 
 test("test_a_failed_suite_with_no_test_name_gets_one_repair_agent", async () => {
     const nameless = createRecordAnswer(SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
-    const checks = [{ ...createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), testStepLines: ["python-command-x"] }];
+    const checks = [{ ...createCodeChange(), testStepLines: ["python-command-x"] }];
     // const run = await executeTestPhase([nameless, createStopRecord()], { "program:checkCodeChange": checks, "test-run": [createTestRun(false, [], "missing-module-x")] });
     // The note comes from the record program.
     const run = await executeTestPhase([{ ...nameless, note: "missing-module-x" }, createStopRecord()], { "program:checkCodeChange": checks });
@@ -84,7 +84,7 @@ test("test_a_failed_suite_with_no_test_name_gets_one_repair_agent", async () => 
 
 test("test_a_failing_test_with_no_file_runs_the_test_step_again", async () => {
     const noFile = createRecordAnswer(SketchBlock.B_FIX_CODE_OF_FAILING_TESTS, [{ file: "", name: "red" }]);
-    const checks = [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE, { testStepLines: ["python-command-x"] })];
+    const checks = [createCodeChange({ testStepLines: ["python-command-x"] })];
     const run = await executeTestPhase([noFile, createStopRecord()], { "program:checkCodeChange": checks });
     assert.ok(run.promptsByLabel["test-rerun"].includes("python-command-x"));
 });

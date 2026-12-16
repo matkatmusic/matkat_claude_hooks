@@ -10,5 +10,5 @@ export function createSplitAnswers(): Record<string, unknown[]> {
     // return { "program:startLap": [firstLap, lastLap], "program:splitLongFiles": [{ newFiles: [], leftFiles: ["/a.ts"] }], "program:checkLap": [createCheck()],"test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
     const firstLap = createSketchLap(SketchBlock.B_SPLIT_FILES, { splitFiles: ["/a.ts"], maxFileLines: 150 });
     const laps = [firstLap, createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)];
-    return { "program:startSketchLap": laps, "program:splitLongFiles": [{ newFiles: [], leftFiles: ["/a.ts"] }], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] };
+    return { "program:startSketchLap": laps, "program:splitLongFiles": [{ newFiles: [], leftFiles: ["/a.ts"] }], "program:checkCodeChange": [createCodeChange()] };
 }

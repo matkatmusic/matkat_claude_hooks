@@ -21,7 +21,7 @@ export function createNameAnswers(groups: FileNameGroup[]): Record<string, unkno
     // const answers: Record<string, unknown[]> = { "program:startLap": [createLap("nameFiles", { fileNameGroups: groups }), createLap("done")], "program:applyFileNamePicks": [{ leftForYouCount: 1 }], "test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
     // const answers: Record<string, unknown[]> = { "program:startLap": [createLap("nameFiles", { fileNameGroups: groups }), createLap("done")], "program:applyFileNamePicks": [{ leftoverLines: [] }], "test-run": [{ hasPassed: true, failingTests: [] }], "program:checkLapLast": [createCheck()] };
     const laps = [createSketchLap(SketchBlock.B_RENAME_FILES, { fileNameRename: true }), createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)];
-    const answers: Record<string, unknown[]> = { "program:startSketchLap": laps, "program:renameDebtFiles": [{ nameGroups: groups, leftoverLines: [] }], "program:applyFileNamePicks": [{ leftoverLines: [] }], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] };
+    const answers: Record<string, unknown[]> = { "program:startSketchLap": laps, "program:renameDebtFiles": [{ nameGroups: groups, leftoverLines: [] }], "program:applyFileNamePicks": [{ leftoverLines: [] }], "program:checkCodeChange": [createCodeChange()] };
     for (const group of groups)
         answers[`file-names:${group.listedPaths[0]}`] = [createPicks(group)];
     return answers;
