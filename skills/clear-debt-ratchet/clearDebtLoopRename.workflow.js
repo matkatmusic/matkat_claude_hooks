@@ -170,7 +170,8 @@ async function executeRenames(renames) {
         // // No name: the pick agent died or its call threw.
         // No name: the pick agent died or its call threw. The run agent then picks the name.
         const newName = entry.newName ? formatShellText(entry.newName) : 'NEW_NAME'
-        commands.push(`bun "${skillFolder}/renameExportedFunction.ts" ${formatShellText(entry.path)} ${formatShellText(entry.functionName)} ${newName}`)
+        // commands.push(`bun "${skillFolder}/renameExportedFunction.ts" ${formatShellText(entry.path)} ${formatShellText(entry.functionName)} ${newName}`)
+        commands.push(`bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/renameExportedFunction.ts" ${formatShellText(entry.path)} ${formatShellText(entry.functionName)} ${newName}`)
     }
     if (commands.length === 0)
         return true

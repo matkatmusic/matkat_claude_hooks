@@ -24,7 +24,8 @@ test("test_new_launch_does_not_take_an_old_answer", async () => {
     // assert.equal(run.calls[0], "program:clearAnswers");
     // assert.ok(run.promptsByLabel["program:clearAnswers"].includes(`bun "/skill/removeProgramAnswers.ts"`));
     assert.equal(run.calls[0], "program:start");
-    assert.ok(run.promptsByLabel["program:start"].includes(`bun "/skill/removeProgramAnswers.ts"`));
+    // assert.ok(run.promptsByLabel["program:start"].includes(`bun "/skill/removeProgramAnswers.ts"`));
+    assert.ok(run.promptsByLabel["program:start"].includes(`bun --cwd='/repo' "/skill/removeProgramAnswers.ts"`));
 });
 
 // Turned off: the sketch report has no "left for you" count and no "files with debt" count.

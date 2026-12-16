@@ -14,7 +14,8 @@ function listRecordLines(kind, recordNumber) {
         // `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`)}`,
         // The agent shell can start in another folder, and the answer file goes to the folder where the command runs.
         // A hook blocks cd with &&, and a separate cd call does not carry over: bun --cwd sets the folder in one command.
-        formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`).replace('bun ', `bun --cwd=${formatShellText(repoRoot)} `),
+        // formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`).replace('bun ', `bun --cwd=${formatShellText(repoRoot)} `),
+        formatProgramCommand(recordNumber, `recordFailingTests.ts" ${formatShellText(runPath)}`),
         'When the program rejects the file, correct the file and run the command again. Then set outcome to recorded.',
         testFailureLine,
     ]

@@ -15,7 +15,8 @@ const scanAgainBlocks = ['B_DEBT_FIXING_LOOP_START', 'B_FAILING_TESTS_PASS_AGAIN
 async function executeRunStart() {
     const baselineNumber = takeCallNumber()
     const scanNumber = takeCallNumber()
-    const commands = [`bun "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
+    // const commands = [`bun "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
+    const commands = [`bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
     if (!await executeCommand('program:start', 'Lap', commands.join(' && ')))
         return false
     report.missingTools = (await readAnswer(baselineNumber)).missingTools
@@ -111,14 +112,16 @@ async function executeSketchLoop() {
 // Each end of a run: a test agent can skip the line that closes the tmux server.
 async function executeTmuxClose() {
     const { failedProgram, deadAgent } = report
-    await executeCommand('program:closeTmuxFolders', 'Check', `bun "${skillFolder}/tmuxFolders.ts"`)
+    // await executeCommand('program:closeTmuxFolders', 'Check', `bun "${skillFolder}/tmuxFolders.ts"`)
+    await executeCommand('program:closeTmuxFolders', 'Check', `bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/tmuxFolders.ts"`)
     Object.assign(report, { failedProgram: failedProgram ?? report.failedProgram, deadAgent: deadAgent ?? report.deadAgent })
 }
 // The report and the close follow each other, so one agent runs them. A failed report still closes.
 async function executeRunEnd() {
     const reportNumber = takeCallNumber()
     const reportCommand = formatProgramCommand(reportNumber, `writeRunReport.ts" ${formatShellText(JSON.stringify(report.debtCounts))}`)
-    const command = `${reportCommand}; reportCode=$?; bun "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
+    // const command = `${reportCommand}; reportCode=$?; bun "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
+    const command = `${reportCommand}; reportCode=$?; bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
     if (await executeCommand('program:end', 'Check', command)) {
         Object.assign(report, await readAnswer(reportNumber))
         return
