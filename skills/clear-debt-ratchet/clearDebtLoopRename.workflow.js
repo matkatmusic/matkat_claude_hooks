@@ -1,9 +1,51 @@
 // Second part of the loop template: the rename phase. writeLoopWorkflow.ts joins the parts.
-async function executeNamePick(entry) {
-    const lines = [`Read the function ${entry.functionName} in ${entry.path}.`, `Pick a new name that starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`, 'Return only the new name. Do not edit any file.']
-    const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet', agentType: editorAgentType })
-    if (pick !== null)
-        entry.newName = pick.newName
+// One agent for each function cost about 20,000 tokens at its start: a group of filesPerAgent files shares one agent.
+// async function executeNamePick(entry) {
+//     const lines = [`Read the function ${entry.functionName} in ${entry.path}.`, `Pick a new name that starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`, 'Return only the new name. Do not edit any file.']
+//     const pick = await agent(lines.join('\n'), { label: `name:${entry.functionName}`, phase: 'Rename', schema: nameSchema, model: 'sonnet', agentType: editorAgentType })
+//     if (pick !== null)
+//         entry.newName = pick.newName
+// }
+// Puts the entries of filesPerAgent files in one group, in the order of the list.
+function groupRenamesByFiles(renames) {
+    const groups = []
+    const groupIndexByPath = {}
+    let fileCount = 0
+    for (const entry of renames) {
+        if (groupIndexByPath[entry.path] === undefined) {
+            groupIndexByPath[entry.path] = Math.floor(fileCount / filesPerAgent)
+            fileCount = fileCount + 1
+        }
+        const groupIndex = groupIndexByPath[entry.path]
+        if (groups[groupIndex] === undefined)
+            groups[groupIndex] = []
+        groups[groupIndex].push(entry)
+    }
+    return groups
+}
+// A dead agent gives no names. A name that was not asked for or is empty is left out.
+async function executeNamePickGroup(group) {
+    const lines = ['Read each function below in its file. Pick a new name for each function.']
+    for (const entry of group)
+        lines.push(`- ${entry.functionName} in ${entry.path}`)
+    lines.push(
+        `Each new name starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`,
+        'Two functions of one file never get the same new name. A name that the file already uses is taken.',
+        'Return each function with its path and its new name. Do not edit any file.',
+    )
+    const pick = await agent(lines.join('\n'), { label: `names:${group[0].path}`, phase: 'Rename', schema: namesSchema, model: 'sonnet', agentType: editorAgentType })
+    if (pick === null)
+        return
+    for (const entry of group) {
+        for (const picked of pick.names) {
+            if (picked.path === entry.path) {
+                if (picked.functionName === entry.functionName) {
+                    if (picked.newName.trim() !== '')
+                        entry.newName = picked.newName
+                }
+            }
+        }
+    }
 }
 // Files that share a new name: one agent per group picks the names. A dead agent gives no picks.
 async function executeFileNameGroup(group) {
@@ -87,7 +129,8 @@ async function executeFileRename() {
     return true
 }
 async function executeRenames(renames) {
-    await executePool(renames, executeNamePick)
+    // await executePool(renames, executeNamePick)
+    await executePool(groupRenamesByFiles(renames), executeNamePickGroup)
     const commands = []
     for (const entry of renames) {
         // // No name: the pick agent died or its call threw.

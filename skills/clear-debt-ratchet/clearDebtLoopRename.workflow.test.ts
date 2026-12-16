@@ -67,9 +67,11 @@ test("test_B_RENAME_FILES_stops_when_the_program_fails", async () => {
 
 test("test_B_RENAME_FUNCTIONS_goes_on_after_a_failed_rename_with_no_record_program", async () => {
     // the next scan finds the debt again, so no program records the failed rename
-    const answers = { "name:value": [{ newName: "getValue" }], "rename-run": [{ failedRenames: [{ path: "/repo/a.ts", functionName: "value", error: "taken" }], leftLines: [] }], "program:failedRenames": [{}] };
+    // const answers = { "name:value": [{ newName: "getValue" }], "rename-run": [{ failedRenames: [{ path: "/repo/a.ts", functionName: "value", error: "taken" }], leftLines: [] }], "program:failedRenames": [{}] };
+    const answers = { "names:/repo/a.ts": [{ names: [{ path: "/repo/a.ts", functionName: "value", newName: "getValue" }] }], "rename-run": [{ failedRenames: [{ path: "/repo/a.ts", functionName: "value", error: "taken" }], leftLines: [] }], "program:failedRenames": [{}] };
     const renames = [{ path: "/repo/a.ts", functionName: "value" }];
     const run = await executeRenamePart(`executeRenames(${JSON.stringify(renames)})`, answers);
-    assert.deepEqual(run.calls, ["name:value", "rename-run"]);
+    // assert.deepEqual(run.calls, ["name:value", "rename-run"]);
+    assert.deepEqual(run.calls, ["names:/repo/a.ts", "rename-run"]);
     assert.equal(run.result, true);
 });
