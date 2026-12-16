@@ -4,16 +4,18 @@ import { strict as assert } from "node:assert";
 // import { createCheck, createLap, createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
-import { createStopLap, executeTestPhase } from "./sketchLoop.workflowTestHelpers.ts";
+import { createExitLap, createRecordAnswer, executeTestPhase } from "./sketchLoop.workflowTestHelpers.ts";
 
 test("test_a_run_that_ends_complete_closes_the_tmux_folders", async () => {
-    const run = await executeTestPhase([], { "program:checkCodeChange": [{ block: SketchBlock.B_RUN_IS_COMPLETE }], "test-run": [{ outcome: "complete" }] });
+    // const run = await executeTestPhase([], { "program:checkCodeChange": [{ block: SketchBlock.B_RUN_IS_COMPLETE }], "test-run": [{ outcome: "complete" }] });
+    const run = await executeTestPhase([createRecordAnswer(SketchBlock.B_RUN_IS_COMPLETE)]);
     // assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
     assert.equal(run.calls.at(-1), "program:end");
 });
 
 test("test_a_run_that_ends_with_no_progress_closes_the_tmux_folders", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()], "program:recordFailingTests": [createRecordAnswer(SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS)] });
     // assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
     assert.equal(run.calls.at(-1), "program:end");
 });
@@ -51,13 +53,15 @@ test("test_a_dead_close_runner_keeps_the_first_dead_agent_in_the_report", async 
 });
 
 test("test_a_failed_close_step_with_no_earlier_failure_is_in_the_report", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:end": [createProgramFailure("close failed")] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:end": [createProgramFailure("close failed")] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()], "program:end": [createProgramFailure("close failed")] });
     // assert.deepEqual(run.report.failedProgram, { name: "program:closeTmuxFolders", error: "close failed" });
     assert.deepEqual(run.report.failedProgram, { name: "program:end", error: "close failed" });
 });
 
 test("test_the_close_step_runs_the_tmux_folders_program", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()] });
     // assert.ok(run.promptsByLabel["program:closeTmuxFolders"].includes('/skill/tmuxFolders.ts"'));
     assert.ok(run.promptsByLabel["program:end"].includes('/skill/tmuxFolders.ts"'));
 });

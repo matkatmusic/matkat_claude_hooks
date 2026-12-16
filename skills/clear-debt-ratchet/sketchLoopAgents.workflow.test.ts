@@ -3,16 +3,18 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
-import { assertAgentTypes, createCodeChange, createFixRecord, createRecordAnswer, createSketchLap, createStopLap, createStopRecord, createTestAnswer, executeFixLap, executeTestPhase } from "./sketchLoop.workflowTestHelpers.ts";
+import { assertAgentTypes, createExitLap, createFixRecord, createRecordAnswer, createSketchLap, createStopRecord, executeFixLap, executeTestPhase } from "./sketchLoop.workflowTestHelpers.ts";
 
 test("test_one_agent_runs_the_three_start_programs", async () => {
-    // a run that stops at the first scan
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    // a run that goes to the exit box at the first scan
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()] });
     // one agent runs the clear, the baseline and the first scan
     assert.equal(run.calls[0], "program:start");
     assert.ok(run.promptsByLabel["program:start"].includes("removeProgramAnswers.ts"));
     assert.deepEqual(run.programs.slice(0, 2), ["recordTypeBaseline", "startSketchLap"]);
-    assert.equal(run.calls[1], "program:end");
+    // assert.equal(run.calls[1], "program:end");
+    assert.equal(run.calls[1], "test-run");
 });
 
 test("test_a_split_with_no_left_file_starts_no_scan_agent", async () => {
@@ -32,11 +34,12 @@ test("test_one_agent_runs_the_code_check_the_suite_and_the_record", async () => 
     assert.deepEqual(run.programs.slice(checkPlace, checkPlace + 2), ["checkCodeChange", "recordFailingTests"]);
 });
 
-test("test_a_complete_code_check_records_no_test_run", async () => {
-    const run = await executeTestPhase([], { "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)], "test-run": [createTestAnswer("complete")] });
-    assert.equal(run.report.stopBlock, SketchBlock.B_RUN_IS_COMPLETE);
-    assert.equal(run.programs.includes("recordFailingTests"), false);
-});
+// Turned off: the full suite always runs and is always recorded.
+// test("test_a_complete_code_check_records_no_test_run", async () => {
+//     const run = await executeTestPhase([], { "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)], "test-run": [createTestAnswer("complete")] });
+//     assert.equal(run.report.stopBlock, SketchBlock.B_RUN_IS_COMPLETE);
+//     assert.equal(run.programs.includes("recordFailingTests"), false);
+// });
 
 test("test_one_agent_reruns_and_records", async () => {
     const run = await executeTestPhase([createFixRecord(), createStopRecord()]);
@@ -63,14 +66,16 @@ test("test_each_box_agent_uses_the_code_fixer_type", async () => {
 });
 
 test("test_one_agent_writes_the_report_and_closes_tmux", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()] });
     assert.equal(run.calls.at(-1), "program:end");
     assert.ok(run.promptsByLabel["program:end"].includes("writeRunReport.ts"));
     assert.ok(run.promptsByLabel["program:end"].includes("tmuxFolders.ts"));
 });
 
 test("test_a_dead_end_agent_still_closes_tmux", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:end": [null] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createStopLap()], "program:end": [null] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()], "program:end": [null] });
     assert.equal(run.calls.at(-1), "program:closeTmuxFolders");
     assert.equal(run.report.deadAgent, "program:end");
 });

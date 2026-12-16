@@ -85,10 +85,11 @@ function getHelperAnswer(label: string): unknown {
     const isLeftoverRepair = label === "rename-leftovers";
     if (isLeftoverRepair)
         return { unrepairedNumbers: [], foundPlaces: [] };
-    // A test agent with no queued answer finds the run complete: the record program needs no answer.
+    // A test agent with no queued answer records its run.
     const isSuiteRun = label === "test-run";
     if (isSuiteRun)
-        return { outcome: "complete" };
+        // return { outcome: "complete" };
+        return { outcome: "recorded" };
     return "done";
 }
 
@@ -107,6 +108,13 @@ function getDefaultAnswer(label: string): unknown {
     const hasEmptyAnswer = ["program:closeTmuxFolders", "program:writeRunReport"].includes(label);
     if (hasEmptyAnswer)
         return {};
+    // The exit box always runs the full suite: with no queued answer it passes and the run is complete.
+    const isSuiteRecord = label === "program:recordFailingTests";
+    if (isSuiteRecord)
+        return { block: "B_RUN_IS_COMPLETE", failingTests: [], groups: [] };
+    const isCodeCheck = label === "program:checkCodeChange";
+    if (isCodeCheck)
+        return { testStepLines: [], submodulesWithoutTestCommand: [] };
     const isProgram = label.startsWith("program:");
     if (isProgram)
         throw new Error(`The test gave no answer for ${label}`);

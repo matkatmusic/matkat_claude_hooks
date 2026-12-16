@@ -48,6 +48,8 @@ function executeFailFix(record) {
 }
 async function executeFixAndRerun(record) {
     await executeFailFix(record)
+    // A test repair changes code after the suite.
+    report.hasSuiteRun = false
     // const run = await executeRunner(listRerunLines(record), { label: 'test-rerun', phase: 'Test', schema: testSchema, model: 'sonnet' })
     // return executeRecord('rerun', run, record.testStepLines)
     const recordNumber = takeCallNumber()
@@ -91,21 +93,36 @@ async function executeFixAndRerun(record) {
 //         return check.block
 //     return executeTestPhase(check.testStepLines)
 // }
-// Runs the fixes until a box leaves the test phase. Gives that box, or null.
-// The full suite runs again once each failing test passes; the block of that code check does not count.
+// // Runs the fixes until a box leaves the test phase. Gives that box, or null.
+// // The full suite runs again once each failing test passes; the block of that code check does not count.
+// async function executeTestPhase(firstRecord) {
+//     let record = firstRecord
+//     while (record !== null) {
+//         if (record.block === 'B_FIX_CODE_OF_FAILING_TESTS')
+//             record = await executeFixAndRerun(record)
+//         else if (record.block === 'B_FAILING_TESTS_PASS_AGAIN')
+//             record = await executeSuiteRun(false)
+//         else
+//             return record.block
+//     }
+//     return null
+// }
+// Fixes and reruns while the box is B_FIX_CODE_OF_FAILING_TESTS. Gives the box that leaves the test phase, or null.
+// B_FAILING_TESTS_PASS_AGAIN and B_RETRY_STUCK_ITEMS go to a new debt scan in executeSketchLoop.
 async function executeTestPhase(firstRecord) {
     let record = firstRecord
     while (record !== null) {
-        if (record.block === 'B_FIX_CODE_OF_FAILING_TESTS')
-            record = await executeFixAndRerun(record)
-        else if (record.block === 'B_FAILING_TESTS_PASS_AGAIN')
-            record = await executeSuiteRun(false)
-        else
+        if (record.block !== 'B_FIX_CODE_OF_FAILING_TESTS')
             return record.block
+        record = await executeFixAndRerun(record)
     }
     return null
 }
-// After the exit box: the code check, then the test phase when the code changed.
+// // After the exit box: the code check, then the test phase when the code changed.
+// async function executeExitBox() {
+//     return executeTestPhase(await executeSuiteRun(true))
+// }
+// After the exit box: the full suite always runs, then the test phase.
 async function executeExitBox() {
-    return executeTestPhase(await executeSuiteRun(true))
+    return executeTestPhase(await executeSuiteRun())
 }

@@ -46,11 +46,13 @@ test("test_code_check_failure_ends_the_loop", async () => {
 });
 
 test("test_report_program_failure_is_in_the_report", async () => {
-    const stop = createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+    // const stop = createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+    const stop = createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
     const run = await executeLoopWorkflow({ "program:startSketchLap": [stop], "program:writeRunReport": [createProgramFailure("eslint crashed")] });
     // assert.deepEqual(run.calls, [...listStartCalls(), "program:writeRunReport", "program:closeTmuxFolders"]);
     // assert.deepEqual(run.report.failedProgram, { name: "program:writeRunReport", error: "eslint crashed" });
-    assert.deepEqual(run.calls, [...listStartCalls(), "program:end"]);
+    // assert.deepEqual(run.calls, [...listStartCalls(), "program:end"]);
+    assert.deepEqual(run.calls, [...listStartCalls(), "test-run", "program:end"]);
     assert.deepEqual(run.report.failedProgram, { name: "program:end", error: "eslint crashed" });
 });
 
@@ -71,7 +73,8 @@ test("test_an_answer_without_failure_goes_on", async () => {
 });
 
 test("test_program_schema_has_the_failure_fields", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)] });
     // The runner can report a failure, so it does not invent a result.
     // const schema = run.optionsByLabel["program:startSketchLap"].schema!;
     const schema = run.optionsByLabel["program:start"].schema!;

@@ -1,5 +1,7 @@
 // Part of the loop template: the test agents. writeLoopWorkflow.ts joins the parts.
-const testAgentSchema = buildSchema({ hasProgramFailed: { type: 'boolean' }, programError: text, outcome: { enum: ['recorded', 'complete'] } }, ['hasProgramFailed', 'outcome'])
+// const testAgentSchema = buildSchema({ hasProgramFailed: { type: 'boolean' }, programError: text, outcome: { enum: ['recorded', 'complete'] } }, ['hasProgramFailed', 'outcome'])
+// The full suite always runs, so the outcome 'complete' is off.
+const testAgentSchema = buildSchema({ hasProgramFailed: { type: 'boolean' }, programError: text, outcome: { enum: ['recorded'] } }, ['hasProgramFailed', 'outcome'])
 const testFailureLine = 'When a program command still exits with a code that is not 0, set hasProgramFailed to true and programError to the text that it printed. Otherwise set hasProgramFailed to false.'
 // The test result goes to the record program as a file, and the program checks each field.
 function listRecordLines(kind, recordNumber) {
@@ -13,13 +15,14 @@ function listRecordLines(kind, recordNumber) {
         testFailureLine,
     ]
 }
-function listSuiteLines(skipWhenComplete, checkNumber, recordNumber) {
-    const skipLines = skipWhenComplete ? ['When the block of the answer file is B_RUN_IS_COMPLETE, set outcome to complete, run nothing more and stop.'] : []
+// function listSuiteLines(skipWhenComplete, checkNumber, recordNumber) {
+//     const skipLines = skipWhenComplete ? ['When the block of the answer file is B_RUN_IS_COMPLETE, set outcome to complete, run nothing more and stop.'] : []
+function listSuiteLines(checkNumber, recordNumber) {
     return [
         `Run this command from ${repoRoot}, with a Bash timeout of 600000:`,
         formatProgramCommand(checkNumber, 'checkCodeChange.ts"'),
         'Then open the answer file that it prints.',
-        ...skipLines,
+        // ...skipLines,
         ...testRunLines,
         'The commands for the changed submodules are the testStepLines of the answer file. Follow each of them and each line of its pythonRunnerLines.',
         ...listRecordLines('suite', recordNumber),
@@ -43,17 +46,19 @@ async function executeReadRecord(recordNumber, testStepLines) {
     return { ...record, testStepLines }
 }
 // The code check, the suite and the record follow each other, so one agent runs them.
-async function executeSuiteRun(skipWhenComplete) {
+// async function executeSuiteRun(skipWhenComplete) {
+async function executeSuiteRun() {
     const checkNumber = takeCallNumber()
     const recordNumber = takeCallNumber()
-    const run = await executeTestAgent('test-run', listSuiteLines(skipWhenComplete, checkNumber, recordNumber))
+    // const run = await executeTestAgent('test-run', listSuiteLines(skipWhenComplete, checkNumber, recordNumber))
+    const run = await executeTestAgent('test-run', listSuiteLines(checkNumber, recordNumber))
     if (run === null)
         return null
     const check = await readAnswer(checkNumber)
     pythonRunnerLines = check.pythonRunnerLines ?? []
     report.submodulesWithoutTestCommand = check.submodulesWithoutTestCommand
-    if (run.outcome === 'complete')
-        return { block: check.block }
+    // if (run.outcome === 'complete')
+    //     return { block: check.block }
     report.hasSuiteRun = true
     return executeReadRecord(recordNumber, check.testStepLines)
 }

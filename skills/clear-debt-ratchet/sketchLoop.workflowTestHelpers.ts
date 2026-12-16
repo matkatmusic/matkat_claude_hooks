@@ -114,8 +114,12 @@ export function createFixLapsThenExit(fixLapCount: number): Record<string, unkno
     return laps;
 }
 
-export function createStopLap(): Record<string, unknown> {
-    return createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// B_STOP_NO_DEBT_REMOVED is out of use: the quickest end of a run is the exit box and a suite that passes.
+// export function createStopLap(): Record<string, unknown> {
+//     return createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// }
+export function createExitLap(): Record<string, unknown> {
+    return createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
 }
 
 export function listCallsAroundWork(workCalls: string[]): string[] {

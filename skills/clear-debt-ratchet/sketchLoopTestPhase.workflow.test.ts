@@ -1,18 +1,20 @@
 // The test phase and the stop boxes of clear-debt-ratchet-sketch.mmd, run with fake agents.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
+import { executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { createCodeChange, createFixRecord, createRecordAnswer, createRedTests, createSketchLap, createStopRecord, createTestRun, executeTestPhase, listFixCalls, listTestPhaseCalls } from "./sketchLoop.workflowTestHelpers.ts";
 
-test("test_B_STOP_NO_DEBT_REMOVED_to_B_REPORT_CHANGES_TO_USER", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
-    assert.deepEqual(run.calls.slice(1), ["program:end"]);
-    assert.equal(run.report.stopBlock, SketchBlock.B_STOP_NO_DEBT_REMOVED);
-});
+// Turned off: B_STOP_NO_DEBT_REMOVED is out of use.
+// test("test_B_STOP_NO_DEBT_REMOVED_to_B_REPORT_CHANGES_TO_USER", async () => {
+//     const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+//     assert.deepEqual(run.calls.slice(1), ["program:end"]);
+//     assert.equal(run.report.stopBlock, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// });
 
 test("test_B_RUN_IS_COMPLETE_to_B_REPORT_CHANGES_TO_USER", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE)], "program:recordFailingTests": [createRecordAnswer(SketchBlock.B_RUN_IS_COMPLETE)] });
     assert.deepEqual(run.calls.slice(1), ["test-run", "program:end"]);
     assert.equal(run.report.stopBlock, SketchBlock.B_RUN_IS_COMPLETE);
 });
@@ -51,18 +53,22 @@ test("test_B_STOP_NO_TEST_REPAIRED_to_B_REPORT_CHANGES_TO_USER", async () => {
 
 test("test_B_RERUN_FAILING_TESTS_to_Q_CODE_FIX_PASSED_CHECK", async () => {
     const passAgain = createRecordAnswer(SketchBlock.B_FAILING_TESTS_PASS_AGAIN);
-    const checks = [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), createProgramFailure("boom")];
-    const run = await executeTestPhase([createFixRecord(), passAgain], { "program:checkCodeChange": checks, "test-rerun": [createTestRun(true)] });
+    // const checks = [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), createProgramFailure("boom")];
+    // const run = await executeTestPhase([createFixRecord(), passAgain], { "program:checkCodeChange": checks, "test-rerun": [createTestRun(true)] });
+    // The rerun passes: the next box is a new debt scan, so the scan has an answer.
+    const exit = createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
+    const run = await executeTestPhase([createFixRecord(), passAgain], { "program:startSketchLap": [exit, exit], "test-rerun": [createTestRun(true)] });
     // assert.ok(run.promptsByLabel["program:recordFailingTests"].includes(`"kind":"rerun","hasPassed":true,"failingTests":[]`));
     assert.ok(run.promptsByLabel["test-rerun"].includes(`kind ("rerun")`));
 });
 
-test("test_B_FAILING_TESTS_PASS_AGAIN_to_B_RUN_FULL_TEST_SUITE", async () => {
-    const records = [createFixRecord(), createRecordAnswer(SketchBlock.B_FAILING_TESTS_PASS_AGAIN), createRecordAnswer(SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS)];
-    const run = await executeTestPhase(records);
-    // The second code check answers "complete": the box ignores that and runs the suite.
-    assert.deepEqual(run.calls.slice(1), listTestPhaseCalls([...listFixCalls(), "test-run"]));
-});
+// Turned off: the suite does not run right after a rerun now. sketchLoopStopBoxes.workflow.test.ts checks the scan in between.
+// test("test_B_FAILING_TESTS_PASS_AGAIN_to_B_RUN_FULL_TEST_SUITE", async () => {
+//     const records = [createFixRecord(), createRecordAnswer(SketchBlock.B_FAILING_TESTS_PASS_AGAIN), createRecordAnswer(SketchBlock.B_STOP_SAME_FULL_SUITE_FAILS)];
+//     const run = await executeTestPhase(records);
+//     // The second code check answers "complete": the box ignores that and runs the suite.
+//     assert.deepEqual(run.calls.slice(1), listTestPhaseCalls([...listFixCalls(), "test-run"]));
+// });
 
 test("test_a_failed_suite_with_no_test_name_gets_one_repair_agent", async () => {
     const nameless = createRecordAnswer(SketchBlock.B_FIX_CODE_OF_FAILING_TESTS);
