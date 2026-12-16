@@ -82,7 +82,9 @@ function executeSplitJob(maxFileLines, path, scanLines) {
             '- The test file of <name>.py is test_<name>.py.',
             '- A test file holds only imports and test_ functions. Helpers go in a file whose first line is # test-helpers.',
             '- Do not import or run a new source file to check it.',
-            '- When the old test file holds no test after the split and no other code, remove the old test file.')
+            // '- When the old test file holds no test after the split and no other code, remove the old test file.')
+            // '- Keep the old test file. Leave the first part of its tests in it. Never remove the old test file.')
+            '- Keep the old test file. Leave at least one test in it: the tests that are first in the file. Move only the other tests to new files. Never remove the old test file.')
     // return executeEditor(lines, `split:${path}`, 'Split', path)
     return executeEditor(lines, `split:${path}`, 'Split', path, undefined, scanLines)
 }

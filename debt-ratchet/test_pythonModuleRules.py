@@ -18,16 +18,7 @@ def test_flags_a_top_level_call():
 
 def test_allows_docstring_imports_definitions_and_all():
     # give a docstring, an import, a class, a function and __all__
-    source = (
-        '"""Sample."""\n'
-        "import os\n"
-        "from os import path\n"
-        "class Box:\n"
-        "    pass\n"
-        "def getOne():\n"
-        "    return 1\n"
-        '__all__ = ["getOne"]\n'
-    )
+    source = '"""Sample."""\nimport os\nfrom os import path\nclass Box:\n    pass\ndef getOne():\n    return 1\n__all__ = ["getOne"]\n'
     messages = listMessages(source)
     # assert no message
     assert messages == []

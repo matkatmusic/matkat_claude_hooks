@@ -8,7 +8,8 @@ from listPythonValues import listExportedValues
 
 
 def appendFunctionName(functionNames: list[str], prefix: str, node: ast.stmt) -> None:
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+    isFunction = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    if isFunction:
         isDunder = node.name.startswith("__")
         if not isDunder:
             functionNames.append(f"{prefix}{node.name}")
@@ -26,9 +27,9 @@ def listFunctionNames(tree: ast.Module) -> list[str]:
 
 def isImportWorkNode(node: ast.stmt) -> bool:
     # ponytail: misses work inside an assignment, such as server = startServer()
-    if isinstance(
-        node, (ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try)
-    ):
+    workTypes = (ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith, ast.Try)
+    isWork = isinstance(node, workTypes)
+    if isWork:
         return True
     if isinstance(node, ast.Expr):
         return isinstance(node.value, ast.Call)

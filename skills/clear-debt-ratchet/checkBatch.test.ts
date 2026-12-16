@@ -75,8 +75,13 @@ test("test_each_message_text_has_a_group", () => {
     assert.equal(getRuleOfMessage("Function 'a' has too many lines (18). Maximum allowed is 15.").group, RuleGroup.TooLong);
     assert.equal(getRuleOfMessage("Function names need a verb from FUNCTION_VERBS.").group, RuleGroup.FunctionName);
     assert.equal(getRuleOfMessage("Pass a named function, not an inline one.").group, RuleGroup.Calls);
+    assert.equal(getRuleOfMessage("Put the condition in a named variable before the if.").group, RuleGroup.Calls);
     assert.equal(getRuleOfMessage("No global variables: move it.").group, RuleGroup.TopLevelVariable);
     assert.equal(getRuleOfMessage("F841 Local variable `x` is never used").group, RuleGroup.Other);
+});
+
+test("test_condition_message_has_the_calls_group", () => {
+    assert.equal(getRuleOfMessage("Put the condition in a named const before the if or while.").group, RuleGroup.Calls);
 });
 
 test("test_two_functions_that_are_too_long_share_one_rule_sentence", () => {

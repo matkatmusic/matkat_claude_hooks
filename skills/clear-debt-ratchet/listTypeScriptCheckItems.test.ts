@@ -30,13 +30,16 @@ test("test_each_call_rule_of_the_debt_config_has_the_calls_group", () => {
         "    values.map(Number);",
         "    if (/a/.test(\"a\"))",
         "        values.sort(() => 1);",
-        "    if (values.length > 0 && values.length < 3)",
+        // "    if (values.length > 0 && values.length < 3)",
+        "    if (values.length > 0 && values.length < 3 && values.length != 2)",
         "        values.pop();",
         "    values.slice().reverse().sort();",
         "}",
     ];
     const items = listItemsOfFile("sample.ts", `${lines.join("\n")}\n`);
-    assert.equal(countRules(listItemsOfGroup(items, RuleGroup.Calls)), 6);
+    // The call-in-if rule is off since 2026-12-15, so six rules became five.
+    // assert.equal(countRules(listItemsOfGroup(items, RuleGroup.Calls)), 6);
+    assert.equal(countRules(listItemsOfGroup(items, RuleGroup.Calls)), 5);
     assert.deepEqual(listItemsOfGroup(items, RuleGroup.Other), []);
 });
 

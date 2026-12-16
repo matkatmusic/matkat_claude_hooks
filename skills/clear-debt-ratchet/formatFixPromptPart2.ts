@@ -19,6 +19,7 @@ function getTestRunRuleLines(): string[] {
         "Repair until that test file passes, within these limits. Do not run other test files.",
         "A test file with only comment lines has no test. Do not run it.",
         "Do not commit and do not stage.",
+        "Do not overwrite or remove a file that you did not make in this job. When a file that you must write already exists, stop and say so in your report.",
     ];
 }
 

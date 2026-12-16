@@ -13,7 +13,8 @@ def buildSpan(node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict:
 def listFunctionSpans(source: str) -> list[dict]:
     spans = []
     for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+        isFunction = isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
             spans.append(buildSpan(node))
     return spans
 

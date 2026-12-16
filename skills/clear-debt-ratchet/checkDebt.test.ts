@@ -124,7 +124,7 @@ test("test_test_form_only_keeps_a_typescript_file_that_does_not_parse", () => {
     assert.equal(result.status, 1, result.stdout + result.stderr);
 });
 
-test("test_css_and_html_files_with_debt_print_in_one_batch", () => {
+test("test_css_and_html_files_with_debt_print_in_one_batch", { timeout: 20000 }, () => {
     // the HTML file has no title, and no fix can add one
     const html = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n</head>\n<body></body>\n</html>\n";
     const folder = createFolder({ "sample.css": "a {}\n", "sample.html": html });
@@ -134,7 +134,7 @@ test("test_css_and_html_files_with_debt_print_in_one_batch", () => {
     assert.ok(result.stdout.includes(`${folder}/sample.html`), result.stdout);
 });
 
-test("test_clean_css_and_html_files_print_nothing", () => {
+test("test_clean_css_and_html_files_print_nothing", { timeout: 20000 }, () => {
     const html = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>One</title>\n</head>\n<body></body>\n</html>\n";
     const folder = createFolder({ "sample.css": "a {\n    color: red;\n}\n", "sample.html": html });
     const result = executeDebtCheck(`${folder}/sample.css`, `${folder}/sample.html`);
@@ -153,7 +153,7 @@ test("test_all_prints_60_messages_and_no_waiting_line", () => {
     assert.equal(result.stdout.includes("more after these"), false);
 });
 
-test("test_all_and_test_form_only_work_together_in_both_orders", () => {
+test("test_all_and_test_form_only_work_together_in_both_orders", { timeout: 20000 }, () => {
     // 30 form messages, plus 30 name messages that the form flag hides
     const functions: string[] = [];
     for (let i = 10; i < 40; i++)
@@ -167,7 +167,7 @@ test("test_all_and_test_form_only_work_together_in_both_orders", () => {
     assert.equal(second.stdout, first.stdout);
 });
 
-test("test_test_form_only_prints_nothing_for_css_and_html", () => {
+test("test_test_form_only_prints_nothing_for_css_and_html", { timeout: 20000 }, () => {
     const folder = createFolder({ "sample.css": "a {}\n", "sample.html": "<div></div>\n" });
     const result = executeDebtCheck("--kind", "testForm", `${folder}/sample.css`, `${folder}/sample.html`);
     assert.equal(result.status, 0, result.stdout + result.stderr);

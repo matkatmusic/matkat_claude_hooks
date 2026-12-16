@@ -7,9 +7,7 @@ from listPythonTestNames import listTestNames
 
 
 def test_lists_the_module_test_functions_of_a_text():
-    names = listTestNames(
-        "def test_a():\n    pass\n\n\nasync def test_b():\n    pass\n"
-    )
+    names = listTestNames("def test_a():\n    pass\n\n\nasync def test_b():\n    pass\n")
     assert names == [{"name": "test_a", "line": 1}, {"name": "test_b", "line": 5}]
 
 
@@ -44,9 +42,7 @@ def test_marks_a_function_with_a_skip_call_as_off():
 
 
 def test_marks_a_method_that_raises_skip_test_as_off():
-    text = (
-        "class TestX:\n    def test_a(self):\n        raise unittest.SkipTest('no')\n"
-    )
+    text = "class TestX:\n    def test_a(self):\n        raise unittest.SkipTest('no')\n"
     assert listTestNames(text)[0].get("isOff") is True
 
 

@@ -30,7 +30,8 @@ def findTopLevelFunctions(tree: ast.Module, oldName: str) -> list[ast.stmt]:
     workList = list(tree.body)
     while workList:
         node = workList.pop(0)
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        isFunction = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        if isFunction:
             if node.name == oldName:
                 functions.append(node)
         workList.extend(listBlockStatements(node))

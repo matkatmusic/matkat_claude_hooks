@@ -42,11 +42,13 @@ test("test_pool_never_passes_max_helpers", async () => {
 
 test("test_rename_picks_names_before_the_rename_run", async () => {
     const answers = createEndAnswers(createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/a.ts", functionName: "alpha" }, { path: "/b.ts", functionName: "beta" }] }));
-    answers["name:alpha"] = [{ newName: "getAlpha" }];
-    answers["name:beta"] = [{ newName: "getBeta" }];
+    // answers["name:alpha"] = [{ newName: "getAlpha" }];
+    // answers["name:beta"] = [{ newName: "getBeta" }];
+    answers["name-picks"] = [{ picks: [{ path: "/b.ts", functionName: "beta", newName: "getBeta" }, { path: "/a.ts", functionName: "alpha", newName: "getAlpha" }] }];
     answers["rename-run"] = [{ failedRenames: [], leftLines: [] }];
     const run = await executeLoopWorkflow(answers);
-    assert.deepEqual(run.calls, [...listStartCalls(), "name:alpha", "name:beta", "rename-run", ...listEndCalls()]);
+    // assert.deepEqual(run.calls, [...listStartCalls(), "name:alpha", "name:beta", "rename-run", ...listEndCalls()]);
+    assert.deepEqual(run.calls, [...listStartCalls(), "name-picks", "rename-run", ...listEndCalls()]);
     // the run agent gets the picked names in the order of the entries
     const prompt = run.promptsByLabel["rename-run"];
     assert.ok(prompt.includes("'alpha' 'getAlpha'"));
@@ -65,8 +67,12 @@ test("test_failed_renames_are_in_the_report_and_the_loop_goes_on", async () => {
     for (const functionName of ["a", "b", "c", "d", "e"])
         renames.push({ path: `/${functionName}.ts`, functionName });
     const answers = createEndAnswers(createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames }));
+    // for (const entry of renames)
+    //     answers[`name:${entry.functionName}`] = [{ newName: `get_${entry.functionName}` }];
+    const picks = [];
     for (const entry of renames)
-        answers[`name:${entry.functionName}`] = [{ newName: `get_${entry.functionName}` }];
+        picks.push({ path: entry.path, functionName: entry.functionName, newName: `get_${entry.functionName}` });
+    answers["name-picks"] = [{ picks }];
     const failedRenames = [{ path: "/b.ts", functionName: "b", error: "one" }, { path: "/d.ts", functionName: "d", error: "two" }];
     answers["rename-run"] = [{ failedRenames, leftLines: [] }];
     const run = await executeLoopWorkflow(answers);

@@ -102,7 +102,8 @@ function validateSourceFilesExist(projectTop: string, fixFiles: string[]): void 
         const sourcePath = resolve(projectTop, logKey);
         const sourceExists = existsSync(sourcePath);
         if (!sourceExists)
-            throw new Error(`The debt log names a file that does not exist: ${sourcePath}. Run debtRatchetReport.ts again.`);
+            // throw new Error(`The debt log names a file that does not exist: ${sourcePath}. Run debtRatchetReport.ts again.`);
+            throw new Error(`The file does not exist: ${sourcePath}. The debt log or the lost-test list names it.`);
     }
 }
 

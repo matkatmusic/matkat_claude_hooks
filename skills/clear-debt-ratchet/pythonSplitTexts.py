@@ -33,7 +33,8 @@ def formatImportWith(statement: ast.stmt, boundNames: set[str]) -> str:
 def listTopImports(body: list[ast.stmt]) -> list[ast.stmt]:
     imports = []
     for statement in body:
-        if isinstance(statement, (ast.Import, ast.ImportFrom)):
+        isImport = isinstance(statement, (ast.Import, ast.ImportFrom))
+        if isImport:
             imports.append(statement)
     return imports
 
@@ -147,5 +148,8 @@ def formatOwnSources(
     importText = formatOldImportText(keptNames, newPath)
     deadNames = usedByMoved - usedByStaying - takenNames
     oldBytes = formatOldSource(sourceBytes, body, movedSpan, importText, deadNames)
-    newText = formatNewSource(body, usedByMoved, movedText)
+    # a string cannot use an import, so the new file imports only the names that the moved code reads
+    namesReadByMoved = listUsedNames(moved, isStringCounted=False)
+    # newText = formatNewSource(body, usedByMoved, movedText)
+    newText = formatNewSource(body, namesReadByMoved, movedText)
     return {oldPath: oldBytes, newPath: newText.encode("utf-8")}

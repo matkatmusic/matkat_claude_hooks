@@ -28,7 +28,8 @@ def listFileNameMessages(source: SourceFile, request: dict) -> list[dict]:
 
 def containsMainFunction(tree: ast.Module) -> bool:
     for statement in tree.body:
-        if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef):
+        isFunction = isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
             if statement.name == "main":
                 return True
     return False
@@ -94,9 +95,11 @@ def isExportList(statement: ast.Assign | ast.AnnAssign) -> bool:
 
 
 def listStatementMessages(source: SourceFile, statement: ast.stmt) -> list[dict]:
-    if isinstance(statement, ast.Import | ast.ImportFrom | ast.TypeAlias):
+    isImport = isinstance(statement, ast.Import | ast.ImportFrom | ast.TypeAlias)
+    if isImport:
         return []
-    if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+    isDefinition = isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+    if isDefinition:
         return []
     if isinstance(statement, ast.Assign | ast.AnnAssign):
         isExport = isExportList(statement)

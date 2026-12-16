@@ -40,9 +40,7 @@ def test_flags_a_function_one_line_too_long():
     for message in messages:
         if "has too many lines" in message["message"]:
             assert message["line"] == 1
-            text = DebtMessage.TooLong.format(
-                name="getSample", lineCount=16, maxLines=15
-            )
+            text = DebtMessage.TooLong.format(name="getSample", lineCount=16, maxLines=15)
             assert message["message"] == text
 
 

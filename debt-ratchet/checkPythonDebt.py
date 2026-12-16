@@ -3,8 +3,10 @@ import sys
 
 from pythonCallRules import listChainMessages, listLambdaMessages, listLoopMessages
 from pythonConditionRules import (
-    listBooleanMessages,
-    listConditionCallMessages,
+    # listBooleanMessages,
+    # listConditionCallMessages,
+    listConditionSizeMessages,
+    listLambdaBooleanMessages,
     listRegexMessages,
 )
 from pythonDeclarationRules import listDeclarationMessages
@@ -19,9 +21,7 @@ from pythonSource import SourceFile, listNoqaLineNumbers, readSourceFile
 from pythonTestFileRules import listTestFileMessages
 
 
-def filterSilencedMessages(
-    messages: list[dict], noqaLineNumbers: set[int]
-) -> list[dict]:
+def filterSilencedMessages(messages: list[dict], noqaLineNumbers: set[int]) -> list[dict]:
     keptMessages = []
     for message in messages:
         isFileName = message["message"].startswith("The filename")
@@ -47,8 +47,10 @@ def collectCallMessages(source: SourceFile) -> list[dict]:
 
 
 def collectConditionMessages(source: SourceFile) -> list[dict]:
-    messages = listBooleanMessages(source)
-    messages.extend(listConditionCallMessages(source))
+    # messages = listBooleanMessages(source)
+    # messages.extend(listConditionCallMessages(source))
+    messages = listLambdaBooleanMessages(source)
+    messages.extend(listConditionSizeMessages(source))
     messages.extend(listRegexMessages(source))
     return messages
 

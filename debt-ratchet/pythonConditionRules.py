@@ -30,9 +30,21 @@ def listConditionTests(tree: ast.Module, statementType) -> list[ast.expr]:
     return conditionTests
 
 
-def listBooleanMessages(source: SourceFile) -> list[dict]:
+# Old rule is off: replaced by listLambdaBooleanMessages and listConditionSizeMessages.
+# def listBooleanMessages(source: SourceFile) -> list[dict]:
+#     text = DebtMessage.NamedBoolean
+#     roots = listConditionTests(source.tree, ast.If | ast.While)
+#     for inlineFunction in listNodesOfType(source.tree, ast.Lambda):
+#         roots.append(inlineFunction.body)
+#     messages = []
+#     for node in listUniqueNodes(roots, ast.BoolOp):
+#         messages.append(buildNodeMessage(source, node, text))
+#     return messages
+
+
+def listLambdaBooleanMessages(source: SourceFile) -> list[dict]:
     text = DebtMessage.NamedBoolean
-    roots = listConditionTests(source.tree, ast.If | ast.While)
+    roots = []
     for inlineFunction in listNodesOfType(source.tree, ast.Lambda):
         roots.append(inlineFunction.body)
     messages = []
@@ -41,13 +53,37 @@ def listBooleanMessages(source: SourceFile) -> list[dict]:
     return messages
 
 
-def listConditionCallMessages(source: SourceFile) -> list[dict]:
-    text = DebtMessage.OneCallInIf
+# Old rule is off: two calls in an if are allowed.
+# def listConditionCallMessages(source: SourceFile) -> list[dict]:
+#     text = DebtMessage.OneCallInIf
+#     messages = []
+#     for node in listNodesOfType(source.tree, ast.If):
+#         calls = listNodesOfType(node.test, ast.Call)
+#         if len(calls) >= 2:
+#             messages.append(buildNodeMessage(source, node, text))
+#     return messages
+
+
+def countBooleanOperators(condition: ast.expr) -> int:
+    operatorCount = 0
+    for boolOp in listNodesOfType(condition, ast.BoolOp):
+        operatorCount += len(boolOp.values) - 1
+    return operatorCount
+
+
+def listConditionSizeMessages(source: SourceFile) -> list[dict]:
+    text = DebtMessage.NameCondition
+    maxConditionLength = 50
+    maxOperatorCount = 1
     messages = []
-    for node in listNodesOfType(source.tree, ast.If):
-        calls = listNodesOfType(node.test, ast.Call)
-        if len(calls) >= 2:
-            messages.append(buildNodeMessage(source, node, text))
+    for condition in listConditionTests(source.tree, ast.If | ast.While):
+        conditionText = ast.get_source_segment(source.text, condition)
+        isTooLong = len(conditionText) > maxConditionLength
+        hasTooManyOperators = countBooleanOperators(condition) > maxOperatorCount
+        if isTooLong:
+            messages.append(buildNodeMessage(source, condition, text))
+        elif hasTooManyOperators:
+            messages.append(buildNodeMessage(source, condition, text))
     return messages
 
 

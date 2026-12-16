@@ -26,26 +26,26 @@ test("test_a_describe_block_moves_whole", { timeout: 60000 }, () => {
     assert.ok(!readTests(repo, "a.test.ts").includes("group"));
 });
 
-// The old rule kept an empty test file.
-// test("test_an_old_test_file_with_no_test_left_still_passes", { timeout: 60000 }, () => {
-//     const { repo, left } = executeMove(Blocks.moved);
-//     assert.deepEqual(left, []);
-//     assert.ok(!readTests(repo, "a.test.ts").includes("test("));
-//     assertBothTestFilesPassAlone(repo);
-// });
-
-test("test_an_old_test_file_with_no_test_left_is_removed",{ timeout: 60000 }, () => {
+// The old test file stays, even with no test left.
+test("test_an_old_test_file_with_no_test_left_still_passes", { timeout: 60000 }, () => {
     const { repo, left } = executeMove(Blocks.moved);
     assert.deepEqual(left, []);
-    assert.equal(existsSync(`${repo}/a.test.ts`), false);
-    assert.ok(readTests(repo, "aPart2.test.ts").endsWith(Blocks.moved));
+    assert.ok(!readTests(repo, "a.test.ts").includes("test("));
+    assertBothTestFilesPassAlone(repo);
 });
 
+// test("test_an_old_test_file_with_no_test_left_is_removed",{ timeout: 60000 }, () => {
+//     const { repo, left } = executeMove(Blocks.moved);
+//     assert.deepEqual(left, []);
+//     assert.equal(existsSync(`${repo}/a.test.ts`), false);
+//     assert.ok(readTests(repo, "aPart2.test.ts").endsWith(Blocks.moved));
+// });
+
 // An empty test file is not made, so the helper or the comment keeps its test.
-test("test_a_test_file_that_would_keep_only_a_helper_or_a_comment_goes_to_a_helper", { timeout: 60000 }, () => {
-    assertTheTestFileGoesToAHelperUnchanged(`function getTwo(): number { return 2; }\n\n${Blocks.moved}`);
-    assertTheTestFileGoesToAHelperUnchanged(`${Blocks.moved}\n// test("old", run);\n`);
-});
+// test("test_a_test_file_that_would_keep_only_a_helper_or_a_comment_goes_to_a_helper", { timeout: 60000 }, () => {
+//     assertTheTestFileGoesToAHelperUnchanged(`function getTwo(): number { return 2; }\n\n${Blocks.moved}`);
+//     assertTheTestFileGoesToAHelperUnchanged(`${Blocks.moved}\n// test("old", run);\n`);
+// });
 
 test("test_no_test_of_only_moved_names_makes_no_new_file", { timeout: 60000 }, () => {
     const { repo, left } = executeMove(`${Blocks.kept}\n${Blocks.mixed}`);
@@ -70,12 +70,12 @@ test("test_setup_of_the_old_test_file_goes_to_a_helper", { timeout: 60000 }, () 
 });
 
 // The header comment would stay behind in a file with no test.
-test("test_a_test_file_with_a_header_comment_keeps_its_last_tests_for_a_helper", { timeout: 60000 }, () => {
-    const text = `#!/usr/bin/env bun\n// Tests of get.\n${Blocks.header}\n${Blocks.moved}`;
-    const { repo, left } = executeMove("", { "a.test.ts": text });
-    assert.deepEqual(left, [`${repo}/a.test.ts`]);
-    assert.equal(readTests(repo, "a.test.ts"), text);
-});
+// test("test_a_test_file_with_a_header_comment_keeps_its_last_tests_for_a_helper", { timeout: 60000 }, () => {
+//     const text = `#!/usr/bin/env bun\n// Tests of get.\n${Blocks.header}\n${Blocks.moved}`;
+//     const { repo, left } = executeMove("", { "a.test.ts": text });
+//     assert.deepEqual(left, [`${repo}/a.test.ts`]);
+//     assert.equal(readTests(repo, "a.test.ts"), text);
+// });
 
 test("test_a_used_new_test_name_goes_to_a_helper",{ timeout: 60000 }, () => {
     const { repo, left } = executeMove(Blocks.moved, { "aPart2.test.ts": "// old\n" });

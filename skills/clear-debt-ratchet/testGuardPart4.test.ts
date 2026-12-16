@@ -5,6 +5,7 @@ import { test } from "node:test";
 // import { findTestChanges, writeTestSnapshot, resetTestChanges } from "./testGuardPart4.ts";
 import { findTestChanges } from "./testGuardPart4.ts";
 // import { createGuardRepo, writeRejectedText, findLineOfFile, readRejectedPath } from "./testGuardTestHelpers.ts";
+import { formatScriptTests } from "./testGuardTestHelpers.ts";
 
 // test("test_a_commented_out_test_restores_the_file", () => {
 test("test_a_commented_out_test_is_a_change_of_its_file", () => {
@@ -15,6 +16,47 @@ test("test_a_commented_out_test_is_a_change_of_its_file", () => {
     // assert.ok(changes.lines[0].startsWith("left for you: a.test.ts"), changes.lines[0]);
     assert.ok(changes.lines[0].startsWith("a.test.ts: "), changes.lines[0]);
     assert.ok(changes.lines[0].endsWith(": a"), changes.lines[0]);
+});
+
+test("test_a_removed_file_whose_tests_moved_to_other_files_is_not_a_loss", () => {
+    // the old file holds a and b, then it is removed and a and b live in two other files
+    const before = { "old.test.ts": formatScriptTests(["a", "b"]) };
+    const after = { "newA.test.ts": formatScriptTests(["a"]), "newB.test.ts": formatScriptTests(["b"]) };
+    // no test turned off
+    assert.deepEqual(findTestChanges(before, after), { filePaths: [], lines: [] });
+});
+
+test("test_a_removed_file_with_a_test_gone_everywhere_reports_only_that_test", () => {
+    // the old file holds a and b, then it is removed and only a lives on
+    const before = { "old.test.ts": formatScriptTests(["a", "b"]) };
+    const after = { "newA.test.ts": formatScriptTests(["a"]) };
+    const changes = findTestChanges(before, after);
+    // the line names b and not a
+    assert.deepEqual(changes.filePaths, ["old.test.ts"]);
+    assert.deepEqual(changes.lines, ["old.test.ts: test turned off: b"]);
+});
+
+test("test_a_test_moved_into_two_new_files_is_not_a_loss", () => {
+    // the old file holds a, then it is removed and a lives in two new files
+    const before = { "old.test.ts": formatScriptTests(["a"]) };
+    const after = { "newOne.test.ts": formatScriptTests(["a"]), "newTwo.test.ts": formatScriptTests(["a"]) };
+    assert.deepEqual(findTestChanges(before, after), { filePaths: [], lines: [] });
+});
+
+test("test_a_name_that_two_files_had_and_one_file_still_has_is_not_a_loss", () => {
+    // the old file and an unchanged file both hold a, then the old file is removed
+    const before = { "old.test.ts": formatScriptTests(["a"]), "kept.test.ts": formatScriptTests(["a", "k"]) };
+    const after = { "kept.test.ts": formatScriptTests(["a", "k"]) };
+    assert.deepEqual(findTestChanges(before, after), { filePaths: [], lines: [] });
+});
+
+test("test_a_test_commented_out_in_its_file_is_still_a_loss_when_another_test_moves", () => {
+    // a is commented out in its file, and b moves to a new file
+    const before = { "old.test.ts": formatScriptTests(["a", "b"]) };
+    const after = { "old.test.ts": `// test("a", run);\ntest("keep", run);\n`, "new.test.ts": formatScriptTests(["b"]) };
+    const changes = findTestChanges(before, after);
+    // only a is reported
+    assert.deepEqual(changes.lines, ["old.test.ts: test turned off: a"]);
 });
 
 // The tests below expect a file that is put back. No file is put back now.
