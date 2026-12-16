@@ -12,7 +12,8 @@ test("test_the_record_program_reads_the_run_from_a_file", () => {
     writeFileSync(`${repo}/a.ts`, "export {};\n");
     const run = executeRecordProgram(repo, writeRunFile(JSON.stringify({ kind: "suite", hasPassed: true, failingTests: [] })));
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_REMEMBER_TEST_SUITE_RESULT);
+    // assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_REMEMBER_TEST_SUITE_RESULT);
+    assert.equal(JSON.parse(run.stdout).block, SketchBlock.B_RUN_IS_COMPLETE);
 });
 
 test("test_the_record_program_gives_the_start_error_as_the_note", () => {

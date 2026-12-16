@@ -71,7 +71,8 @@ function executeFakeCommands(tracker: LoopTracker, answersByLabel: Record<string
         if (clearFailure !== undefined)
             return clearFailure;
     }
-    const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls, answer);
+    // const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls, answer);
+    const failure = executeFakePrograms(tracker, answersByLabel, resultsByPath, calls);
     if (failure === undefined)
         return answer;
     if (failure === null)
@@ -85,10 +86,11 @@ function getHelperAnswer(label: string): unknown {
     const isLeftoverRepair = label === "rename-leftovers";
     if (isLeftoverRepair)
         return { unrepairedNumbers: [], foundPlaces: [] };
-    // A test agent with no queued answer finds the run complete: the record program needs no answer.
+    // A test agent with no queued answer records its run.
     const isSuiteRun = label === "test-run";
     if (isSuiteRun)
-        return { outcome: "complete" };
+        // return { outcome: "complete" };
+        return { outcome: "recorded" };
     return "done";
 }
 
@@ -107,6 +109,13 @@ function getDefaultAnswer(label: string): unknown {
     const hasEmptyAnswer = ["program:closeTmuxFolders", "program:writeRunReport"].includes(label);
     if (hasEmptyAnswer)
         return {};
+    // The exit box always runs the full suite: with no queued answer it passes and the run is complete.
+    const isSuiteRecord = label === "program:recordFailingTests";
+    if (isSuiteRecord)
+        return { block: "B_RUN_IS_COMPLETE", failingTests: [], groups: [] };
+    const isCodeCheck = label === "program:checkCodeChange";
+    if (isCodeCheck)
+        return { testStepLines: [], submodulesWithoutTestCommand: [] };
     const isProgram = label.startsWith("program:");
     if (isProgram)
         throw new Error(`The test gave no answer for ${label}`);
@@ -130,7 +139,7 @@ export async function executeFakeWorkflow(tracker: LoopTracker, resultsByPath: R
     // A child workflow that gives 'ran' has an agent that ran the scan of its args.
     const result = resultsByPath[reference.scriptPath] as { scanResult?: string } | undefined;
     if (result?.scanResult === "ran")
-        executeFakePrograms(tracker, answersByLabel, resultsByPath, listProgramCalls((args as { scanLines: string[] }).scanLines.join("\n")), {});
+        executeFakePrograms(tracker, answersByLabel, resultsByPath, listProgramCalls((args as { scanLines: string[] }).scanLines.join("\n")));
     // Reading an answer file is part of its program call, so it is not a call of its own.
     const isAnswerFile = reference.scriptPath.startsWith(getAnswersFolder());
     if (!isAnswerFile)

@@ -81,11 +81,13 @@ function executeFakeProgram(tracker: LoopTracker, answersByLabel: Record<string,
 }
 
 // Runs the programs one after the other. Gives the answer of the first one that did not run, else undefined.
-export function executeFakePrograms(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, calls: ProgramCall[], agentAnswer: unknown): unknown {
+// export function executeFakePrograms(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, calls: ProgramCall[], _agentAnswer: unknown): unknown {
+export function executeFakePrograms(tracker: LoopTracker, answersByLabel: Record<string, unknown[]>, resultsByPath: Record<string, unknown>, calls: ProgramCall[]): unknown {
     let previousAnswer: Record<string, unknown> = {};
-    // A complete run stops after the first program, as the test agent does.
-    const isComplete = (agentAnswer as Record<string, unknown>).outcome === "complete";
-    for (const call of isComplete ? calls.slice(0, 1) : calls) {
+    // The test agent has no outcome that stops after the first program now.
+    // const isComplete = (agentAnswer as Record<string, unknown>).outcome === "complete";
+    // for (const call of isComplete ? calls.slice(0, 1) : calls) {
+    for (const call of calls) {
         const isSkipped = call.isThen && previousAnswer.needsAgent !== false;
         if (isSkipped)
             break;

@@ -33,7 +33,7 @@ function listRunnerFields(repoRoot: string): BoxFields {
 }
 
 function addFixLap(state: RunState, lap: SketchLap): void {
-    state.hasFoundDebt = true;
+    // state.hasFoundDebt = true;
     state.lapCount += 1;
     state.loadableFiles = [...new Set([...state.loadableFiles, ...listBoxLoadableFiles(lap)])];
 }
@@ -44,7 +44,12 @@ function addBoxFields(answer: LapAnswer, lap: SketchLap, state: RunState, workDe
     if (launchBox === undefined)
         return;
     const boxLap = filterLapItems(lap, workDebt);
-    Object.assign(answer, launchBox(boxLap), listRunnerFields(boxLap.settings.repoRoot));
+    // Object.assign(answer, launchBox(boxLap), listRunnerFields(boxLap.settings.repoRoot));
+    const { handedLines, ...boxFields } = launchBox(boxLap);
+    Object.assign(answer, boxFields, listRunnerFields(boxLap.settings.repoRoot));
+    // Only the lines that the box hands out can be stuck after it.
+    if (handedLines !== undefined)
+        state.lastBox!.lines = handedLines;
     addFixLap(state, boxLap);
 }
 

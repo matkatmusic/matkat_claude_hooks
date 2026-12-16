@@ -27,6 +27,12 @@ Tell the user each name in submodulesWithoutTestCommand: the loop did not test t
 Tell the user each line in missingTools in plain words: a tool is not installed, so one check did not run or used a simpler tool.
 Tell the user each entry in unrepairedPlaces: a rename left this place with an old name, and the loop could not change it.
 Tell the user each entry in stuckItems in plain words: the file, the kind of debt, and for a place its full text. No helper could repair these.
+A stuck item gets one more try after the full test suite passes. A run that ends before the suite passes gives no such try.
+Read stopBlock. Tell the user why the run ended, in one sentence for its value:
+B_RUN_IS_COMPLETE: the full test suite passes and no debt is left.
+B_STOP_DEBT_IS_STUCK: the full test suite passes, but stuck debt is left after the one more try.
+B_STOP_SAME_FULL_SUITE_FAILS: the full test suite fails with the same failing tests as an earlier run.
+B_STOP_NO_TEST_REPAIRED: helpers tried to repair the failing tests, and the same tests still fail.
 When hasSuiteRun is false, tell the user in plain words that the tests did NOT run on the latest code and that the user must run them. Then do not say that no test failed.`,
     ];
 }

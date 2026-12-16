@@ -1,5 +1,8 @@
 // Last part of the loop template: the loop of clear-debt-ratchet-sketch.mmd. The programs name the box, this script only routes.
-const stopBlocks = ['B_STOP_NO_DEBT_REMOVED', 'B_RUN_IS_COMPLETE', 'B_STOP_SAME_FULL_SUITE_FAILS', 'B_STOP_NO_TEST_REPAIRED']
+// const stopBlocks = ['B_STOP_NO_DEBT_REMOVED', 'B_RUN_IS_COMPLETE', 'B_STOP_SAME_FULL_SUITE_FAILS', 'B_STOP_NO_TEST_REPAIRED']
+const stopBlocks = ['B_RUN_IS_COMPLETE', 'B_STOP_DEBT_IS_STUCK', 'B_STOP_SAME_FULL_SUITE_FAILS', 'B_STOP_NO_TEST_REPAIRED']
+// These boxes go to a new debt scan.
+const scanAgainBlocks = ['B_DEBT_FIXING_LOOP_START', 'B_FAILING_TESTS_PASS_AGAIN', 'B_RETRY_STUCK_ITEMS']
 // async function executeRunStart() {
 //     const start = await executeProgram('program:recordTypeBaseline', 'Lap', 'recordTypeBaseline.ts"')
 //     if (start === null)
@@ -12,7 +15,8 @@ const stopBlocks = ['B_STOP_NO_DEBT_REMOVED', 'B_RUN_IS_COMPLETE', 'B_STOP_SAME_
 async function executeRunStart() {
     const baselineNumber = takeCallNumber()
     const scanNumber = takeCallNumber()
-    const commands = [`bun "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
+    // const commands = [`bun "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
+    const commands = [`bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/removeProgramAnswers.ts"`, formatProgramCommand(baselineNumber, 'recordTypeBaseline.ts"'), formatProgramCommand(scanNumber, formatScanEnd(scanNumber))]
     if (!await executeCommand('program:start', 'Lap', commands.join(' && ')))
         return false
     report.missingTools = (await readAnswer(baselineNumber)).missingTools
@@ -74,8 +78,8 @@ async function executeLap() {
     pythonRunnerLines = lap.pythonRunnerLines ?? []
     // Object.assign(report, { reason: lap.reason ?? null, debtCounts: lap.debtCounts })
     Object.assign(report, { reason: lap.reason ?? null, debtCounts: lap.debtCounts, stuckItems: lap.stuckItems ?? [] })
-    if (lap.block === 'B_STOP_NO_DEBT_REMOVED')
-        return lap.block
+    // if (lap.block === 'B_STOP_NO_DEBT_REMOVED')
+    //     return lap.block
     // Taken before the work of the box: each agent that can run the next scan uses this number.
     nextScan.callNumber = takeCallNumber()
     if (lap.block === 'B_EXIT_DEBT_FIXING_LOOP')
@@ -88,9 +92,11 @@ async function executeSketchLoop() {
         const block = await executeLap()
         if (block === null)
             return false
-        if (block === 'B_DEBT_FIXING_LOOP_START')
-            continue
-        if (block === 'B_REMEMBER_TEST_SUITE_RESULT')
+        // if (block === 'B_DEBT_FIXING_LOOP_START')
+        //     continue
+        // if (block === 'B_REMEMBER_TEST_SUITE_RESULT')
+        //     continue
+        if (scanAgainBlocks.includes(block))
             continue
         if (!stopBlocks.includes(block))
             throw new Error(`The sketch loop has no branch for the box ${block}`)
@@ -106,14 +112,16 @@ async function executeSketchLoop() {
 // Each end of a run: a test agent can skip the line that closes the tmux server.
 async function executeTmuxClose() {
     const { failedProgram, deadAgent } = report
-    await executeCommand('program:closeTmuxFolders', 'Check', `bun "${skillFolder}/tmuxFolders.ts"`)
+    // await executeCommand('program:closeTmuxFolders', 'Check', `bun "${skillFolder}/tmuxFolders.ts"`)
+    await executeCommand('program:closeTmuxFolders', 'Check', `bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/tmuxFolders.ts"`)
     Object.assign(report, { failedProgram: failedProgram ?? report.failedProgram, deadAgent: deadAgent ?? report.deadAgent })
 }
 // The report and the close follow each other, so one agent runs them. A failed report still closes.
 async function executeRunEnd() {
     const reportNumber = takeCallNumber()
     const reportCommand = formatProgramCommand(reportNumber, `writeRunReport.ts" ${formatShellText(JSON.stringify(report.debtCounts))}`)
-    const command = `${reportCommand}; reportCode=$?; bun "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
+    // const command = `${reportCommand}; reportCode=$?; bun "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
+    const command = `${reportCommand}; reportCode=$?; bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/tmuxFolders.ts" || reportCode=1; exit $reportCode`
     if (await executeCommand('program:end', 'Check', command)) {
         Object.assign(report, await readAnswer(reportNumber))
         return

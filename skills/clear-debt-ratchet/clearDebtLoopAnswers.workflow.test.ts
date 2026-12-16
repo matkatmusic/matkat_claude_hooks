@@ -17,12 +17,15 @@ test("test_loop_takes_the_answer_from_the_file", async () => {
 
 test("test_new_launch_does_not_take_an_old_answer", async () => {
     const oldAnswers = { "/repo/.claude_hooks/clear-debt-ratchet/answers/1.workflow.js": createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP) };
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] }, oldAnswers);
-    assert.equal(run.report.stopBlock, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] }, oldAnswers);
+    // assert.equal(run.report.stopBlock, SketchBlock.B_STOP_NO_DEBT_REMOVED);
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP, { debtCounts: { fresh: 1 } })] }, oldAnswers);
+    assert.deepEqual(run.report.debtCounts, { fresh: 1 });
     // assert.equal(run.calls[0], "program:clearAnswers");
     // assert.ok(run.promptsByLabel["program:clearAnswers"].includes(`bun "/skill/removeProgramAnswers.ts"`));
     assert.equal(run.calls[0], "program:start");
-    assert.ok(run.promptsByLabel["program:start"].includes(`bun "/skill/removeProgramAnswers.ts"`));
+    // assert.ok(run.promptsByLabel["program:start"].includes(`bun "/skill/removeProgramAnswers.ts"`));
+    assert.ok(run.promptsByLabel["program:start"].includes(`bun --cwd='/repo' "/skill/removeProgramAnswers.ts"`));
 });
 
 // Turned off: the sketch report has no "left for you" count and no "files with debt" count.

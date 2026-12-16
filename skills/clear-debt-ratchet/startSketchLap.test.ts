@@ -1,5 +1,4 @@
-// #!/usr/bin/env bun
-// The sketch lap program runs as a real program in a repo.
+// #!/usr/bin/env bun The sketch lap program runs as a real program in a repo.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -103,8 +102,10 @@ test("test_local_names_with_no_exported_name_go_to_a_fix_helper", { timeout: 120
 test("test_a_fix_lap_stores_its_debt_and_its_loadable_files", { timeout: 120000 }, async () => {
     const repo = createRepo({ "a.ts": getSourceText() });
     await executeSketchLap(repo);
-    const { lapCount, hasFoundDebt, debtKeys, loadableFiles } = readRunState(repo);
-    assert.deepEqual([lapCount, hasFoundDebt, debtKeys.length, loadableFiles], [1, true, 1, [`${repo}/a.ts`]]);
+    // const { lapCount, hasFoundDebt, debtKeys, loadableFiles } = readRunState(repo);
+    // assert.deepEqual([lapCount, hasFoundDebt, debtKeys.length, loadableFiles], [1, true, 1, [`${repo}/a.ts`]]);
+    const { lapCount, debtKeys, loadableFiles } = readRunState(repo);
+    assert.deepEqual([lapCount, debtKeys.length, loadableFiles], [1, 1, [`${repo}/a.ts`]]);
 });
 
 test("test_a_repo_with_no_debt_leaves_the_loop", { timeout: 120000 }, async () => {

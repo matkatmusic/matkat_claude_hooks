@@ -24,6 +24,12 @@ test("test_the_report_step_tells_the_user_each_stuck_item", () => {
     assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("stuckItems"));
 });
 
+test("test_the_report_step_explains_each_stop_box", () => {
+    const reportStep = listLoopSteps("/p/loop.workflow.js")[1];
+    for (const stopBox of ["B_RUN_IS_COMPLETE", "B_STOP_DEBT_IS_STUCK", "B_STOP_SAME_FULL_SUITE_FAILS", "B_STOP_NO_TEST_REPAIRED"])
+        assert.ok(reportStep.includes(stopBox), stopBox);
+});
+
 test("test_the_report_step_tells_the_user_when_no_test_suite_ran", () => {
     assert.ok(listLoopSteps("/p/loop.workflow.js")[1].includes("hasSuiteRun"));
 });

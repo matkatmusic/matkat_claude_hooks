@@ -98,7 +98,9 @@ export function launchGlobalsFix(settings: LapSettings, log: DebtLog): Record<st
     const files = Object.keys(globalsLog.files);
     const batches = buildValueBatches(repoRoot, globalsLog, collectSourceFacts(repoRoot, globalsLog, files));
     const hasValueJobs = batches.length > 0;
+    // if (hasValueJobs)
+    //     return launchValuesPhase(settings, log, files, batches);
     if (hasValueJobs)
-        return launchValuesPhase(settings, log, files, batches);
+        return { ...launchValuesPhase(settings, log, files, batches), valueJobs: batches.flat() };
     return launchFixPhase(settings, log, DebtKind.GlobalVariable);
 }

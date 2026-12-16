@@ -8,11 +8,11 @@ import { SketchBlock } from "./sketchBlock.ts";
 import { createDebt, getCommentLine } from "./stuckItemsTestHelpers.ts";
 import { listStuckItems, selectLapWork } from "./stuckItems.ts";
 
-test("test_a_type_error_that_no_box_repairs_gets_one_retry_and_is_named", () => {
+test("test_a_type_error_that_no_box_repairs_is_stuck_and_named_at_the_exit", () => {
     const state = createEmptyRunState();
     const debt = createDebt({ typeError: ["/r/a.ts: TS2307: Cannot find module 'x'."] });
-    const blocks = [selectLapWork(debt, state, false).block, selectLapWork(debt, state, false).block, selectLapWork(debt, state, false).block];
-    assert.deepEqual(blocks, [SketchBlock.B_FIX_OTHER_DEBT, SketchBlock.B_FIX_OTHER_DEBT, SketchBlock.B_STOP_NO_DEBT_REMOVED]);
+    const blocks = [selectLapWork(debt, state, false).block, selectLapWork(debt, state, false).block];
+    assert.deepEqual(blocks, [SketchBlock.B_FIX_OTHER_DEBT, SketchBlock.B_EXIT_DEBT_FIXING_LOOP]);
     assert.deepEqual(listStuckItems(debt, state.stuckLines), ["typeError: /r/a.ts: TS2307: Cannot find module 'x'."]);
 });
 
@@ -21,9 +21,9 @@ test("test_a_box_with_type_and_other_debt_that_repairs_nothing_sets_both_aside",
     const debt = createDebt({ typeError: ["/r/b.ts: TS2322: x"], other: [getCommentLine()] });
     selectLapWork(debt, state, false);
     const work = selectLapWork(debt, state, false);
-    // the second lap is the retry of the type error: nothing is open
+    // the second lap has nothing open: the exit box comes
     assert.deepEqual(state.stuckLines, ["/r/b.ts: TS2322: x", getCommentLine()]);
-    assert.deepEqual([work.debt.typeError, work.debt.other], [["/r/b.ts: TS2322: x"], []]);
+    assert.deepEqual([work.block, work.debt.typeError, work.debt.other], [SketchBlock.B_EXIT_DEBT_FIXING_LOOP, [], []]);
 });
 
 test("test_a_type_error_that_a_box_makes_in_another_file_gets_the_other_debt_box", () => {

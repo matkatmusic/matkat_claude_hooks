@@ -5,8 +5,13 @@ function takeCallNumber() {
     programCallCount = programCallCount + 1
     return programCallCount
 }
+// The agent shell can start in another folder, and runProgramOnce.ts finds its answers folder from the folder where it runs.
+// A hook blocks cd with &&, and a separate cd call does not carry over: bun --cwd sets the folder in one command.
+// function formatProgramCommand(callNumber, commandEnd) {
+//     return `bun "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`
+// }
 function formatProgramCommand(callNumber, commandEnd) {
-    return `bun "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`
+    return `bun --cwd=${formatShellText(repoRoot)} "${skillFolder}/runProgramOnce.ts" ${callNumber} "${skillFolder}/${commandEnd}`
 }
 function readAnswer(callNumber) {
     return workflow({ scriptPath: `${answersFolder}/${callNumber}.workflow.js` })
@@ -65,7 +70,8 @@ function listScanLines() {
     const { callNumber } = nextScan
     return [
         'As your last step, run this command one time, with a Bash timeout of 600000. Edit no file after it:',
-        `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(callNumber, formatScanEnd(callNumber))}`,
+        // `cd ${formatShellText(repoRoot)} && ${formatProgramCommand(callNumber, formatScanEnd(callNumber))}`,
+        formatProgramCommand(callNumber, formatScanEnd(callNumber)),
         "Set scanResult to 'ran' when the command exits with code 0. On another code set it to 'failed', and programError to the text that it printed. Set it to 'notRun' when you did not run it.",
     ]
 }

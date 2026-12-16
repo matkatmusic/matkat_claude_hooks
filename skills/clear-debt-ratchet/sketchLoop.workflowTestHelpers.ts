@@ -62,12 +62,12 @@ export function listFixCalls(): string[] {
 
 // The answers up to a suite run. Each call gives new lists: a run takes the answers out of them.
 export function createSuiteAnswers(): Record<string, unknown[]> {
-    return { "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE)] };
+    return { "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": [createCodeChange()] };
 }
 
 // The exit box, then a code check that starts the suite. The record answers drive the test phase.
 export function executeTestPhase(records: unknown[], answers: Record<string, unknown[]> = {}, maxHelpers = 2): Promise<LoopRun> {
-    const checks = [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)];
+    const checks = [createCodeChange(), createCodeChange()];
     const testRuns = { "test-run": [createTestRun(false), createTestRun(false)], "test-rerun": [createTestRun(false)] };
     return executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)], "program:checkCodeChange": checks, ...testRuns, "program:recordFailingTests": records, ...answers }, {}, maxHelpers);
 }
@@ -90,14 +90,18 @@ export function createSketchLap(block: SketchBlock, extraFields: Record<string, 
     return { block, debtCounts: {}, ...extraFields };
 }
 
-export function createCodeChange(block: SketchBlock, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
-    return { block, testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
+// export function createCodeChange(block: SketchBlock, extraFields: Record<string, unknown> = {}): Record<string, unknown> {
+//     return { block, testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
+// }
+// The code check gives no box now.
+export function createCodeChange(extraFields: Record<string, unknown> = {}): Record<string, unknown> {
+    return { testStepLines: [], submodulesWithoutTestCommand: [], ...extraFields };
 }
 
 // One lap with the given box, then a lap with no debt and a code check that ends the run.
 export function executeFixLap(fixLap: Record<string, unknown>, answers: Record<string, unknown[]> = {}, results: Record<string, unknown> = {}): Promise<LoopRun> {
     const laps = [fixLap, createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)];
-    return executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)], ...answers }, results);
+    return executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange()], ...answers }, results);
 }
 
 // The calls up to the first lap scan.
@@ -114,8 +118,12 @@ export function createFixLapsThenExit(fixLapCount: number): Record<string, unkno
     return laps;
 }
 
-export function createStopLap(): Record<string, unknown> {
-    return createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// B_STOP_NO_DEBT_REMOVED is out of use: the quickest end of a run is the exit box and a suite that passes.
+// export function createStopLap(): Record<string, unknown> {
+//     return createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED);
+// }
+export function createExitLap(): Record<string, unknown> {
+    return createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
 }
 
 export function listCallsAroundWork(workCalls: string[]): string[] {

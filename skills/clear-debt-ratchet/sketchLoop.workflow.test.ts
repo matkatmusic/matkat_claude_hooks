@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
-import { createCodeChange, createFixLapsThenExit, createSketchLap, executeFixLap, listCallsAroundWork } from "./sketchLoop.workflowTestHelpers.ts";
+import { createCodeChange, createExitLap, createFixLapsThenExit, createSketchLap, executeFixLap, listCallsAroundWork } from "./sketchLoop.workflowTestHelpers.ts";
 
 test("test_B_RENAME_FILES_to_B_DEBT_FIXING_LOOP_START", async () => {
     const renamed = { nameGroups: [], leftoverLines: ["leftover: /repo/a.ts: ./bad_name"] };
@@ -66,24 +66,22 @@ test("test_the_other_debt_box_runs_a_repair_helper_of_a_type_error", async () =>
     assert.ok(run.promptsByLabel["repair:/repo/a.ts"].includes("--kind typeError"));
 });
 
-test("test_B_REMEMBER_TEST_SUITE_RESULT_to_B_DEBT_FIXING_LOOP_START", async () => {
-    const exit = createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
-    const run = await executeLoopWorkflow({
-        "program:startSketchLap": [exit, exit],
-        "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)],
-        "test-run": [{ hasPassed: true, failingTests: [], startError: "", note: "" }],
-        "program:recordFailingTests": [{ block: SketchBlock.B_REMEMBER_TEST_SUITE_RESULT, groups: [], failingTests: [] }],
-    });
-    // const suiteCalls = ["program:checkCodeChange", "test-run", "program:recordFailingTests"];
-    // assert.deepEqual(run.calls.slice(1), [...suiteCalls, "program:startSketchLap", "program:checkCodeChange", "program:writeRunReport", "program:closeTmuxFolders"]);
-    // assert.ok(run.promptsByLabel["program:recordFailingTests"].includes(`"kind":"suite"`));
-    assert.deepEqual(run.calls.slice(1), ["test-run", "program:startSketchLap", "test-run", "program:end"]);
-    assert.deepEqual(run.programs.slice(2, 4), ["checkCodeChange", "recordFailingTests"]);
-});
+// Turned off: B_REMEMBER_TEST_SUITE_RESULT is out of use. sketchLoopStopBoxes.workflow.test.ts checks B_RETRY_STUCK_ITEMS.
+// test("test_B_REMEMBER_TEST_SUITE_RESULT_to_B_DEBT_FIXING_LOOP_START", async () => {
+//     const exit = createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP);
+//     const run = await executeLoopWorkflow({
+//         "program:startSketchLap": [exit, exit],
+//         "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE), createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)],
+//         "test-run": [{ hasPassed: true, failingTests: [], startError: "", note: "" }],
+//         "program:recordFailingTests": [{ block: SketchBlock.B_REMEMBER_TEST_SUITE_RESULT, groups: [], failingTests: [] }],
+//     });
+//     assert.deepEqual(run.calls.slice(1), ["test-run", "program:startSketchLap", "test-run", "program:end"]);
+//     assert.deepEqual(run.programs.slice(2, 4), ["checkCodeChange", "recordFailingTests"]);
+// });
 
 test("test_the_loop_has_no_lap_limit", async () => {
     const laps = createFixLapsThenExit(15);
-    const run = await executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_IS_COMPLETE)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": laps, "program:checkCodeChange": [createCodeChange()] });
     const lapCalls: string[] = [];
     // The first scan is in program:start, so the program files are counted, not the agents.
     for (const call of run.programs) {
@@ -104,7 +102,8 @@ test("test_a_failed_lap_program_ends_the_run_and_closes_tmux", async () => {
 });
 
 test("test_the_report_holds_the_missing_tools_of_the_run_start", async () => {
-    const run = await executeLoopWorkflow({ "program:recordTypeBaseline": [{ missingTools: ["no-pyright-x"] }], "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    // const run = await executeLoopWorkflow({ "program:recordTypeBaseline": [{ missingTools: ["no-pyright-x"] }], "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    const run = await executeLoopWorkflow({ "program:recordTypeBaseline": [{ missingTools: ["no-pyright-x"] }], "program:startSketchLap": [createExitLap()] });
     assert.deepEqual(run.report.missingTools, ["no-pyright-x"]);
 });
 
@@ -116,7 +115,7 @@ test("test_each_lap_logs_its_box", async () => {
 test("test_a_box_with_no_branch_fails_the_run", async () => {
     const answers = {
         "program:startSketchLap": [createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP)],
-        "program:checkCodeChange": [createCodeChange(SketchBlock.B_RUN_FULL_TEST_SUITE)],
+        "program:checkCodeChange": [createCodeChange()],
         "test-run": [{ hasPassed: false, failingTests: [], startError: "", note: "" }],
         "program:recordFailingTests": [{ block: SketchBlock.B_RENAME_FILES, groups: [], failingTests: [] }],
     };
@@ -124,16 +123,19 @@ test("test_a_box_with_no_branch_fails_the_run", async () => {
 });
 
 test("test_B_DEBT_FIXING_LOOP_START_to_B_GET_ALL_FILES_IN_REPO", async () => {
-    const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    // const run = await executeLoopWorkflow({ "program:startSketchLap": [createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED)] });
+    const run = await executeLoopWorkflow({ "program:startSketchLap": [createExitLap()] });
     // assert.deepEqual(run.calls.slice(0, 3), ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap"]);
     assert.deepEqual(run.programs.slice(0, 2), ["recordTypeBaseline", "startSketchLap"]);
 });
 
 test("test_the_report_step_adds_the_fields_of_the_report_program", async () => {
-    const stop = createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED, { debtCounts: { other: 1 } });
+    // const stop = createSketchLap(SketchBlock.B_STOP_NO_DEBT_REMOVED, { debtCounts: { other: 1 } });
+    const stop = createSketchLap(SketchBlock.B_EXIT_DEBT_FIXING_LOOP, { debtCounts: { other: 1 } });
     const fields = { changedFilesCount: 2, changedFilesPath: "/repo/changed.txt", debtCounts: { other: 1 }, remainingDebtPath: "/repo/remaining.txt", lostTests: [] };
     const run = await executeLoopWorkflow({ "program:startSketchLap": [stop], "program:writeRunReport": [fields] });
     // assert.ok(run.promptsByLabel["program:writeRunReport"]?.includes(`{"other":1}`));
     assert.ok(run.promptsByLabel["program:end"]?.includes(`{"other":1}`));
-    assert.deepEqual([run.report.stopBlock, run.report.changedFilesCount, run.report.remainingDebtPath], [SketchBlock.B_STOP_NO_DEBT_REMOVED, 2, "/repo/remaining.txt"]);
+    // assert.deepEqual([run.report.stopBlock, run.report.changedFilesCount, run.report.remainingDebtPath], [SketchBlock.B_STOP_NO_DEBT_REMOVED, 2, "/repo/remaining.txt"]);
+    assert.deepEqual([run.report.stopBlock, run.report.changedFilesCount, run.report.remainingDebtPath], [SketchBlock.B_RUN_IS_COMPLETE, 2, "/repo/remaining.txt"]);
 });
