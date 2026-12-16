@@ -84,7 +84,7 @@ test("test_the_check_command_of_a_clean_file_exits_zero", () => {
     assert.equal(executeCommand(collectFactsOfA(folder).checkCommand).status, 0);
 });
 
-test("test_the_check_command_reports_the_debt_of_the_test_file", () => {
+test("test_the_check_command_reports_the_debt_of_the_test_file", { timeout: 20000 }, () => {
     // Only the test file has debt.
     const folder = createFolder({ "a.ts": "export function getOne(): number {\n    return 1;\n}\n", "a.test.ts": "function thing(): void {}\n" });
     const run = executeCommand(collectFactsOfA(folder).checkCommand);

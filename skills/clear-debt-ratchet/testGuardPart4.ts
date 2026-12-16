@@ -7,7 +7,8 @@ import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 // import { getTestSnapshotPath, addPutBackFiles } from "./lapState.ts";
 import { getTestSnapshotPath } from "./lapState.ts";
 // import { type ChangedFile, type FileTexts, type TestChanges, listChangedFiles } from "./testGuard.ts";
-import { type ChangedFile, type FileTexts, type TestChanges } from "./testGuard.ts";
+import { type ChangedFile, type FileTexts, type NameCounts, type TestChanges, removeCount } from "./testGuard.ts";
+import { readTestFacts } from "./testFacts.ts";
 import { listChangedFiles } from "./testGuardChangedFiles.ts";
 // import { findUnmovedNames, removeLoopNames, removeRenames, listSharedNames } from "./testGuardPart2.ts";
 import { findUnmovedNames, removeLoopNames, listSharedNames } from "./testGuardPart2.ts";
@@ -31,6 +32,48 @@ function listPaths(changedFiles: ChangedFile[]): string[] {
 //     }
 // }
 
+// The names that a file of both texts holds live in both. The other copy of a duplicate stays there.
+function listKeptNames(before: FileTexts, after: FileTexts): Set<string> {
+    const keptNames = new Set<string>();
+    const beforeFacts = readTestFacts(before);
+    const afterFacts = readTestFacts(after);
+    for (const filePath of Object.keys(afterFacts)) {
+        const isInBefore = filePath in beforeFacts;
+        if (!isInBefore)
+            continue;
+        const namesBefore = new Set<string>();
+        for (const liveTest of beforeFacts[filePath].liveTests)
+            namesBefore.add(liveTest.name);
+        for (const liveTest of afterFacts[filePath].liveTests) {
+            const isHeldInBoth = namesBefore.has(liveTest.name);
+            if (isHeldInBoth)
+                keptNames.add(liveTest.name);
+        }
+    }
+    return keptNames;
+}
+
+// A removed file that held a duplicate loses nothing when the other copy is still live in its own file.
+// A view with more off tests stays: its duplicate may be turned off in a new path.
+function removeDuplicatesOfRemovedFiles(before: FileTexts, after: FileTexts, views: ChangedFile[], lostNames: NameCounts): void {
+    const hasLostNames = lostNames.size > 0;
+    if (!hasLostNames)
+        return;
+    const keptNames = listKeptNames(before, after);
+    for (const view of views) {
+        const isRemoved = !(view.filePath in after);
+        if (!isRemoved)
+            continue;
+        if (view.hasMoreOffTests)
+            continue;
+        for (const [name, count] of view.before) {
+            const isKept = keptNames.has(name);
+            if (isKept)
+                removeCount(lostNames, name, count);
+        }
+    }
+}
+
 export function findTestChanges(before: FileTexts, after: FileTexts): TestChanges {
     const changedFiles = listChangedFiles(before, after);
     const { lostNames, newNames } = findUnmovedNames(changedFiles);
@@ -40,6 +83,7 @@ export function findTestChanges(before: FileTexts, after: FileTexts): TestChange
     const sharedNames = listSharedNames(before, lostNames);
     const views = listViews(changedFiles, sharedNames);
     const goneViews = listGoneViews(changedFiles, views);
+    removeDuplicatesOfRemovedFiles(before, after, goneViews, lostNames);
     removeLoopNames(goneViews, lostNames, newNames);
     // removeRenames(views, sharedNames, lostNames, newNames);
     removeRenames(goneViews, sharedNames, lostNames, newNames);

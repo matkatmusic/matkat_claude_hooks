@@ -22,11 +22,13 @@ export async function assertNamelessEntryStillReachesTheRenameRun(pickAnswer: un
     const answers = createEndAnswers(createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/a.ts", functionName: "alpha" }] }));
     // answers["name:alpha"] = [pickAnswer];
     answers["names:/a.ts"] = [pickAnswer];
+    // answers["name-picks"] = [pickAnswer];
     answers["rename-run"] = [{ failedRenames: [], leftLines: [] }];
     const run = await executeLoopWorkflow(answers);
     // assert.deepEqual(run.calls, ["program:clearAnswers", "program:recordTypeBaseline", "program:startSketchLap", "name:alpha", "rename-run", ...listEndCalls()]);
     // assert.deepEqual(run.calls, ["program:start", "name:alpha", "rename-run", ...listEndCalls()]);
     assert.deepEqual(run.calls, ["program:start", "names:/a.ts", "rename-run", ...listEndCalls()]);
+    // assert.deepEqual(run.calls, ["program:start", "name-picks", "rename-run", ...listEndCalls()]);
     assert.ok(run.promptsByLabel["rename-run"].includes("'/a.ts' 'alpha'"));
     assert.deepEqual(run.report.filesWithoutReport, []);
 }

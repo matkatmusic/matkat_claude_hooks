@@ -7,7 +7,8 @@ from pythonSource import DebtMessage, SourceFile, buildNodeMessage
 def isAllowedStatement(index: int, statement: ast.stmt) -> bool:
     if isinstance(statement, ast.Import | ast.ImportFrom):
         return True
-    if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef):
+    isFunction = isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef)
+    if isFunction:
         return statement.name.startswith("test_")
     return isDocstring(index, statement)
 

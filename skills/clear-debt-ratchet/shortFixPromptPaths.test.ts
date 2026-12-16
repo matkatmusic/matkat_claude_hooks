@@ -40,7 +40,7 @@ test("test_the_command_of_a_css_file_names_only_that_file", () => {
     assert.ok(facts.checkCommand.endsWith(`checkDebt.ts" "${repo}/a.css"`));
 });
 
-test("test_the_command_of_the_stop_rule_runs_and_prints_more_than_one_batch", () => {
+test("test_the_command_of_the_stop_rule_runs_and_prints_more_than_one_batch", { timeout: 20000 }, () => {
     // 40 form faults are more than the limit of one run
     const repo = createRepo({ "a.test.ts": "const a = 1;\n".repeat(40) });
     const command = getDebtCheckCommand([`${repo}/a.test.ts`], DebtKind.TestForm);

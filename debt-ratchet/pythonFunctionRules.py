@@ -66,9 +66,7 @@ def isFlaggedName(name: str, node: ast.AST, request: dict) -> bool:
     return not isExemptName(name, node, request)
 
 
-def buildNameMessage(
-    source: SourceFile, node: ast.FunctionDef | ast.AsyncFunctionDef
-) -> dict:
+def buildNameMessage(source: SourceFile, node: ast.FunctionDef | ast.AsyncFunctionDef) -> dict:
     # lineText = source.lines[node.lineno - 1]
     # keywordStart = lineText.index("def ", node.col_offset)
     # nameStart = lineText.index(node.name, keywordStart + len("def "))
@@ -84,9 +82,7 @@ def buildNameMessage(
     }
 
 
-def listLambdaNameMessages(
-    source: SourceFile, node: ast.Assign, request: dict
-) -> list[dict]:
+def listLambdaNameMessages(source: SourceFile, node: ast.Assign, request: dict) -> list[dict]:
     if len(node.targets) != 1:
         return []
     target = node.targets[0]
@@ -103,7 +99,8 @@ def listLambdaNameMessages(
 def listNameMessages(source: SourceFile, request: dict) -> list[dict]:
     messages = []
     for node in ast.walk(source.tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+        isFunction = isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
             isFlagged = isFlaggedName(node.name, node, request)
             if isFlagged:
                 messages.append(buildNameMessage(source, node))

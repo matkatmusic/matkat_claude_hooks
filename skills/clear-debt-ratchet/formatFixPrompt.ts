@@ -43,7 +43,7 @@ export function formatLoopSection(facts: FixFacts): string[] {
         return [];
     const isPython = facts.sourcePath.endsWith(".py");
     if (isPython)
-        return ["", "## Loops", "Rewrite each comprehension, generator expression, map(), filter(), reduce() and lambda as a for loop that appends to a named list, and pass a named function."];
+        return ["", "## Loops", "Rewrite each comprehension, generator expression, map(), filter(), reduce() and lambda as a `for` loop that appends to a named list, and pass a named function."];
     return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
 }
 

@@ -40,29 +40,20 @@ def createTestEntry(name: str, line: int, isOff: bool) -> dict:
     return entry
 
 
-def listFunctionTestNames(
-    statements: list[ast.stmt], prefix: str, isGroupOff: bool
-) -> list[dict]:
+def listFunctionTestNames(statements: list[ast.stmt], prefix: str, isGroupOff: bool) -> list[dict]:
     names = []
     for statement in statements:
-        if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef):
+        isFunction = isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
             isTest = statement.name.startswith(prefix)
             if isTest:
-                isOff = (
-                    isGroupOff
-                    or containsOffDecorator(statement)
-                    or containsOffNode(statement)
-                )
+                isOff = isGroupOff or containsOffDecorator(statement) or containsOffNode(statement)
                 names.append(createTestEntry(statement.name, statement.lineno, isOff))
     return names
 
 
 def listClassTestNames(classNode: ast.ClassDef, isModuleOff: bool) -> list[dict]:
-    isClassOff = (
-        isModuleOff
-        or containsOffDecorator(classNode)
-        or containsOffSwitch(classNode.body)
-    )
+    isClassOff = isModuleOff or containsOffDecorator(classNode) or containsOffSwitch(classNode.body)
     names = []
     for method in listFunctionTestNames(classNode.body, "test", isClassOff):
         method["name"] = f"{classNode.name}.{method['name']}"

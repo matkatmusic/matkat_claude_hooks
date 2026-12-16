@@ -71,14 +71,19 @@ const BASE_CONFIG = [
           selector: 'IfStatement > .test[type="CallExpression"][callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], IfStatement > .test CallExpression[callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], WhileStatement > .test[type="CallExpression"][callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], WhileStatement > .test CallExpression[callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], ConditionalExpression > .test[type="CallExpression"][callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], ConditionalExpression > .test CallExpression[callee.type="MemberExpression"][callee.property.name=/^(test|match)$/], LogicalExpression CallExpression[callee.type="MemberExpression"][callee.property.name=/^(test|match)$/]',
           message: 'Name the regex as a const and the result as a boolean before the condition.',
         },
+        // {
+        //   selector: 'CallExpression > .arguments[type=/^(ArrowFunctionExpression|FunctionExpression)$/] LogicalExpression[operator=/^(&&|\\|\\|)$/], IfStatement > .test[type="LogicalExpression"][operator=/^(&&|\\|\\|)$/], IfStatement > .test LogicalExpression[operator=/^(&&|\\|\\|)$/], WhileStatement > .test[type="LogicalExpression"][operator=/^(&&|\\|\\|)$/], WhileStatement > .test LogicalExpression[operator=/^(&&|\\|\\|)$/]',
+        //   message: 'One named boolean per side; combine them on their own line.',
+        // },
         {
-          selector: 'CallExpression > .arguments[type=/^(ArrowFunctionExpression|FunctionExpression)$/] LogicalExpression[operator=/^(&&|\\|\\|)$/], IfStatement > .test[type="LogicalExpression"][operator=/^(&&|\\|\\|)$/], IfStatement > .test LogicalExpression[operator=/^(&&|\\|\\|)$/], WhileStatement > .test[type="LogicalExpression"][operator=/^(&&|\\|\\|)$/], WhileStatement > .test LogicalExpression[operator=/^(&&|\\|\\|)$/]',
+          selector: 'CallExpression > .arguments[type=/^(ArrowFunctionExpression|FunctionExpression)$/] LogicalExpression[operator=/^(&&|\\|\\|)$/]',
           message: 'One named boolean per side; combine them on their own line.',
         },
-        {
-          selector: 'IfStatement > .test[type="CallExpression"], IfStatement > .test CallExpression',
-          message: 'Assign the call result to a named const before the if.',
-        },
+        // The condition rule local/condition-needs-named-const replaces the call-in-if rule.
+        // {
+        //   selector: 'IfStatement > .test[type="CallExpression"], IfStatement > .test CallExpression',
+        //   message: 'Assign the call result to a named const before the if.',
+        // },
         {
           selector: 'CallExpression[callee.type="MemberExpression"][callee.object.type="CallExpression"][callee.object.callee.type="MemberExpression"][callee.object.callee.object.type="CallExpression"]',
           message: 'Break the chain: one call per line into a named variable.',
@@ -231,14 +236,47 @@ const shebangRequiresMainRule = {
   },
 };
 
+const MAX_CONDITION_LENGTH = 50;
+const MAX_CONDITION_OPERATORS = 1;
+const CONDITION_MESSAGE = 'Put the condition in a named const before the if or while.';
+
+const conditionNeedsNamedConstRule = {
+  meta: { type: 'problem', schema: [] },
+  create(context) {
+    function checkCondition(statement) {
+      const conditionText = context.sourceCode.getText(statement.test);
+      const isTooLong = conditionText.length > MAX_CONDITION_LENGTH;
+      let operatorCount = 0;
+      for (const token of context.sourceCode.getTokens(statement.test)) {
+        const isLogicalOperator = token.type === 'Punctuator' && (token.value === '&&' || token.value === '||');
+        if (isLogicalOperator)
+          operatorCount++;
+      }
+      const hasTooManyOperators = operatorCount > MAX_CONDITION_OPERATORS;
+      if (isTooLong || hasTooManyOperators)
+        context.report({ node: statement.test, message: CONDITION_MESSAGE });
+    }
+    return { IfStatement: checkCondition, WhileStatement: checkCondition };
+  },
+};
+
+const LOCAL_PLUGIN = { rules: { 'shebang-requires-main': shebangRequiresMainRule, 'condition-needs-named-const': conditionNeedsNamedConstRule } };
+
 export default [
   ...BASE_CONFIG,
   {
     basePath: '/',
     files: ['**/*.ts'],
     ignores: TEST_FILES,
-    plugins: { local: { rules: { 'shebang-requires-main': shebangRequiresMainRule } } },
+    // plugins: { local: { rules: { 'shebang-requires-main': shebangRequiresMainRule } } },
+    plugins: { local: LOCAL_PLUGIN },
     rules: { 'local/shebang-requires-main': 'error' },
+  },
+  {
+    basePath: '/',
+    files: ['**/*.ts'],
+    plugins: { local: LOCAL_PLUGIN },
+    rules: { 'local/condition-needs-named-const': 'error' },
   },
   {
     basePath: '/',

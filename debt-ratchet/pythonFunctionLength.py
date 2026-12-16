@@ -51,11 +51,10 @@ def listLengthMessages(source: SourceFile, request: dict) -> list[dict]:
     maxLines = request["maxFunctionLines"]
     messages = []
     for node in ast.walk(source.tree):
-        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+        isFunction = isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
             lineCount = countFunctionLines(source, node)
             if lineCount > maxLines:
-                text = DebtMessage.TooLong.format(
-                    name=node.name, lineCount=lineCount, maxLines=maxLines
-                )
+                text = DebtMessage.TooLong.format(name=node.name, lineCount=lineCount, maxLines=maxLines)
                 messages.append(buildNodeMessage(source, node, text))
     return messages

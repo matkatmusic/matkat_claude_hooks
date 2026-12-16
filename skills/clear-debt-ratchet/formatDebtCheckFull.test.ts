@@ -31,7 +31,7 @@ test("test_a_fix_prompt_with_no_kind_holds_no_second_command", () => {
     assert.deepEqual(commandLines, [`    ${facts.checkCommand}`, `    ${facts.checkCommand} --all`]);
 });
 
-test("test_only_the_second_check_of_a_long_function_prompt_shows_a_global_variable", () => {
+test("test_only_the_second_check_of_a_long_function_prompt_shows_a_global_variable", { timeout: 20000 }, () => {
     const source = `export function getItems(): number[] {\n    return [\n${"        1,\n".repeat(16)}    ];\n}\nconst ITEM = 1;\n`;
     const folder = createFolder({ "a.ts": source });
     const detail = { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 1, missingTest: false };

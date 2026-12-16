@@ -47,6 +47,34 @@ async function executeNamePickGroup(group) {
         }
     }
 }
+// Commit a0b05e5 made one agent for all functions: the filesPerAgent groups above replace it.
+// // One agent picks the names of all functions of the lap: each agent has a fixed start cost. A dead agent gives no picks.
+// async function executeNamePicks(job) {
+//     const lines = ['Read each function below. Each line is a path and a function name.']
+//     for (const entry of job.entries)
+//         lines.push(`- ${entry.path}: ${entry.functionName}`)
+//     lines.push(
+//         `Pick a new name for each function. Each new name starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`,
+//         'Two new names in one file differ from each other and from each name that the file already has.',
+//         'Return each function of the list with its path, its old name and its new name. Do not edit any file.',
+//     )
+//     const answer = await agent(lines.join('\n'), { label: 'name-picks', phase: 'Rename', schema: nameSchema, model: 'sonnet', agentType: editorAgentType })
+//     if (answer !== null)
+//         job.picks = answer.picks
+// }
+// // A function with no pick would come back in the next lap for ever.
+// function assignNamePicks(entries, picks) {
+//     for (const entry of entries) {
+//         let newName = null
+//         for (const pick of picks)
+//             if (pick.path === entry.path)
+//                 if (pick.functionName === entry.functionName)
+//                     newName = pick.newName
+//         if (newName === null)
+//             throw new Error(`The agent picked no name for ${entry.functionName} in ${entry.path}`)
+//         entry.newName = newName
+//     }
+// }
 // Files that share a new name: one agent per group picks the names. A dead agent gives no picks.
 async function executeFileNameGroup(group) {
     const lines = [`These files of the project ${repoRoot} would all get the same new name: ${group.newPaths.join(', ')}`]
@@ -131,6 +159,12 @@ async function executeFileRename() {
 async function executeRenames(renames) {
     // await executePool(renames, executeNamePick)
     await executePool(groupRenamesByFiles(renames), executeNamePickGroup)
+    // // The pool runs one job: a throwing agent call gives no picks, as a dead agent does.
+    // const nameJob = { entries: renames }
+    // if (renames.length > 0)
+    //     await executePool([nameJob], executeNamePicks)
+    // if (nameJob.picks)
+    //     assignNamePicks(renames, nameJob.picks)
     const commands = []
     for (const entry of renames) {
         // // No name: the pick agent died or its call threw.

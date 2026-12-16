@@ -63,6 +63,26 @@ test("test_ruff_fix_throws_when_the_format_run_fails", () => {
     assert.throws(applyToReadOnlyFile, /sample\.py/);
 });
 
+test("test_ruff_fix_does_not_wrap_a_101_character_line", () => {
+    // write a function with one 101 character call line
+    const longLine = "    return read_settings_arguments(get_default_settings_file(), parser.format_help(), extra_argument)\n";
+    assert.equal(longLine.length - 1, 101);
+    const text = `def getValue():\n${longLine}`;
+    const sample = writePythonSample("sample.py", text);
+    // expect false and the same text, so the line count stays 2
+    assert.equal(applyRuffFix(sample.filePath, sample.folder), false);
+    assert.equal(readFileSync(sample.filePath, "utf8"), text);
+});
+
+test("test_ruff_fix_joins_a_call_wrapped_over_3_lines_into_one_line", () => {
+    // write a call wrapped over 3 lines with no trailing comma
+    const wrappedText = "def getValue():\n    return read_settings_arguments(\n        get_default_settings_file(), parser.format_help(), extra_argument\n    )\n";
+    const sample = writePythonSample("sample.py", wrappedText);
+    // expect true and the 101 character call on one line
+    assert.equal(applyRuffFix(sample.filePath, sample.folder), true);
+    assert.equal(readFileSync(sample.filePath, "utf8"), "def getValue():\n    return read_settings_arguments(get_default_settings_file(), parser.format_help(), extra_argument)\n");
+});
+
 test("test_ruff_fix_leaves_a_file_with_a_syntax_error", () => {
     // write def getBroken(
     const sample = writePythonSample("sample.py", "def getBroken(\n");

@@ -4,13 +4,7 @@ from pythonSource import DebtMessage
 
 def test_allows_imports_a_docstring_and_test_functions():
     # a test file with a docstring, an import and two test_ functions with a local variable
-    source = (
-        '"""Sample."""\n'
-        "import os\n"
-        "from os import path\n"
-        "def test_getsOne():\n    total = 1\n    assert total\n"
-        "async def test_getsTwo():\n    total = 2\n    assert total\n"
-    )
+    source = '"""Sample."""\nimport os\nfrom os import path\ndef test_getsOne():\n    total = 1\n    assert total\nasync def test_getsTwo():\n    total = 2\n    assert total\n'
     messages = listMessages(source, "test_sample.py", isTestFile=True)
     # assert no message
     assert messages == []
@@ -18,9 +12,7 @@ def test_allows_imports_a_docstring_and_test_functions():
 
 def test_flags_a_helper_function_in_a_test_file():
     # def getRepo beside a test_ function
-    source = (
-        "def getRepo():\n    return 1\ndef test_getsRepo():\n    assert getRepo()\n"
-    )
+    source = "def getRepo():\n    return 1\ndef test_getsRepo():\n    assert getRepo()\n"
     messages = listMessages(source, "test_sample.py", isTestFile=True)
     # assert one TestFileContent message
     assert str(messages).count(DebtMessage.TestFileContent) == 1
@@ -28,11 +20,7 @@ def test_flags_a_helper_function_in_a_test_file():
 
 def test_flags_a_class_in_a_test_file():
     # a TestCase class with two test_ methods
-    source = (
-        "class RepoTest(unittest.TestCase):\n"
-        "    def test_getsOne(self):\n        assert True\n"
-        "    def test_getsTwo(self):\n        assert True\n"
-    )
+    source = "class RepoTest(unittest.TestCase):\n    def test_getsOne(self):\n        assert True\n    def test_getsTwo(self):\n        assert True\n"
     messages = listMessages(source, "test_sample.py", isTestFile=True)
     # assert one TestFileContent message
     assert str(messages).count(DebtMessage.TestFileContent) == 1

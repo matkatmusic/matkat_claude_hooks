@@ -80,6 +80,7 @@ const failedRenameList = { type: 'array', items: buildSchema({ path: text, funct
 const renameRunSchema = buildSchema({ failedRenames: failedRenameList, leftLines: { type: 'array', items: text } }, ['failedRenames', 'leftLines'])
 // const nameSchema = buildSchema({ newName: text }, ['newName'])
 const namesSchema = buildSchema({ names: { type: 'array', items: buildSchema({ path: text, functionName: text, newName: text }, ['path', 'functionName', 'newName']) } }, ['names'])
+// const nameSchema = buildSchema({ picks: { type: 'array', items: buildSchema({ path: text, functionName: text, newName: text }, ['path', 'functionName', 'newName']) } }, ['picks'])
 // const testSchema = buildSchema({ hasPassed: { type: 'boolean' }, failingTests: textList, note: text }, ['hasPassed', 'failingTests'])
 // const recordSchema = buildSchema({ isSameAsLastRun: { type: 'boolean' }, failingTests: textList }, ['isSameAsLastRun', 'failingTests'])
 const failingTestList = { type: 'array', items: buildSchema({ file: text, name: text }, ['file', 'name']) }

@@ -72,7 +72,8 @@ def isOffSetting(statement: ast.stmt) -> bool:
 # A skip mark, a __test__ = False or a skip call that is not inside a def or a class.
 def containsOffSwitch(statements: list[ast.stmt]) -> bool:
     for statement in statements:
-        if isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+        isDefinition = isinstance(statement, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+        if isDefinition:
             continue
         isSetting = isOffSetting(statement)
         if isSetting:

@@ -12,5 +12,7 @@ export function executeFileRenameLap(repairAnswer: unknown, extraFields: Record<
 
 export function executeFunctionRenameLap(leftLines: string[]): Promise<LoopRun> {
     const lap = createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/repo/a.ts", functionName: "thing" }] });
-    return executeFixLap(lap, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines }] });
+    // return executeFixLap(lap, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines }] });
+    // return executeFixLap(lap, { "name-picks": [{ picks: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines }] });
+    return executeFixLap(lap, { "names:/repo/a.ts": [{ names: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines }] });
 }

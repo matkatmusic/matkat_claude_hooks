@@ -1,11 +1,13 @@
 // After a cut, moves the tests of the moved functions to the test file of the new file.
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import ts from "typescript";
 import { countFileLines, listTestFileCandidates } from "../../debt-ratchet/debtCompute.ts";
 import { findCommentStart } from "./findSplitLine.ts";
 import { createSource, listDeclaredNames } from "./formatNewFileText.ts";
 import { buildSplitTexts } from "./moveToNewFile.ts";
-import { isSetupNeeded, isTestBlock, listTestsToMove } from "./testBlocks.ts";
+// import { isSetupNeeded, isTestBlock, listTestsToMove } from "./testBlocks.ts";
+import { isSetupNeeded, listTestsToMove } from "./testBlocks.ts";
 
 export function readSource(filePath: string): ts.SourceFile {
     return createSource(filePath, readFileSync(filePath, "utf8"));
@@ -62,32 +64,32 @@ function formatTestsLast(testSource: ts.SourceFile, testsToMove: ts.Statement[])
     return { text: `${head}\n\n${movedTexts.join("\n\n")}\n`, splitLine: head.split("\n").length + 2 };
 }
 
-// True: the file holds more than imports and tests, for example a helper or a comment.
-function containsOtherText(testSource: ts.SourceFile): boolean {
-    let text = testSource.text;
-    for (const statement of [...testSource.statements].reverse()) {
-        const isImport = ts.isImportDeclaration(statement);
-        if (isImport) {
-            text = `${text.slice(0, statement.getStart())}${text.slice(statement.end)}`;
-            continue;
-        }
-        const isTest = isTestBlock(statement);
-        if (isTest)
-            text = `${text.slice(0, findCommentStart(testSource, statement))}${text.slice(statement.end)}`;
-    }
-    return text.replace(/^#!.*/, "").trim() !== "";
-}
-
-// A test file with no test left after the move is removed.
-function isEveryTestMoved(testSource: ts.SourceFile, testsToMove: ts.Statement[]): boolean {
-    let testCount = 0;
-    for (const statement of testSource.statements) {
-        const isTest = isTestBlock(statement);
-        if (isTest)
-            testCount++;
-    }
-    return testCount === testsToMove.length;
-}
+// // True: the file holds more than imports and tests, for example a helper or a comment.
+// function containsOtherText(testSource: ts.SourceFile): boolean {
+//     let text = testSource.text;
+//     for (const statement of [...testSource.statements].reverse()) {
+//         const isImport = ts.isImportDeclaration(statement);
+//         if (isImport) {
+//             text = `${text.slice(0, statement.getStart())}${text.slice(statement.end)}`;
+//             continue;
+//         }
+//         const isTest = isTestBlock(statement);
+//         if (isTest)
+//             text = `${text.slice(0, findCommentStart(testSource, statement))}${text.slice(statement.end)}`;
+//     }
+//     return text.replace(/^#!.*/, "").trim() !== "";
+// }
+//
+// // A test file with no test left after the move is removed.
+// function isEveryTestMoved(testSource: ts.SourceFile, testsToMove: ts.Statement[]): boolean {
+//     let testCount = 0;
+//     for (const statement of testSource.statements) {
+//         const isTest = isTestBlock(statement);
+//         if (isTest)
+//             testCount++;
+//     }
+//     return testCount === testsToMove.length;
+// }
 
 // False: the tests need the old file, or it would keep only other text.
 function isMovePossible(testSource: ts.SourceFile, testsToMove: ts.Statement[], newTestFile: string): boolean {
@@ -97,8 +99,9 @@ function isMovePossible(testSource: ts.SourceFile, testsToMove: ts.Statement[], 
     const isBoundToOldFile = isSetupNeeded(testSource, testsToMove);
     if (isBoundToOldFile)
         return false;
-    const isEmptied = isEveryTestMoved(testSource, testsToMove);
-    return !isEmptied || !containsOtherText(testSource);
+    // const isEmptied = isEveryTestMoved(testSource, testsToMove);
+    // return !isEmptied || !containsOtherText(testSource);
+    return true;
 }
 
 // False: the move cannot be done, and no file changes.
@@ -107,13 +110,13 @@ export function moveTestBlocks(repoRoot: string, testsToMove: ts.Statement[], te
     const isPossible = isMovePossible(testSource, testsToMove, newTestFile);
     if (!isPossible)
         return false;
-    const isEmptied = isEveryTestMoved(testSource, testsToMove);
+    // const isEmptied = isEveryTestMoved(testSource, testsToMove);
     const { text, splitLine } = formatTestsLast(testSource, testsToMove);
     writeFileSync(testFile, text);
     for (const [path, newText] of buildSplitTexts(repoRoot, testFile, splitLine, newTestFile)!)
         writeFileSync(path, newText);
-    if (isEmptied)
-        rmSync(testFile);
+    // if (isEmptied)
+    //     rmSync(testFile);
     return true;
 }
 

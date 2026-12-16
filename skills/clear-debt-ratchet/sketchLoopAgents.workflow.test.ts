@@ -53,7 +53,9 @@ test("test_each_box_agent_uses_the_code_fixer_type", async () => {
     const split = createSketchLap(SketchBlock.B_SPLIT_FILES, { splitFiles: ["/repo/a.ts"], maxFileLines: 150 });
     assertAgentTypes(await executeFixLap(split, { "program:splitLongFiles": [{ leftFiles: ["/repo/a.ts"] }] }));
     const rename = createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/repo/a.ts", functionName: "thing" }] });
-    assertAgentTypes(await executeFixLap(rename, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines: [] }] }));
+    // assertAgentTypes(await executeFixLap(rename, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines: [] }] }));
+    // assertAgentTypes(await executeFixLap(rename, { "name-picks": [{ picks: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] }));
+    assertAgentTypes(await executeFixLap(rename, { "names:/repo/a.ts": [{ names: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] }));
     const files = createSketchLap(SketchBlock.B_RENAME_FILES, { fileNameRename: true });
     const group = { newPaths: ["/repo/c.ts"], listedPaths: ["/repo/a_b.ts"] };
     const picks = { picks: [{ path: "/repo/a_b.ts", newStem: "c" }] };

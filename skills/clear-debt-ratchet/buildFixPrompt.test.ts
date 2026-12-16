@@ -70,3 +70,44 @@ test("test_fix_facts_hold_exported_value_names", () => {
     // The facts keep the ban only for the value with no debt.
     assert.deepEqual(facts.exportedValueNames, ["NAME"]);
 });
+
+function collectMissingTestFacts(files: Record<string, string>, sourceFile: string): ReturnType<typeof collectFixFacts> {
+    const repo = createRepo(files);
+    const sourceFacts = createSourceFacts({ exportedNames: ["getA"] });
+    return collectFixFacts(`${repo}/${sourceFile}`, repo, createDetail({ missingTest: true }), sourceFacts, []);
+}
+
+test("test_python_split_test_files_mean_no_new_test_file", () => {
+    const facts = collectMissingTestFacts({ "foo.py": "x\n", "test_fooBar.py": "x\n", "test_fooBaz.py": "x\n" }, "foo.py");
+    assert.equal(facts.isNewTestFile, false);
+    assert.deepEqual(facts.functionsToTest, []);
+});
+
+test("test_typescript_split_test_files_mean_no_new_test_file", () => {
+    const facts = collectMissingTestFacts({ "foo.ts": "x\n", "fooBar.test.ts": "x\n" }, "foo.ts");
+    assert.equal(facts.isNewTestFile, false);
+    assert.deepEqual(facts.functionsToTest, []);
+});
+
+test("test_python_test_files_with_a_digit_or_lowercase_letter_after_the_stem_are_not_split_files", () => {
+    const facts = collectMissingTestFacts({ "foo.py": "x\n", "test_foo2.py": "x\n", "test_food.py": "x\n" }, "foo.py");
+    assert.equal(facts.isNewTestFile, true);
+    assert.deepEqual(facts.functionsToTest, ["getA"]);
+});
+
+test("test_typescript_test_files_with_a_digit_or_lowercase_letter_after_the_stem_are_not_split_files", () => {
+    const facts = collectMissingTestFacts({ "foo.ts": "x\n", "foo2.test.ts": "x\n", "food.test.ts": "x\n" }, "foo.ts");
+    assert.equal(facts.isNewTestFile, true);
+    assert.deepEqual(facts.functionsToTest, ["getA"]);
+});
+
+test("test_a_split_test_file_in_another_folder_is_not_a_split_file", () => {
+    const facts = collectMissingTestFacts({ "foo.py": "x\n", "other/test_fooBar.py": "x\n" }, "foo.py");
+    assert.equal(facts.isNewTestFile, true);
+});
+
+test("test_a_source_with_no_test_files_keeps_the_new_test_file", () => {
+    const facts = collectMissingTestFacts({ "foo.py": "x\n" }, "foo.py");
+    assert.equal(facts.isNewTestFile, true);
+    assert.deepEqual(facts.functionsToTest, ["getA"]);
+});

@@ -101,7 +101,9 @@ function listFlaggedLinesEntries(debts: FileDebt[]): string[] {
 
 function buildRewriteSentences(debts: FileDebt[]): string {
     const typescriptSentence = "Rewrite array calls as a `for()` loop with named booleans.";
-    const pythonSentence = "Rewrite a list comprehension as a `for` loop that appends to a named list. Break a call chain into one call per line, each into a named variable. Give each side of a condition its own named boolean.";
+    // const pythonSentence = "Rewrite a list comprehension as a `for` loop that appends to a named list. Break a call chain into one call per line, each into a named variable. Give each side of a condition its own named boolean.";
+    const pythonSentence = "Rewrite a list comprehension as a `for` loop that appends to a named list.";
+    // const pythonSentence = "Rewrite a list comprehension as a `for` loop that appends to a named list. Break a call chain into one call per line, each into a named variable. Put a condition into a named variable before the `if` when it is over 50 characters or holds more than one `and` or `or`; calls in a condition are allowed.";
     const sentences = new Set<string>();
     for (const debt of debts) {
         const hasDebt = debt.current > 0;

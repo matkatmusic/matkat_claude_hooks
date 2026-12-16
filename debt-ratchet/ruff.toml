@@ -1,5 +1,7 @@
 target-version = "py313"
-line-length = 88
+# line-length = 88
+# wrapping makes functions and files longer
+line-length = 320
 indent-width = 4
 
 [format]

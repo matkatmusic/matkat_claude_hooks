@@ -21,9 +21,7 @@ def test_allows_a_dataclass_field_without_a_value():
 
 def test_flags_a_declaration_under_an_if_in_a_class():
     # give name: str under an if in a class body
-    source = (
-        "def getSample():\n    class Box:\n        if isReady:\n            name: str\n"
-    )
+    source = "def getSample():\n    class Box:\n        if isReady:\n            name: str\n"
     messages = listMessages(source)
     # assert one message
     declarationText = DebtMessage.Uninitialized.format(name="name")

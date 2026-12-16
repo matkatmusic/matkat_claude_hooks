@@ -3,7 +3,8 @@ from pathlib import Path
 
 
 def findBoundName(node: ast.AST) -> str | None:
-    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+    isDefinition = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+    if isDefinition:
         return node.name
     if isinstance(node, ast.arg):
         return node.arg

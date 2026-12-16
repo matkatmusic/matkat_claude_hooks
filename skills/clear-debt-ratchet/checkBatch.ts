@@ -31,7 +31,8 @@ function getGroupOfMessage(message: string): RuleGroup {
     const isFunctionName = message.startsWith("Function names need a verb");
     if (isFunctionName)
         return RuleGroup.FunctionName;
-    const isCall = /^(Use a for loop|Pass a named function|One named boolean|Name the regex|Assign the call result|Break the chain)/.test(message);
+    // const isCall = /^(Use a for loop|Pass a named function|One named boolean|Name the regex|Assign the call result|Put the condition|Break the chain)/.test(message);
+    const isCall = /^(Use a for loop|Pass a named function|One named boolean|Name the regex|Assign the call result|Put the condition|Break the chain)/.test(message);
     if (isCall)
         return RuleGroup.Calls;
     const isTopLevel = message.startsWith("No global variables");

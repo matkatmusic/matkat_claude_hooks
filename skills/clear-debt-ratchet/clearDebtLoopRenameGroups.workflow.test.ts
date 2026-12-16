@@ -48,6 +48,10 @@ test("test_1_file_with_40_functions_starts_1_pick_agent", async () => {
     const run = await executeRenames(renames, { "names:/repo/a.ts": [createNameAnswer(renames)] }, 2);
     assert.deepEqual(run.calls, ["names:/repo/a.ts", "rename-run"]);
 });
+test("test_an_empty_list_of_renames_starts_no_agent", async () => {
+    const run = await executeRenames([], {}, 2);
+    assert.deepEqual(run.calls, []);
+});
 test("test_the_pick_agent_is_asked_about_each_function_of_its_files", async () => {
     const renames = [...createEntries("/repo/a.ts", 2), ...createEntries("/repo/b.ts", 1)];
     const run = await executeRenames(renames, { "names:/repo/a.ts": [{ names: [] }] }, 2);

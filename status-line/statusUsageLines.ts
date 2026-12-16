@@ -62,7 +62,8 @@ function formatDayCount(weekly: WeeklyWindow): string {
 export function formatThirdLine(input: StatusInput, now: number): string {
     const limits = input.rate_limits ?? {};
     const weekly = computeWeeklyWindow(limits, now);
-    return joinLine(formatFiveHourUsage(limits, now), formatWeekUsage(weekly), formatDayCount(weekly));
+    /// 'ultra' plan no longer has 5 hour limits, so showing the 5hr reset is unnecessary
+    return joinLine(formatWeekUsage(weekly), formatDayCount(weekly));
 }
 
 export function formatCacheTimer(input: StatusInput, now: number): string {

@@ -11,12 +11,7 @@ def test_flags_a_list_comprehension():
 
 def test_flags_set_dict_and_generator_forms():
     # give one set comprehension, one dict comprehension, one generator expression
-    source = (
-        "def getSample():\n"
-        "    {a for a in b}\n"
-        "    {a: a for a in b}\n"
-        "    sum(a for a in b)\n"
-    )
+    source = "def getSample():\n    {a for a in b}\n    {a: a for a in b}\n    sum(a for a in b)\n"
     messages = listMessages(source)
     # assert three UseForLoop messages
     assert str(messages).count(DebtMessage.UseForLoop) == 3
@@ -32,9 +27,7 @@ def test_flags_map_and_filter():
 
 def test_flags_reduce_in_both_forms():
     # give reduce(addTwo, b) and functools.reduce(addTwo, b)
-    source = (
-        "def getSample():\n    reduce(addTwo, b)\n    functools.reduce(addTwo, b)\n"
-    )
+    source = "def getSample():\n    reduce(addTwo, b)\n    functools.reduce(addTwo, b)\n"
     messages = listMessages(source)
     # assert two UseForLoop messages
     assert str(messages).count(DebtMessage.UseForLoop) == 2
@@ -59,10 +52,7 @@ def test_allows_method_calls_named_like_loop_calls():
 
 def test_flags_a_chain_of_three_calls():
     # give datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-    source = (
-        "def getSample():\n"
-        '    datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")\n'
-    )
+    source = 'def getSample():\n    datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")\n'
     messages = listMessages(source)
     # assert one BreakChain message
     assert str(messages).count(DebtMessage.BreakChain) == 1
