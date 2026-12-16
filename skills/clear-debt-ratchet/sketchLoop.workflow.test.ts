@@ -21,8 +21,10 @@ test("test_B_RENAME_FUNCTIONS_to_B_DEBT_FIXING_LOOP_START", async () => {
     const lap = createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/repo/a.ts", functionName: "thing" }] });
     // const run = await executeFixLap(lap, { "name:thing": [{ newName: "getThing" }], "rename-run": [{ failedRenames: [], leftLines: [] }] });
     // assert.deepEqual(run.calls, listCallsAroundWork(["name:thing", "rename-run"]));
-    const run = await executeFixLap(lap, { "name-picks": [{ picks: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] });
-    assert.deepEqual(run.calls, listCallsAroundWork(["name-picks", "rename-run"]));
+    // const run = await executeFixLap(lap, { "name-picks": [{ picks: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] });
+    // assert.deepEqual(run.calls, listCallsAroundWork(["name-picks", "rename-run"]));
+    const run = await executeFixLap(lap, { "names:/repo/a.ts": [{ names: [{ path: "/repo/a.ts", functionName: "thing", newName: "getThing" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] });
+    assert.deepEqual(run.calls, listCallsAroundWork(["names:/repo/a.ts", "rename-run"]));
 });
 
 test("test_local_function_names_go_to_the_fix_workflow", async () => {

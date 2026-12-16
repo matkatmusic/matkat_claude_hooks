@@ -83,7 +83,8 @@ test("test_dead_record_runner_ends_the_workflow", async () => {
 test("test_dead_rename_runner_ends_the_workflow", async () => {
     const lap = createSketchLap(SketchBlock.B_RENAME_FUNCTIONS, { renames: [{ path: "/a.ts", functionName: "alpha" }] });
     // await assertDeadRunnerEndsTheWorkflow("rename-run", { "program:startSketchLap": [lap], "name:alpha": [{ newName: "getAlpha" }], "rename-run": [null] });
-    await assertDeadRunnerEndsTheWorkflow("rename-run", { "program:startSketchLap": [lap], "name-picks": [{ picks: [{ path: "/a.ts", functionName: "alpha", newName: "getAlpha" }] }], "rename-run": [null] });
+    // await assertDeadRunnerEndsTheWorkflow("rename-run", { "program:startSketchLap": [lap], "name-picks": [{ picks: [{ path: "/a.ts", functionName: "alpha", newName: "getAlpha" }] }], "rename-run": [null] });
+    await assertDeadRunnerEndsTheWorkflow("rename-run", { "program:startSketchLap": [lap], "names:/a.ts": [{ names: [{ path: "/a.ts", functionName: "alpha", newName: "getAlpha" }] }], "rename-run": [null] });
 });
 
 // Turned off: a test command that cannot start is now a failed suite. sketchLoopTestPhase.workflow.test.ts checks its start error.
