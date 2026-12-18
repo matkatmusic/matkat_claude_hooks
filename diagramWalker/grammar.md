@@ -13,7 +13,7 @@ The class of a block is its kind. The first word of each note line is a keyword.
 | `Enter` | The walk starts here. | `needs:` | 1 |
 | `Command` | The walker runs a command. The agent does nothing. | `run:`, `saves:`, `limit:`, `forgets:` | 1 |
 | `Agent-task` | The agent does work. | `do:`, `forgets:` | 1 |
-| `Call` | The walker walks another diagram, then comes back. | `call:`, `gives:` | 1 |
+| `Call` | The walker walks another diagram, then comes back. | `call:`, `passes:` | 1 |
 | `Decision` | A question with choices. | `check:` or `ask:` | 1 for each choice |
 | `Yes-path`, `No-path`, `None-fit-path` | One choice of a decision. | none | 1 |
 | `Exit-complete` | The walk ends, and the work is done. | `result:`, `returns:` | 0 |
@@ -31,8 +31,8 @@ A note line with no keyword continues the line before it.
 - `do: <prose instruction>`: the work of the agent. The diagram decides the order and the stop rules. The agent decides how to do the work. Write few, big `do:` blocks.
 - `check: <check>`: the walker answers the question. See "Checks that the walker can answer".
 - `ask: <question>`: the agent answers the question.
-- `call: <diagram file>`: the diagram to walk. The path starts at the folder of this diagram.  see `gives: <saved value name>, ...` and `needs: <saved value name>, ...`.
-- `gives: <saved value name>, ...`: only on a `Call` block. The saved values of this diagram that the walker copies into the called diagram. See "How saved values go into a diagram".
+- `call: <diagram file>`: the diagram to walk. The path starts at the folder of this diagram.  see `passes: <saved value name>, ...` and `needs: <saved value name>, ...`.
+- `passes: <saved value name>, ...`: only on a `Call` block. Similar to the parameter list of a function, describes the saved values of this diagram that the walker copies into the called diagram. See "How saved values go into a diagram".
 - `result: <text>`: the report text of an `Exit-complete` or `Exit-stopped` block.
 - `returns: <saved value name>, ...`: the saved values that an `Exit-complete` or `Exit-stopped` block hands back.
 
@@ -41,12 +41,12 @@ A saved value is the output of a command that a `saves:` line gave a name to, or
 
 ## How saved values go into a diagram
 
-A diagram is like a function. `needs:` is the list of its inputs. `gives:` is the list of values that a `Call` block passes in.
+A diagram is like a function. `needs:` is the list of its inputs. `passes:` is the list of values that a `Call` block passes in.
 
 - The `Enter` block of each diagram names its inputs in `needs:`. Example: `needs: repoFolder`.
 - A person or an agent can start a diagram with the Start command. Each input is then one `<saved value name>=<value>` argument. Example: `repoFolder=/path/to/repo`.
-- A `Call` block of another diagram can start a diagram. Its `gives:` line names the saved values of the calling diagram that the walker copies. Example: `gives: repoFolder`.
-- The walker matches the names: `gives: repoFolder` fills `needs: repoFolder`. The two diagrams use the same saved value name.
+- A `Call` block of another diagram can start a diagram. Its `passes:` line names the saved values of the calling diagram that the walker copies. Example: `passes: repoFolder`.
+- The walker matches the names: `passes: repoFolder` fills `needs: repoFolder`. The two diagrams use the same saved value name.
 - The called diagram starts with only the copied values. It cannot read the other saved values of the calling diagram.
 - A change to a saved value in the called diagram does not change the calling diagram. Only `returns:` hands values back.
 
@@ -69,7 +69,7 @@ This choice block hands the work back to the user when the diagram does not fit 
 ## How a diagram ends
 
 Each diagram ends in the same way, for a user and for a diagram that called it.
-The walker hands back four things:
+The walker hands back four things, as JSON:
 
 1. The end kind: `complete` or `stopped`.
 2. The name of the exit block.
@@ -100,9 +100,9 @@ A decision with `check: last call is complete` comes directly after each `Call` 
 - Each block that has the class `None-fit-path` must route to an `Exit-stopped` block.
 - All exit blocks of one diagram have the same names in `returns:`.
 - The file of each `call:` must exist and pass the verifier.
-- Each name in the `needs:` line of the called diagram is also in the `gives:` line of the `Call` block.
-- Each name in the `gives:` line of a `Call` block is also in the `needs:` line of the called diagram.
-- Each name in a `gives:` line has a value on every path that leads to the `Call` block.
+- Each name in the `needs:` line of the called diagram is also in the `passes:` line of the `Call` block.
+- Each name in the `passes:` line of a `Call` block is also in the `needs:` line of the called diagram.  Similar to how a linter ensures that a called function is given the correct number of, and order of, parameters. 
+- Each name in a `passes:` line has a value on every path that leads to the `Call` block.
 - No Recursive-Diagram loops: No diagram calls itself, directly or through other diagrams.
 - A decision with `check: last 'call:' exited through its Exit-complete block` comes directly after each `Call` block.
 - A `Command` block must appear after every `Agent-Task` block.  See `What the verifier cannot prove`. 
@@ -151,7 +151,7 @@ Example of one walk:
 - the current block of the active walk. 
 - the saved values.
 - the earlier lists generated by the active walk.
-- the open `call:` calls to other diagram files (similar in concept to a 'call stack', where each diagram call is analogous to a subroutine call).
+- the open `call:` call to another diagram files (similar in concept to a 'call stack', where each diagram call is analogous to a subroutine call).  `call:` is `none`, if there is no active call to walk a separate diagram file. 
 
 
 ## walkDiagram.ts requirements:
