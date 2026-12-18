@@ -23,7 +23,7 @@ A note line with no keyword continues the line before it.
 
 ## Keywords
 
-- `needs: <saved value name>, ...`: the values that the starter of this diagram must give.
+- `needs: <saved value name>, ...`: only on the `Enter` block. The inputs of this diagram: the saved values that the diagram must get before its walk starts. See "How saved values go into a diagram".
 - `run: <command>`: the command that the walker runs.  see `limit: <seconds>`.
 - `saves: <saved value name>`: the name for the output of the command.
 - `limit: <seconds>`: the walker stops the command after this time. Each `run:` needs a `limit:`.
@@ -32,12 +32,23 @@ A note line with no keyword continues the line before it.
 - `check: <check>`: the walker answers the question. See "Checks that the walker can answer".
 - `ask: <question>`: the agent answers the question.
 - `call: <diagram file>`: the diagram to walk. The path starts at the folder of this diagram.  see `gives: <saved value name>, ...` and `needs: <saved value name>, ...`.
-- `gives: <saved value name>, ...`: the saved values for the `needs:` of the called diagram.
+- `gives: <saved value name>, ...`: only on a `Call` block. The saved values of this diagram that the walker copies into the called diagram. See "How saved values go into a diagram".
 - `result: <text>`: the report text of an `Exit-complete` or `Exit-stopped` block.
 - `returns: <saved value name>, ...`: the saved values that an `Exit-complete` or `Exit-stopped` block hands back.
 
 A saved value is the output of a command that a `saves:` line gave a name to, or a value that the starter gave for a `needs:` name.
 `{saved value name}` puts that saved value in the text. Example: `{debtList}`.
+
+## How saved values go into a diagram
+
+A diagram is like a function. `needs:` is the list of its inputs. `gives:` is the list of values that a `Call` block passes in.
+
+- The `Enter` block of each diagram names its inputs in `needs:`. Example: `needs: repoFolder`.
+- A person or an agent can start a diagram with the Start command. Each input is then one `<saved value name>=<value>` argument. Example: `repoFolder=/path/to/repo`.
+- A `Call` block of another diagram can start a diagram. Its `gives:` line names the saved values of the calling diagram that the walker copies. Example: `gives: repoFolder`.
+- The walker matches the names: `gives: repoFolder` fills `needs: repoFolder`. The two diagrams use the same saved value name.
+- The called diagram starts with only the copied values. It cannot read the other saved values of the calling diagram.
+- A change to a saved value in the called diagram does not change the calling diagram. Only `returns:` hands values back.
 
 ## Checks that the walker can answer
 
@@ -88,7 +99,10 @@ A decision with `check: last call is complete` comes directly after each `Call` 
 - Each Decision with `ask:` in its 'note' must have an immediate `Q_CHOICE_` child node with class `None-fit-path` and text `None of these fit`. 
 - Each block that has the class `None-fit-path` must route to an `Exit-stopped` block.
 - All exit blocks of one diagram have the same names in `returns:`.
-- The file of each `call:` must exist and pass the verifier. The `call:` file's `needs:` names are all in the `gives:` line.
+- The file of each `call:` must exist and pass the verifier.
+- Each name in the `needs:` line of the called diagram is also in the `gives:` line of the `Call` block.
+- Each name in the `gives:` line of a `Call` block is also in the `needs:` line of the called diagram.
+- Each name in a `gives:` line has a value on every path that leads to the `Call` block.
 - No Recursive-Diagram loops: No diagram calls itself, directly or through other diagrams.
 - A decision with `check: last 'call:' exited through its Exit-complete block` comes directly after each `Call` block.
 - A `Command` block must appear after every `Agent-Task` block.  See `What the verifier cannot prove`. 
@@ -109,8 +123,28 @@ A warning does not fail the diagram.
 
 ## Walker commands
 
-- Start: `bun walkDiagram.ts start <diagram.mmd> <run.json> <needs name>=<value> ...`
+The agent runs both commands with its Bash tool. A person can also run them. No other program runs them.
+
+- Start: `bun walkDiagram.ts start <diagram.mmd> <run.json> <saved value name>=<value> ...`
+  - When: one time, to begin a walk.
+  - It makes `run.json` and saves each `needs:` value.
+  - It walks from the `Enter` block to the first block that needs the agent. Then it prints that block and stops.
 - Next: `bun walkDiagram.ts next <run.json> <finished block> [choice] [reason=<text>]`
+  - When: each time the agent finished the block that the walker printed last.
+  - The walker prints the exact Next command at each stop. The agent copies it.
+  - `<finished block>`: the name of the block that the agent just finished. It proves that the agent and the walker are at the same block.
+  - `[choice]`: only after an `ask:` decision. The text of the choice that the agent picked. Example: `Yes`.
+  - `[reason=<text>]`: only with the choice `None of these fit`.
+  - It walks to the next block that needs the agent, prints that block and stops.
+  - At an `Exit-complete` or `Exit-stopped` block, it prints the end of the walk and no Next command.
+
+Example of one walk:
+
+1. The agent runs Start. The walker prints the block `B_FIX_DEBT`, its instruction, and the Next command.
+2. The agent fixes the debt. Then it runs `next <run.json> B_FIX_DEBT`.
+3. The walker runs the commands and the checks that follow. It prints the question of `Q_FAULT_IN_CODE_CHECK` and its choices.
+4. The agent runs `next <run.json> Q_FAULT_IN_CODE_CHECK Yes`.
+5. This goes on until the walker prints an exit block.
 
 `run.json` stores the state of the active walk of a diagram.  The following values are stored in it: 
 - the path to the diagram file being walked. 
