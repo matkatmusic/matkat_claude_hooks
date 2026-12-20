@@ -16,4 +16,6 @@ test("test_sendHandoffCommandAndWaitForFile_returns_the_file_that_the_chat_write
     assert.equal(JSON.parse(send.stdout.trim()), handoffFilePath);
     // Step 4: the chat received the command.
     assert.ok(readFileSync(receivedFile, "utf8").includes("/handoff-state"));
+    // Step 5: the handoff file holds the field activeWalks, an empty list when the chat has no walk.
+    assert.deepEqual(JSON.parse(readFileSync(handoffFilePath, "utf8")).activeWalks, []);
 });

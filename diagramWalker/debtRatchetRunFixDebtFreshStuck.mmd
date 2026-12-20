@@ -1,0 +1,86 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder, stuckList"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun findDebtLog.ts<br/>arg: {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT_LOG["Run the debt report and find the debt log"]
+  %% ==props==: {"blockId":"B_LIST_DEBT","note":"run: bun listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: debtList<br/>limit: 120"}
+  B_LIST_DEBT["List the style debt of the debt log"]
+  %% ==props==: {"blockId":"B_REMOVE_STUCK","note":"run: bun listMinus.ts<br/>arg: {debtList}<br/>arg: {stuckList}<br/>saves: unresolvedDebt<br/>limit: 30"}
+  B_REMOVE_STUCK["Remove the stuck debt from the debt list"]
+  %% ==props==: {"blockId":"Q_UNRESOLVED_EMPTY","note":"check: unresolvedDebt is empty"}
+  Q_UNRESOLVED_EMPTY{{"Is the list of unresolved debt empty?"}}
+  Q_CHOICE_UNRESOLVED_EMPTY_Y["Yes"]
+  Q_CHOICE_UNRESOLVED_EMPTY_N["No"]
+  %% ==props==: {"blockId":"Q_DEBT_SEEN","note":"check: unresolvedDebt was seen before"}
+  Q_DEBT_SEEN{{"Did this loop see the same list of unresolved debt before?"}}
+  Q_CHOICE_DEBT_SEEN_Y["Yes"]
+  Q_CHOICE_DEBT_SEEN_N["No"]
+  %% ==props==: {"blockId":"Q_DEBT_LIMIT","note":"check: visits to Q_DEBT_LIMIT reach 30"}
+  Q_DEBT_LIMIT{{"Did this loop reach this question 30 times?"}}
+  Q_CHOICE_DEBT_LIMIT_Y["Yes"]
+  Q_CHOICE_DEBT_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_JOIN_UNRESOLVED_TO_STUCK","note":"run: bun listJoin.ts<br/>arg: {stuckList}<br/>arg: {unresolvedDebt}<br/>saves: stuckList<br/>limit: 30"}
+  B_JOIN_UNRESOLVED_TO_STUCK["All the unresolved debt is stuck"]
+  %% ==props==: {"blockId":"B_KEEP_FOUND_STUCK","note":"run: bun listCommon.ts<br/>arg: {stuckList}<br/>arg: {debtList}<br/>saves: stuckList<br/>limit: 30"}
+  B_KEEP_FOUND_STUCK["Keep only the stuck debt that the last scan still finds"]
+  %% ==props==: {"blockId":"B_LIST_SPLIT_FILES","note":"run: bun listSplitFiles.ts<br/>arg: {debtLogPath}<br/>saves: splitFiles<br/>limit: 120"}
+  B_LIST_SPLIT_FILES["List the files that are longer than the line limit"]
+  %% ==props==: {"blockId":"B_LIST_SPLIT_WORDS","note":"run: bun printSplitInstructions.ts<br/>arg: {debtLogPath}<br/>saves: splitInstructions<br/>limit: 120"}
+  B_LIST_SPLIT_WORDS["Write the words for a split by hand"]
+  %% ==props==: {"blockId":"B_WRITE_PROMPTS","note":"run: bun writeDebtPrompts.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>saves: promptFiles<br/>limit: 600"}
+  B_WRITE_PROMPTS["Write a prompt file for each file to fix"]
+  %% ==props==: {"blockId":"B_FIX_DEBT","note":"do: Fix each item of this list in {repoFolder}: {unresolvedDebt}<br/>A file that is not too long has a prompt file. Read each prompt file of this list and do what it says: {promptFiles}<br/>When this list is empty, no prompt file exists yet. A file that is too long gets its prompt file after the split, in the next stop.<br/>A file name item says the name does not follow the naming rule. Pick a new stem for the file. The stem starts with a lowercase letter and has only letters and digits, for example fooBar. Do not rename the file by hand. Run: bun --cwd={repoFolder} <claude_hooks folder>/skills/clear-debt-ratchet/applyFileNamePicks.ts '[{\"path\":\"<file>\",\"newStem\":\"<stem>\"}]'. The claude_hooks folder is the folder above diagramWalker. For a Python file, pick the stem without test_: the program adds test_. The program renames the file, its test file, and each import. It prints leftoverLines: each place that it could not change. Update each of these places by hand. For a Python file it also prints oldPythonStems: search each old name with rg and update each use.<br/>An item that says a file is longer than the limit means the file is too long. These are the files to split: {splitFiles}<br/>For each of these files, run: bun --cwd={repoFolder} <claude_hooks folder>/skills/clear-debt-ratchet/splitLongFiles.ts N '[\"<file>\"]'. N is the number of lines in the split words below. The program cuts a TypeScript file, a TypeScript test file or a Python file. It prints JSON. The list newFiles holds the new files. The list leftFiles holds each file that it could not cut. Split each file of leftFiles by hand. Use these words for each file:<br/>{splitInstructions}"}
+  B_FIX_DEBT["Fix the unresolved debt"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG_AFTER_FIX","note":"run: bun findDebtLog.ts<br/>arg: {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT_LOG_AFTER_FIX["Run the debt report again and find the debt log"]
+  %% ==props==: {"blockId":"B_LIST_DEBT_AFTER_FIX","note":"run: bun listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: debtList<br/>limit: 120"}
+  B_LIST_DEBT_AFTER_FIX["List the style debt of the debt log again"]
+  %% ==props==: {"blockId":"B_FIND_NOT_FIXED","note":"run: bun listCommon.ts<br/>arg: {unresolvedDebt}<br/>arg: {debtList}<br/>saves: notFixedDebt<br/>limit: 30"}
+  B_FIND_NOT_FIXED["Find the debt that the fix did not remove"]
+  %% ==props==: {"blockId":"B_JOIN_NOT_FIXED_TO_STUCK","note":"run: bun listJoin.ts<br/>arg: {stuckList}<br/>arg: {notFixedDebt}<br/>saves: stuckList<br/>limit: 30"}
+  B_JOIN_NOT_FIXED_TO_STUCK["The debt that the fix did not remove is stuck"]
+  %% ==props==: {"blockId":"B_REMOVE_STUCK_AFTER_FIX","note":"run: bun listMinus.ts<br/>arg: {debtList}<br/>arg: {stuckList}<br/>saves: unresolvedDebt<br/>limit: 30"}
+  B_REMOVE_STUCK_AFTER_FIX["Remove the stuck debt from the debt list"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: The debt loop ended. The stuck debt is: {stuckList}<br/>returns: stuckList"}
+  B_EXIT_COMPLETE["Exit: the debt loop ended"]
+  B_START --> B_FIND_DEBT_LOG
+  B_FIND_DEBT_LOG --> B_LIST_DEBT
+  B_LIST_DEBT --> B_REMOVE_STUCK
+  B_REMOVE_STUCK --> Q_UNRESOLVED_EMPTY
+  Q_UNRESOLVED_EMPTY --> Q_CHOICE_UNRESOLVED_EMPTY_Y
+  Q_UNRESOLVED_EMPTY --> Q_CHOICE_UNRESOLVED_EMPTY_N
+  Q_CHOICE_UNRESOLVED_EMPTY_Y --> B_KEEP_FOUND_STUCK
+  Q_CHOICE_UNRESOLVED_EMPTY_N --> Q_DEBT_SEEN
+  Q_DEBT_SEEN --> Q_CHOICE_DEBT_SEEN_Y
+  Q_DEBT_SEEN --> Q_CHOICE_DEBT_SEEN_N
+  Q_CHOICE_DEBT_SEEN_Y --> B_JOIN_UNRESOLVED_TO_STUCK
+  Q_CHOICE_DEBT_SEEN_N --> Q_DEBT_LIMIT
+  Q_DEBT_LIMIT --> Q_CHOICE_DEBT_LIMIT_Y
+  Q_DEBT_LIMIT --> Q_CHOICE_DEBT_LIMIT_N
+  Q_CHOICE_DEBT_LIMIT_Y --> B_JOIN_UNRESOLVED_TO_STUCK
+  Q_CHOICE_DEBT_LIMIT_N --> B_LIST_SPLIT_FILES
+  B_JOIN_UNRESOLVED_TO_STUCK --> B_KEEP_FOUND_STUCK
+  B_KEEP_FOUND_STUCK --> B_EXIT_COMPLETE
+  B_LIST_SPLIT_FILES --> B_LIST_SPLIT_WORDS
+  B_LIST_SPLIT_WORDS --> B_WRITE_PROMPTS
+  B_WRITE_PROMPTS --> B_FIX_DEBT
+  B_FIX_DEBT --> B_FIND_DEBT_LOG_AFTER_FIX
+  B_FIND_DEBT_LOG_AFTER_FIX --> B_LIST_DEBT_AFTER_FIX
+  B_LIST_DEBT_AFTER_FIX --> B_FIND_NOT_FIXED
+  B_FIND_NOT_FIXED --> B_JOIN_NOT_FIXED_TO_STUCK
+  B_JOIN_NOT_FIXED_TO_STUCK --> B_REMOVE_STUCK_AFTER_FIX
+  B_REMOVE_STUCK_AFTER_FIX --> Q_UNRESOLVED_EMPTY
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  class B_START Enter
+  class B_FIND_DEBT_LOG,B_LIST_DEBT,B_REMOVE_STUCK,B_JOIN_UNRESOLVED_TO_STUCK,B_KEEP_FOUND_STUCK,B_LIST_SPLIT_FILES,B_LIST_SPLIT_WORDS,B_WRITE_PROMPTS,B_FIND_DEBT_LOG_AFTER_FIX,B_LIST_DEBT_AFTER_FIX,B_FIND_NOT_FIXED,B_JOIN_NOT_FIXED_TO_STUCK,B_REMOVE_STUCK_AFTER_FIX Command
+  class B_FIX_DEBT Agent-task
+  class Q_UNRESOLVED_EMPTY,Q_DEBT_SEEN,Q_DEBT_LIMIT Decision
+  class Q_CHOICE_UNRESOLVED_EMPTY_Y,Q_CHOICE_DEBT_SEEN_Y,Q_CHOICE_DEBT_LIMIT_Y Yes-path
+  class Q_CHOICE_UNRESOLVED_EMPTY_N,Q_CHOICE_DEBT_SEEN_N,Q_CHOICE_DEBT_LIMIT_N No-path
+  class B_EXIT_COMPLETE Exit-complete

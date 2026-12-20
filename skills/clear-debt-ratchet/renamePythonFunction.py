@@ -6,6 +6,7 @@ from pathlib import Path
 
 from pythonImportEdits import applyEdits, formatEdit, listLineStarts
 from pythonNameChecks import (
+    RefusedRenameError,
     validateDecorators,
     validateNewName,
     validateOldNameIsNotShadowed,
@@ -70,7 +71,7 @@ def validateDefiningFile(
     oldName = request["oldName"]
     functions = findTopLevelFunctions(tree, oldName)
     if not functions:
-        raise ValueError(f"{request['file']} exports no function {oldName}")
+        raise RefusedRenameError(f"{request['file']} exports no function {oldName}")
     validateNewName(request["newName"], tree, path)
     validateOldNameIsNotShadowed(tree, oldName, functions, path)
     validateDecorators(source, functions, oldName)
@@ -104,7 +105,11 @@ def renameFunction(request: dict) -> dict:
 
 def main() -> None:
     request = json.load(sys.stdin)
-    answer = renameFunction(request)
+    try:
+        answer = renameFunction(request)
+    except RefusedRenameError as refusal:
+        print(refusal, file=sys.stderr)
+        sys.exit(3)
     json.dump(answer, sys.stdout)
 
 

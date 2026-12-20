@@ -1,0 +1,74 @@
+// Walks a run file across Call blocks. The last state is the diagram of the walk.
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { parseDiagram, parseNameList, type Diagram } from "./parseDiagram.ts";
+import { executeNextStep, executeWalkToStop, StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
+import { createWalkState, type WalkState } from "./walkState.ts";
+
+function readDiagram(diagramPath: string): Diagram {
+    return parseDiagram(readFileSync(diagramPath, "utf8"));
+}
+
+function getSavedLines(state: WalkState, name: string): string[] {
+    const lines = state.savedValues[name];
+    if (lines === undefined)
+        throw new Error(`There is no saved value named ${name}`);
+    return lines;
+}
+
+function pushCalledDiagram(runFile: WalkState[]): void {
+    const callerState = runFile[runFile.length - 1];
+    const callBlock = readDiagram(callerState.diagramPath).blocks[callerState.currentBlock];
+    // const calleePath = resolve(dirname(callerState.diagramPath), (callBlock.notes.call ?? "").split("\n")[0].trim());
+    const callText = (callBlock.notes.call ?? "").split("\n")[0].trim();
+    const calleePath = resolve(dirname(callerState.diagramPath), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
+    const calleeState = createWalkState(calleePath, readDiagram(calleePath).enterId);
+    for (const name of parseNameList(callBlock.notes.passes ?? ""))
+        calleeState.savedValues[name] = [...getSavedLines(callerState, name)];
+    runFile.push(calleeState);
+}
+
+function popCalledDiagram(runFile: WalkState[], exitStop: Stop): void {
+    const calleeState = runFile.pop() as WalkState;
+    const callerState = runFile[runFile.length - 1];
+    const exitBlock = readDiagram(calleeState.diagramPath).blocks[exitStop.blockId];
+    callerState.savedValues.lastCallEnd = [exitStop.endKind as string];
+    callerState.savedValues.lastCallResult = exitStop.instruction.split("\n");
+    for (const name of parseNameList(exitBlock.notes.returns ?? ""))
+        callerState.savedValues[name] = [...getSavedLines(calleeState, name)];
+    const callBlock = readDiagram(callerState.diagramPath).blocks[callerState.currentBlock];
+    callerState.currentBlock = callBlock.nextIds[0];
+}
+
+function executeLastStateToStop(runFile: WalkState[]): Stop {
+    const state = runFile[runFile.length - 1];
+    return executeWalkToStop(readDiagram(state.diagramPath), state, dirname(state.diagramPath));
+}
+
+// A Call stop starts the called diagram. An exit of a called diagram goes back to the caller.
+function executeStopsAcrossCalls(runFile: WalkState[], firstStop: Stop): Stop {
+    let stop = firstStop;
+    while (true) {
+        const isCallStop = stop.kind === StopKind.Call;
+        const isCalledExit = stop.kind === StopKind.Exit && runFile.length > 1;
+        if (!isCallStop && !isCalledExit)
+            return stop;
+        if (isCallStop)
+            pushCalledDiagram(runFile);
+        else
+            popCalledDiagram(runFile, stop);
+        stop = executeLastStateToStop(runFile);
+    }
+}
+
+export function executeRunFileToStop(runFile: WalkState[]): Stop {
+    return executeStopsAcrossCalls(runFile, executeLastStateToStop(runFile));
+}
+
+export function executeRunFileNextStep(runFile: WalkState[], finishedBlockId: string, choice?: string, agentInput?: AgentInput): Stop {
+    const state = runFile[runFile.length - 1];
+    const diagram = readDiagram(state.diagramPath);
+    const nextStop = executeNextStep(diagram, state, dirname(state.diagramPath), finishedBlockId, choice, agentInput);
+    return executeStopsAcrossCalls(runFile, nextStop);
+}

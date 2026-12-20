@@ -5,21 +5,26 @@ import { applyReflowToSource } from "./reflowSource.ts";
 import { buildWordsAtLimit } from "./reflowReportTestHelpers.ts";
 import { listRunRanges } from "./reflowSourceTestHelpers.ts";
 
-test("wrapped prose collapses to one line, two spaces after a sentence", () => {
+test("wrapped prose collapses to one line up to each sentence end", () => {
     const { text, runs } = applyReflowToSource([
         "// Nothing to say unless one of those files still has unstaged work. A porcelain",
         "// line's second column is the worktree status: space means staged-and-clean,",
         '// anything else (including "??") means the user still has staging to do.',
         "// Paths outside a git repo throw and count as clean — nothing to stage there.",
     ].join("\n"));
+    // assert.equal(text, "// Nothing to say unless one of those files still has unstaged work. A porcelain" +
+    //   " line's second column is the worktree status: space means staged-and-clean," +
+    //   ' anything else (including "??") means the user still has staging to do.' +
+    //   "  Paths outside a git repo throw and count as clean — nothing to stage there.");
+    // assert.deepEqual(runs, [{ start: 1, end: 4, line: 1, words: 51, joined: true, capped: true }]);
     assert.equal(text, "// Nothing to say unless one of those files still has unstaged work. A porcelain" +
   " line's second column is the worktree status: space means staged-and-clean," +
   ' anything else (including "??") means the user still has staging to do.' +
-  "  Paths outside a git repo throw and count as clean — nothing to stage there.");
-    assert.deepEqual(runs, [{ start: 1, end: 4, line: 1, words: 51, joined: true, capped: true }]);
+  "\n// Paths outside a git repo throw and count as clean — nothing to stage there.");
+    assert.deepEqual(runs, [{ start: 1, end: 3, line: 1, words: 36, joined: true, capped: true }]);
 });
 
-test("surrounding code and indentation survive, runs report shifted line numbers", () => {
+test("surrounding code survives, an indented comment stays, runs report shifted line numbers", () => {
     const { text, runs } = applyReflowToSource([
         "const a = 1;",
         "  // a short wrapped",
@@ -28,16 +33,23 @@ test("surrounding code and indentation survive, runs report shifted line numbers
         "// second run that",
         "// also wraps",
     ].join("\n"));
+    // assert.equal(
+    //     text,
+    //     ["const a = 1;", "  // a short wrapped comment here", "const b = 2;", "// second run that also wraps"].join("\n"),
+    // );
+    // assert.deepEqual(listRunRanges(runs), [[2, 3, 2], [5, 6, 4]]);
     assert.equal(
         text,
-        ["const a = 1;", "  // a short wrapped comment here", "const b = 2;", "// second run that also wraps"].join("\n"),
+        ["const a = 1;", "  // a short wrapped", "  // comment here", "const b = 2;", "// second run that also wraps"].join("\n"),
     );
-    assert.deepEqual(listRunRanges(runs), [[2, 3, 2], [5, 6, 4]]);
+    assert.deepEqual(listRunRanges(runs), [[5, 6, 5]]);
 });
 
-test("a bare // is absorbed, so sentences split across it rejoin", () => {
+// test("a bare // is absorbed, so sentences split across it rejoin", () => {
+test("a bare // ends the run, so paragraphs do not merge", () => {
     const source = ["// alone", "//", "// also alone"].join("\n");
-    assert.equal(applyReflowToSource(source).text, "// alone also alone");
+    // assert.equal(applyReflowToSource(source).text, "// alone also alone");
+    assert.equal(applyReflowToSource(source).text, source);
 });
 
 test("a long single-line ponytail: note is not reported at all", () => {
@@ -47,18 +59,19 @@ test("a long single-line ponytail: note is not reported at all", () => {
     assert.deepEqual(runs, []);
 });
 
+// The lines were indented by two spaces before: an indented comment is not joined now, so the lines start at column 0.
 test("a ---- divider ---- is passed through and ends the run above it", () => {
     const { text, runs } = applyReflowToSource([
-        "  // trailing prose of the",
-        "  // previous section",
-        "  // ---- task #251: content-driven ruler spacing ----------",
-        "  // Any two CONSECUTIVE nodes of one widget are forced",
-        "  // at least ROW_PX apart.",
+        "// trailing prose of the",
+        "// previous section",
+        "// ---- task #251: content-driven ruler spacing ----------",
+        "// Any two CONSECUTIVE nodes of one widget are forced",
+        "// at least ROW_PX apart.",
     ].join("\n"));
     assert.deepEqual(text.split("\n"), [
-        "  // trailing prose of the previous section",
-        "  // ---- task #251: content-driven ruler spacing ----------",
-        "  // Any two CONSECUTIVE nodes of one widget are forced at least ROW_PX apart.",
+        "// trailing prose of the previous section",
+        "// ---- task #251: content-driven ruler spacing ----------",
+        "// Any two CONSECUTIVE nodes of one widget are forced at least ROW_PX apart.",
     ]);
     assert.deepEqual(listRunRanges(runs), [[1, 2, 1], [4, 5, 3]]);
 });

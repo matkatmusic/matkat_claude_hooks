@@ -22,5 +22,5 @@ export function formatTestHelperLines(facts: FixFacts): string[] {
     const isPythonTest = facts.sourcePath.endsWith(".py");
     const helperMark = isPythonTest ? "# test-helpers" : "// test-helpers";
     // return [`- ${getTestHelperPath(facts.sourcePath)}: the one helper file that you can add or change, for code that two or more tests share. Its first line is // test-helpers. Add no other helper file.`];
-    return [`- ${getTestHelperPath(facts.sourcePath)}: the one helper file that you can add or change, for code that two or more tests share. Its first line is ${helperMark}. Add no other helper file.`];
+    return [`- ${getTestHelperPath(facts.sourcePath)}: the one helper file that you can add or change, for code that a test file cannot hold. Its first line is ${helperMark}. Add no other helper file.`];
 }

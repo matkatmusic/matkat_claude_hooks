@@ -1,7 +1,7 @@
-import { joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
+import { isJoinBlockedBetween, joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
 import { findReflowableBlock, type BlockKind } from "./reflowBlockFinder.ts";
 
-interface BlockParagraph { bodies: string[]; start: number; end: number }
+interface BlockParagraph { bodies: string[]; start: number; end: number; startsAfterBlank: boolean }
 interface PlacedParagraph { paragraph: BlockParagraph; line: number }
 
 function appendToParagraph(paragraph: BlockParagraph, body: string, line: number): void {
@@ -9,18 +9,26 @@ function appendToParagraph(paragraph: BlockParagraph, body: string, line: number
     paragraph.end = line;
 }
 
-function listParagraphs(bodies: string[], start: number): BlockParagraph[] {
+// A paragraph is one output line. startsAfterBlank marks where an empty line goes.
+function listParagraphs(bodies: string[], start: number, isIndented: boolean): BlockParagraph[] {
     const paragraphs: BlockParagraph[] = [];
     for (let n = 0; n < bodies.length; n += 1) {
         const body = bodies[n];
         if (body === "")
             continue;
         const last = paragraphs.at(-1);
-        const continuesParagraph = last && bodies[n - 1] !== "";
-        if (continuesParagraph)
-            appendToParagraph(last, body, start + n + 1);
+        const startsAfterBlank = n === 0 || bodies[n - 1] === "";
+        // const continuesParagraph = last && bodies[n - 1] !== "";
+        const isFirstOrAfterBlank = !last || startsAfterBlank;
+        if (isFirstOrAfterBlank) {
+            paragraphs.push({ bodies: [body], start: start + n + 1, end: start + n + 1, startsAfterBlank: true });
+            continue;
+        }
+        const isJoinBlocked = isIndented || isJoinBlockedBetween(bodies[n - 1], body);
+        if (isJoinBlocked)
+            paragraphs.push({ bodies: [body], start: start + n + 1, end: start + n + 1, startsAfterBlank: false });
         else
-            paragraphs.push({ bodies: [body], start: start + n + 1, end: start + n + 1 });
+            appendToParagraph(last, body, start + n + 1);
     }
     return paragraphs;
 }
@@ -30,7 +38,9 @@ function buildOutputLines(paragraphs: BlockParagraph[], indent: string, kind: Bl
     const out: string[] = [`${indent}${kind.openTag}`];
     const placed: PlacedParagraph[] = [];
     for (const paragraph of paragraphs) {
-        if (out.length > 1)
+        // if (out.length > 1)
+        const isAfterFirstLine = out.length > 1;
+        if (isAfterFirstLine && paragraph.startsAfterBlank)
             out.push("");
         out.push(`${indent}  ${joinBodies(paragraph.bodies)}`);
         placed.push({ paragraph, line: outLen + out.length });
@@ -66,7 +76,9 @@ export function buildReflowBlock(lines: string[], start: number, outLen: number)
     const block = findReflowableBlock(lines, start);
     if (!block)
         return null;
-    const paragraphs = listParagraphs(block.bodies, start);
+    // const paragraphs = listParagraphs(block.bodies, start);
+    const isIndented = block.indent !== "";
+    const paragraphs = listParagraphs(block.bodies, start, isIndented);
     if (paragraphs.length === 0)
         return null;
     const { out, placed } = buildOutputLines(paragraphs, block.indent, block.kind, outLen);

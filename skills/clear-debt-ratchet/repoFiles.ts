@@ -44,7 +44,11 @@ export function readRepoRoot(folder: string, repoRoots: Map<string, string>): st
 
 function addFilesOfRoot(files: string[], root: string): void {
     const listArguments = ["-c", "core.quotePath=false", "ls-files", "--cached", "--others", "--exclude-standard"];
+    const dependencyFolderPattern = /(^|\/)(node_modules|\.venv)\//;
     for (const line of readGitLines(root, listArguments)) {
+        const isInDependencyFolder = dependencyFolderPattern.test(line);
+        if (isInDependencyFolder)
+            continue;
         const listedPath = resolve(root, line);
         const pathExists = existsSync(listedPath);
         if (!pathExists)
@@ -55,7 +59,7 @@ function addFilesOfRoot(files: string[], root: string): void {
     }
 }
 
-// Every file of the repo and its submodules that git does not ignore.
+// Every file of the repo and its submodules that git does not ignore, except files under node_modules or .venv.
 export function listRepoFiles(repoRoot: string): string[] {
     const submodules = readGitLines(repoRoot, ["submodule", "foreach", "--quiet", "--recursive", "pwd"]);
     const files: string[] = [];

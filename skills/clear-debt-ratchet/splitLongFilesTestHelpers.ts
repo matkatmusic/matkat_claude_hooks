@@ -1,6 +1,7 @@
 // test-helpers
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
+import { dirname } from "node:path";
 // import { writeTypeBaseline } from "./lapState.ts";
 import { writeModLoadBaseline } from "./listModLoadFailures.ts";
 import { splitLongFiles } from "./splitLongFiles.ts";
@@ -17,6 +18,12 @@ export async function executeSplit(files: Record<string, string>, names: string[
     for (const name of names)
         paths.push(`${repo}/${name}`);
     return { repo, report: splitLongFiles(repo, paths, maxFileLines) };
+}
+
+export function executePythonFile(filePath: string): string {
+    const run = spawnSync("python3", ["-B", filePath], { encoding: "utf8", cwd: dirname(filePath) });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stdout;
 }
 
 export function executeFile(filePath: string): string {

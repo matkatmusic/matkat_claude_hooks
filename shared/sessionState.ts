@@ -19,6 +19,7 @@ export interface SessionState {
     idleStateFiles?: string[];
     editedFiles?: string[];
     lastCommitCheckSeconds?: number;
+    walkRunFiles?: string[];
 }
 
 export function getSessionStatePath(transcriptPathOrSessionId: string, stateDir: string): string {

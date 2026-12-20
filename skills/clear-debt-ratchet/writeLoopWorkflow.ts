@@ -4,6 +4,8 @@ import { dirname } from "node:path";
 // import { getAnswersFolder, getLeftForYouPath, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 import { getAnswersFolder, getLoopWorkflowCopyPath } from "./fixWorkflowFolder.ts";
 // import { getMaxLapCount } from "./lapAction.ts";
+import { buildRenameWordLines } from "./buildRenameJobLines.ts";
+import { buildSplitJobLines } from "./buildSplitJobLines.ts";
 
 export interface LoopWorkflowValues {
     maxHelpers: number;
@@ -17,7 +19,10 @@ export function buildLoopWorkflow(templateText: string, values: LoopWorkflowValu
     // Turned off, the sketch has no lap limit: __MAX_LAP_COUNT__: getMaxLapCount(),
     // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot), __ONLY_PHASE__: values.onlyPhase ?? "" };
     // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __LEFT_FOR_YOU_PATH__: getLeftForYouPath(values.repoRoot) };
-    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot) };
+    // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot) };
+    const splitJobLines = { typescript: buildSplitJobLines("{path}.ts", "{maxFileLines}"), python: buildSplitJobLines("{path}.py", "{maxFileLines}") };
+    // const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __SPLIT_JOB_LINES__: splitJobLines };
+    const valuesByPlaceholder: Record<string, unknown> = { __MAX_HELPERS__: values.maxHelpers, __FILES_PER_AGENT__: values.filesPerAgent, __SKILL_FOLDER__: values.skillFolder, __REPO_ROOT__: values.repoRoot, __ANSWERS_FOLDER__: getAnswersFolder(values.repoRoot), __SPLIT_JOB_LINES__: splitJobLines, __RENAME_WORD_LINES__: buildRenameWordLines(values.skillFolder, values.repoRoot) };
     function formatPlaceholderValue(placeholder: string): string {
         const hasValue = placeholder in valuesByPlaceholder;
         if (!hasValue)

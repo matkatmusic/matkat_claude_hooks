@@ -1,0 +1,65 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_FIND_BAD_NAMES","note":"run: bun listBadNames.ts {repoFolder}<br/>saves: badNames<br/>limit: 600"}
+  B_FIND_BAD_NAMES["Find the names that break the naming rule"]
+  %% ==props==: {"blockId":"Q_BAD_NAMES_EMPTY_CHECK","note":"check: badNames is empty"}
+  Q_BAD_NAMES_EMPTY_CHECK{{"Is the list of bad names empty?"}}
+  Q_CHOICE_BAD_NAMES_EMPTY_CHECK_Y["Yes"]
+  Q_CHOICE_BAD_NAMES_EMPTY_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_BAD_NAMES_SEEN_CHECK","note":"check: badNames was seen before"}
+  Q_BAD_NAMES_SEEN_CHECK{{"Did this run see the same list of bad names before?"}}
+  Q_CHOICE_BAD_NAMES_SEEN_CHECK_Y["Yes"]
+  Q_CHOICE_BAD_NAMES_SEEN_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_RENAME_BAD_NAMES","note":"do: Give each of these names in {repoFolder} a name that follows the naming rule: {badNames}<br/>Change each place that uses an old name."}
+  B_RENAME_BAD_NAMES["Rename the bad names"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: Each name follows the naming rule.<br/>returns: badNames"}
+  B_EXIT_COMPLETE["Exit: complete"]
+  %% ==props==: {"blockId":"B_EXIT_NAMES_ARE_STUCK","note":"result: These names still break the naming rule after a rename: {badNames}<br/>returns: badNames"}
+  B_EXIT_NAMES_ARE_STUCK["Exit: the names are stuck"]
+  B_START --> B_FIND_BAD_NAMES
+  B_FIND_BAD_NAMES --> Q_BAD_NAMES_EMPTY_CHECK
+  Q_BAD_NAMES_EMPTY_CHECK --> Q_CHOICE_BAD_NAMES_EMPTY_CHECK_Y
+  Q_BAD_NAMES_EMPTY_CHECK --> Q_CHOICE_BAD_NAMES_EMPTY_CHECK_N
+  Q_CHOICE_BAD_NAMES_EMPTY_CHECK_Y --> B_EXIT_COMPLETE
+  Q_CHOICE_BAD_NAMES_EMPTY_CHECK_N --> Q_BAD_NAMES_SEEN_CHECK
+  Q_BAD_NAMES_SEEN_CHECK --> Q_CHOICE_BAD_NAMES_SEEN_CHECK_Y
+  Q_BAD_NAMES_SEEN_CHECK --> Q_CHOICE_BAD_NAMES_SEEN_CHECK_N
+  Q_CHOICE_BAD_NAMES_SEEN_CHECK_Y --> B_EXIT_NAMES_ARE_STUCK
+  Q_CHOICE_BAD_NAMES_SEEN_CHECK_N --> B_RENAME_BAD_NAMES
+  B_RENAME_BAD_NAMES --> B_FIND_BAD_NAMES
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_FIND_BAD_NAMES Command
+  class B_RENAME_BAD_NAMES Agent-task
+  class Q_BAD_NAMES_EMPTY_CHECK,Q_BAD_NAMES_SEEN_CHECK Decision
+  class Q_CHOICE_BAD_NAMES_EMPTY_CHECK_Y,Q_CHOICE_BAD_NAMES_SEEN_CHECK_Y Yes-path
+  class Q_CHOICE_BAD_NAMES_EMPTY_CHECK_N,Q_CHOICE_BAD_NAMES_SEEN_CHECK_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_NAMES_ARE_STUCK Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"lastSelectedNodeId":"B_FIND_BAD_NAMES","outputScrollLeft":352,"outputScrollTop":189.5,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

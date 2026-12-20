@@ -20,7 +20,9 @@ function containsOldName(line: string, oldStems: Set<string>): boolean {
 
 // True for a Python module name in a string, after "-m ", or as "name.py".
 function containsOldPythonName(line: string, oldPythonStems: Set<string>): boolean {
-    const pythonNamePattern = /(?:["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
+    // const pythonNamePattern = /(?:["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
+    // "import name" inside a quote is code that runs later. A live import line is reported by the import step.
+    const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
     for (const [, moduleName, fileStem] of line.matchAll(pythonNamePattern)) {
         const isOldModuleName = oldPythonStems.has(moduleName);
         if (isOldModuleName)
@@ -49,12 +51,15 @@ function collectLeftoverLines(shownPath: string, lines: string[], liveLines: str
         if (!hasLiveOldName) {
             // const hasOldName = containsOldName(lines[index], oldStems);
             const hasOldName = containsOldName(lines[index], oldStems) || containsOldPythonName(lines[index], oldPythonStems);
-            if (hasOldName)
+            if (hasOldName) {
                 leftovers.commentLineCount++;
+                leftovers.liveLines.push(`leftover: ${shownPath}:${index + 1}: ${lines[index].trim().slice(0, 160)}`);
+            }
         }
     }
 }
 
+// Print a live line and a comment line with an old name. Also count the comment lines.
 // Print a live line with an old name. Only count a comment line with an old name.
 // export function listLeftoverLines(filePath: string, shownPath: string, text: string, oldStems: Set<string>): LeftoverLines {
 export function listLeftoverLines(filePath: string, shownPath: string, text: string, oldStems: Set<string>, oldPythonStems: Set<string> = new Set()): LeftoverLines {

@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 from renamePythonFunctionTestHelpers import getDefinition, renameUserCheck
 
@@ -23,6 +26,28 @@ def test_a_name_the_file_does_not_define_is_rejected():
     run, _ = renameUserCheck({"mod.py": "def other():\n    return 1\n"})
     assert run.returncode != 0
     assert "exports no function" in run.stderr
+
+
+def test_a_refusal_prints_one_line_and_exits_with_3():
+    # a method is not a top-level function, so the tool refuses it
+    source = "class Box:\n    def userCheck(self):\n        return 1\n"
+    run, _ = renameUserCheck({"mod.py": source})
+    assert run.returncode == 3
+    assert len(run.stderr.strip().splitlines()) == 1, run.stderr
+    assert "exports no function userCheck" in run.stderr
+
+
+def test_an_error_that_is_not_a_refusal_keeps_its_traceback():
+    # a request without keys is a fault of the caller
+    scriptPath = Path(__file__).with_name("renamePythonFunction.py")
+    run = subprocess.run(
+        [sys.executable, "-B", str(scriptPath)],
+        input="{}",
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 1
+    assert "Traceback" in run.stderr
 
 
 def test_a_new_name_that_is_taken_is_rejected():

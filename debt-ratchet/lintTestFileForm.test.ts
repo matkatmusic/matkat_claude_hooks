@@ -19,9 +19,9 @@ test("test_named_function_passed_to_test_is_flagged", () => {
 test("test_top_level_function_in_a_test_file_is_flagged", () => {
     const messages = scanSourceText("subject.test.ts", "function getSize(): number {\n    return 1;\n}\n");
     assert.equal(listMessagesWithText(messages, "A test file holds only").length, 1);
-    // code of one test goes inside the test call, only shared code goes to a helper file
-    assert.equal(listMessagesWithText(messages, "inside that test(...) call").length, 1);
-    assert.equal(listMessagesWithText(messages, "two or more tests share").length, 1);
+    // Turned off: the message no longer says where the code of one test goes.
+    // assert.equal(listMessagesWithText(messages, "inside that test(...) call").length, 1);
+    // assert.equal(listMessagesWithText(messages, "two or more tests share").length, 1);
 });
 
 test("test_describe_call_in_a_test_file_is_flagged", () => {

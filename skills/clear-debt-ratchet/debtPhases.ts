@@ -17,7 +17,7 @@ export enum DebtPhase {
 export function listTestFileMessages(): string[] {
     const { TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE } = require("../../debt-ratchet/eslint.config.js");
     // A copy of DebtMessage.TestFileContent in debt-ratchet/pythonSource.py.
-    const pythonTestFileMessage = "A test file holds only imports and test_ functions. Write code that one test uses inside that test_ function. Move only code that two or more tests share to a helper file whose first line is # test-helpers.";
+    const pythonTestFileMessage = "A test file holds only imports and test_ functions. Move other code to a helper file whose first line is # test-helpers.";
     // return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE];
     return [TEST_FILE_FORM_MESSAGE, TEST_BODY_MESSAGE, pythonTestFileMessage];
 }

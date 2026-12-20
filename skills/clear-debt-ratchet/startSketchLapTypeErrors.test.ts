@@ -45,8 +45,8 @@ test("test_the_other_debt_box_loads_the_type_error_file_and_the_other_debt_file"
 });
 
 test("test_a_python_type_error_gets_a_repair_helper", { timeout: 120000 }, async () => {
-    const wrongType = "def get_value() -> int:\n    return \"1\"\n";
-    const testText = "from a import get_value\n\n\ndef test_get_value():\n    get_value()\n";
+    const wrongType = "def getValue() -> int:\n    return \"1\"\n";
+    const testText = "from a import getValue\n\n\ndef test_get_value():\n    getValue()\n";
     const answer = await executeSketchLap(createSubmoduleSource({ "a.py": wrongType, "test_a.py": testText }));
     assert.equal(answer.debtCounts.typeError, 1);
     assert.equal(answer.block, SketchBlock.B_FIX_OTHER_DEBT);

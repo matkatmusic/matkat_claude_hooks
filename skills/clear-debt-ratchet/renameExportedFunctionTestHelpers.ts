@@ -28,6 +28,11 @@ function getFixtureFiles(): Record<string, string> {
     };
 }
 
+export function executeRenameProgram(repo: string, programArguments: string[]): SpawnSyncReturns<string> {
+    const programPath = `${import.meta.dirname}/renameExportedFunction.ts`;
+    return spawnSync("bun", [programPath, ...programArguments], { cwd: repo, encoding: "utf8" });
+}
+
 // One repo and one program run for each test.
 export function createRenamedFixture(): RenamedFixture {
     const repo = createRepo(getFixtureFiles());

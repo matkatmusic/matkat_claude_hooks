@@ -26,8 +26,12 @@ test("test_writeBlockDecision_prints_block_json_line", () => {
     assert.equal(result.stdout, '{"decision":"block","reason":"because"}\n');
 });
 
-test("test_findTaskFolder_returns_folder_under_home", () => {
+test("test_findTaskFolder_returns_folder_under_home", (testContext) => {
     // Setup: a task list id and a home folder.
+    const homeBeforeTest = process.env.HOME;
+    testContext.after(() => {
+        process.env.HOME = homeBeforeTest;
+    });
     process.env.CLAUDE_CODE_TASK_LIST_ID = "demo-list";
     process.env.HOME = "/home/demo";
     // Verify: the folder is home/.claude/tasks/<id>.

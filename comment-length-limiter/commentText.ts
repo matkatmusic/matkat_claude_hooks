@@ -55,7 +55,9 @@ function isBodyKeywordCode(body: string): boolean {
 function isBodyAssignmentOrCall(body: string): boolean {
     const isAssignment = /^[\w.$]+\s*[:=].*[,;:{]$/.test(body);
     const isCall = /^[\w.$]+\(.*[;,){]$/.test(body);
-    return isAssignment || isCall;
+    const isIndexedCall = /^[\w.$]+\[[^\]]*\][!?]?\.?\(.*\);$/.test(body);
+    const isAssignmentOrCall = isAssignment || isCall;
+    return isAssignmentOrCall || isIndexedCall;
 }
 
 // Trailing `;` and `)` are left out: wrapped prose ends lines that way too.
@@ -76,11 +78,48 @@ export function isNewRunStart(body: string): number {
     return startsNewRun ? ResultCodeRegistry.STARTS_NEW_COMMENT_RUN : ResultCodeRegistry.CONTINUES_COMMENT_RUN;
 }
 
+// "e.g." and "..." at a line end continue the sentence.
+export function isSentenceEnd(body: string): boolean {
+    const hasEndMark = /[.!?]["')\]]?$/.test(body);
+    const endsWithEllipsis = /\.\.\.["')\]]?$/.test(body);
+    const endsWithAbbreviation = /\b(e\.g|i\.e)\.["')\]]?$/i.test(body);
+    return hasEndMark && !endsWithEllipsis && !endsWithAbbreviation;
+}
+
+// A label is one to three words that start with a capital letter and end in a colon: "Scenario:", "Test action:".
+function getLabelStartPattern(): RegExp {
+    return /^[A-Z][\w-]*( [\w-]+){0,2}:(\s|$)/;
+}
+
+function getListItemPattern(): RegExp {
+    return /^([-*•]|\d+[.)]|[a-z][.)])\s/;
+}
+
+export function isJoinBlockedBetween(previousBody: string, nextBody: string): boolean {
+    const nextIsEmpty = nextBody === "";
+    if (nextIsEmpty)
+        return true;
+    const nextIsListItem = getListItemPattern().test(nextBody);
+    if (nextIsListItem)
+        return true;
+    const nextStartsLabel = getLabelStartPattern().test(nextBody);
+    if (nextStartsLabel)
+        return true;
+    const previousStartsLabel = getLabelStartPattern().test(previousBody);
+    if (previousStartsLabel)
+        return true;
+    const previousEndsWithColon = previousBody.endsWith(":");
+    if (previousEndsWithColon)
+        return true;
+    return isSentenceEnd(previousBody);
+}
+
 // Two spaces after a sentence-ending line, one space otherwise.
 export function joinBodies(bodies: string[]): string {
     let joinedText = bodies[0];
     for (let n = 1; n < bodies.length; n += 1) {
-        const endsSentence = /[.!?]["')\]]?$/.test(joinedText);
+        // const endsSentence = /[.!?]["')\]]?$/.test(joinedText);
+        const endsSentence = isSentenceEnd(joinedText);
         joinedText += (endsSentence ? "  " : " ") + bodies[n];
     }
     return joinedText;

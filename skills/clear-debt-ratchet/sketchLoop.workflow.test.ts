@@ -1,6 +1,7 @@
 // The sketch loop: each box of clear-debt-ratchet-sketch.mmd, run with fake agents.
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
+import { buildSplitJobLines } from "./buildSplitJobLines.ts";
 import { createProgramFailure, executeLoopWorkflow } from "./loopWorkflowTestHelper.ts";
 import { SketchBlock } from "./sketchBlock.ts";
 import { createCodeChange, createExitLap, createFixLapsThenExit, createSketchLap, executeFixLap, listCallsAroundWork } from "./sketchLoop.workflowTestHelpers.ts";
@@ -15,6 +16,18 @@ test("test_B_SPLIT_FILES_to_B_DEBT_FIXING_LOOP_START", async () => {
     const lap = createSketchLap(SketchBlock.B_SPLIT_FILES, { splitFiles: ["/repo/a.css"], maxFileLines: 150 });
     const run = await executeFixLap(lap, { "program:splitLongFiles": [{ leftFiles: ["/repo/a.css"] }] });
     assert.deepEqual(run.calls, listCallsAroundWork(["program:splitLongFiles", "split:/repo/a.css"]));
+});
+
+test("test_the_split_job_of_a_typescript_file_gets_the_split_job_lines_of_the_skill", async () => {
+    const lap = createSketchLap(SketchBlock.B_SPLIT_FILES, { splitFiles: ["/repo/a.ts"], maxFileLines: 150 });
+    const run = await executeFixLap(lap, { "program:splitLongFiles": [{ leftFiles: ["/repo/a.ts"] }] });
+    assert.equal(run.promptsByLabel["split:/repo/a.ts"].includes(buildSplitJobLines("/repo/a.ts", "150").join("\n")), true);
+});
+
+test("test_the_split_job_of_a_python_file_gets_the_split_job_lines_of_the_skill", async () => {
+    const lap = createSketchLap(SketchBlock.B_SPLIT_FILES, { splitFiles: ["/repo/a.py"], maxFileLines: 150 });
+    const run = await executeFixLap(lap, { "program:splitLongFiles": [{ leftFiles: ["/repo/a.py"] }] });
+    assert.equal(run.promptsByLabel["split:/repo/a.py"].includes(buildSplitJobLines("/repo/a.py", "150").join("\n")), true);
 });
 
 test("test_B_RENAME_FUNCTIONS_to_B_DEBT_FIXING_LOOP_START", async () => {

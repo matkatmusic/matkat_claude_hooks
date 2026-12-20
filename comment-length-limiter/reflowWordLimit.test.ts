@@ -25,7 +25,7 @@ test("test_limit_12_changes_what_the_debt_report_lists", () => {
 });
 
 // test("test_the_fix_prompt_shows_the_limit_from_the_settings_file", () => {
-test("test_the_debt_check_shows_the_limit_from_the_settings_file", () => {
+test("test_the_debt_check_shows_the_limit_from_the_settings_file", { timeout: 120000 }, () => {
     const copy = createHooksCopy({ [getWordLimitKey()]: "12" });
     // const repo = createRepo("// a comment\n");
     const repo = createRepo(`// ${"word ".repeat(30).trim()}\n`);

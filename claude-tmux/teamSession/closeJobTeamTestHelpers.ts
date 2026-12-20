@@ -16,11 +16,13 @@ export function createGitFolder(folderPrefix: string): string {
 }
 
 export function buildQuickLeaderScript(handoffFilePath: string): string {
-    return `while true; do printf '❯ '; IFS= read -r line; touch '${handoffFilePath}'; done`;
+    // return `while true; do printf '❯ '; IFS= read -r line; touch '${handoffFilePath}'; done`;
+    return `while true; do printf '❯ '; IFS= read -r line; echo '{}' > '${handoffFilePath}'; done`;
 }
 
 export function buildBusyLeaderScript(handoffFilePath: string, journalFilePath: string): string {
-    return `while true; do printf '❯ '; IFS= read -r line; touch '${handoffFilePath}'; printf '\\033[2J\\033[H✻ Working… (1s)\\n❯ '; sleep 12; touch '${journalFilePath}'; printf '\\033[2J\\033[H'; done`;
+    // return `while true; do printf '❯ '; IFS= read -r line; touch '${handoffFilePath}'; printf '\\033[2J\\033[H✻ Working… (1s)\\n❯ '; sleep 12; touch '${journalFilePath}'; printf '\\033[2J\\033[H'; done`;
+    return `while true; do printf '❯ '; IFS= read -r line; echo '{}' > '${handoffFilePath}'; printf '\\033[2J\\033[H✻ Working… (1s)\\n❯ '; sleep 12; touch '${journalFilePath}'; printf '\\033[2J\\033[H'; done`;
 }
 
 function launchLeaderSession(jobTeamName: string, leaderScript: string): { jobTeamSessionId: string; leaderPane: string } {

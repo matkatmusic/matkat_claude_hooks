@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { closeSessionsOfDeadTestRuns } from "./staleTestSessions.ts";
 
 export function getSessionId(): string {
     return "abcdefgh-0000";
@@ -20,6 +21,7 @@ export function createTemporaryFolder(): string {
 }
 
 export function launchPane(t: TestContext, caseName: string, command: string[]): { pane: string; sessionName: string } {
+    closeSessionsOfDeadTestRuns("chatSwap-test");
     const sessionName = `chatSwap-test-${process.pid}-${caseName}`;
     const newSession = spawnSync("tmux", ["new-session", "-d", "-P", "-F", "#{pane_id}", "-s", sessionName, ...command], { encoding: "utf8" });
     assert.equal(newSession.status, 0, newSession.stderr);

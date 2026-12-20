@@ -11,7 +11,7 @@ class DebtMessage(enum.StrEnum):
     UseForLoop = "Use a for loop that appends to a named list."
     NameRegex = "Name the regex as a constant and the result as a boolean before the condition."
     NamedBoolean = "One named boolean per side; combine them on their own line."
-    TestFileContent = "A test file holds only imports and test_ functions. Write code that one test uses inside that test_ function. Move only code that two or more tests share to a helper file whose first line is # test-helpers."
+    TestFileContent = "A test file holds only imports and test_ functions. Move other code to a helper file whose first line is # test-helpers."
     OneCallInIf = "Assign the call result to a named variable before the if."
     NameCondition = "Put the condition in a named variable before the if."
     BreakChain = "Break the chain: one call per line into a named variable."

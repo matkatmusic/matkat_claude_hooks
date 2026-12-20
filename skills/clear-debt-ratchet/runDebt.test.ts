@@ -1,11 +1,16 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildRunDebt, formatDebtKey, isDebtPresent } from "./runDebt.ts";
+import { buildRunDebt, formatDebtKey, isDebtPresent, listLongFileLines } from "./runDebt.ts";
 
 test("test_a_long_file_with_no_other_message_is_debt", () => {
     const log = { files: { "/r/a.ts": 0 }, total: 0, details: { "/r/a.ts": { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 200, missingTest: false } } };
     assert.equal(isDebtPresent(buildRunDebt(log, ["/r/a.ts"], [], [], [])), true);
+});
+
+test("test_a_long_file_line_names_the_line_count_of_the_log_and_the_limit", () => {
+    const log = { files: { "/r/a.ts": 0 }, total: 0, details: { "/r/a.ts": { eslintLines: [], eslintMessages: [], longCommentLines: [], lineCount: 942, missingTest: false } } };
+    assert.deepEqual(listLongFileLines(log, ["/r/a.ts"], 150), ["/r/a.ts: 942 lines, the limit is 150"]);
 });
 
 test("test_each_source_gives_its_debt_lines_to_its_kind", () => {

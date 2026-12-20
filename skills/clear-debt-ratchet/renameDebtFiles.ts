@@ -72,7 +72,12 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pyth
     const newBaseNames = listNewBaseNames(renames);
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     const repoRoots = new Map<string, string>();
+    // The dependency folder rule is in listRepoFiles.
+    // const dependencyFolderPattern = /(^|\/)(node_modules|\.venv)\//;
     for (const filePath of listRepoFiles(repoRoot)) {
+        // const isInDependencyFolder = dependencyFolderPattern.test(relative(repoRoot, filePath));
+        // if (isInDependencyFolder)
+        //     continue;
         const text = readFileSync(filePath, "utf8");
         // const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
         const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots);

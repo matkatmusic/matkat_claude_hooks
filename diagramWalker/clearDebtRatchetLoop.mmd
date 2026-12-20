@@ -1,0 +1,103 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_SET_STUCK_EMPTY","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  B_SET_STUCK_EMPTY["The stuck debt list starts empty"]
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT","note":"check: visits to Q_ROUND_LIMIT reach 20"}
+  Q_ROUND_LIMIT{{"Did this run reach this question 20 times?"}}
+  Q_CHOICE_ROUND_LIMIT_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FIX_DEBT","note":"call: clearDebtRatchetFixDebt.mmd<br/>passes: repoFolder, stuckList"}
+  B_CALL_FIX_DEBT["Find and fix the debt"]
+  %% ==props==: {"blockId":"Q_FIX_DEBT_COMPLETE","note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_FIX_DEBT_COMPLETE{{"Did the debt loop end in the normal way?"}}
+  Q_CHOICE_FIX_DEBT_COMPLETE_Y["Yes"]
+  Q_CHOICE_FIX_DEBT_COMPLETE_N["No"]
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  B_RUN_FULL_SUITE["Run the full test suite"]
+  %% ==props==: {"blockId":"Q_SUITE_PASSED","note":"check: failingTests is empty"}
+  Q_SUITE_PASSED{{"Does the full test suite pass?"}}
+  Q_CHOICE_SUITE_PASSED_Y["Yes"]
+  Q_CHOICE_SUITE_PASSED_N["No"]
+  %% ==props==: {"blockId":"Q_SUITE_SEEN","note":"check: failingTests was seen before"}
+  Q_SUITE_SEEN{{"Did an earlier run of the full test suite fail with the same tests?"}}
+  Q_CHOICE_SUITE_SEEN_Y["Yes"]
+  Q_CHOICE_SUITE_SEEN_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FIX_TESTS","note":"call: clearDebtRatchetFixTests.mmd<br/>passes: repoFolder, failingTests"}
+  B_CALL_FIX_TESTS["Repair the failing tests"]
+  %% ==props==: {"blockId":"Q_FIX_TESTS_COMPLETE","note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_FIX_TESTS_COMPLETE{{"Did the test loop repair the tests?"}}
+  Q_CHOICE_FIX_TESTS_COMPLETE_Y["Yes"]
+  Q_CHOICE_FIX_TESTS_COMPLETE_N["No"]
+  %% ==props==: {"blockId":"Q_STUCK_DEBT_EMPTY","note":"check: stuckList is empty"}
+  Q_STUCK_DEBT_EMPTY{{"Is there no stuck debt?"}}
+  Q_CHOICE_STUCK_DEBT_EMPTY_Y["Yes"]
+  Q_CHOICE_STUCK_DEBT_EMPTY_N["No"]
+  %% ==props==: {"blockId":"Q_STUCK_DEBT_RETRIED","note":"check: visits to Q_STUCK_DEBT_EMPTY reach 2"}
+  Q_STUCK_DEBT_RETRIED{{"Did the run already retry the stuck debt?"}}
+  Q_CHOICE_STUCK_DEBT_RETRIED_Y["Yes"]
+  Q_CHOICE_STUCK_DEBT_RETRIED_N["No"]
+  %% ==props==: {"blockId":"B_CLEAR_STUCK","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  B_CLEAR_STUCK["Clear the stuck debt list for one retry"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left, no code needs a fix, and the full test suite passes."}
+  B_EXIT_COMPLETE["Exit: complete"]
+  %% ==props==: {"blockId":"B_EXIT_DEBT_IS_STUCK","note":"result: The full test suite passes. This debt is still there after a retry: {stuckList}"}
+  B_EXIT_DEBT_IS_STUCK["Exit: the debt is stuck"]
+  %% ==props==: {"blockId":"B_EXIT_SAME_SUITE_FAILS","note":"result: The full test suite failed twice with the same tests: {failingTests}"}
+  B_EXIT_SAME_SUITE_FAILS["Exit: the same suite fails"]
+  %% ==props==: {"blockId":"B_EXIT_NO_TEST_REPAIRED","note":"result: The test loop did not repair these tests: {failingTests}<br/>The test loop said: {lastCallResult}"}
+  B_EXIT_NO_TEST_REPAIRED["Exit: no test repaired"]
+  %% ==props==: {"blockId":"B_EXIT_DEBT_LOOP_FAILED","note":"result: The debt loop did not end in the normal way: {lastCallResult}"}
+  B_EXIT_DEBT_LOOP_FAILED["Exit: the debt loop failed"]
+  %% ==props==: {"blockId":"B_EXIT_ROUND_LIMIT","note":"result: The run went around 20 times and did not end."}
+  B_EXIT_ROUND_LIMIT["Exit: too many rounds"]
+  B_START --> B_SET_STUCK_EMPTY
+  B_SET_STUCK_EMPTY --> Q_ROUND_LIMIT
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_Y
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_N
+  Q_CHOICE_ROUND_LIMIT_Y --> B_EXIT_ROUND_LIMIT
+  Q_CHOICE_ROUND_LIMIT_N --> B_CALL_FIX_DEBT
+  B_CALL_FIX_DEBT --> Q_FIX_DEBT_COMPLETE
+  Q_FIX_DEBT_COMPLETE --> Q_CHOICE_FIX_DEBT_COMPLETE_Y
+  Q_FIX_DEBT_COMPLETE --> Q_CHOICE_FIX_DEBT_COMPLETE_N
+  Q_CHOICE_FIX_DEBT_COMPLETE_Y --> B_RUN_FULL_SUITE
+  Q_CHOICE_FIX_DEBT_COMPLETE_N --> B_EXIT_DEBT_LOOP_FAILED
+  B_RUN_FULL_SUITE --> Q_SUITE_PASSED
+  Q_SUITE_PASSED --> Q_CHOICE_SUITE_PASSED_Y
+  Q_SUITE_PASSED --> Q_CHOICE_SUITE_PASSED_N
+  Q_CHOICE_SUITE_PASSED_Y --> Q_STUCK_DEBT_EMPTY
+  Q_CHOICE_SUITE_PASSED_N --> Q_SUITE_SEEN
+  Q_SUITE_SEEN --> Q_CHOICE_SUITE_SEEN_Y
+  Q_SUITE_SEEN --> Q_CHOICE_SUITE_SEEN_N
+  Q_CHOICE_SUITE_SEEN_Y --> B_EXIT_SAME_SUITE_FAILS
+  Q_CHOICE_SUITE_SEEN_N --> B_CALL_FIX_TESTS
+  B_CALL_FIX_TESTS --> Q_FIX_TESTS_COMPLETE
+  Q_FIX_TESTS_COMPLETE --> Q_CHOICE_FIX_TESTS_COMPLETE_Y
+  Q_FIX_TESTS_COMPLETE --> Q_CHOICE_FIX_TESTS_COMPLETE_N
+  Q_CHOICE_FIX_TESTS_COMPLETE_Y --> Q_ROUND_LIMIT
+  Q_CHOICE_FIX_TESTS_COMPLETE_N --> B_EXIT_NO_TEST_REPAIRED
+  Q_STUCK_DEBT_EMPTY --> Q_CHOICE_STUCK_DEBT_EMPTY_Y
+  Q_STUCK_DEBT_EMPTY --> Q_CHOICE_STUCK_DEBT_EMPTY_N
+  Q_CHOICE_STUCK_DEBT_EMPTY_Y --> B_EXIT_COMPLETE
+  Q_CHOICE_STUCK_DEBT_EMPTY_N --> Q_STUCK_DEBT_RETRIED
+  Q_STUCK_DEBT_RETRIED --> Q_CHOICE_STUCK_DEBT_RETRIED_Y
+  Q_STUCK_DEBT_RETRIED --> Q_CHOICE_STUCK_DEBT_RETRIED_N
+  Q_CHOICE_STUCK_DEBT_RETRIED_Y --> B_EXIT_DEBT_IS_STUCK
+  Q_CHOICE_STUCK_DEBT_RETRIED_N --> B_CLEAR_STUCK
+  B_CLEAR_STUCK --> Q_ROUND_LIMIT
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Call fill:#b9a7ff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_SET_STUCK_EMPTY,B_RUN_FULL_SUITE,B_CLEAR_STUCK Command
+  class B_CALL_FIX_DEBT,B_CALL_FIX_TESTS Call
+  class Q_ROUND_LIMIT,Q_FIX_DEBT_COMPLETE,Q_SUITE_PASSED,Q_SUITE_SEEN,Q_FIX_TESTS_COMPLETE,Q_STUCK_DEBT_EMPTY,Q_STUCK_DEBT_RETRIED Decision
+  class Q_CHOICE_ROUND_LIMIT_Y,Q_CHOICE_FIX_DEBT_COMPLETE_Y,Q_CHOICE_SUITE_PASSED_Y,Q_CHOICE_SUITE_SEEN_Y,Q_CHOICE_FIX_TESTS_COMPLETE_Y,Q_CHOICE_STUCK_DEBT_EMPTY_Y,Q_CHOICE_STUCK_DEBT_RETRIED_Y Yes-path
+  class Q_CHOICE_ROUND_LIMIT_N,Q_CHOICE_FIX_DEBT_COMPLETE_N,Q_CHOICE_SUITE_PASSED_N,Q_CHOICE_SUITE_SEEN_N,Q_CHOICE_FIX_TESTS_COMPLETE_N,Q_CHOICE_STUCK_DEBT_EMPTY_N,Q_CHOICE_STUCK_DEBT_RETRIED_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_DEBT_IS_STUCK,B_EXIT_SAME_SUITE_FAILS,B_EXIT_NO_TEST_REPAIRED,B_EXIT_DEBT_LOOP_FAILED,B_EXIT_ROUND_LIMIT Exit-stopped

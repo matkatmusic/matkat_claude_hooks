@@ -15,6 +15,7 @@ test("test_a_long_comment_split_into_two_neighbor_lines_is_flagged_again", () =>
     // each line is short, but the join makes one line over the limit
     const halfLine = `// ${createWords(Math.ceil(readWordLimit() / 2))}\n`;
     assert.deepEqual(listFlaggedCommentLines(`${halfLine}${halfLine}`), [1]);
-    // an empty comment line between them does not stop the join
-    assert.deepEqual(listFlaggedCommentLines(`${halfLine}//\n${halfLine}`), [1]);
+    // an empty comment line between them stops the join
+    // assert.deepEqual(listFlaggedCommentLines(`${halfLine}//\n${halfLine}`), [1]);
+    assert.deepEqual(listFlaggedCommentLines(`${halfLine}//\n${halfLine}`), []);
 });

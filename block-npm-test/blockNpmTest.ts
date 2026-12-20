@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { buildBackgroundTestScript, removeOldLogs } from "./blockNpmTestScripts.ts";
 import { findTestRuns, isTypedTestRun } from "./blockNpmTestFind.ts";
 import { containsTestRunnerWord } from "./blockNpmTestRunnerWords.ts";
+import { addTestTimeLimit } from "./blockNpmTestTimeLimit.ts";
 import { getSetting } from "../shared/settings.ts";
 
 interface ToolInput {
@@ -27,7 +28,7 @@ function spawnTypedCommand(command: string, chatFolder: string, logPath: string,
     // the cd is inside the log redirect, so a deleted chat folder shows in the log
     const testCommand = `{ cd "$1" && bash -c "$2"; } > ${logPath} 2>&1`;
     // ponytail: kill -KILL 0 needs detached:true so this bash leads its own process group.
-    spawn("bash", ["-c", buildBackgroundTestScript(testCommand, logPath, killAfterSeconds), "bash", chatFolder, command], { cwd: "/", detached: true, stdio: "ignore" }).unref();
+    spawn("bash", ["-c", buildBackgroundTestScript(testCommand, logPath, killAfterSeconds), "bash", chatFolder, addTestTimeLimit(command)], { cwd: "/", detached: true, stdio: "ignore" }).unref();
     return `the typed command ${command} runs in the background in ${chatFolder}.\nRun this command with a Bash timeout of 300000 to be notified when the test run is finished:\nbun ${import.meta.dirname}/monitorTestRun.ts ${logPath}\nThen read the log: ${logPath}`;
 }
 

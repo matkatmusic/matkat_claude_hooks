@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { closeSessionsOfDeadTestRuns } from "./staleTestSessions.ts";
 
 function getFakeChatSetupCode(): string {
     return `
@@ -78,6 +79,7 @@ function createSessionKiller(sessionName: string): () => void {
 
 export function launchFakeChat(t: TestContext, delayText: string, enterClearDelayText: string = "0"): { pane: string; receivedFile: string } {
     // Pasted marker appears after delayText milliseconds. Line clears enterClearDelayText milliseconds after the first Enter.
+    closeSessionsOfDeadTestRuns("teamSend-test");
     const sessionName = `teamSend-test-${process.pid}-${delayText}-${enterClearDelayText}`;
     const testFolder = mkdtempSync(join(tmpdir(), "team-send-"));
     const receivedFile = join(testFolder, "received.txt");

@@ -1,7 +1,7 @@
 // import { getDividerPattern, getParagraphMarkPattern, isNewRunStart, isRunProse, joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
 // import { ResultCodeRegistry } from "./resultCodes.ts";
 import { isPythonFile } from "../debt-ratchet/debtPython.ts";
-import { getDividerPattern, getParagraphMarkPattern, joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
+import { getDividerPattern, getParagraphMarkPattern, isJoinBlockedBetween, joinBodies, readWordLimit, type Reflow } from "./commentText.ts";
 import { buildReflowBlock } from "./reflowBlockComments.ts";
 // import { isNewRunBody, isProseRun, listPythonCommentLineIndexes, matchCommentLine } from "./reflowLanguage.ts";
 import { containsPythonCodeLine, isNewRunBody,isProseRun, listPythonCodeLineIndexes, listPythonCommentLineIndexes, matchCommentLine } from "./reflowLanguage.ts";
@@ -19,12 +19,23 @@ interface ReflowState {
 }
 
 // function isCommentEndingRun(next: RegExpMatchArray | null, indent: string, marker: string): boolean {
-function isCommentEndingRun(next: RegExpMatchArray | null, indent: string, marker: string, isPython: boolean): boolean {
+// function isCommentEndingRun(next: RegExpMatchArray | null, indent: string, marker: string, isPython: boolean): boolean {
+function isCommentEndingRun(next: RegExpMatchArray | null, indent: string, marker: string, isPython: boolean, previousBody: string): boolean {
     if (!next)
         return true;
+    const isIndented = indent !== "";
+    if (isIndented)
+        return true;
+    const nextBody = next[3].trim();
     // const startsNewRun = isNewRunStart(next[3].trim()) === ResultCodeRegistry.STARTS_NEW_COMMENT_RUN;
-    const startsNewRun = isNewRunBody(next[3].trim(), isPython);
-    return next[1] !== indent || next[2] !== marker || startsNewRun;
+    const startsNewRun = isNewRunBody(nextBody, isPython);
+    // return next[1] !== indent || next[2] !== marker || startsNewRun;
+    const isOtherComment = next[1] !== indent || next[2] !== marker;
+    if (isOtherComment)
+        return true;
+    if (startsNewRun)
+        return true;
+    return isJoinBlockedBetween(previousBody, nextBody);
 }
 
 // function collectRunBodies(lines: string[], i: number, headBody: string, indent: string, marker: string): { bodies: string[]; end: number } {
@@ -36,12 +47,14 @@ function collectRunBodies(state: ReflowState, i: number, headBody: string, inden
         // const next = lines[end + 1].match(getCommentPattern());
         const next = matchCommentLine(state.lines[end + 1], state.isPython);
         // const endsRun = isCommentEndingRun(next, indent, marker);
-        const endsRun = isCommentEndingRun(next, indent, marker, state.isPython);
+        // const endsRun = isCommentEndingRun(next, indent, marker, state.isPython);
+        const endsRun = isCommentEndingRun(next, indent, marker, state.isPython, bodies.at(-1)!);
         if (endsRun)
             break;
         const nextBody = next![3].trim();
-        if (nextBody !== "")
-            bodies.push(nextBody);
+        // if (nextBody !== "")
+        //     bodies.push(nextBody);
+        bodies.push(nextBody);
         end += 1;
     }
     return { bodies, end };

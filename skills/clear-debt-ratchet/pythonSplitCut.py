@@ -133,7 +133,36 @@ def isFreeOfStayingNames(moved: list[ast.stmt], staying: list[ast.stmt]) -> bool
         for node in ast.walk(statement):
             if isinstance(node, ast.Global):
                 return False
+            # a parameter can name a fixture that stays
+            if isinstance(node, ast.arg):
+                movedNames.add(node.arg)
     return movedNames.isdisjoint(listStayingNames(staying))
+
+
+def listStatementsWithout(body: list[ast.stmt], removed: list[ast.stmt]) -> list[ast.stmt]:
+    remaining = []
+    for statement in body:
+        if statement not in removed:
+            remaining.append(statement)
+    return remaining
+
+
+def listSelfContainedHelpers(body: list[ast.stmt]) -> list[ast.stmt]:
+    # the plain functions of a test file that read nothing that must stay; a helper that reads a staying helper stays too
+    helpers = []
+    for statement in body:
+        isHelper = isMovable(statement) and not statement.name.startswith("test_")
+        if isHelper:
+            helpers.append(statement)
+    while True:
+        staying = listStatementsWithout(body, helpers)
+        freeHelpers = []
+        for helper in helpers:
+            if isFreeOfStayingNames([helper], staying):
+                freeHelpers.append(helper)
+        if len(freeHelpers) == len(helpers):
+            return helpers
+        helpers = freeHelpers
 
 
 def countKeptLines(lines: list[str], startLine: int) -> int:

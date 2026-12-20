@@ -6,7 +6,8 @@ from pythonSource import DebtMessage, SourceFile, buildNodeMessage, findNameToke
 
 def getVerbNamePattern(functionVerbs: list[str]) -> re.Pattern[str]:
     verbs = "|".join(functionVerbs)
-    return re.compile(rf"^([a-z0-9]+_)?({verbs})([A-Z0-9_]|$)")
+    # return re.compile(rf"^([a-z0-9]+_)?({verbs})([A-Z0-9_]|$)")
+    return re.compile(rf"^([a-z0-9]+_)?({verbs})([A-Z0-9][a-zA-Z0-9]*)?$")
 
 
 def getDoubleUnderscorePattern() -> re.Pattern[str]:

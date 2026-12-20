@@ -1,4 +1,6 @@
 // Second part of the loop template: the rename phase. writeLoopWorkflow.ts joins the parts.
+// The words around the rename commands: { before: [...], after: [...] }.
+const renameWordLines = __RENAME_WORD_LINES__
 // One agent for each function cost about 20,000 tokens at its start: a group of filesPerAgent files shares one agent.
 // async function executeNamePick(entry) {
 //     const lines = [`Read the function ${entry.functionName} in ${entry.path}.`, `Pick a new name that starts with a verb of FUNCTION_VERBS. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`, 'Return only the new name. Do not edit any file.']
@@ -175,22 +177,29 @@ async function executeRenames(renames) {
     }
     if (commands.length === 0)
         return true
+    // The words around the commands are in buildRenameJobLines.ts. The walker uses the same words.
     const lines = [
-        `Run these commands from ${repoRoot}, one at a time, in this order. Two runs at the same time can overwrite each other.`,
-        `A command that ends with NEW_NAME has no name yet. Do not run it as it is. Read the function, pick a name that starts with a verb of FUNCTION_VERBS, and write it in place of NEW_NAME. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`,
+        ...renameWordLines.before,
         ...commands,
-        'When the program refuses the new name, pick a different name and run the program again.',
-        'When a command fails, rename the function by hand before you run the next command. Change the name in its file and in each file that imports or uses the old name. Find these files with `rg` in the repo.',
-        // 'In a hand rename, change log text and test names as for a `left for you` line.',
-        'In a hand rename, change log text and test names too.',
+        ...renameWordLines.after,
         'Add a command to failedRenames only when the hand rename also fails, with the error text. Return an empty list when no rename fails.',
-        // 'For each `left for you` line of the output, change the text when it names the function in log text or a test name. Leave saved data.',
-        // 'Return in leftLines each `left for you` line that a command for a .py file prints, without change.',
-        'A command prints a line for each place that it cannot change. Update each of these places.',
-        'A command on a .py file does not follow getattr, strings, importlib or entry points. Search for each old name of a .py function with `rg` and update each use.',
         'Return in leftLines each place that still needs a change and that you could not change, as the command printed it or as path:line: text. A place that needs no change is done.',
         commitRule,
     ]
+    // Turned off: the words are in buildRenameJobLines.ts now.
+    // const lines = [
+    //     `Run these commands from ${repoRoot}, one at a time, in this order. Two runs at the same time can overwrite each other.`,
+    //     `A command that ends with NEW_NAME has no name yet. Do not run it as it is. Read the function, pick a name that starts with a verb of FUNCTION_VERBS, and write it in place of NEW_NAME. The list is in ${skillFolder}/../../debt-ratchet/eslint.config.js.`,
+    //     ...commands,
+    //     'When the program refuses the new name, pick a different name and run the program again.',
+    //     'When a command fails, rename the function by hand before you run the next command. Change the name in its file and in each file that imports or uses the old name. Find these files with `rg` in the repo.',
+    //     'In a hand rename, change log text and test names too.',
+    //     'Add a command to failedRenames only when the hand rename also fails, with the error text. Return an empty list when no rename fails.',
+    //     'A command prints a line for each place that it cannot change. Update each of these places.',
+    //     'A command on a .py file does not follow getattr, strings, importlib or entry points. Search for each old name of a .py function with `rg` and update each use.',
+    //     'Return in leftLines each place that still needs a change and that you could not change, as the command printed it or as path:line: text. A place that needs no change is done.',
+    //     commitRule,
+    // ]
     const run = await executeRunner(lines, { label: 'rename-run', phase: 'Rename', schema: renameRunSchema, model: 'sonnet', agentType: editorAgentType })
     if (run === null)
         return false

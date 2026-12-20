@@ -6,6 +6,7 @@ from pathlib import Path
 from listImportRoots import listSearchFolders
 from pythonImportEdits import applyEdits, listImportEdits
 from pythonImportNames import listImportStatements, listModuleNames, listOldStems
+from pythonModuleUses import listModuleUseEdits
 from pythonPatchTargets import formatTargetEdit, listPatchTargets, listPrefixes
 
 
@@ -85,7 +86,8 @@ def listStatementEdits(
     if isUnresolved:
         shownPath = importerPath.relative_to(request["repoRoot"]).as_posix()
         notes.append(formatUnresolvedNote(statement, sourceBytes, shownPath))
-    return listImportEdits(tree, sourceBytes, statement, newStems), notes
+    # return listImportEdits(tree, sourceBytes, statement, newStems), notes
+    return listImportEdits(tree, sourceBytes, statement, newStems) + listModuleUseEdits(tree, sourceBytes, statement, newStems), notes
 
 
 def listPatchEdits(

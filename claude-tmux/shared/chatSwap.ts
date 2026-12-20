@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { waitForIdleChatAndClearInputBox } from "./chatPane.ts";
 import { sendTextToChat } from "./chatSend.ts";
+import { addActiveWalksToHandoffFile } from "./handoffActiveWalks.ts";
 
 // The bodies of these helpers stay in claude-team for now: see plan 2026-11-16, Risk R6.
 export { sendExitToChat, sendTextToChat } from "./chatSend.ts";
@@ -104,6 +105,7 @@ export function sendHandoffCommandAndWaitForFile(pane: string, chatName: string,
     sendTextToChat(pane, chatName, handoffCommand, dialogWaitSeconds);
     const handoffFilePath = waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
     waitForIdleChatAndClearInputBox(pane, chatName, handoffWaitSeconds);
+    addActiveWalksToHandoffFile(handoffFilePath, idleStateDirectories, sessionId);
     return handoffFilePath;
 }
 

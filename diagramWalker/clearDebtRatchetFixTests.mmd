@@ -1,0 +1,56 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder, failingTests"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"Q_REPAIR_SEEN","note":"check: failingTests was seen before"}
+  Q_REPAIR_SEEN{{"Did this loop see the same failing tests before?"}}
+  Q_CHOICE_REPAIR_SEEN_Y["Yes"]
+  Q_CHOICE_REPAIR_SEEN_N["No"]
+  %% ==props==: {"blockId":"Q_REPAIR_LIMIT","note":"check: visits to Q_REPAIR_LIMIT reach 20"}
+  Q_REPAIR_LIMIT{{"Did this loop reach this question 20 times?"}}
+  Q_CHOICE_REPAIR_LIMIT_Y["Yes"]
+  Q_CHOICE_REPAIR_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_FIX_CODE","note":"do: Repair the code that makes these tests fail in {repoFolder}: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>When a test fails, repair the code, not the test.<br/>Do not turn off a rule."}
+  B_FIX_CODE["Repair the code of the failing tests"]
+  %% ==props==: {"blockId":"B_RERUN_FAILING","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  B_RERUN_FAILING["Run the tests again"]
+  %% ==props==: {"blockId":"Q_FAILING_EMPTY","note":"check: failingTests is empty"}
+  Q_FAILING_EMPTY{{"Is the list of failing tests empty?"}}
+  Q_CHOICE_FAILING_EMPTY_Y["Yes"]
+  Q_CHOICE_FAILING_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: The tests are repaired."}
+  B_EXIT_COMPLETE["Exit: the tests are repaired"]
+  %% ==props==: {"blockId":"B_EXIT_NO_TEST_REPAIRED","note":"result: The last code fix repaired no test. These tests still fail: {failingTests}"}
+  B_EXIT_NO_TEST_REPAIRED["Exit: no test repaired"]
+  %% ==props==: {"blockId":"B_EXIT_REPAIR_LIMIT","note":"result: These tests still fail after 19 repairs: {failingTests}"}
+  B_EXIT_REPAIR_LIMIT["Exit: too many repairs"]
+  B_START --> Q_REPAIR_SEEN
+  Q_REPAIR_SEEN --> Q_CHOICE_REPAIR_SEEN_Y
+  Q_REPAIR_SEEN --> Q_CHOICE_REPAIR_SEEN_N
+  Q_CHOICE_REPAIR_SEEN_Y --> B_EXIT_NO_TEST_REPAIRED
+  Q_CHOICE_REPAIR_SEEN_N --> Q_REPAIR_LIMIT
+  Q_REPAIR_LIMIT --> Q_CHOICE_REPAIR_LIMIT_Y
+  Q_REPAIR_LIMIT --> Q_CHOICE_REPAIR_LIMIT_N
+  Q_CHOICE_REPAIR_LIMIT_Y --> B_EXIT_REPAIR_LIMIT
+  Q_CHOICE_REPAIR_LIMIT_N --> B_FIX_CODE
+  B_FIX_CODE --> B_RERUN_FAILING
+  B_RERUN_FAILING --> Q_FAILING_EMPTY
+  Q_FAILING_EMPTY --> Q_CHOICE_FAILING_EMPTY_Y
+  Q_FAILING_EMPTY --> Q_CHOICE_FAILING_EMPTY_N
+  Q_CHOICE_FAILING_EMPTY_Y --> B_EXIT_COMPLETE
+  Q_CHOICE_FAILING_EMPTY_N --> Q_REPAIR_SEEN
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_RERUN_FAILING Command
+  class B_FIX_CODE Agent-task
+  class Q_REPAIR_SEEN,Q_REPAIR_LIMIT,Q_FAILING_EMPTY Decision
+  class Q_CHOICE_REPAIR_SEEN_Y,Q_CHOICE_REPAIR_LIMIT_Y,Q_CHOICE_FAILING_EMPTY_Y Yes-path
+  class Q_CHOICE_REPAIR_SEEN_N,Q_CHOICE_REPAIR_LIMIT_N,Q_CHOICE_FAILING_EMPTY_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_NO_TEST_REPAIRED,B_EXIT_REPAIR_LIMIT Exit-stopped

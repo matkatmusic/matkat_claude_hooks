@@ -135,3 +135,80 @@ def test_flags_a_lambda_variable_without_a_verb():
     messages = listMessages("def getSample():\n    pieces = lambda: 1\n")
     # assert one message equal to DebtMessage.FunctionName
     assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_flags_an_underscore_after_the_verb():
+    # give def get_user_name(): pass
+    messages = listMessages("def getSample():\n    def get_user_name(): pass\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_flags_a_prefixed_name_with_underscores_after_the_verb():
+    # give def tmux_get_pane_title(): pass
+    messages = listMessages("def getSample():\n    def tmux_get_pane_title(): pass\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_flags_an_underscore_after_a_camel_case_word():
+    # give def getUser_name(): pass
+    messages = listMessages("def getSample():\n    def getUser_name(): pass\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_allows_a_leading_underscore_before_a_camel_case_name():
+    # give def _getValue(): pass
+    messages = listMessages("def getSample():\n    def _getValue(): pass\n")
+    # assert no message
+    assert str(messages).count(DebtMessage.FunctionName) == 0
+
+
+def test_flags_a_leading_underscore_before_a_snake_case_name():
+    # give def _get_value(): pass
+    messages = listMessages("def getSample():\n    def _get_value(): pass\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_allows_a_verb_alone():
+    # give def get(): pass
+    messages = listMessages("def getSample():\n    def get(): pass\n")
+    # assert no message
+    assert str(messages).count(DebtMessage.FunctionName) == 0
+
+
+def test_allows_a_verb_with_a_digit():
+    # give def get2(): pass
+    messages = listMessages("def getSample():\n    def get2(): pass\n")
+    # assert no message
+    assert str(messages).count(DebtMessage.FunctionName) == 0
+
+
+def test_flags_a_verb_at_the_start_of_a_longer_lowercase_word():
+    # give def getter(): pass
+    messages = listMessages("def getSample():\n    def getter(): pass\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_allows_a_double_underscore_name_that_has_a_verb_and_an_underscore():
+    # give a class with __get_item__
+    messages = listMessages("def getSample():\n class Box:\n  def __get_item__(s): pass\n")
+    # assert no message
+    assert str(messages).count(DebtMessage.FunctionName) == 0
+
+
+def test_flags_a_lambda_variable_with_an_underscore_after_the_verb():
+    # give a function whose body is get_user_name = lambda: 1
+    messages = listMessages("def getSample():\n    get_user_name = lambda: 1\n")
+    # assert one message equal to DebtMessage.FunctionName
+    assert str(messages).count(DebtMessage.FunctionName) == 1
+
+
+def test_allows_a_lambda_variable_in_camel_case():
+    # give a function whose body is getUserName = lambda: 1
+    messages = listMessages("def getSample():\n    getUserName = lambda: 1\n")
+    # assert no message
+    assert str(messages).count(DebtMessage.FunctionName) == 0

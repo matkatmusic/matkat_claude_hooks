@@ -63,6 +63,13 @@ export function buildRunDebt(log: DebtLog, splitFiles: string[], typeErrors: Typ
     return debt;
 }
 
+export function listLongFileLines(log: DebtLog, longFiles: string[], maxFileLines: number): string[] {
+    const lines: string[] = [];
+    for (const filePath of longFiles)
+        lines.push(`${filePath}: ${log.details[filePath].lineCount} lines, the limit is ${maxFileLines}`);
+    return lines;
+}
+
 export function isDebtPresent(debt: RunDebt): boolean {
     const debtLines = Object.values(debt).flat();
     return debtLines.length > 0;

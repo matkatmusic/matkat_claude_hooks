@@ -2,13 +2,14 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import type ts from "typescript";
-import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
+// import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import type { Compiler } from "./callOrigins.ts";
 import { listExportedFunctions } from "./exportedFunctions.ts";
 import { listOldNameLines } from "./renameLeftovers.ts";
+import { RefusedRenameError } from "./refusedRenameError.ts";
 import { renamePythonFunction } from "./renamePythonFunction.ts";
 import { writeRenamedFiles } from "./renameSpots.ts";
-import { readGitLines } from "./repoFiles.ts";
+import { listRepoFiles, readGitLines } from "./repoFiles.ts";
 import { loadSourceProgram } from "./sourceFacts.ts";
 
 export interface RenameReport {
@@ -19,10 +20,11 @@ export interface RenameReport {
 function validateNewName(newName: string): void {
     const verbListPath = resolve(import.meta.dirname, "../../debt-ratchet/eslint.config.js");
     const verbs: string[] = require(verbListPath).FUNCTION_VERBS;
-    const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9_][\\w$]*)?$`);
+    // const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9_][\\w$]*)?$`);
+    const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9][a-zA-Z0-9]*)?$`);
     const hasVerb = verbName.test(newName);
     if (!hasVerb)
-        throw new Error(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
+        throw new RefusedRenameError(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
 }
 
 function readSnapshot(typescript: typeof ts, filePath: string): ts.IScriptSnapshot | undefined {
@@ -34,7 +36,8 @@ function readSnapshot(typescript: typeof ts, filePath: string): ts.IScriptSnapsh
 
 function listTypescriptFiles(repoRoot: string): string[] {
     const filePaths: string[] = [];
-    for (const filePath of listFilesToScan(repoRoot)) {
+    // for (const filePath of listFilesToScan(repoRoot)) {
+    for (const filePath of listRepoFiles(repoRoot)) {
         const isTypescript = filePath.endsWith(".ts");
         if (isTypescript)
             filePaths.push(filePath);
@@ -64,7 +67,7 @@ function validateExportedFunction(compiler: Compiler, sourceFile: ts.SourceFile,
             isExported = true;
     }
     if (!isExported)
-        throw new Error(`${sourceFile.fileName} exports no function ${oldName}`);
+        throw new RefusedRenameError(`${sourceFile.fileName} exports no function ${oldName}`);
 }
 
 function findNameNode(compiler: Compiler, sourceFile: ts.SourceFile, oldName: string): ts.Node {
@@ -87,7 +90,7 @@ function validateNewNameIsFree(compiler: Compiler, sourceFile: ts.SourceFile, ne
             continue;
         const isDeclaredHere = symbol.declarations?.[0].getSourceFile() === sourceFile;
         if (isDeclaredHere)
-            throw new Error(`${sourceFile.fileName} already has the name ${newName}`);
+            throw new RefusedRenameError(`${sourceFile.fileName} already has the name ${newName}`);
     }
 }
 
@@ -119,13 +122,21 @@ export function renameExportedFunction(repoRoot: string, filePath: string, oldNa
 }
 
 function main(): void {
-    const [fileArgument, oldName, newName] = process.argv.slice(2);
-    const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
-    const filePath = realpathSync.native(resolve(fileArgument));
-    const { changedFiles, leftoverLines } = renameExportedFunction(repoRoot, filePath, oldName, newName);
-    for (const line of leftoverLines)
-        console.log(line);
-    console.log(JSON.stringify({ changedFiles, leftoverLines: leftoverLines.length }));
+    try {
+        const [fileArgument, oldName, newName] = process.argv.slice(2);
+        const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
+        const filePath = realpathSync.native(resolve(fileArgument));
+        const { changedFiles, leftoverLines } = renameExportedFunction(repoRoot, filePath, oldName, newName);
+        for (const line of leftoverLines)
+            console.log(line);
+        console.log(JSON.stringify({ changedFiles, leftoverLines: leftoverLines.length }));
+    } catch (error) {
+        const isRefusal = error instanceof RefusedRenameError;
+        if (!isRefusal)
+            throw error;
+        console.error(error.message);
+        process.exitCode = 1;
+    }
 }
 
 if (import.meta.main) {

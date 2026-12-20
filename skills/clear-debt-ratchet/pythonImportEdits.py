@@ -40,10 +40,11 @@ def listAttributeEdits(
 def formatImportAlias(alias: ast.alias, newName: str) -> str:
     if alias.asname is not None:
         return f"{newName} as {alias.asname}"
-    isDotted = "." in alias.name
-    if isDotted:
-        return newName
-    return f"{newName} as {alias.name}"
+    # isDotted = "." in alias.name
+    # if isDotted:
+    #     return newName
+    # return f"{newName} as {alias.name}"
+    return newName
 
 
 def listAliasEdits(
@@ -96,8 +97,9 @@ def listSubmoduleEdits(
         newStem = newStems.get(prefix + alias.name)
         if newStem is None:
             continue
-        usedName = alias.asname or alias.name
-        edits.append(formatEdit(lineStarts, alias, f"{newStem} as {usedName}"))
+        # usedName = alias.asname or alias.name
+        # edits.append(formatEdit(lineStarts, alias, f"{newStem} as {usedName}"))
+        edits.append(formatEdit(lineStarts, alias, formatImportAlias(alias, newStem)))
     return edits
 
 

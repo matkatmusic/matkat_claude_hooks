@@ -38,8 +38,21 @@ async function executeEditor(lines, label, phaseTitle, subject, schema, scanLine
     }
     return result
 }
-// function executeSplitJob(maxFileLines, path) {
+// The words of a split job are in buildSplitJobLines.ts. The placeholder holds them with {path} and {maxFileLines} in place of the values.
+const splitJobLines = __SPLIT_JOB_LINES__
+function fillSplitJobLine(line, path, maxFileLines) {
+    return line.replace('{path}.ts', () => path).replace('{path}.py', () => path).replaceAll('{maxFileLines}', String(maxFileLines))
+}
 function executeSplitJob(maxFileLines, path, scanLines) {
+    const wordLines = path.endsWith('.py') ? splitJobLines.python : splitJobLines.typescript
+    const lines = []
+    for (const wordLine of wordLines)
+        lines.push(fillSplitJobLine(wordLine, path, maxFileLines))
+    return executeEditor(lines, `split:${path}`, 'Split', path, undefined, scanLines)
+}
+/* Turned off: the words are in buildSplitJobLines.ts now.
+// function executeSplitJob(maxFileLines, path) {
+function executeSplitJobOld(maxFileLines, path, scanLines) {
     // const lines = [`Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`, 'Update every import of the moved code. Find the imports with `rg`.', 'Move or split the tests so that each new file has a test file.', 'Do not run tests.']
     const lines = [
         `Split the file ${path} into files that each have fewer than ${maxFileLines} lines.`,
@@ -88,6 +101,7 @@ function executeSplitJob(maxFileLines, path, scanLines) {
     // return executeEditor(lines, `split:${path}`, 'Split', path)
     return executeEditor(lines, `split:${path}`, 'Split', path, undefined, scanLines)
 }
+*/
 // function executeRepairJob(job) {
 function executeRepairJob(job, scanLines) {
     // const lines = [`Repair these problems of ${job.filePath}:`, ...job.problems, 'Edit only that file.', 'Do not run tests.']

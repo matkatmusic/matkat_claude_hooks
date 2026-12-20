@@ -2,6 +2,10 @@ import ast
 from pathlib import Path
 
 
+class RefusedRenameError(ValueError):
+    pass
+
+
 def findBoundName(node: ast.AST) -> str | None:
     isDefinition = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
     if isDefinition:
@@ -17,13 +21,13 @@ def findBoundName(node: ast.AST) -> str | None:
 def validateNewName(newName: str, tree: ast.Module, path: Path) -> None:
     isName = newName.isidentifier()
     if not isName:
-        raise ValueError(f"{newName} is not a Python name.")
+        raise RefusedRenameError(f"{newName} is not a Python name.")
     for node in ast.walk(tree):
         boundName = findBoundName(node)
         if isinstance(node, ast.alias):
             boundName = node.asname or node.name.split(".")[0]
         if boundName == newName:
-            raise ValueError(f"{path} already has the name {newName}")
+            raise RefusedRenameError(f"{path} already has the name {newName}")
 
 
 def validateOldNameIsNotShadowed(
@@ -34,7 +38,7 @@ def validateOldNameIsNotShadowed(
             continue
         boundName = findBoundName(node)
         if boundName == oldName:
-            raise ValueError(
+            raise RefusedRenameError(
                 f"{path} binds {oldName} a second time. Rename it by hand."
             )
 
@@ -44,4 +48,6 @@ def validateDecorators(source: str, functions: list[ast.stmt], oldName: str) -> 
         for decorator in function.decorator_list:
             isFixture = "fixture" in ast.get_source_segment(source, decorator)
             if isFixture:
-                raise ValueError(f"{oldName} is a pytest fixture. Rename it by hand.")
+                raise RefusedRenameError(
+                    f"{oldName} is a pytest fixture. Rename it by hand."
+                )

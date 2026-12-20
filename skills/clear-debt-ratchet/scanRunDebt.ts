@@ -74,12 +74,17 @@ async function listRunTypeErrors(repoRoot: string): Promise<TypeCheckError[]> {
     return [...typeScriptErrors, ...pythonErrors];
 }
 
+// A file name layer log holds only file names: its line counts make no debt.
+export function listLongFilesToSplit(log: DebtLog, splitFiles: string[]): string[] {
+    return log.isFileNameLayer ? [] : splitFiles;
+}
+
 export async function scanRunDebt(repoRoot: string, order: { log: DebtLog; splitFiles: string[] }, state: RunState): Promise<RunDebtScan> {
     const typeErrors = await listRunTypeErrors(repoRoot);
     const loadFailures = [...listLapLoadFailures(state.loadableFiles), ...await listNewModLoadFailures(repoRoot)];
     const lossLines = listTestLosses(repoRoot, getTestSnapshotPath(repoRoot));
-    // A file name layer log holds only file names: its line counts make no debt.
-    const longFiles = order.log.isFileNameLayer ? [] : order.splitFiles;
+    // const longFiles = order.log.isFileNameLayer ? [] : order.splitFiles;
+    const longFiles = listLongFilesToSplit(order.log, order.splitFiles);
     const debt = buildRunDebt(order.log, longFiles, typeErrors, loadFailures, lossLines);
     return { debt, typeErrors, loadFailures, lossLines };
 }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createGroup, createNameAnswers } from "./clearDebtLoopFileNames.workflowTestHelpers.ts";
 import { executeRenamePart } from "./clearDebtLoopRename.workflowTestHelpers.ts";
+import { buildRenameWordLines } from "./buildRenameJobLines.ts";
 
 test("test_a_ran_scan_result_marks_the_next_scan_as_run", async () => {
     const { result } = await executeRenamePart("(storeScanResult({ scanResult: 'ran' }), nextScan.hasRun)", {});
@@ -87,6 +88,16 @@ test("test_B_RENAME_FUNCTIONS_goes_on_after_a_failed_rename_with_no_record_progr
 //         assert.ok(run.promptsByLabel["name-picks"].includes(pick.functionName));
 //     assert.ok(run.promptsByLabel["rename-run"].includes("'getGamma'"));
 // });
+
+test("test_the_rename_run_prompt_holds_the_word_lines_of_the_skill_function_around_the_commands", async () => {
+    const renames = [{ path: "/repo/a.ts", functionName: "value" }];
+    const answers = { "names:/repo/a.ts": [{ names: [{ path: "/repo/a.ts", functionName: "value", newName: "getAValue" }] }], "rename-run": [{ failedRenames: [], leftLines: [] }] };
+    const run = await executeRenamePart(`executeRenames(${JSON.stringify(renames)})`, answers);
+    const words = buildRenameWordLines("/skill", "/repo");
+    const prompt = run.promptsByLabel["rename-run"];
+    assert.equal(prompt.startsWith(words.before.join("\n")), true);
+    assert.equal(prompt.includes(words.after.join("\n")), true);
+});
 
 test("test_B_RENAME_FUNCTIONS_matches_picks_by_path_and_function_name", async () => {
     // two files hold a function with the same name

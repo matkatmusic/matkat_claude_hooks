@@ -2,7 +2,21 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { tmpdir } from "node:os";
 import { buildTypeError } from "./lapTestHelper.ts";
-import { buildRepairJobs, listLapLoadFailures } from "./scanRunDebt.ts";
+import { buildRepairJobs, listLapLoadFailures, listLongFilesToSplit } from "./scanRunDebt.ts";
+
+test("test_a_log_of_the_full_scan_gives_its_split_files_as_long_files", () => {
+    // Give a full scan log and one file to split.
+    const log = { files: {}, total: 0, details: {} };
+    // The long files are the files to split.
+    assert.deepEqual(listLongFilesToSplit(log, ["/r/a.ts"]), ["/r/a.ts"]);
+});
+
+test("test_a_log_of_file_name_items_gives_no_long_files", () => {
+    // Give a file name layer log and one file to split.
+    const log = { files: {}, total: 0, details: {}, isFileNameLayer: true };
+    // A file is renamed before it is split.
+    assert.deepEqual(listLongFilesToSplit(log, ["/r/a.ts"]), []);
+});
 
 test("test_removed_loadable_file_is_not_a_load_failure", () => {
     // A loadable file that the lap removed is not on the disk.

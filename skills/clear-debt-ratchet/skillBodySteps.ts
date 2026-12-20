@@ -1,6 +1,7 @@
 // The numbered steps of the /clear-debt-ratchet skill body.
 import { resolve } from "node:path";
 // import type { DebtPhase } from "./debtPhases.ts";
+import { buildSplitJobLines } from "./buildSplitJobLines.ts";
 import { formatWorkflowStep } from "./formatWorkflowStep.ts";
 import { getFixWorkflowCopyPath, getPromptsFolder } from "./fixWorkflowFolder.ts";
 import { writeFixWorkflowCopy } from "./writeFixWorkflow.ts";
@@ -20,13 +21,18 @@ function getReportCommand(): string {
 }
 
 function formatSplitJob(path: string, maxFileLines: number): string {
-    return `Job for \`${path}\`:
-- Split \`${path}\` into files that each have fewer than ${maxFileLines} lines.
-- Update every import of the moved code. Find the imports with \`rg\`.
-- Move or split the tests so that each new file has a test file.
-- Do not run tests.
-- Do not commit and do not stage.`;
+    return buildSplitJobLines(path, String(maxFileLines)).join("\n");
 }
+
+// Turned off: the words are in buildSplitJobLines.ts now.
+// function formatSplitJob(path: string, maxFileLines: number): string {
+//     return `Job for \`${path}\`:
+// - Split \`${path}\` into files that each have fewer than ${maxFileLines} lines.
+// - Update every import of the moved code. Find the imports with \`rg\`.
+// - Move or split the tests so that each new file has a test file.
+// - Do not run tests.
+// - Do not commit and do not stage.`;
+// }
 
 function formatSplitJobsStep(settings: SkillBodySettings, absoluteSplitFiles: string[]): string {
     const jobs: string[] = [];

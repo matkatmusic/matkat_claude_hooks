@@ -23,7 +23,8 @@ export const MAX_FUNCTION_LINES = 15;
 const ALLOWED_NAMES = JSON.parse(readFileSync(new URL('./allowedNames.json', import.meta.url), 'utf8'));
 
 // const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(main|toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
-const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
+// const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
+const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9][a-zA-Z0-9]*)?$|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
 const FUNCTION_NAME_SELECTOR = [
   `FunctionDeclaration > Identifier.id[name!=/${VERB_WORD}/]`,
   `VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] > Identifier.id[name!=/${VERB_WORD}/]`,
@@ -159,7 +160,8 @@ const MAIN_GUARD_SELECTOR = 'IfStatement[test.type="MemberExpression"][test.obje
 const TEST_CALL_SELECTOR = 'ExpressionStatement[expression.type="CallExpression"][expression.callee.name="test"]';
 const TEST_WITHOUT_INLINE_FUNCTION_SELECTOR = 'Program > ExpressionStatement > CallExpression[callee.name="test"] > :not(ArrowFunctionExpression, FunctionExpression):last-child';
 const NAMED_FUNCTION_MESSAGE = 'Pass a named function, not an inline one.';
-export const TEST_FILE_FORM_MESSAGE = 'A test file holds only imports and test("name", () => { ... }) calls. Write code that one test uses inside that test(...) call. Move only code that two or more tests share to a helper file whose first line is // test-helpers.';
+// export const TEST_FILE_FORM_MESSAGE = 'A test file holds only imports and test("name", () => { ... }) calls. Write code that one test uses inside that test(...) call. Move only code that two or more tests share to a helper file whose first line is // test-helpers.';
+export const TEST_FILE_FORM_MESSAGE = 'A test file holds only imports and test("name", () => { ... }) calls. Move other code to a helper file whose first line is // test-helpers.';
 export const TEST_BODY_MESSAGE = 'Write the test body inside test("name", () => { ... }). Do not pass a named function.';
 const AWAIT_IMPORT_SELECTOR = 'ExpressionStatement[expression.type="AwaitExpression"][expression.argument.type="ImportExpression"]';
 const HOOK_DECLARATION_EXEMPTION = ':not([declarations.0.id.typeAnnotation.typeAnnotation.typeName.name=/^(Hook|Register)$/])';

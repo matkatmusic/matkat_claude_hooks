@@ -1,0 +1,83 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun findDebtLog.ts {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT_LOG["Run the debt report and find the debt log"]
+  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun listDebtItems.ts {debtLogPath}<br/>saves: debtList"}
+  B_FIND_DEBT["Find the style debt"]
+  %% ==props==: {"blockId":"Q_DEBT_LIST_EMPTY_CHECK","note":"check: debtList is empty"}
+  Q_DEBT_LIST_EMPTY_CHECK{{"Is the debt list empty?"}}
+  Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_DEBT_LIST_SEEN_CHECK","note":"check: debtList was seen before"}
+  Q_DEBT_LIST_SEEN_CHECK{{"Did this run see the same debt list before?"}}
+  Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_LIST_SEEN_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_FIX_DEBT","note":"do: Fix each item of this list in {repoFolder}: {debtList}<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>A file with a missing test file needs a test file beside it, with the name <file>.test.ts. The tests check the behavior of the file. Name each test test_<behavior>.<br/>When a test fails, repair the code, not the test. Do not remove a test and do not make a test weaker.<br/>Do not turn off a rule."}
+  B_FIX_DEBT["Fix the style debt"]
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests"}
+  B_RUN_FULL_SUITE["Run the full test suite"]
+  %% ==props==: {"blockId":"Q_FAILING_TESTS_EMPTY_CHECK","note":"check: failingTests is empty"}
+  Q_FAILING_TESTS_EMPTY_CHECK{{"Is the list of failing tests empty?"}}
+  Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y["Yes"]
+  Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_REPAIR_LIMIT_CHECK","note":"check: visits to Q_REPAIR_LIMIT_CHECK reach 10"}
+  Q_REPAIR_LIMIT_CHECK{{"Did this run reach this question 10 times?"}}
+  Q_CHOICE_REPAIR_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_REPAIR_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_FAULT_IN_CODE_CHECK","note":"ask: Read these failing tests and the code that they use: {failingTests}<br/>Is the fault in the code of {repoFolder}?"}
+  Q_FAULT_IN_CODE_CHECK{{"Is the fault in the code of this repo?"}}
+  Q_CHOICE_FAULT_IN_CODE_CHECK_Y["Yes"]
+  Q_CHOICE_FAULT_IN_CODE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_FIX_CODE_OF_FAILING_TESTS","note":"do: Repair the code that makes these tests fail: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>A file with a missing test file needs a test file beside it, with the name <file>.test.ts. The tests check the behavior of the file. Name each test test_<behavior>.<br/>When a test fails, repair the code, not the test. Do not remove a test and do not make a test weaker.<br/>Do not turn off a rule."}
+  B_FIX_CODE_OF_FAILING_TESTS["Repair the code of the failing tests"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left and all tests pass."}
+  B_EXIT_COMPLETE["Exit: complete"]
+  %% ==props==: {"blockId":"B_EXIT_DEBT_IS_STUCK","note":"result: This debt is still there after a repair: {debtList}"}
+  B_EXIT_DEBT_IS_STUCK["Exit: the debt is stuck"]
+  %% ==props==: {"blockId":"B_EXIT_REPAIR_LIMIT","note":"result: These tests still fail after 9 repairs: {failingTests}"}
+  B_EXIT_REPAIR_LIMIT["Exit: too many repairs"]
+  %% ==props==: {"blockId":"B_EXIT_USER_MUST_LOOK","note":"result: The fault of these tests is not in the code of the repo: {failingTests}"}
+  B_EXIT_USER_MUST_LOOK["Exit: the user must look"]
+  B_START --> B_FIND_DEBT_LOG
+  B_FIND_DEBT_LOG --> B_FIND_DEBT
+  B_FIND_DEBT --> Q_DEBT_LIST_EMPTY_CHECK
+  Q_DEBT_LIST_EMPTY_CHECK --> Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y
+  Q_DEBT_LIST_EMPTY_CHECK --> Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N
+  Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y --> B_RUN_FULL_SUITE
+  Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N --> Q_DEBT_LIST_SEEN_CHECK
+  Q_DEBT_LIST_SEEN_CHECK --> Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y
+  Q_DEBT_LIST_SEEN_CHECK --> Q_CHOICE_DEBT_LIST_SEEN_CHECK_N
+  Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y --> B_EXIT_DEBT_IS_STUCK
+  Q_CHOICE_DEBT_LIST_SEEN_CHECK_N --> B_FIX_DEBT
+  B_FIX_DEBT --> B_FIND_DEBT_LOG
+  B_RUN_FULL_SUITE --> Q_FAILING_TESTS_EMPTY_CHECK
+  Q_FAILING_TESTS_EMPTY_CHECK --> Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y
+  Q_FAILING_TESTS_EMPTY_CHECK --> Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N
+  Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y --> B_EXIT_COMPLETE
+  Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N --> Q_REPAIR_LIMIT_CHECK
+  Q_REPAIR_LIMIT_CHECK --> Q_CHOICE_REPAIR_LIMIT_CHECK_Y
+  Q_REPAIR_LIMIT_CHECK --> Q_CHOICE_REPAIR_LIMIT_CHECK_N
+  Q_CHOICE_REPAIR_LIMIT_CHECK_Y --> B_EXIT_REPAIR_LIMIT
+  Q_CHOICE_REPAIR_LIMIT_CHECK_N --> Q_FAULT_IN_CODE_CHECK
+  Q_FAULT_IN_CODE_CHECK --> Q_CHOICE_FAULT_IN_CODE_CHECK_Y
+  Q_FAULT_IN_CODE_CHECK --> Q_CHOICE_FAULT_IN_CODE_CHECK_N
+  Q_CHOICE_FAULT_IN_CODE_CHECK_Y --> B_FIX_CODE_OF_FAILING_TESTS
+  Q_CHOICE_FAULT_IN_CODE_CHECK_N --> B_EXIT_USER_MUST_LOOK
+  B_FIX_CODE_OF_FAILING_TESTS --> B_FIND_DEBT_LOG
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_FIND_DEBT_LOG,B_FIND_DEBT,B_RUN_FULL_SUITE Command
+  class B_FIX_DEBT,B_FIX_CODE_OF_FAILING_TESTS Agent-task
+  class Q_DEBT_LIST_EMPTY_CHECK,Q_DEBT_LIST_SEEN_CHECK,Q_FAILING_TESTS_EMPTY_CHECK,Q_REPAIR_LIMIT_CHECK,Q_FAULT_IN_CODE_CHECK Decision
+  class Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y,Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y,Q_CHOICE_REPAIR_LIMIT_CHECK_Y,Q_CHOICE_FAULT_IN_CODE_CHECK_Y Yes-path
+  class Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N,Q_CHOICE_DEBT_LIST_SEEN_CHECK_N,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N,Q_CHOICE_REPAIR_LIMIT_CHECK_N,Q_CHOICE_FAULT_IN_CODE_CHECK_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_DEBT_IS_STUCK,B_EXIT_REPAIR_LIMIT,B_EXIT_USER_MUST_LOOK Exit-stopped

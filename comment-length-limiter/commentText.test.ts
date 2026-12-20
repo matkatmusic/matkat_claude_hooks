@@ -19,7 +19,8 @@ test("commented-out code is left exactly as written", () => {
 
 test("a hyphenated word starting with a keyword is prose, not code", () => {
     const source = [
-        "// Sole import: the counters module (itself",
+        // "// Sole import: the counters module (itself",
+        "// The sole import is the counters module (itself",
         "// import-free), which tallies replay requests here",
         "// for those, this file and the real page already agree",
         "// class-based and type-safe callers are unaffected",
