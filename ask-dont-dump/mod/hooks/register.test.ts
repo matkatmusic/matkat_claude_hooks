@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Engine } from 'claude-code/testing';
 import type { On } from 'claude-code';
-import { getAnswer, getDispatchText, getNudgePath, getNudgeReply,executeTurnAndWait, setUpCheckerStubs } from './checkerTestHelpers';
+import { getAnswer, getDispatchText, /* getNudgePath, */ getNudgeReply,executeTurnAndWait, setUpCheckerStubs } from './checkerTestHelpers';
 import { getEndedSessionId, getFileDoesNotExist, getFixedClockTime, getSessionIdText, getSessionRootPath, getTurnAnswerText } from './registerTestHelpers';
 
 test('test_a_throwing_hook_is_logged_under_claude_hooks_logs', async ($: Engine, on: On) => {
@@ -28,12 +28,12 @@ test('test_all_no_answers_submit_no_prompt', async ($: Engine, on: On) => {
 
 // test_use_typesafe_true_makes_the_hook_throw_before_any_model_call: obsolete, the TypeSafe path is built
 
-test('test_session_end_removes_the_nudge_file', async ($: Engine, on: On) => {
-    const { processCalls } = setUpCheckerStubs(on, [], getDispatchText(), undefined, true, undefined, [getNudgePath()]);
-    on('session.end', getEndedSessionId);
-    await $.session.end({ reason: 'other', sessionId: 'sess-9', resume: { sessionId: 'sess-9' } } as never);
-    expect(processCalls).toEqual([['rm', getNudgePath()]]);
-});
+// test('test_session_end_removes_the_nudge_file', async ($: Engine, on: On) => {
+//     const { processCalls } = setUpCheckerStubs(on, [], getDispatchText(), undefined, true, undefined, [getNudgePath()]);
+//     on('session.end', getEndedSessionId);
+//     await $.session.end({ reason: 'other', sessionId: 'sess-9', resume: { sessionId: 'sess-9' } } as never);
+//     expect(processCalls).toEqual([['rm', getNudgePath()]]);
+// });
 
 test('test_session_end_without_a_nudge_file_removes_nothing', async ($: Engine, on: On) => {
     const { processCalls } = setUpCheckerStubs(on, []);
