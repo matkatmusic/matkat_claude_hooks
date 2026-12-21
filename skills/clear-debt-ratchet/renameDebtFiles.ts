@@ -9,27 +9,40 @@ import { formatImportText } from "./importText.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
 import { formatPathText } from "./pathText.ts";
-import { collectPythonChanges, isPythonPathText, listOldPythonStems, listRenamedPythonStems } from "./pythonImports.ts";
+// import { collectPythonChanges, isPythonPathText, listOldPythonStems, listRenamedPythonStems } from "./pythonImports.ts";
+import { collectPythonChanges, listOldPythonStems, listRenamedPythonStems } from "./pythonImports.ts";
 // import { listRenames, validateNewNames } from "./renameList.ts";
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits } from "./renameUnits.ts";
 import { splitUnitsByNameClash } from "./splitUnitsByNameClash.ts";
 import { listRepoFiles, readGitLines, readRepoRoot } from "./repoFiles.ts";
 
-function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {
+// function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {
+function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>, ambiguousBaseNames: Set<string>): string {
+    // const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+    // const isScript = scriptPattern.test(filePath);
+    // const importedText = isScript ? formatImportText(filePath, text, renames) : text;
+    // const pathTextPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json|toml|html|sh)$/;
+    // const isPathText = pathTextPattern.test(filePath);
+    // const isScriptPathText = pathTextPattern.test(filePath);
+    // const isPathText = isScriptPathText || isPythonPathText(filePath, renames);
+    // if (!isPathText)
+    //     return importedText;
+    // A file in a submodule can write a path from the submodule top.
+    // const holderRoot = readRepoRoot(dirname(filePath), repoRoots);
+    // const holderRootText = formatPathText(filePath, holderRoot, importedText, renames, newBaseNames);
+    // return formatPathText(filePath, repoRoot, holderRootText, renames, newBaseNames);
+    // const isBinary = text.includes("\u0000");
+    // A byte that is not valid text reads as U+FFFD, so writing the text back would change the file.
+    const isBinary = text.includes("\u0000") || text.includes("\uFFFD");
+    if (isBinary)
+        return text;
+    const holderRoot = readRepoRoot(dirname(filePath), repoRoots);
+    // One pass over the written names first: the import step then reads the new names, which it does not know as old names.
+    const pathedText = formatPathText(filePath, repoRoot, text, renames, newBaseNames, ambiguousBaseNames, holderRoot);
     const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
     const isScript = scriptPattern.test(filePath);
-    const importedText = isScript ? formatImportText(filePath, text, renames) : text;
-    const pathTextPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|json|toml|html|sh)$/;
-    // const isPathText = pathTextPattern.test(filePath);
-    const isScriptPathText = pathTextPattern.test(filePath);
-    const isPathText = isScriptPathText || isPythonPathText(filePath, renames);
-    if (!isPathText)
-        return importedText;
-    // A file in a submodule can write a path from the submodule top.
-    const holderRoot = readRepoRoot(dirname(filePath), repoRoots);
-    const holderRootText = formatPathText(filePath, holderRoot, importedText, renames, newBaseNames);
-    return formatPathText(filePath, repoRoot, holderRootText, renames, newBaseNames);
+    return isScript ? formatImportText(filePath, pathedText, renames) : pathedText;
 }
 
 export interface RepoChanges {
@@ -57,6 +70,32 @@ function listNewBaseNames(renames: Map<string, string>): Map<string, string> {
     return newBaseNames;
 }
 
+// A bare name is ambiguous when a file that keeps its name has it, or when two renamed files with it get different new names.
+function listAmbiguousBaseNames(repoFiles: string[], renames: Map<string, string>): Set<string> {
+    const ambiguousBaseNames = new Set<string>();
+    const firstNewBaseNames = new Map<string, string>();
+    for (const [oldPath, newPath] of renames) {
+        const oldBaseName = basename(oldPath);
+        const firstNewBaseName = firstNewBaseNames.get(oldBaseName);
+        const isFirstSeen = firstNewBaseName === undefined;
+        if (isFirstSeen)
+            firstNewBaseNames.set(oldBaseName, basename(newPath));
+        if (!isFirstSeen) {
+            const hasOtherNewName = firstNewBaseName !== basename(newPath);
+            if (hasOtherNewName)
+                ambiguousBaseNames.add(oldBaseName);
+        }
+    }
+    for (const repoFile of repoFiles) {
+        const isRenamed = renames.has(repoFile);
+        const keptBaseName = basename(repoFile);
+        const hasRenamedName = firstNewBaseNames.has(keptBaseName.replace(/\.js$/, ".ts"));
+        if (!isRenamed && hasRenamedName)
+            ambiguousBaseNames.add(keptBaseName);
+    }
+    return ambiguousBaseNames;
+}
+
 function addLeftoverLinesToChanges(changes: RepoChanges, filePath: string, repoRoot: string, renames: Map<string, string>, newText: string, oldStems: Set<string>): void {
     const shownPath = relative(repoRoot, renames.get(filePath) ?? filePath);
     // const leftoverLines = listLeftoverLines(filePath, shownPath, newText, oldStems);
@@ -72,15 +111,22 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pyth
     const newBaseNames = listNewBaseNames(renames);
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     const repoRoots = new Map<string, string>();
+    const repoFiles = listRepoFiles(repoRoot);
+    const ambiguousBaseNames = listAmbiguousBaseNames(repoFiles, renames);
+    const lockFilePattern = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|[^/]*\.lockb?)$/;
     // The dependency folder rule is in listRepoFiles.
     // const dependencyFolderPattern = /(^|\/)(node_modules|\.venv)\//;
-    for (const filePath of listRepoFiles(repoRoot)) {
+    // for (const filePath of listRepoFiles(repoRoot)) {
+    for (const filePath of repoFiles) {
         // const isInDependencyFolder = dependencyFolderPattern.test(relative(repoRoot, filePath));
         // if (isInDependencyFolder)
         //     continue;
+        const isLockFile = lockFilePattern.test(filePath);
+        if (isLockFile)
+            continue;
         const text = readFileSync(filePath, "utf8");
         // const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
-        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots);
+        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots, ambiguousBaseNames);
         const isChanged = newText !== text;
         if (isChanged)
             changes.newTexts.set(filePath, newText);

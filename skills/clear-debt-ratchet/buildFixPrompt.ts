@@ -31,6 +31,7 @@ export interface FixFacts {
     exportedFunctionsToName: string[];
     flaggedExportedValueNames: string[];
     kind?: import("./debtKinds.ts").DebtKind;
+    asksForPicks?: boolean;
 }
 
 interface EslintRules {

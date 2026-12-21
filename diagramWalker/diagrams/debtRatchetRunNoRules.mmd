@@ -1,19 +1,19 @@
 flowchart TD
   %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
   B_START["Start"]
-  %% ==props==: {"blockId":"B_SET_STUCK_EMPTY","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  %% ==props==: {"blockId":"B_SET_STUCK_EMPTY","note":"run: bun ../listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
   B_SET_STUCK_EMPTY["The stuck debt list starts empty"]
   %% ==props==: {"blockId":"Q_ROUND_LIMIT","note":"check: visits to Q_ROUND_LIMIT reach 20"}
   Q_ROUND_LIMIT{{"Did this run reach this question 20 times?"}}
   Q_CHOICE_ROUND_LIMIT_Y["Yes"]
   Q_CHOICE_ROUND_LIMIT_N["No"]
-  %% ==props==: {"blockId":"B_CALL_FIX_DEBT","note":"call: debtRatchetRunFixDebtFreshStuck.mmd<br/>passes: repoFolder, stuckList"}
+  %% ==props==: {"blockId":"B_CALL_FIX_DEBT","note":"call: debtRatchetRunFixDebtNoRules.mmd<br/>passes: repoFolder, stuckList"}
   B_CALL_FIX_DEBT["Find and fix the debt"]
   %% ==props==: {"blockId":"Q_FIX_DEBT_COMPLETE","note":"check: last 'call:' exited through its Exit-complete block"}
   Q_FIX_DEBT_COMPLETE{{"Did the debt loop end in the normal way?"}}
   Q_CHOICE_FIX_DEBT_COMPLETE_Y["Yes"]
   Q_CHOICE_FIX_DEBT_COMPLETE_N["No"]
-  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun ../listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_RUN_FULL_SUITE["Run the full test suite"]
   %% ==props==: {"blockId":"Q_SUITE_PASSED","note":"check: failingTests is empty"}
   Q_SUITE_PASSED{{"Does the full test suite pass?"}}
@@ -23,7 +23,7 @@ flowchart TD
   Q_SUITE_SEEN{{"Did an earlier run of the full test suite fail with the same tests?"}}
   Q_CHOICE_SUITE_SEEN_Y["Yes"]
   Q_CHOICE_SUITE_SEEN_N["No"]
-  %% ==props==: {"blockId":"B_CALL_FIX_TESTS","note":"call: clearDebtRatchetFixTests.mmd<br/>passes: repoFolder, failingTests"}
+  %% ==props==: {"blockId":"B_CALL_FIX_TESTS","note":"call: debtRatchetRunFixTestsNoRules.mmd<br/>passes: repoFolder, failingTests"}
   B_CALL_FIX_TESTS["Repair the failing tests"]
   %% ==props==: {"blockId":"Q_FIX_TESTS_COMPLETE","note":"check: last 'call:' exited through its Exit-complete block"}
   Q_FIX_TESTS_COMPLETE{{"Did the test loop repair the tests?"}}
@@ -37,7 +37,7 @@ flowchart TD
   Q_STUCK_DEBT_RETRIED{{"Did the run already retry the stuck debt?"}}
   Q_CHOICE_STUCK_DEBT_RETRIED_Y["Yes"]
   Q_CHOICE_STUCK_DEBT_RETRIED_N["No"]
-  %% ==props==: {"blockId":"B_CLEAR_STUCK","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  %% ==props==: {"blockId":"B_CLEAR_STUCK","note":"run: bun ../listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
   B_CLEAR_STUCK["Clear the stuck debt list for one retry"]
   %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left, no code needs a fix, and the full test suite passes."}
   B_EXIT_COMPLETE["Exit: complete"]
@@ -101,3 +101,8 @@ flowchart TD
   class Q_CHOICE_ROUND_LIMIT_N,Q_CHOICE_FIX_DEBT_COMPLETE_N,Q_CHOICE_SUITE_PASSED_N,Q_CHOICE_SUITE_SEEN_N,Q_CHOICE_FIX_TESTS_COMPLETE_N,Q_CHOICE_STUCK_DEBT_EMPTY_N,Q_CHOICE_STUCK_DEBT_RETRIED_N No-path
   class B_EXIT_COMPLETE Exit-complete
   class B_EXIT_DEBT_IS_STUCK,B_EXIT_SAME_SUITE_FAILS,B_EXIT_NO_TEST_REPAIRED,B_EXIT_DEBT_LOOP_FAILED,B_EXIT_ROUND_LIMIT Exit-stopped
+
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"type":"diagramWalker"}
+%%%%====

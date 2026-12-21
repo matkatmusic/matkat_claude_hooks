@@ -23,7 +23,8 @@ export function writeRepoFile(repo: string, fileName: string, text: string): voi
 
 export function executeFreshStuckWalkStart(walkName: string, repo: string): { status: number | null; stdout: string; stderr: string; walkFolder: string } {
     const walkFolder = createGitFolder();
-    const diagramPath = join(import.meta.dirname, "debtRatchetRunFreshStuck.mmd");
+    // const diagramPath = join(import.meta.dirname, "debtRatchetRunFreshStuck.mmd");
+    const diagramPath = join(import.meta.dirname, "diagrams", "debtRatchetRunFreshStuck.mmd");
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${repo}`], walkFolder);
     return { ...run, walkFolder };
 }

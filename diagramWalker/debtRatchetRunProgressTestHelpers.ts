@@ -1,4 +1,4 @@
-// test-helpers Walks debtRatchetRunProgress.mmd on small Python repos.
+// test-helpers Walks debtRatchetRunNoRules.mmd (the draft after debtRatchetRunProgress.mmd) on small Python repos.
 import { join } from "node:path";
 import { createRepoWithFiles } from "./debtCommandsTestHelpers.ts";
 import { buildPythonSourceWithLongComments, buildPythonTestForFunction, writeRepoFile } from "./debtRatchetRunFreshStuckTestHelpers.ts";
@@ -6,7 +6,9 @@ import { createGitFolder, executeWalker } from "./walkDiagramTestHelpers.ts";
 
 export function executeProgressWalkStart(walkName: string, repo: string): { status: number | null; stdout: string; stderr: string; walkFolder: string } {
     const walkFolder = createGitFolder();
-    const diagramPath = join(import.meta.dirname, "debtRatchetRunProgress.mmd");
+    // const diagramPath = join(import.meta.dirname, "debtRatchetRunProgress.mmd");
+    // const diagramPath = join(import.meta.dirname, "debtRatchetRunNoRules.mmd");
+    const diagramPath = join(import.meta.dirname, "diagrams", "debtRatchetRunNoRules.mmd");
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${repo}`], walkFolder);
     return { ...run, walkFolder };
 }

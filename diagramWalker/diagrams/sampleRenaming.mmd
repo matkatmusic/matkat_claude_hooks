@@ -1,7 +1,7 @@
 flowchart TD
   %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
   B_START["Start"]
-  %% ==props==: {"blockId":"B_FIND_BAD_NAMES","note":"run: bun listBadNames.ts {repoFolder}<br/>saves: badNames<br/>limit: 600"}
+  %% ==props==: {"blockId":"B_FIND_BAD_NAMES","note":"run: bun ../listBadNames.ts {repoFolder}<br/>saves: badNames<br/>limit: 600"}
   B_FIND_BAD_NAMES["Find the names that break the naming rule"]
   %% ==props==: {"blockId":"Q_BAD_NAMES_EMPTY_CHECK","note":"check: badNames is empty"}
   Q_BAD_NAMES_EMPTY_CHECK{{"Is the list of bad names empty?"}}

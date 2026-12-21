@@ -1,6 +1,6 @@
 // test-helpers
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createTmuxFolder } from "./tmuxFolders.ts";
 
@@ -72,6 +72,31 @@ export function createTmuxFolderWithServer(repo: string): { folder: string; serv
     const folder = createTmuxFolder(repo);
     executeShellLine(`env -u TMUX -u TMUX_PANE -C ${folder} TMUX_TMPDIR=${folder} tmux new-session -d -s left`, repo);
     return { folder, serverId: readTmuxServerId(folder) };
+}
+
+// A fake tmux: display-message gives the id of a process that ends 0.5 seconds later, and kill-server returns at once.
+export function createFakeTmuxOfSlowServer(): { binFolder: string; serverId: number } {
+    const serverId = Number(spawnSync("sh", ["-c", "sleep 0.5 >/dev/null 2>&1 & echo $!"], { encoding: "utf8" }).stdout);
+    const binFolder = mkdtempSync(`${tmpdir()}/fake-tmux-`);
+    writeFileSync(`${binFolder}/tmux`, `#!/bin/sh\ncase "$*" in *display-message*) echo ${serverId};; esac\n`, { mode: 0o755 });
+    return { binFolder, serverId };
+}
+
+export function createTmuxFolderWithSocketFile(): string {
+    const folder = mkdtempSync("/tmp/debt-tmux-");
+    mkdirSync(`${folder}/tmux-${process.getuid!()}`);
+    writeFileSync(`${folder}/tmux-${process.getuid!()}/second`, "");
+    return folder;
+}
+
+export function executeWithProgramFolderFirst(programFolder: string, action: () => void): void {
+    const oldPath = process.env.PATH;
+    process.env.PATH = `${programFolder}:${oldPath}`;
+    try {
+        action();
+    } finally {
+        process.env.PATH = oldPath;
+    }
 }
 
 export function containsProcess(processId: number): boolean {

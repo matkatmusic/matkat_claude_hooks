@@ -1,7 +1,7 @@
 flowchart TD
   %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
   B_START["Start"]
-  %% ==props==: {"blockId":"B_SET_STUCK_EMPTY","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  %% ==props==: {"blockId":"B_SET_STUCK_EMPTY","note":"run: bun ../listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
   B_SET_STUCK_EMPTY["The stuck debt list starts empty"]
   %% ==props==: {"blockId":"Q_ROUND_LIMIT","note":"check: visits to Q_ROUND_LIMIT reach 20"}
   Q_ROUND_LIMIT{{"Did this run reach this question 20 times?"}}
@@ -13,7 +13,7 @@ flowchart TD
   Q_FIX_DEBT_COMPLETE{{"Did the debt loop end in the normal way?"}}
   Q_CHOICE_FIX_DEBT_COMPLETE_Y["Yes"]
   Q_CHOICE_FIX_DEBT_COMPLETE_N["No"]
-  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_RUN_FULL_SUITE["Run the full test suite"]
   %% ==props==: {"blockId":"Q_SUITE_PASSED","note":"check: failingTests is empty"}
   Q_SUITE_PASSED{{"Does the full test suite pass?"}}
@@ -37,7 +37,7 @@ flowchart TD
   Q_STUCK_DEBT_RETRIED{{"Did the run already retry the stuck debt?"}}
   Q_CHOICE_STUCK_DEBT_RETRIED_Y["Yes"]
   Q_CHOICE_STUCK_DEBT_RETRIED_N["No"]
-  %% ==props==: {"blockId":"B_CLEAR_STUCK","note":"run: bun listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
+  %% ==props==: {"blockId":"B_CLEAR_STUCK","note":"run: bun ../listJoin.ts<br/>saves: stuckList<br/>limit: 30"}
   B_CLEAR_STUCK["Clear the stuck debt list for one retry"]
   %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left, no code needs a fix, and the full test suite passes."}
   B_EXIT_COMPLETE["Exit: complete"]

@@ -7,12 +7,26 @@ import { executeDebtWalkNext } from "./debtWalkTestHelpers.ts";
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 
 test("test_the_progress_run_diagram_has_no_problem_and_no_warning", () => {
-    const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunProgress.mmd"));
+    // const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunProgress.mmd"));
+    const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunProgress.mmd"));
     assert.deepEqual(result, { problems: [], warnings: [] });
 });
 
 test("test_the_progress_fix_debt_diagram_has_no_problem_and_no_warning", () => {
-    const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtProgress.mmd"));
+    // const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtProgress.mmd"));
+    const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtProgress.mmd"));
+    assert.deepEqual(result, { problems: [], warnings: [] });
+});
+
+test("test_the_no_rules_run_diagram_has_no_problem_and_no_warning", () => {
+    // const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunNoRules.mmd"));
+    const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunNoRules.mmd"));
+    assert.deepEqual(result, { problems: [], warnings: [] });
+});
+
+test("test_the_no_rules_fix_debt_diagram_has_no_problem_and_no_warning", () => {
+    // const result = validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtNoRules.mmd"));
+    const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtNoRules.mmd"));
     assert.deepEqual(result, { problems: [], warnings: [] });
 });
 

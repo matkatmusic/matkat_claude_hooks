@@ -38,8 +38,9 @@ import { listLeftForYouLines, readCommentLineCount, renameTexts } from "./rename
 // }
 
 test("test_read_comment_line_count_reads_the_count_of_a_real_run", () => {
-    // Run the rename with a markdown file that names a-b.ts.
-    const { run } = renameTexts({ "README.md": `run ./a-b.ts\n` });
+    // Run the rename with a markdown file that names a-b with no ending.
+    // const { run } = renameTexts({ "README.md": `run ./a-b.ts\n` });
+    const { run } = renameTexts({ "README.md": `run ./a-b\n` });
     // The markdown line is counted.
     assert.equal(readCommentLineCount(run), 1);
 });
@@ -75,8 +76,9 @@ test("test_read_comment_line_count_reads_the_count_of_a_real_run", () => {
 // }
 
 test("test_list_left_for_you_lines_lists_the_line_of_a_real_run", () => {
-    // Run the rename with a live line that names no renamed file.
-    const { run } = renameTexts({ "user.ts": `const path = "./nowhere/a-b.ts";\n` });
+    // Run the rename with a live line that names a-b with no ending.
+    // const { run } = renameTexts({ "user.ts": `const path = "./nowhere/a-b.ts";\n` });
+    const { run } = renameTexts({ "user.ts": `const path = "./nowhere/a-b";\n` });
     // One line is left for the user.
     assert.equal(listLeftForYouLines(run).length, 1);
 });

@@ -5,6 +5,7 @@ import { listTestFileCandidates } from "../../debt-ratchet/debtCompute.ts";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { executePythonScript } from "./executePythonScript.ts";
 import { isGoodPythonFileName } from "../../debt-ratchet/debtPythonTestFile.ts";
+import { RefusedRenameError } from "./refusedRenameError.ts";
 import { readRepoRoot } from "./repoFiles.ts";
 import { validateNameIsNotPackage } from "./validatePackageName.ts";
 
@@ -103,7 +104,8 @@ function validateNameIsFree(oldPath: string, newPath: string): void {
         if (isSameName) {
             const isOtherFile = entry !== basename(oldPath);
             if (isOtherFile)
-                throw new Error(`The new name is already taken: ${newPath}. Nothing is changed.`);
+                // throw new Error(`The new name is already taken: ${newPath}. Nothing is changed.`);
+                throw new RefusedRenameError(`The new name is already taken: ${newPath}. Nothing is changed.`);
         }
     }
 }
@@ -121,7 +123,8 @@ function readReservedNames(newPaths: Iterable<string>): string[] {
 function validateNameIsNotReserved(newPath: string, reservedNames: string[]): void {
     const isReservedName = reservedNames.includes(basename(newPath, ".py"));
     if (isReservedName)
-        throw new Error(`The new name is a Python keyword or a standard library name: ${newPath}. Rename it by hand.`);
+        // throw new Error(`The new name is a Python keyword or a standard library name: ${newPath}. Rename it by hand.`);
+        throw new RefusedRenameError(`The new name is a Python keyword or a standard library name: ${newPath}. Rename it by hand.`);
 }
 
 function validatePythonName(newPath: string, reservedNames: string[]): void {
@@ -137,7 +140,8 @@ export function validateNewNames(renames: Map<string, string>): void {
         const lowerNewPath = newPath.toLowerCase();
         const isUsedTwice = newPaths.has(lowerNewPath);
         if (isUsedTwice)
-            throw new Error(`Two files get the same new name: ${newPath}. Nothing is changed.`);
+            // throw new Error(`Two files get the same new name: ${newPath}. Nothing is changed.`);
+            throw new RefusedRenameError(`Two files get the same new name: ${newPath}. Nothing is changed.`);
         newPaths.add(lowerNewPath);
         validateNameIsFree(oldPath, newPath);
         const isPythonName = isPythonFile(newPath);

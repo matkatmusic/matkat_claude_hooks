@@ -6,11 +6,13 @@ import { buildPythonSourceText, buildPythonTestFileText, executeArgFormWalkStart
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 
 test("test_the_arg_form_draft_of_the_run_diagram_passes_the_check_program", () => {
-    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunArgForm.mmd")), { problems: [], warnings: [] });
+    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunArgForm.mmd")), { problems: [], warnings: [] });
+    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunArgForm.mmd")), { problems: [], warnings: [] });
 });
 
 test("test_the_arg_form_draft_of_the_fix_debt_diagram_passes_the_check_program", () => {
-    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtArgForm.mmd")), { problems: [], warnings: [] });
+    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtArgForm.mmd")), { problems: [], warnings: [] });
+    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtArgForm.mmd")), { problems: [], warnings: [] });
 });
 
 test("test_a_clean_python_repo_ends_complete_at_once_in_the_arg_form", { timeout: 300000 }, () => {

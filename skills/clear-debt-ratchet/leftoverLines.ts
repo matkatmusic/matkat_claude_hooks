@@ -22,7 +22,9 @@ function containsOldName(line: string, oldStems: Set<string>): boolean {
 function containsOldPythonName(line: string, oldPythonStems: Set<string>): boolean {
     // const pythonNamePattern = /(?:["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
     // "import name" inside a quote is code that runs later. A live import line is reported by the import step.
-    const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
+    // const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
+    // The look-behind keeps a long word from costing a scan at each letter.
+    const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(?<!\w)(\w+)\.py(?!\w)/g;
     for (const [, moduleName, fileStem] of line.matchAll(pythonNamePattern)) {
         const isOldModuleName = oldPythonStems.has(moduleName);
         if (isOldModuleName)

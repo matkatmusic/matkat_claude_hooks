@@ -1,0 +1,81 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder, failingTests"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_SET_RENAME_RESULT_EMPTY","note":"run: bun ../listJoin.ts<br/>saves: functionNameResult<br/>limit: 30"}
+  B_SET_RENAME_RESULT_EMPTY["The rename result starts empty"]
+  %% ==props==: {"blockId":"Q_REPAIR_SEEN","note":"check: failingTests was seen before"}
+  Q_REPAIR_SEEN{{"Did this loop see the same failing tests before?"}}
+  Q_CHOICE_REPAIR_SEEN_Y["Yes"]
+  Q_CHOICE_REPAIR_SEEN_N["No"]
+  %% ==props==: {"blockId":"Q_REPAIR_LIMIT","note":"check: visits to Q_REPAIR_LIMIT reach 20"}
+  Q_REPAIR_LIMIT{{"Did this loop reach this question 20 times?"}}
+  Q_CHOICE_REPAIR_LIMIT_Y["Yes"]
+  Q_CHOICE_REPAIR_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_FIX_CODE","note":"do: Repair the code that makes these tests fail in {repoFolder}: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>When a test fails, repair the code, not the test.<br/>Do not turn off a rule.<br/>Do not rename a function by hand. A program renames the functions that you pick. It also changes each place that uses them.<br/>Hand back the list of picks as one text in the value functionNamePicks. Write the list in JSON. Write each pick in this form: {\"path\":\"<file>\",\"oldName\":\"<name>\",\"newName\":\"<name>\"}<br/>The program reads each path in {repoFolder}.<br/>An empty list is normal. Then hand back the text [].<br/>The rename program printed this after your last lap: {functionNameResult}<br/>The list leftoverLines holds each place that the program could not change. Update each of these places by hand. The list refused holds each pick that the program did not apply. Read its refusal line, and pick again.<br/>saves: functionNamePicks"}
+  B_FIX_CODE["Repair the code of the failing tests"]
+  %% ==props==: {"blockId":"B_APPLY_FUNCTION_NAME_PICKS","note":"run: bun ../../skills/clear-debt-ratchet/applyFunctionNamePicks.ts<br/>arg: {repoFolder}<br/>arg: {functionNamePicks}<br/>saves: functionNameResult<br/>limit: 600"}
+  B_APPLY_FUNCTION_NAME_PICKS["Rename the picked functions"]
+  %% ==props==: {"blockId":"B_RERUN_FAILING","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  B_RERUN_FAILING["Run the tests again"]
+  %% ==props==: {"blockId":"Q_FAILING_EMPTY","note":"check: failingTests is empty"}
+  Q_FAILING_EMPTY{{"Is the list of failing tests empty?"}}
+  Q_CHOICE_FAILING_EMPTY_Y["Yes"]
+  Q_CHOICE_FAILING_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: The tests are repaired."}
+  B_EXIT_COMPLETE["Exit: the tests are repaired"]
+  %% ==props==: {"blockId":"B_EXIT_NO_TEST_REPAIRED","note":"result: The last code fix repaired no test. These tests still fail: {failingTests}"}
+  B_EXIT_NO_TEST_REPAIRED["Exit: no test repaired"]
+  %% ==props==: {"blockId":"B_EXIT_REPAIR_LIMIT","note":"result: These tests still fail after 19 repairs: {failingTests}"}
+  B_EXIT_REPAIR_LIMIT["Exit: too many repairs"]
+  B_START --> B_SET_RENAME_RESULT_EMPTY
+  B_SET_RENAME_RESULT_EMPTY --> Q_REPAIR_SEEN
+  Q_REPAIR_SEEN --> Q_CHOICE_REPAIR_SEEN_Y
+  Q_REPAIR_SEEN --> Q_CHOICE_REPAIR_SEEN_N
+  Q_CHOICE_REPAIR_SEEN_Y --> B_EXIT_NO_TEST_REPAIRED
+  Q_CHOICE_REPAIR_SEEN_N --> Q_REPAIR_LIMIT
+  Q_REPAIR_LIMIT --> Q_CHOICE_REPAIR_LIMIT_Y
+  Q_REPAIR_LIMIT --> Q_CHOICE_REPAIR_LIMIT_N
+  Q_CHOICE_REPAIR_LIMIT_Y --> B_EXIT_REPAIR_LIMIT
+  Q_CHOICE_REPAIR_LIMIT_N --> B_FIX_CODE
+  B_FIX_CODE --> B_APPLY_FUNCTION_NAME_PICKS
+  B_APPLY_FUNCTION_NAME_PICKS --> B_RERUN_FAILING
+  B_RERUN_FAILING --> Q_FAILING_EMPTY
+  Q_FAILING_EMPTY --> Q_CHOICE_FAILING_EMPTY_Y
+  Q_FAILING_EMPTY --> Q_CHOICE_FAILING_EMPTY_N
+  Q_CHOICE_FAILING_EMPTY_Y --> B_EXIT_COMPLETE
+  Q_CHOICE_FAILING_EMPTY_N --> Q_REPAIR_SEEN
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_SET_RENAME_RESULT_EMPTY,B_APPLY_FUNCTION_NAME_PICKS,B_RERUN_FAILING Command
+  class B_FIX_CODE Agent-task
+  class Q_REPAIR_SEEN,Q_REPAIR_LIMIT,Q_FAILING_EMPTY Decision
+  class Q_CHOICE_REPAIR_SEEN_Y,Q_CHOICE_REPAIR_LIMIT_Y,Q_CHOICE_FAILING_EMPTY_Y Yes-path
+  class Q_CHOICE_REPAIR_SEEN_N,Q_CHOICE_REPAIR_LIMIT_N,Q_CHOICE_FAILING_EMPTY_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_NO_TEST_REPAIRED,B_EXIT_REPAIR_LIMIT Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_FIX_CODE","outputScrollLeft":441,"outputScrollTop":641,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

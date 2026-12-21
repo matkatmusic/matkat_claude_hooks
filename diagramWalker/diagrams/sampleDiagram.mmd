@@ -1,9 +1,15 @@
 flowchart TD
   %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
   B_START["Start"]
-  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun findDebtLog.ts {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  %% ==props==: {"blockId":"B_CALL_RENAMING","note":"call: sampleRenaming.mmd<br/>passes: repoFolder"}
+  B_CALL_RENAMING["Rename the bad names"]
+  %% ==props==: {"blockId":"Q_RENAMING_COMPLETE_CHECK","note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_RENAMING_COMPLETE_CHECK{{"Did the renaming end complete?"}}
+  Q_CHOICE_RENAMING_COMPLETE_CHECK_Y["Yes"]
+  Q_CHOICE_RENAMING_COMPLETE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun ../findDebtLog.ts {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
   B_FIND_DEBT_LOG["Run the debt report and find the debt log"]
-  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun listDebtItems.ts {debtLogPath}<br/>saves: debtList"}
+  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun ../listDebtItems.ts {debtLogPath}<br/>saves: debtList<br/>limit: 600"}
   B_FIND_DEBT["Find the style debt"]
   %% ==props==: {"blockId":"Q_DEBT_LIST_EMPTY_CHECK","note":"check: debtList is empty"}
   Q_DEBT_LIST_EMPTY_CHECK{{"Is the debt list empty?"}}
@@ -15,7 +21,7 @@ flowchart TD
   Q_CHOICE_DEBT_LIST_SEEN_CHECK_N["No"]
   %% ==props==: {"blockId":"B_FIX_DEBT","note":"do: Fix each item of this list in {repoFolder}: {debtList}<br/>Do not turn off a rule."}
   B_FIX_DEBT["Fix the style debt"]
-  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests"}
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_RUN_FULL_SUITE["Run the full test suite"]
   %% ==props==: {"blockId":"Q_FAILING_TESTS_EMPTY_CHECK","note":"check: failingTests is empty"}
   Q_FAILING_TESTS_EMPTY_CHECK{{"Is the list of failing tests empty?"}}
@@ -29,17 +35,27 @@ flowchart TD
   Q_FAULT_IN_CODE_CHECK{{"Is the fault in the code of this repo?"}}
   Q_CHOICE_FAULT_IN_CODE_CHECK_Y["Yes"]
   Q_CHOICE_FAULT_IN_CODE_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_FIX_CODE_OF_FAILING_TESTS","note":"do: Repair the code that makes these tests fail: {failingTests}<br/>Do not remove a test. Do not make a test weaker."}
+  Q_CHOICE_FAULT_IN_CODE_CHECK_NONE["None of these fit"]
+  %% ==props==: {"blockId":"B_FIX_CODE_OF_FAILING_TESTS","note":"do: Repair the code that makes these tests fail: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>forgets: debtList"}
   B_FIX_CODE_OF_FAILING_TESTS["Repair the code of the failing tests"]
   %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left and all tests pass."}
   B_EXIT_COMPLETE["Exit: complete"]
+  %% ==props==: {"blockId":"B_EXIT_RENAMING_STOPPED","note":"result: The renaming stopped: {lastCallResult}"}
+  B_EXIT_RENAMING_STOPPED["Exit: the renaming stopped"]
   %% ==props==: {"blockId":"B_EXIT_DEBT_IS_STUCK","note":"result: This debt is still there after a repair: {debtList}"}
   B_EXIT_DEBT_IS_STUCK["Exit: the debt is stuck"]
   %% ==props==: {"blockId":"B_EXIT_REPAIR_LIMIT","note":"result: These tests still fail after 9 repairs: {failingTests}"}
   B_EXIT_REPAIR_LIMIT["Exit: too many repairs"]
   %% ==props==: {"blockId":"B_EXIT_USER_MUST_LOOK","note":"result: The fault of these tests is not in the code of the repo: {failingTests}"}
   B_EXIT_USER_MUST_LOOK["Exit: the user must look"]
-  B_START --> B_FIND_DEBT_LOG
+  %% ==props==: {"blockId":"B_EXIT_NO_CHOICE_FITS","note":"result: The agent found no choice that fits: {noFitReason}"}
+  B_EXIT_NO_CHOICE_FITS["Exit: no choice fits"]
+  B_START --> B_CALL_RENAMING
+  B_CALL_RENAMING --> Q_RENAMING_COMPLETE_CHECK
+  Q_RENAMING_COMPLETE_CHECK --> Q_CHOICE_RENAMING_COMPLETE_CHECK_Y
+  Q_RENAMING_COMPLETE_CHECK --> Q_CHOICE_RENAMING_COMPLETE_CHECK_N
+  Q_CHOICE_RENAMING_COMPLETE_CHECK_Y --> B_FIND_DEBT_LOG
+  Q_CHOICE_RENAMING_COMPLETE_CHECK_N --> B_EXIT_RENAMING_STOPPED
   B_FIND_DEBT_LOG --> B_FIND_DEBT
   B_FIND_DEBT --> Q_DEBT_LIST_EMPTY_CHECK
   Q_DEBT_LIST_EMPTY_CHECK --> Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y
@@ -62,22 +78,47 @@ flowchart TD
   Q_CHOICE_REPAIR_LIMIT_CHECK_N --> Q_FAULT_IN_CODE_CHECK
   Q_FAULT_IN_CODE_CHECK --> Q_CHOICE_FAULT_IN_CODE_CHECK_Y
   Q_FAULT_IN_CODE_CHECK --> Q_CHOICE_FAULT_IN_CODE_CHECK_N
+  Q_FAULT_IN_CODE_CHECK --> Q_CHOICE_FAULT_IN_CODE_CHECK_NONE
   Q_CHOICE_FAULT_IN_CODE_CHECK_Y --> B_FIX_CODE_OF_FAILING_TESTS
   Q_CHOICE_FAULT_IN_CODE_CHECK_N --> B_EXIT_USER_MUST_LOOK
+  Q_CHOICE_FAULT_IN_CODE_CHECK_NONE --> B_EXIT_NO_CHOICE_FITS
   B_FIX_CODE_OF_FAILING_TESTS --> B_FIND_DEBT_LOG
   classDef Enter fill:#79d4fb,stroke:#000000
   classDef Command fill:#ffffff,stroke:#000000
   classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Call fill:#b9a7ff,stroke:#000000
   classDef Decision fill:#ffff00,stroke:#000000
   classDef Yes-path fill:#00ff00,stroke:#000000
   classDef No-path fill:#ff0000,stroke:#000000
+  classDef None-fit-path fill:#c0c0c0,stroke:#000000
   classDef Exit-complete fill:#5df9b5,stroke:#000000
   classDef Exit-stopped fill:#ff8000,stroke:#000000
   class B_START Enter
   class B_FIND_DEBT_LOG,B_FIND_DEBT,B_RUN_FULL_SUITE Command
   class B_FIX_DEBT,B_FIX_CODE_OF_FAILING_TESTS Agent-task
-  class Q_DEBT_LIST_EMPTY_CHECK,Q_DEBT_LIST_SEEN_CHECK,Q_FAILING_TESTS_EMPTY_CHECK,Q_REPAIR_LIMIT_CHECK,Q_FAULT_IN_CODE_CHECK Decision
-  class Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y,Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y,Q_CHOICE_REPAIR_LIMIT_CHECK_Y,Q_CHOICE_FAULT_IN_CODE_CHECK_Y Yes-path
-  class Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N,Q_CHOICE_DEBT_LIST_SEEN_CHECK_N,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N,Q_CHOICE_REPAIR_LIMIT_CHECK_N,Q_CHOICE_FAULT_IN_CODE_CHECK_N No-path
+  class B_CALL_RENAMING Call
+  class Q_RENAMING_COMPLETE_CHECK,Q_DEBT_LIST_EMPTY_CHECK,Q_DEBT_LIST_SEEN_CHECK,Q_FAILING_TESTS_EMPTY_CHECK,Q_REPAIR_LIMIT_CHECK,Q_FAULT_IN_CODE_CHECK Decision
+  class Q_CHOICE_RENAMING_COMPLETE_CHECK_Y,Q_CHOICE_DEBT_LIST_EMPTY_CHECK_Y,Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_Y,Q_CHOICE_REPAIR_LIMIT_CHECK_Y,Q_CHOICE_FAULT_IN_CODE_CHECK_Y Yes-path
+  class Q_CHOICE_RENAMING_COMPLETE_CHECK_N,Q_CHOICE_DEBT_LIST_EMPTY_CHECK_N,Q_CHOICE_DEBT_LIST_SEEN_CHECK_N,Q_CHOICE_FAILING_TESTS_EMPTY_CHECK_N,Q_CHOICE_REPAIR_LIMIT_CHECK_N,Q_CHOICE_FAULT_IN_CODE_CHECK_N No-path
+  class Q_CHOICE_FAULT_IN_CODE_CHECK_NONE None-fit-path
   class B_EXIT_COMPLETE Exit-complete
-  class B_EXIT_DEBT_IS_STUCK,B_EXIT_REPAIR_LIMIT,B_EXIT_USER_MUST_LOOK Exit-stopped
+  class B_EXIT_RENAMING_STOPPED,B_EXIT_DEBT_IS_STUCK,B_EXIT_REPAIR_LIMIT,B_EXIT_USER_MUST_LOOK,B_EXIT_NO_CHOICE_FITS Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"lastSelectedNodeId":"Q_DEBT_LIST_EMPTY_CHECK","outputScrollLeft":531.5,"outputScrollTop":652,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":14,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

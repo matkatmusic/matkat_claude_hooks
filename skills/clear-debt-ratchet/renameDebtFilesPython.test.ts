@@ -34,13 +34,21 @@ test("test_a_clean_python_file_rename_gives_no_leftover_line", () => {
     assert.deepEqual([answer.leftoverLines, answer.oldPythonStems], [[], ["foo_bar"]]);
 });
 
-test("test_a_typescript_rename_leaves_python_files_unchanged", () => {
+// test("test_a_typescript_rename_leaves_python_files_unchanged", () => {
+//     // a .py file holds the string 'bad_name.ts'; rename bad_name.ts
+//     const repo = createRepo({ "bad_name.ts": "", "a.py": `NAME = "bad_name.ts"\n` });
+//     const run = executeRenameOfLog(repo, ["bad_name.ts"]);
+//     assert.equal(run.status, 0, run.stderr);
+//     // the .py text is unchanged
+//     assert.equal(readRepoFile(repo, "a.py"), `NAME = "bad_name.ts"\n`);
+// });
+test("test_a_typescript_rename_changes_the_name_in_python_files", () => {
     // a .py file holds the string 'bad_name.ts'; rename bad_name.ts
     const repo = createRepo({ "bad_name.ts": "", "a.py": `NAME = "bad_name.ts"\n` });
     const run = executeRenameOfLog(repo, ["bad_name.ts"]);
     assert.equal(run.status, 0, run.stderr);
-    // the .py text is unchanged
-    assert.equal(readRepoFile(repo, "a.py"), `NAME = "bad_name.ts"\n`);
+    // the .py text holds the new name
+    assert.equal(readRepoFile(repo, "a.py"), `NAME = "badName.ts"\n`);
 });
 
 test("test_a_rewritten_patch_target_gives_no_left_for_you_line", () => {
@@ -72,18 +80,29 @@ test("test_a_typescript_rename_keeps_a_python_patch_target", () => {
     assert.equal(readRepoFile(repo, "a.py"), text);
 });
 
-test("test_a_python_rename_treats_text_files_as_a_typescript_rename_does", () => {
-    const markdown = "Run `foo_bar.py` and `bad_name.ts`.\n";
-    const repo = createRepo({ "foo_bar.py": "", "bad_name.ts": "", "README.md": markdown, "notes.txt": "python foo_bar.py\nnode bad_name.ts\n" });
+// test("test_a_python_rename_treats_text_files_as_a_typescript_rename_does", () => {
+//     const markdown = "Run `foo_bar.py` and `bad_name.ts`.\n";
+//     const repo = createRepo({ "foo_bar.py": "", "bad_name.ts": "", "README.md": markdown, "notes.txt": "python foo_bar.py\nnode bad_name.ts\n" });
+//     const run = executeRenameOfLog(repo, ["foo_bar.py", "bad_name.ts"]);
+//     assert.equal(run.status, 0, run.stderr);
+//     // a .md line is counted and listed, for the two languages
+//     assert.equal(readRepoFile(repo, "README.md"), markdown);
+//     // assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
+//     assert.equal(JSON.parse(run.stdout).commentLineCount, 1);
+//     // assert.ok(!run.stdout.includes("leftover: README.md"), run.stdout);
+//     assert.ok(run.stdout.includes("leftover: README.md:1:"), run.stdout);
+//     // another text file gives a line, for the two languages
+//     assert.ok(run.stdout.includes("leftover: notes.txt:1:"), run.stdout);
+//     assert.ok(run.stdout.includes("leftover: notes.txt:2:"), run.stdout);
+// });
+test("test_a_python_rename_and_a_typescript_rename_both_change_text_files", () => {
+    const repo = createRepo({ "foo_bar.py": "", "bad_name.ts": "", "README.md": "Run `foo_bar.py` and `bad_name.ts`.\n", "notes.txt": "python foo_bar.py\nnode bad_name.ts\n" });
     const run = executeRenameOfLog(repo, ["foo_bar.py", "bad_name.ts"]);
     assert.equal(run.status, 0, run.stderr);
-    // a .md line is counted and listed, for the two languages
-    assert.equal(readRepoFile(repo, "README.md"), markdown);
-    // assert.ok(run.stdout.includes("comment lines with an old name: 1"), run.stdout);
-    assert.equal(JSON.parse(run.stdout).commentLineCount, 1);
-    // assert.ok(!run.stdout.includes("leftover: README.md"), run.stdout);
-    assert.ok(run.stdout.includes("leftover: README.md:1:"), run.stdout);
-    // another text file gives a line, for the two languages
-    assert.ok(run.stdout.includes("leftover: notes.txt:1:"), run.stdout);
-    assert.ok(run.stdout.includes("leftover: notes.txt:2:"), run.stdout);
+    // the .md line and the .txt lines hold the new names, for the two languages
+    assert.equal(readRepoFile(repo, "README.md"), "Run `fooBar.py` and `badName.ts`.\n");
+    assert.equal(readRepoFile(repo, "notes.txt"), "python fooBar.py\nnode badName.ts\n");
+    // no line is counted and no line is listed
+    assert.equal(JSON.parse(run.stdout).commentLineCount, 0);
+    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, []);
 });

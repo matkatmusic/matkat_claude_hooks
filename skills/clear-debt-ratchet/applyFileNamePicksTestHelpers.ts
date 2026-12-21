@@ -7,6 +7,12 @@ export function executePicks(repo: string, picks: { path: string; newStem: strin
     return spawnSync("bun", [`${import.meta.dirname}/applyFileNamePicks.ts`, JSON.stringify(picks)], { cwd: repo, encoding: "utf8" });
 }
 
+// The refusal shows its example as "<refused stem> -> <correct stem>".
+export function readExampleStem(refusalText: string): string {
+    const exampleMatch = refusalText.match(/ -> (\w+)\./);
+    return exampleMatch![1];
+}
+
 export function listFileNames(repo: string): string[] {
     const fileNames: string[] = [];
     for (const name of readdirSync(repo)) {

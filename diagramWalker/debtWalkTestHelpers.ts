@@ -16,7 +16,8 @@ export function buildPythonTestFileText(moduleName: string): string {
 // The walker starts in its own folder, so no run file lands in the repo that the walk checks.
 export function executeDebtWalkStart(walkName: string, repo: string): { status: number | null; stdout: string; stderr: string; walkFolder: string } {
     const walkFolder = createGitFolder();
-    const diagramPath = join(import.meta.dirname, "debtRatchetRun.mmd");
+    // const diagramPath = join(import.meta.dirname, "debtRatchetRun.mmd");
+    const diagramPath = join(import.meta.dirname, "diagrams", "debtRatchetRun.mmd");
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${repo}`], walkFolder);
     return { ...run, walkFolder };
 }
@@ -24,7 +25,8 @@ export function executeDebtWalkStart(walkName: string, repo: string): { status: 
 // The same walk with the new draft that uses run: and arg: lines.
 export function executeArgFormWalkStart(walkName: string, repo: string): { status: number | null; stdout: string; stderr: string; walkFolder: string } {
     const walkFolder = createGitFolder();
-    const diagramPath = join(import.meta.dirname, "debtRatchetRunArgForm.mmd");
+    // const diagramPath = join(import.meta.dirname, "debtRatchetRunArgForm.mmd");
+    const diagramPath = join(import.meta.dirname, "diagrams", "debtRatchetRunArgForm.mmd");
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${repo}`], walkFolder);
     return { ...run, walkFolder };
 }

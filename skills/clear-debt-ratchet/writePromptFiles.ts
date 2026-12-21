@@ -129,7 +129,8 @@ function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFac
 }
 
 // export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
-export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = []): [string, string][] {
+// export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = []): [string, string][] {
+export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = [], asksForPicks = false): [string, string][] {
     const promptsFolder = createEmptyPromptsFolder(projectTop);
     validateSourceFilesExist(projectTop, fixFiles);
     const factsByPath = collectSourceFacts(projectTop, log, fixFiles);
@@ -137,7 +138,8 @@ export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: str
     for (const logKey of fixFiles) {
         const sourcePath = resolve(projectTop, logKey);
         // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? []);
-        const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind);
+        // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind);
+        const facts = { ...collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind), asksForPicks };
         const hasLocalWork = containsLocalWork(facts) || lostTestFiles.includes(logKey);
         if (!hasLocalWork)
             continue;

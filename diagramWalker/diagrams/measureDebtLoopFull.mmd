@@ -1,9 +1,9 @@
 flowchart TD
   %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
   B_START["Start"]
-  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun findDebtLog.ts {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG","note":"run: bun ../findDebtLog.ts {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
   B_FIND_DEBT_LOG["Run the debt report and find the debt log"]
-  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun listDebtItems.ts {debtLogPath}<br/>saves: debtList<br/>limit: 600"}
+  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun ../listDebtItems.ts {debtLogPath}<br/>saves: debtList<br/>limit: 600"}
   B_FIND_DEBT["Find the style debt"]
   %% ==props==: {"blockId":"Q_DEBT_LIST_EMPTY_CHECK","note":"check: debtList is empty"}
   Q_DEBT_LIST_EMPTY_CHECK{{"Is the debt list empty?"}}
@@ -15,7 +15,7 @@ flowchart TD
   Q_CHOICE_DEBT_LIST_SEEN_CHECK_N["No"]
   %% ==props==: {"blockId":"B_FIX_DEBT","note":"do: Fix each item of this list in {repoFolder}: {debtList}<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>A file with a missing test file needs a test file beside it, with the name <file>.test.ts. The tests check the behavior of the file. Name each test test_<behavior>.<br/>When a test fails, repair the code, not the test. Do not remove a test and do not make a test weaker.<br/>Do not turn off a rule."}
   B_FIX_DEBT["Fix the style debt"]
-  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_RUN_FULL_SUITE["Run the full test suite"]
   %% ==props==: {"blockId":"Q_FAILING_TESTS_EMPTY_CHECK","note":"check: failingTests is empty"}
   Q_FAILING_TESTS_EMPTY_CHECK{{"Is the list of failing tests empty?"}}

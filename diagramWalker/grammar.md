@@ -2,7 +2,7 @@
 
 A diagram walker is a script that walks a diagram. The agent gets one instruction at a time.
 A diagram verifier is a program that checks a diagram before the walker uses it.
-The samples are `sampleDiagram.mmd` and `sampleRenaming.mmd`. The commands `findDebtLog.ts`, `listDebtItems.ts`, `listFailingTests.ts` and `listBadNames.ts` of the samples are in the same folder. `listBadNames.ts` prints the lines of the debt report with the message `Function names need a verb`.
+The samples are `diagrams/sampleDiagram.mmd` and `diagrams/sampleRenaming.mmd`. The commands `findDebtLog.ts`, `listDebtItems.ts`, `listFailingTests.ts` and `listBadNames.ts` of the samples are in the folder above the `diagrams` folder: a `run:` line names them as `../findDebtLog.ts`. `listBadNames.ts` prints the lines of the debt report with the message `Function names need a verb`.
 
 ## Block kinds
 

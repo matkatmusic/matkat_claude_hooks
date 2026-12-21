@@ -32,6 +32,11 @@ export function formatRenameSection(facts: FixFacts): string[] {
         // lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
         lines.push(getKeptNamesRuleLine());
     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
+    if (hasNamesToPick && facts.asksForPicks) {
+        for (const functionName of facts.exportedFunctionsToName)
+            lines.push(`Pick a new name for this function. Path: ${facts.sourcePath} Old name: ${functionName}`);
+        return lines;
+    }
     if (hasNamesToPick)
         lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
     // lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.  Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);

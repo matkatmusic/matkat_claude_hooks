@@ -2,7 +2,8 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync, rmSync } from "node:fs";
 import { listLapTestFields, listSubmoduleTests } from "./submoduleTests.ts";
-import { createRepoWithChangedSubmodule, executeCloseProgram, executeShellLine,formatPackageText, containsProcess, readTmuxFolder, readTmuxServerId } from "./submoduleTestsTestHelpers.ts";
+// import { createRepoWithChangedSubmodule, executeCloseProgram, executeShellLine,formatPackageText, containsProcess, readTmuxFolder, readTmuxServerId } from "./submoduleTestsTestHelpers.ts";
+import { createFakeTmuxOfSlowServer, createRepoWithChangedSubmodule, createTmuxFolderWithSocketFile, executeCloseProgram, executeShellLine, executeWithProgramFolderFirst, formatPackageText, containsProcess, readTmuxFolder, readTmuxServerId } from "./submoduleTestsTestHelpers.ts";
 import { removeTmuxFolder } from "./tmuxFolders.ts";
 
 test("test_the_last_test_line_closes_the_server_and_removes_the_folder", () => {
@@ -30,6 +31,17 @@ test("test_the_next_lap_closes_a_second_server_of_the_same_folder", () => {
     const serverId = readTmuxServerId(readTmuxFolder(lines), "second");
     listLapTestFields("fix", repo);
     assert.equal(containsProcess(serverId), false);
+});
+
+test("test_the_close_waits_until_the_server_process_has_exited", () => {
+    // a fake tmux answers with a server id of a process that ends 0.5 seconds later, and kill-server returns at once
+    const { binFolder, serverId } = createFakeTmuxOfSlowServer();
+    const folder = createTmuxFolderWithSocketFile();
+    // the close of the folder runs with the fake tmux first on the path
+    executeWithProgramFolderFirst(binFolder, removeTmuxFolder.bind(undefined, folder));
+    // the server process is gone when the close returns
+    assert.equal(containsProcess(serverId), false);
+    rmSync(binFolder, { recursive: true });
 });
 
 test("test_the_next_lap_removes_a_folder_with_a_dead_server_socket", () => {
