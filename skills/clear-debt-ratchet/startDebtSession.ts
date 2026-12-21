@@ -1,0 +1,79 @@
+import { createHash } from "node:crypto";
+import { basename, join } from "node:path";
+import { buildSingleChatName } from "../../claude-tmux/individualSession/singleChat.ts";
+import { formatShellWord } from "../../diagramWalker/formatShellWord.ts";
+import { createRealDebtSessionSteps, type DebtSessionSteps } from "./debtSessionSteps.ts";
+
+function getWalkerPath(): string {
+    return join(import.meta.dirname, "..", "..", "diagramWalker", "walkDiagram.ts");
+}
+
+function getMainDiagramPath(): string {
+    return join(import.meta.dirname, "..", "..", "diagramWalker", "diagrams", "debtRatchetRunHelpers.mmd");
+}
+
+function getClaudeTmuxPath(): string {
+    return join(import.meta.dirname, "..", "..", "claude-tmux", "runClaudeTmux.ts");
+}
+
+export function validateHelperCount(helperCountInput: number | string): number {
+    const helperCountText = String(helperCountInput).trim();
+    const isWholeNumber = /^\d+$/.test(helperCountText);
+    if (!isWholeNumber)
+        throw new Error(`The helper count needs a whole number of 1 or more, but got "${helperCountText}"`);
+    const helperCount = Number(helperCountText);
+    if (helperCount < 1)
+        throw new Error(`The helper count needs a whole number of 1 or more, but got "${helperCountText}"`);
+    return helperCount;
+}
+
+// The short hash keeps two repos with the same folder name apart. tmux dislikes dots and colons in a name.
+export function buildDebtSessionName(gitRoot: string): string {
+    const folderName = basename(gitRoot).replaceAll(/[^A-Za-z0-9_-]/g, "-");
+    const pathHasher = createHash("sha1");
+    pathHasher.update(gitRoot);
+    const pathHashHex = pathHasher.digest("hex");
+    return `debt-${folderName}-${pathHashHex.slice(0, 6)}`;
+}
+
+export function buildClaudeTmuxCommand(sessionName: string, helperCount: number): string[] {
+    return ["bun", getClaudeTmuxPath(),"--name", sessionName, "--model", "sonnet", "--numHelpers", String(helperCount)];
+}
+
+export function buildOverseerPrompt(sessionName: string, gitRoot: string, helperCount: number): string {
+    const walkerWords = ["bun", `--cwd=${gitRoot}`, getWalkerPath(), "start", getMainDiagramPath(),sessionName, `repoFolder=${gitRoot}`, `helperCount=${helperCount}`];
+    const shellWords: string[] = [];
+    for (const walkerWord of walkerWords)
+        shellWords.push(formatShellWord(walkerWord));
+    return [
+        "Start the walk now. Run this command:",
+        shellWords.join(" "),
+        "Then do what the walker prints.",
+        `The helper chats are the other chats of the tmux session ${sessionName}. Find their names with ListAgents.`,
+    ].join("\n");
+}
+
+export function launchDebtSession(helperCountInput: number | string, steps: DebtSessionSteps): string {
+    const helperCount = validateHelperCount(helperCountInput);
+    const gitRoot = steps.findGitRoot();
+    const sessionName = buildDebtSessionName(gitRoot);
+    const isSessionTaken = steps.isSessionTaken(sessionName);
+    if (isSessionTaken)
+        throw new Error(`The tmux session ${sessionName} already exists`);
+    steps.launchClaudeTmux(buildClaudeTmuxCommand(sessionName, helperCount), gitRoot);
+    const overseerPane = steps.findOverseerPane(sessionName);
+    const overseerChatName = buildSingleChatName(sessionName, 1);
+    steps.waitForChatReady(overseerPane, overseerChatName);
+    steps.sendTextToChat(overseerPane, overseerChatName, buildOverseerPrompt(sessionName, gitRoot, helperCount));
+    steps.spawnWatcher(sessionName, gitRoot);
+    return sessionName;
+}
+
+function main(): void {
+    const helperCountText = process.argv[2];
+    const sessionName = launchDebtSession(helperCountText, createRealDebtSessionSteps(process.cwd()));
+    console.log(sessionName);
+}
+
+if (import.meta.main)
+    main();

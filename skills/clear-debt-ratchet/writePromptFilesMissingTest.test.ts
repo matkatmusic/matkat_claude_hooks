@@ -67,6 +67,11 @@ test("test_a_typescript_test_file_gets_no_new_test_section", () => {
     assertPromptHasNoNewTestSection(run);
 });
 
+test("test_a_python_part_file_with_no_test_gets_its_own_exact_test_file", () => {
+    const run = writePromptsOfMissingTest({ "foo.py": "x\n", "test_foo.py": "x\n" }, "fooPart2.py");
+    assertPromptNamesNewTest(run, "test_fooPart2.py");
+});
+
 test("test_the_picks_form_gives_the_new_test_file_for_a_python_file_with_a_voices_test_file", () => {
     const run = writePromptsOfMissingTest({ "test_fooVoices.py": "x\n" }, "foo.py", true);
     assertPromptNamesNewTest(run, "test_foo.py");

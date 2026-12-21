@@ -1,5 +1,6 @@
 // Test files that share an import form one group, cut into chunks of 4 files.
 import { listTestRepairJobs, type FailingTest, type TestRepairJob } from "./listTestRepairBatches.ts";
+import type { BatchableJob } from "./exportedValueJobs.ts";
 
 export interface TestRepairChunk {
     jobs: TestRepairJob[];
@@ -31,7 +32,8 @@ function findRoot(parents: number[], index: number): number {
 }
 
 // Two jobs that list the same file are linked. The link is transitive.
-function listJobLinkParents(jobs: TestRepairJob[]): number[] {
+// function listJobLinkParents(jobs: TestRepairJob[]): number[] {
+function listJobLinkParents<Job extends BatchableJob>(jobs: Job[]): number[] {
     const parents: number[] = [];
     const firstIndexByFile = new Map<string, number>();
     for (const [index, job] of jobs.entries()) {
@@ -45,9 +47,10 @@ function listJobLinkParents(jobs: TestRepairJob[]): number[] {
     return parents;
 }
 
-function listJobGroups(jobs: TestRepairJob[]): TestRepairJob[][] {
+// function listJobGroups(jobs: TestRepairJob[]): TestRepairJob[][] {
+export function listJobGroups<Job extends BatchableJob>(jobs: Job[]): Job[][] {
     const parents = listJobLinkParents(jobs);
-    const groupsByRoot = new Map<number, TestRepairJob[]>();
+    const groupsByRoot = new Map<number, Job[]>();
     for (const [index, job] of jobs.entries()) {
         const root = findRoot(parents, index);
         const group = groupsByRoot.get(root) ?? [];

@@ -83,7 +83,7 @@ The note of B_FIX_DEBT in `debtRatchetRunFixDebtProgress.mmd` says "A file that 
 
 Not proved: that an agent split `test_transcribeDiarizeMain.py` by hand and left no file with the exact name.
 
-This fault is in shared tool code. It can stop each of the 7 sets. The repair is open.
+This fault is in shared tool code. It can stop each of the 7 sets. The user ruled on 2026-12-21 that the prompt writer follows the debt check. The repair was made after the audit, so the 7 walks ran with the fault.
 
 ## 5. Items that each chat left or flagged
 
