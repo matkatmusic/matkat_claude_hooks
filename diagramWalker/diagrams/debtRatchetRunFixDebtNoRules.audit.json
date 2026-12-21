@@ -1,0 +1,24 @@
+{
+    "diagramPath": "/Users/matkatmusicllc/Programming/dotfiles/claude/claude_hooks/diagramWalker/diagrams/debtRatchetRunFixDebtNoRules.mmd",
+    "auditedBlocks": [
+        {
+            "BlockID": "B_FIX_DEBT",
+            "Does the note tell the agent to do something by hand that a program can do?": {
+                "answer": "Yes",
+                "otherAnswer": "It does describe that specific commands should be run by the agent.  Those commands should probably become Command Blocks that the diagramWalker.ts already calls programmatically.  \nIt also says \"Run Next when you are done.\", which  ambugiously describes as what 'Next' means."
+            },
+            "Does the note state a rule that a script enforces? Example: \"a function name starts with a verb\". Such a rule must come from the script's output, not from the note.": {
+                "answer": "No",
+                "otherAnswer": ""
+            },
+            "Is something missing, so the agent can decide to skip debt?": {
+                "answer": "No",
+                "otherAnswer": ""
+            },
+            "Are the words clear to an agent that sees only this note?": {
+                "answer": "No",
+                "otherAnswer": "not entirely.  \n\"Next\" in 'Run next' is not defined, and should be. \n\"An empty list is normal.\" is very vague.  there are two items listed prior to it that 'empty list' could be referring to:\n`{promptFiles}` or `{debtList}` and there is no language that enables deciding.   Be clear in the instructions what the agent must follow."
+            }
+        }
+    ]
+}

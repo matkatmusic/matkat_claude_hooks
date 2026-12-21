@@ -77,16 +77,26 @@ function collectMissingTestFacts(files: Record<string, string>, sourceFile: stri
     return collectFixFacts(`${repo}/${sourceFile}`, repo, createDetail({ missingTest: true }), sourceFacts, []);
 }
 
-test("test_python_split_test_files_mean_no_new_test_file", () => {
+// test("test_python_split_test_files_mean_no_new_test_file", () => {
+//     const facts = collectMissingTestFacts({ "foo.py": "x\n", "test_fooBar.py": "x\n", "test_fooBaz.py": "x\n" }, "foo.py");
+//     assert.equal(facts.isNewTestFile, false);
+//     assert.deepEqual(facts.functionsToTest, []);
+// });
+test("test_python_split_test_files_do_not_count_as_the_test_file", () => {
     const facts = collectMissingTestFacts({ "foo.py": "x\n", "test_fooBar.py": "x\n", "test_fooBaz.py": "x\n" }, "foo.py");
-    assert.equal(facts.isNewTestFile, false);
-    assert.deepEqual(facts.functionsToTest, []);
+    assert.equal(facts.isNewTestFile, true);
+    assert.deepEqual(facts.functionsToTest, ["getA"]);
 });
 
-test("test_typescript_split_test_files_mean_no_new_test_file", () => {
+// test("test_typescript_split_test_files_mean_no_new_test_file", () => {
+//     const facts = collectMissingTestFacts({ "foo.ts": "x\n", "fooBar.test.ts": "x\n" }, "foo.ts");
+//     assert.equal(facts.isNewTestFile, false);
+//     assert.deepEqual(facts.functionsToTest, []);
+// });
+test("test_typescript_split_test_files_do_not_count_as_the_test_file", () => {
     const facts = collectMissingTestFacts({ "foo.ts": "x\n", "fooBar.test.ts": "x\n" }, "foo.ts");
-    assert.equal(facts.isNewTestFile, false);
-    assert.deepEqual(facts.functionsToTest, []);
+    assert.equal(facts.isNewTestFile, true);
+    assert.deepEqual(facts.functionsToTest, ["getA"]);
 });
 
 test("test_python_test_files_with_a_digit_or_lowercase_letter_after_the_stem_are_not_split_files", () => {

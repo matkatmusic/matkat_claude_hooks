@@ -1,6 +1,7 @@
 // Computes the facts of one fix prompt.
-import { readFileSync, readdirSync } from "node:fs";
-import { basename, dirname } from "node:path";
+// import { readFileSync, readdirSync } from "node:fs";
+// import { basename, dirname } from "node:path";
+import { readFileSync } from "node:fs";
 import { getEslintLineEnd, type EslintMessage } from "../../debt-ratchet/debtEslint.ts";
 import type { SourceFacts, UntestableFunction } from "./sourceFacts.ts";
 import type { DebtLog } from "./orderDebtFixes.ts";
@@ -101,34 +102,36 @@ function listEslintMessagesOfDetail(sourcePath: string, detail: DebtLog["details
     return eslintMessages;
 }
 
-// A split test file has an uppercase letter right after the stem: test_fooBar.py or fooBar.test.ts for foo.
-function hasSplitTestFile(newTestPath: string): boolean {
-    const newTestName = basename(newTestPath);
-    const isPythonTest = newTestName.endsWith(".py");
-    const isSpecTest = newTestName.endsWith(".spec.ts");
-    const suffix = isPythonTest ? ".py" : isSpecTest ? ".spec.ts" : ".test.ts";
-    const prefix = newTestName.slice(0, newTestName.length - suffix.length);
-    let hasSplit = false;
-    for (const fileName of readdirSync(dirname(newTestPath))) {
-        const hasPrefix = fileName.startsWith(prefix);
-        if (hasPrefix) {
-            const hasSuffix = fileName.endsWith(suffix);
-            if (hasSuffix) {
-                const nextCharacter = fileName.charAt(prefix.length);
-                const isUpperCase = /^[A-Z]$/.test(nextCharacter);
-                if (isUpperCase)
-                    hasSplit = true;
-            }
-        }
-    }
-    return hasSplit;
-}
+// The debt check counts only the exact test file name, so the prompt writer does the same.
+// // A split test file has an uppercase letter right after the stem: test_fooBar.py or fooBar.test.ts for foo.
+// function hasSplitTestFile(newTestPath: string): boolean {
+//     const newTestName = basename(newTestPath);
+//     const isPythonTest = newTestName.endsWith(".py");
+//     const isSpecTest = newTestName.endsWith(".spec.ts");
+//     const suffix = isPythonTest ? ".py" : isSpecTest ? ".spec.ts" : ".test.ts";
+//     const prefix = newTestName.slice(0, newTestName.length - suffix.length);
+//     let hasSplit = false;
+//     for (const fileName of readdirSync(dirname(newTestPath))) {
+//         const hasPrefix = fileName.startsWith(prefix);
+//         if (hasPrefix) {
+//             const hasSuffix = fileName.endsWith(suffix);
+//             if (hasSuffix) {
+//                 const nextCharacter = fileName.charAt(prefix.length);
+//                 const isUpperCase = /^[A-Z]$/.test(nextCharacter);
+//                 if (isUpperCase)
+//                     hasSplit = true;
+//             }
+//         }
+//     }
+//     return hasSplit;
+// }
 
 function isTestFileMissing(sourcePath: string, projectTop: string, detail: DebtLog["details"][string]): boolean {
     if (!detail.missingTest)
         return false;
-    const hasSplit = hasSplitTestFile(getNewTestPath(sourcePath, projectTop));
-    return !hasSplit;
+    // const hasSplit = hasSplitTestFile(getNewTestPath(sourcePath, projectTop));
+    // return !hasSplit;
+    return true;
 }
 
 function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[], kind: FixFacts["kind"]): Pick<FixFacts,"sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {

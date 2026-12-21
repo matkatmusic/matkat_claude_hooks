@@ -1,0 +1,12 @@
+{
+    "diagramPath": "/Users/matkatmusicllc/Programming/dotfiles/claude/claude_hooks/diagramWalker/diagrams/debtRatchetRunFixTestsNoRules.mmd",
+    "auditedBlocks": [
+        {
+            "BlockID": "B_FIX_CODE",
+            "Does the note tell the agent to do something by hand that a program can do?": "No",
+            "Does the note state a rule that a script enforces? Example: \"a function name starts with a verb\". Such a rule must come from the script's output, not from the note.": "No",
+            "Is something missing, so the agent can decide to skip debt?": "No",
+            "Are the words clear to an agent that sees only this note?": null
+        }
+    ]
+}
