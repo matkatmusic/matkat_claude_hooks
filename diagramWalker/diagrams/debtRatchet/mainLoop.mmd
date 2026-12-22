@@ -1,0 +1,120 @@
+flowchart TD
+  B_ENTER[Enter]
+  %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
+  Q_NEW_3{{"all tests pass?"}}
+  Q_CHOICE_NEW_3_Y["Yes"]
+  Q_CHOICE_NEW_3_N["No"]
+  B_NEW_8 --> Q_NEW_3
+  Q_NEW_3 --> Q_CHOICE_NEW_3_Y
+  Q_NEW_3 --> Q_CHOICE_NEW_3_N
+  Q_CHOICE_NEW_3_N --> B_NEW_10
+  %% ==props==: {"blockId":"B_NEW_12","enabled":true}
+  B_NEW_12["make debt-ratchet log"]
+  %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
+  Q_NEW_4{{"any debt?"}}
+  Q_CHOICE_NEW_4_Y["Yes"]
+  Q_CHOICE_NEW_4_N["No"]
+  B_NEW_12 --> Q_NEW_4
+  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
+  Q_NEW_4 --> Q_CHOICE_NEW_4_N
+  Q_CHOICE_NEW_4_N --> B_NEW_9
+  B_ENTER --> B_NEW_5
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
+  Q_NEW_1{{"any debt?"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  B_NEW_5 --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  Q_CHOICE_NEW_1_N --> B_NEW_8
+  B_NEW_7 --> B_NEW_5
+  %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
+  Q_NEW_2{{"did a previous round change the code?"}}
+  Q_CHOICE_NEW_2_Y["Yes"]
+  Q_CHOICE_NEW_2_N["No"]
+  Q_CHOICE_NEW_3_Y --> Q_NEW_2
+  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
+  Q_NEW_2 --> Q_CHOICE_NEW_2_N
+  Q_CHOICE_NEW_2_Y --> B_NEW_12
+  Q_CHOICE_NEW_2_N --> B_NEW_9
+  B_NEW_10 --> B_NEW_1
+  Q_CHOICE_NEW_4_Y --> B_NEW_2
+  Q_CHOICE_NEW_1_Y --> B_NEW_3
+  %% ==props==: {"blockId":"Q_NEW_5","enabled":true}
+  Q_NEW_5{{"Is the debt the same as previously seen debt?"}}
+  Q_CHOICE_NEW_5_Y["Yes"]
+  Q_CHOICE_NEW_5_N["No"]
+  B_NEW_2 --> Q_NEW_5
+  Q_NEW_5 --> Q_CHOICE_NEW_5_Y
+  Q_NEW_5 --> Q_CHOICE_NEW_5_N
+  Q_CHOICE_NEW_5_N --> B_NEW_3
+  Q_CHOICE_NEW_5_Y --> B_NEW_4
+  %% ==props==: {"blockId":"Q_NEW_6","enabled":true}
+  Q_NEW_6{{"has an attempt to fix this debt already occurred in a previous round?"}}
+  Q_CHOICE_NEW_6_Y["Yes"]
+  Q_CHOICE_NEW_6_N["No"]
+  B_NEW_4 --> Q_NEW_6
+  Q_NEW_6 --> Q_CHOICE_NEW_6_Y
+  Q_NEW_6 --> Q_CHOICE_NEW_6_N
+  Q_CHOICE_NEW_6_Y --> B_NEW_6
+  B_NEW_9 --> B_NEW_11
+  Q_CHOICE_NEW_6_N --> B_NEW_3
+  B_NEW_6 --> B_NEW_7
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_NEW_3,Q_NEW_4,Q_NEW_1,Q_NEW_2,Q_NEW_5,Q_NEW_6 Decision
+class Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_NEW_5_Y,Q_CHOICE_NEW_6_Y Yes-path
+class Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_2_N,Q_CHOICE_NEW_5_N,Q_CHOICE_NEW_6_N No-path
+class B_NEW_10,B_NEW_7 Call
+class B_NEW_5,B_NEW_8,B_NEW_12,B_NEW_1,B_NEW_3,B_NEW_2,B_NEW_11,B_NEW_6 Command
+class B_NEW_9 Exit-complete
+  %% ==props==: {"blockId":"B_NEW_5","enabled":true}
+  B_NEW_5["make debt-ratchet log"]
+  %% ==props==: {"blockId":"B_NEW_7","enabled":true,"note":"call: clearDebtUsingAgents.mmd"}
+  B_NEW_7["clear debt using agents"]
+  %% ==props==: {"blockId":"B_NEW_8","enabled":true}
+  B_NEW_8["run suite"]
+  %% ==props==: {"blockId":"B_NEW_10","enabled":true,"note":"call: ~/Programming/dotfiles/claude/claude_hooks/diagramWalker/diagrams/clearDebtRatchetFixTests.mmd<br/>passes: repoFolder, failingTests"}
+  B_NEW_10["fix code used by tests"]
+  B_NEW_9["all done"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+  %% ==props==: {"blockId":"B_NEW_1","enabled":true}
+  B_NEW_1["note that the previous round changed code"]
+  B_NEW_1 --> B_NEW_5
+  %% ==props==: {"blockId":"B_NEW_2","enabled":true}
+  B_NEW_2["Note if the debt is the same debt as an earlier round"]
+  %% ==props==: {"blockId":"B_NEW_3","enabled":true}
+  B_NEW_3["add debt to debt-queue"]
+  B_NEW_3 --> B_NEW_7
+  B_NEW_4["Try to fix it one more time, otherwise bail"]
+  %% ==props==: {"blockId":"B_NEW_6","enabled":true}
+  B_NEW_6["remove previously-attempted-debt from queue, add it to 'needs attention' list."]
+  %% ==props==: {"blockId":"B_NEW_11","enabled":true}
+  B_NEW_11["Print out 'needs attention' list. <br/>print out results (token count, duration, number of agents used)"]
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_10","outputScrollLeft":1141.5,"outputScrollTop":861,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

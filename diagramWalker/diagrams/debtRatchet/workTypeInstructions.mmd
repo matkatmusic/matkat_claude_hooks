@@ -1,0 +1,103 @@
+flowchart TD
+  B_ENTER[Enter]
+  %% ==props==: {"blockId":"Q_FILE_RENAME_TYPE","enabled":true}
+  Q_FILE_RENAME_TYPE{{"Is the work type 'file rename'?"}}
+  Q_CHOICE_FILE_RENAME_TYPE_Y["Yes"]
+  Q_CHOICE_FILE_RENAME_TYPE_N["No"]
+  B_ENTER --> Q_FILE_RENAME_TYPE
+  Q_FILE_RENAME_TYPE --> Q_CHOICE_FILE_RENAME_TYPE_Y
+  Q_FILE_RENAME_TYPE --> Q_CHOICE_FILE_RENAME_TYPE_N
+  %% ==props==: {"blockId":"Q_WORK_TYPE_FILE_LENGTH","enabled":true}
+  Q_WORK_TYPE_FILE_LENGTH{{"is the work type 'file length'?"}}
+  Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y["Yes"]
+  %% ==props==: {"blockId":"Q_CHOICE_WORK_TYPE_FILE_LENGTH_N","width":218,"height":56}
+  Q_CHOICE_WORK_TYPE_FILE_LENGTH_N["No"]
+  Q_CHOICE_FILE_RENAME_TYPE_N --> Q_WORK_TYPE_FILE_LENGTH
+  Q_WORK_TYPE_FILE_LENGTH --> Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y
+  Q_WORK_TYPE_FILE_LENGTH --> Q_CHOICE_WORK_TYPE_FILE_LENGTH_N
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
+  Q_NEW_1{{"is the work type 'function name'?"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  Q_CHOICE_WORK_TYPE_FILE_LENGTH_N --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
+  Q_NEW_2{{"is the work type 'function length'?"}}
+  Q_CHOICE_NEW_2_Y["Yes"]
+  Q_CHOICE_NEW_2_N["No"]
+  Q_CHOICE_NEW_1_N --> Q_NEW_2
+  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
+  Q_NEW_2 --> Q_CHOICE_NEW_2_N
+  %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
+  Q_NEW_3{{"is the work type 'test name'?"}}
+  Q_CHOICE_NEW_3_Y["Yes"]
+  Q_CHOICE_NEW_3_N["No"]
+  Q_CHOICE_NEW_2_N --> Q_NEW_3
+  Q_NEW_3 --> Q_CHOICE_NEW_3_Y
+  Q_NEW_3 --> Q_CHOICE_NEW_3_N
+  %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
+  Q_NEW_4{{"is the work type 'missing test'?"}}
+  Q_CHOICE_NEW_4_Y["Yes"]
+  Q_CHOICE_NEW_4_N["No"]
+  Q_CHOICE_NEW_3_N --> Q_NEW_4
+  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
+  Q_NEW_4 --> Q_CHOICE_NEW_4_N
+  %% ==props==: {"blockId":"Q_NEW_5","enabled":true}
+  Q_NEW_5{{"is the work type 'any other debt'?"}}
+  Q_CHOICE_NEW_5_Y["Yes"]
+  Q_CHOICE_NEW_5_N["No"]
+  Q_CHOICE_NEW_4_N --> Q_NEW_5
+  Q_NEW_5 --> Q_CHOICE_NEW_5_Y
+  Q_NEW_5 --> Q_CHOICE_NEW_5_N
+  Q_CHOICE_NEW_5_N --> B_FAILED_TO_FIND_DEBT
+  Q_CHOICE_NEW_4_Y --> B_MISSING_TEST_INSTRUCTIONS
+  Q_CHOICE_NEW_5_Y --> B_ANY_OTHER_DEBT_INSTRUCTIONS
+  Q_CHOICE_NEW_3_Y --> B_TEST_NAME_INSTRUCTIONS
+  Q_CHOICE_NEW_1_Y --> B_FUNCTION_NAME_INSTRUCTIONS
+  Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y --> B_FILE_LENGTH_INSTRUCTIONS
+  Q_CHOICE_FILE_RENAME_TYPE_Y --> B_RENAME_FILE_INSTRUCTIONS
+  Q_CHOICE_NEW_2_Y --> B_FUNCTION_LENGTH_INSTRUCTIONS
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_FILE_RENAME_TYPE,Q_WORK_TYPE_FILE_LENGTH,Q_NEW_1,Q_NEW_2,Q_NEW_3,Q_NEW_4,Q_NEW_5 Decision
+class Q_CHOICE_FILE_RENAME_TYPE_Y,Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_NEW_5_Y Yes-path
+class Q_CHOICE_FILE_RENAME_TYPE_N,Q_CHOICE_WORK_TYPE_FILE_LENGTH_N,Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_2_N,Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_NEW_5_N No-path
+class B_FAILED_TO_FIND_DEBT Exit-stopped
+class B_ANY_OTHER_DEBT_INSTRUCTIONS,B_MISSING_TEST_INSTRUCTIONS,B_TEST_NAME_INSTRUCTIONS,B_FUNCTION_LENGTH_INSTRUCTIONS,B_FUNCTION_NAME_INSTRUCTIONS,B_FILE_LENGTH_INSTRUCTIONS,B_RENAME_FILE_INSTRUCTIONS Exit-complete
+  B_FAILED_TO_FIND_DEBT["return a failure: unknown work type"]
+  B_MISSING_TEST_INSTRUCTIONS["return the instructions for how to rectify debt related to a missing test."]
+  B_ANY_OTHER_DEBT_INSTRUCTIONS["return the instructions for how to rectify debt related to any other debt"]
+  B_TEST_NAME_INSTRUCTIONS["return the instructions for how to rectify debt related to a test name"]
+  B_FUNCTION_NAME_INSTRUCTIONS["return the instructions for how to rectify debt related to function names"]
+  B_FILE_LENGTH_INSTRUCTIONS["return the instructions for how to rectify debt related to file length"]
+  B_RENAME_FILE_INSTRUCTIONS["return the instructions for how to rectify debt related to file names"]
+  B_FUNCTION_LENGTH_INSTRUCTIONS["return the instructions for how to rectify debt related to function length"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":1439,"outputScrollTop":1377.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

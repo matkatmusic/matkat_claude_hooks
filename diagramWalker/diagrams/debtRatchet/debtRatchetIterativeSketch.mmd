@@ -1,0 +1,319 @@
+flowchart TD
+  B_ENTER[Enter]
+  B_ENTER --> B_GENERATE_DEBT_LOG
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
+  Q_NEW_1{{"any file length debt?"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  B_NEW_2 --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  B_NEW_3 --> B_NEW_4
+  %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
+  Q_NEW_2{{"any files left in the list of file-length debt?"}}
+  Q_CHOICE_NEW_2_Y["Yes"]
+  Q_CHOICE_NEW_2_N["No"]
+  Q_CHOICE_NEW_1_Y --> Q_NEW_2
+  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
+  Q_NEW_2 --> Q_CHOICE_NEW_2_N
+  Q_CHOICE_NEW_2_Y --> B_NEW_3
+  %% ==props==: {"blockId":"Q_RENAME_DEBT","enabled":true}
+  Q_RENAME_DEBT{{"any file rename debt?"}}
+  Q_CHOICE_RENAME_DEBT_Y["Yes"]
+  Q_CHOICE_RENAME_DEBT_N["No"]
+  B_CHECK_FOR_RENAME_DEBT --> Q_RENAME_DEBT
+  Q_RENAME_DEBT --> Q_CHOICE_RENAME_DEBT_Y
+  Q_RENAME_DEBT --> Q_CHOICE_RENAME_DEBT_N
+  %% ==props==: {"blockId":"Q_RENAME_DEBT_FILES_LIST_EMPTY","enabled":true}
+  Q_RENAME_DEBT_FILES_LIST_EMPTY{{"any files in the list of file-rename debt?"}}
+  Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_Y["Yes"]
+  Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_N["No"]
+  Q_CHOICE_RENAME_DEBT_Y --> Q_RENAME_DEBT_FILES_LIST_EMPTY
+  Q_RENAME_DEBT_FILES_LIST_EMPTY --> Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_Y
+  Q_RENAME_DEBT_FILES_LIST_EMPTY --> Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_N
+  Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_Y --> B_HANDLE_FILE_RENAME_DEBT
+  B_HANDLE_FILE_RENAME_DEBT --> Q_RENAME_DEBT_FILES_LIST_EMPTY
+  Q_CHOICE_RENAME_DEBT_N --> B_NEW_2
+  Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_N --> B_NEW_2
+  %% ==props==: {"blockId":"Q_ANY_FUNCTION_NAME_DEBT","enabled":true}
+  Q_ANY_FUNCTION_NAME_DEBT{{"any function name debt left?"}}
+  Q_CHOICE_ANY_FUNCTION_NAME_DEBT_Y["Yes"]
+  Q_CHOICE_ANY_FUNCTION_NAME_DEBT_N["No"]
+  B_NEW_8 --> Q_ANY_FUNCTION_NAME_DEBT
+  Q_ANY_FUNCTION_NAME_DEBT --> Q_CHOICE_ANY_FUNCTION_NAME_DEBT_Y
+  Q_ANY_FUNCTION_NAME_DEBT --> Q_CHOICE_ANY_FUNCTION_NAME_DEBT_N
+  Q_CHOICE_ANY_FUNCTION_NAME_DEBT_Y --> B_NEW_9
+  B_NEW_9 --> Q_ANY_FUNCTION_NAME_DEBT
+  Q_CHOICE_NEW_2_N --> B_NEW_8
+  Q_CHOICE_ANY_FUNCTION_NAME_DEBT_N --> B_NEW_10
+  %% ==props==: {"blockId":"Q_ANY_FUNCTION_LENGTH_DEBT","enabled":true}
+  Q_ANY_FUNCTION_LENGTH_DEBT{{"Any function length debt?"}}
+  Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_Y["Yes"]
+  Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_N["No"]
+  B_NEW_10 --> Q_ANY_FUNCTION_LENGTH_DEBT
+  Q_ANY_FUNCTION_LENGTH_DEBT --> Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_Y
+  Q_ANY_FUNCTION_LENGTH_DEBT --> Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_N
+  Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_Y --> B_NEW_11
+  B_NEW_11 --> Q_ANY_FUNCTION_LENGTH_DEBT
+  Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_N --> B_NEW_12
+  %% ==props==: {"blockId":"Q_ANY_OTHER_DEBT","enabled":true}
+  Q_ANY_OTHER_DEBT{{"any other debt?"}}
+  Q_CHOICE_ANY_OTHER_DEBT_Y["Yes"]
+  Q_CHOICE_ANY_OTHER_DEBT_N["No"]
+  B_NEW_12 --> Q_ANY_OTHER_DEBT
+  Q_ANY_OTHER_DEBT --> Q_CHOICE_ANY_OTHER_DEBT_Y
+  Q_ANY_OTHER_DEBT --> Q_CHOICE_ANY_OTHER_DEBT_N
+  Q_CHOICE_ANY_OTHER_DEBT_Y --> B_NEW_13
+  B_NEW_13 --> Q_ANY_OTHER_DEBT
+  Q_CHOICE_ANY_OTHER_DEBT_N --> B_NEW_14
+  %% ==props==: {"blockId":"Q_NEW_8","enabled":true}
+  Q_NEW_8{{"any debt found?"}}
+  Q_CHOICE_NEW_8_Y["Yes"]
+  Q_CHOICE_NEW_8_N["No"]
+  B_GENERATE_DEBT_LOG --> Q_NEW_8
+  Q_NEW_8 --> Q_CHOICE_NEW_8_Y
+  Q_NEW_8 --> Q_CHOICE_NEW_8_N
+  Q_CHOICE_NEW_8_N --> B_NEW_15
+  %% ==props==: {"blockId":"B_NEW_17","enabled":true}
+  B_NEW_17["add #96;<fileName>_remainder#96; to list of file-length debt if #96;<fileName>_remainder#96; is longer than LINE_LIMIT."]
+  B_NEW_4 --> B_NEW_17
+  B_NEW_14 --> B_CHECK_FOR_RENAME_DEBT
+  %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
+  Q_NEW_3{{"Any other debt in debt log?"}}
+  Q_CHOICE_NEW_3_Y["Yes"]
+  Q_CHOICE_NEW_3_N["No"]
+  Q_CHOICE_NEW_1_N --> Q_NEW_3
+  Q_NEW_3 --> Q_CHOICE_NEW_3_Y
+  Q_NEW_3 --> Q_CHOICE_NEW_3_N
+  %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
+  Q_NEW_4{{"any files not assigned to available agent slots?"}}
+  Q_CHOICE_NEW_4_Y["Yes"]
+  Q_CHOICE_NEW_4_N["No"]
+  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
+  Q_NEW_4 --> Q_CHOICE_NEW_4_N
+  Q_CHOICE_NEW_4_Y --> B_NEW_5
+  B_NEW_17 --> B_NEW_6
+  Q_CHOICE_NEW_3_Y --> Q_NEW_4
+  B_NEW_6 --> Q_NEW_4
+  Q_CHOICE_NEW_8_Y --> B_NEW_1
+  B_NEW_1 --> B_NEW_7
+  %% ==props==: {"blockId":"Q_NEW_5","enabled":true}
+  Q_NEW_5{{"is debt-queue empty?"}}
+  %% ==props==: {"blockId":"Q_CHOICE_NEW_5_Y","width":218,"height":56}
+  Q_CHOICE_NEW_5_Y["Yes"]
+  Q_CHOICE_NEW_5_N["No"]
+  B_NEW_7 --> Q_NEW_5
+  Q_NEW_5 --> Q_CHOICE_NEW_5_Y
+  Q_NEW_5 --> Q_CHOICE_NEW_5_N
+  Q_CHOICE_NEW_5_Y --> B_NEW_15
+  Q_CHOICE_NEW_5_N --> B_NEW_16
+  %% ==props==: {"blockId":"Q_NEW_6","enabled":true}
+  Q_NEW_6{{"Which debt type fits this file?"}}
+  B_NEW_16 --> Q_NEW_6
+  Q_CHOICE_NEW_6_NEW["file name debt"]
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW
+  Q_CHOICE_NEW_6_NEW2["file length debt"]
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW2
+  Q_CHOICE_NEW_6_NEW3["function name debt"]
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW3
+  Q_CHOICE_NEW_6_NEW4["any other debt"]
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW4
+  Q_CHOICE_NEW_6_NEW5["function length debt"]
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW5
+  Q_CHOICE_NEW_6_NEW --> B_NEW_18
+  Q_CHOICE_NEW_6_NEW2 --> B_NEW_19
+  Q_CHOICE_NEW_6_NEW3 --> B_NEW_20
+  Q_CHOICE_NEW_6_NEW5 --> B_NEW_21
+  Q_CHOICE_NEW_6_NEW4 --> B_NEW_22
+  B_NEW_18 --> B_NEW_23
+  %% ==props==: {"blockId":"Q_AVAILABLE_HELPER_IN_POOL","enabled":true}
+  Q_AVAILABLE_HELPER_IN_POOL{{"Is there an available helper agent in the pool that is idle?"}}
+  Q_CHOICE_AVAILABLE_HELPER_IN_POOL_Y["Yes"]
+  Q_CHOICE_AVAILABLE_HELPER_IN_POOL_N["No"]
+  B_NEW_23 --> Q_AVAILABLE_HELPER_IN_POOL
+  Q_AVAILABLE_HELPER_IN_POOL --> Q_CHOICE_AVAILABLE_HELPER_IN_POOL_Y
+  Q_AVAILABLE_HELPER_IN_POOL --> Q_CHOICE_AVAILABLE_HELPER_IN_POOL_N
+  %% ==props==: {"blockId":"Q_NEW_9","enabled":true}
+  Q_NEW_9{{"Does the file-name-debt queue have something in it?"}}
+  Q_CHOICE_NEW_9_Y["Yes"]
+  Q_CHOICE_NEW_9_N["No"]
+  Q_NEW_9 --> Q_CHOICE_NEW_9_Y
+  Q_NEW_9 --> Q_CHOICE_NEW_9_N
+  %% ==props==: {"blockId":"Q_NEW_10","enabled":true}
+  Q_NEW_10{{"Does the file-length-debt queue have something in it?"}}
+  Q_CHOICE_NEW_10_Y["Yes"]
+  Q_CHOICE_NEW_10_N["No"]
+  Q_CHOICE_NEW_9_N --> Q_NEW_10
+  Q_NEW_10 --> Q_CHOICE_NEW_10_Y
+  Q_NEW_10 --> Q_CHOICE_NEW_10_N
+  %% ==props==: {"blockId":"Q_NEW_11","enabled":true}
+  Q_NEW_11{{"does the function-name-debt queue have something in it?"}}
+  Q_CHOICE_NEW_11_Y["Yes"]
+  Q_CHOICE_NEW_11_N["No"]
+  Q_CHOICE_NEW_10_N --> Q_NEW_11
+  Q_NEW_11 --> Q_CHOICE_NEW_11_Y
+  Q_NEW_11 --> Q_CHOICE_NEW_11_N
+  %% ==props==: {"blockId":"Q_NEW_12","enabled":true}
+  Q_NEW_12{{"Does the function-length-debt queue have something in it?"}}
+  Q_CHOICE_NEW_12_Y["Yes"]
+  Q_CHOICE_NEW_12_N["No"]
+  Q_CHOICE_NEW_11_N --> Q_NEW_12
+  Q_NEW_12 --> Q_CHOICE_NEW_12_Y
+  Q_NEW_12 --> Q_CHOICE_NEW_12_N
+  %% ==props==: {"blockId":"Q_NEW_13","enabled":true}
+  Q_NEW_13{{"Does the any-other-debt-queue have something in it?"}}
+  Q_CHOICE_NEW_13_Y["Yes"]
+  Q_CHOICE_NEW_13_N["No"]
+  Q_CHOICE_NEW_12_N --> Q_NEW_13
+  Q_NEW_13 --> Q_CHOICE_NEW_13_Y
+  Q_NEW_13 --> Q_CHOICE_NEW_13_N
+  Q_CHOICE_NEW_9_Y --> B_NEW_24
+  B_NEW_24 --> B_NEW_25
+  %% ==props==: {"blockId":"Q_NEW_14","enabled":true}
+  Q_NEW_14{{"was debt found?"}}
+  Q_CHOICE_NEW_14_Y["Yes"]
+  Q_CHOICE_NEW_14_N["No"]
+  B_NEW_26 --> Q_NEW_14
+  Q_NEW_14 --> Q_CHOICE_NEW_14_Y
+  Q_NEW_14 --> Q_CHOICE_NEW_14_N
+  Q_CHOICE_NEW_14_Y --> B_NEW_27
+  B_NEW_27 --> B_NEW_7
+  Q_CHOICE_NEW_14_N --> B_NEW_28
+  Q_CHOICE_AVAILABLE_HELPER_IN_POOL_N --> B_NEW_29
+  B_NEW_29 --> Q_AVAILABLE_HELPER_IN_POOL
+  B_NEW_25 --> B_NEW_30
+  B_NEW_19 --> B_NEW_23
+  B_NEW_20 --> B_NEW_23
+  B_NEW_21 --> B_NEW_23
+  B_NEW_22 --> B_NEW_23
+  Q_CHOICE_NEW_10_Y --> B_NEW_24
+  Q_CHOICE_AVAILABLE_HELPER_IN_POOL_Y --> B_NEW_31
+  Q_CHOICE_NEW_11_Y --> B_NEW_24
+  Q_CHOICE_NEW_12_Y --> B_NEW_24
+  Q_CHOICE_NEW_13_Y --> B_NEW_24
+  Q_CHOICE_NEW_13_N --> B_NEW_26
+  %% ==props==: {"blockId":"Q_IDLE_HELPER_IN_HELPER_POOL","enabled":true}
+  Q_IDLE_HELPER_IN_HELPER_POOL{{"is there an idle helper in the helper pool?"}}
+  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_Y["Yes"]
+  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_N["No"]
+  Q_IDLE_HELPER_IN_HELPER_POOL --> Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_Y
+  Q_IDLE_HELPER_IN_HELPER_POOL --> Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_N
+  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_N --> B_NEW_32
+  B_NEW_33["helper pool loop"]
+  B_NEW_32 --> Q_IDLE_HELPER_IN_HELPER_POOL
+  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_Y --> B_NEW_34
+  B_NEW_34 --> B_NEW_38
+  B_NEW_33 --> B_NEW_37
+  B_NEW_36 --> B_NEW_37
+  B_NEW_38 --> B_NEW_35
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_NEW_1,Q_NEW_2,Q_RENAME_DEBT,Q_RENAME_DEBT_FILES_LIST_EMPTY,Q_ANY_FUNCTION_NAME_DEBT,Q_ANY_FUNCTION_LENGTH_DEBT,Q_ANY_OTHER_DEBT,Q_NEW_8,Q_NEW_3,Q_NEW_4,Q_NEW_5,Q_NEW_6,Q_AVAILABLE_HELPER_IN_POOL,Q_NEW_9,Q_NEW_10,Q_NEW_11,Q_NEW_12,Q_NEW_13,Q_NEW_14,Q_IDLE_HELPER_IN_HELPER_POOL Decision
+class Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_RENAME_DEBT_Y,Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_Y,Q_CHOICE_ANY_FUNCTION_NAME_DEBT_Y,Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_Y,Q_CHOICE_ANY_OTHER_DEBT_Y,Q_CHOICE_NEW_8_Y,Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_NEW_5_Y,Q_CHOICE_AVAILABLE_HELPER_IN_POOL_Y,Q_CHOICE_NEW_9_Y,Q_CHOICE_NEW_10_Y,Q_CHOICE_NEW_11_Y,Q_CHOICE_NEW_12_Y,Q_CHOICE_NEW_13_Y,Q_CHOICE_NEW_14_Y,Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_Y Yes-path
+class Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_2_N,Q_CHOICE_RENAME_DEBT_N,Q_CHOICE_RENAME_DEBT_FILES_LIST_EMPTY_N,Q_CHOICE_ANY_FUNCTION_NAME_DEBT_N,Q_CHOICE_ANY_FUNCTION_LENGTH_DEBT_N,Q_CHOICE_ANY_OTHER_DEBT_N,Q_CHOICE_NEW_8_N,Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_NEW_5_N,Q_CHOICE_AVAILABLE_HELPER_IN_POOL_N,Q_CHOICE_NEW_9_N,Q_CHOICE_NEW_10_N,Q_CHOICE_NEW_11_N,Q_CHOICE_NEW_12_N,Q_CHOICE_NEW_13_N,Q_CHOICE_NEW_14_N,Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_N No-path
+class B_GENERATE_DEBT_LOG,B_CHECK_FOR_RENAME_DEBT,B_NEW_2,B_NEW_8,B_NEW_3,B_NEW_4,B_NEW_17,B_NEW_10,B_NEW_12,B_NEW_14,B_NEW_6,B_NEW_5,B_NEW_24,B_NEW_26,B_NEW_30,B_NEW_31,B_NEW_29,B_NEW_23,B_NEW_16,B_NEW_18,B_NEW_19,B_NEW_20,B_NEW_22,B_NEW_21 Command
+class B_NEW_15 Exit-complete
+class B_HANDLE_FILE_RENAME_DEBT,B_NEW_9,B_NEW_11,B_NEW_13,B_NEW_25 Agent-task
+class B_NEW_34,B_NEW_38 Call
+  %% ==props==: {"blockId":"B_GENERATE_DEBT_LOG","enabled":true}
+  B_GENERATE_DEBT_LOG["run the debt ratchet script that creates the log"]
+  %% ==props==: {"blockId":"B_NEW_2","enabled":true}
+  B_NEW_2["check for file length debt"]
+  %% ==props==: {"blockId":"B_NEW_3","enabled":true}
+  B_NEW_3["take 1 file only from list of overly long files: #96;<fileName>#96;"]
+  %% ==props==: {"blockId":"B_NEW_4","enabled":true}
+  B_NEW_4["move the contents that is after the LINE_LIMIT threshold into a new file: #96;<fileName>_remainder#96;"]
+  %% ==props==: {"blockId":"B_CHECK_FOR_RENAME_DEBT","enabled":true,"width":218,"height":56}
+  B_CHECK_FOR_RENAME_DEBT["check for rename debt"]
+  %% ==props==: {"blockId":"B_HANDLE_FILE_RENAME_DEBT","enabled":true}
+  B_HANDLE_FILE_RENAME_DEBT["handle the debt"]
+  %% ==props==: {"blockId":"B_NEW_8","enabled":true}
+  B_NEW_8["check for function name debt in #96;<fileName>#96;"]
+  %% ==props==: {"blockId":"B_NEW_9","enabled":true,"width":218,"height":56}
+  B_NEW_9["handle the debt"]
+  %% ==props==: {"blockId":"B_NEW_10","enabled":true}
+  B_NEW_10["Check for function length debt"]
+  %% ==props==: {"blockId":"B_NEW_11","enabled":true}
+  B_NEW_11["handle the debt"]
+  %% ==props==: {"blockId":"B_NEW_12","enabled":true}
+  B_NEW_12["check for any other debt"]
+  %% ==props==: {"blockId":"B_NEW_13","enabled":true}
+  B_NEW_13["handle the debt"]
+  %% ==props==: {"blockId":"B_NEW_14","enabled":true}
+  B_NEW_14["file finished.  start another lap for the next file"]
+  B_NEW_15["debt cleanup done.  <br/><br/>Full-suite would be the next phase.<br/>If suite fails, fix code that the failing suite uses. <br/>after code changes, go to #96;B_GENERATE_DEBT_LOG#96;"]
+  %% ==props==: {"blockId":"B_NEW_5","enabled":true}
+  B_NEW_5["take one file: #96;<fileName>#96; and assign it to an agent.<br/><br/>resolve every debt item for #96;<fileName>#96; whose line number is less than LINE_LIMIT, excluding #quot;missing test#quot; items.  we resolve those later"]
+  B_NEW_5 --> B_NEW_8
+  %% ==props==: {"blockId":"B_NEW_6","enabled":true}
+  B_NEW_6["add #96;<fileName>#96; to the queue of files that agents process"]
+  B_NEW_1["add each file to debt queue"]
+  B_NEW_7["run the debt-queue loop"]
+  %% ==props==: {"blockId":"B_NEW_16","enabled":true}
+  B_NEW_16["Separate debt queue items into types"]
+  %% ==props==: {"blockId":"B_NEW_18","enabled":true,"width":218,"height":56}
+  B_NEW_18["add to file-name-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_19","enabled":true}
+  B_NEW_19["add to file-length-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_20","enabled":true}
+  B_NEW_20["add to function-name-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_21","enabled":true}
+  B_NEW_21["add to function-length-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_22","enabled":true}
+  B_NEW_22["add to any-remaining-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_23","enabled":true}
+  B_NEW_23["Run the agent-pool loop"]
+  %% ==props==: {"blockId":"B_NEW_24","enabled":true}
+  B_NEW_24["assign the item to the available agent to process"]
+  %% ==props==: {"blockId":"B_NEW_25","enabled":true}
+  B_NEW_25["Fix the specific debt for this queue"]
+  %% ==props==: {"blockId":"B_NEW_26","enabled":true}
+  B_NEW_26["run the debt-ratchet for the renamed file. <br/>if debt found, add the file to the debt-queue again."]
+  B_NEW_27["add the file to the debt queue"]
+  B_NEW_28["Add file to the list of finished files"]
+  %% ==props==: {"blockId":"B_NEW_29","enabled":true}
+  B_NEW_29["wait for an agent to become idle"]
+  %% ==props==: {"blockId":"B_NEW_30","enabled":true}
+  B_NEW_30["add the agent to the list of idle agents"]
+  B_NEW_30 --> B_NEW_26
+  %% ==props==: {"blockId":"B_NEW_31","enabled":true}
+  B_NEW_31["mark that agent as occupied, then find work for the agent"]
+  B_NEW_31 --> Q_NEW_9
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+  B_NEW_32["wait for a helper to become idle"]
+  %% ==props==: {"blockId":"B_NEW_34","enabled":true}
+  B_NEW_34["get work for the helper from the various work queues"]
+  B_NEW_35["helper performs the work"]
+  B_NEW_36["helper finishes work and returns to helper pool"]
+  B_NEW_37["add helper to pool"]
+  B_NEW_37 --> Q_IDLE_HELPER_IN_HELPER_POOL
+  %% ==props==: {"blockId":"B_NEW_38","enabled":true,"width":218,"height":56}
+  B_NEW_38["get instructions for the work"]
+  B_NEW_35 --> B_NEW_36
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":864,"outputScrollTop":316.5,"mainZoomPercent":50,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

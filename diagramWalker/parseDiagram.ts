@@ -194,7 +194,7 @@ function readNextIds(lines: string[]): Record<string, string[]> {
 function readClassNames(lines: string[]): Record<string, string> {
     const classNamesById: Record<string, string> = {};
     for (const line of lines) {
-        const match = line.match(/^\s+class ([\w,]+) ([\w-]+)$/);
+        const match = line.match(/^\s*class ([\w,]+) ([\w-]+)$/);
         if (match === null)
             continue;
         for (const id of match[1].split(","))
@@ -206,7 +206,7 @@ function readClassNames(lines: string[]): Record<string, string> {
 function readClassNameLists(lines: string[]): Record<string, string[]> {
     const classNamesById: Record<string, string[]> = {};
     for (const line of lines) {
-        const match = line.match(/^\s+class ([\w,]+) ([\w-]+)$/);
+        const match = line.match(/^\s*class ([\w,]+) ([\w-]+)$/);
         if (match === null)
             continue;
         for (const id of match[1].split(",")) {

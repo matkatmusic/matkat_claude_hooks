@@ -52,6 +52,16 @@ test("test_loose_parse_keeps_both_classes_of_a_block_with_two_classes", () => {
     assert.deepEqual(parseDiagramLoosely(text).blocks.B_START.classNames, ["Enter", "Command"]);
 });
 
+test("test_parse_diagram_reads_a_class_line_with_no_space_at_the_start", () => {
+    const text = '  B_START["Start"]\nclass B_START Enter\n';
+    assert.equal(parseDiagram(text).blocks.B_START.className, "Enter");
+});
+
+test("test_loose_parse_reads_a_class_line_with_no_space_at_the_start", () => {
+    const text = '  B_START["Start"]\nclass B_START Enter\n';
+    assert.deepEqual(parseDiagramLoosely(text).blocks.B_START.classNames, ["Enter"]);
+});
+
 test("test_loose_parse_keeps_the_name_of_a_class_that_is_not_in_the_table", () => {
     const text = buildDiagramText([{ id: "B_START", className: "Magic", label: "Start" }], []);
     assert.deepEqual(parseDiagramLoosely(text).blocks.B_START.classNames, ["Magic"]);

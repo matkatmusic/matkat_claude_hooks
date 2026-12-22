@@ -1,0 +1,79 @@
+flowchart TD
+  Q_FILE_LENGTH_QUEUE_EMPTY{{"Does the file-length-debt queue have something in it?"}}
+  Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_Y["Yes"]
+  Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_N["No"]
+  Q_FILE_LENGTH_QUEUE_EMPTY --> Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_Y
+  Q_FILE_LENGTH_QUEUE_EMPTY --> Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_N
+  Q_FUNCTION_NAME_QUEUE_EMPTY{{"does the function-name-debt queue have something in it?"}}
+  Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_Y["Yes"]
+  Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_N["No"]
+  Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_N --> Q_FUNCTION_NAME_QUEUE_EMPTY
+  Q_FUNCTION_NAME_QUEUE_EMPTY --> Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_Y
+  Q_FUNCTION_NAME_QUEUE_EMPTY --> Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_N
+  Q_FUNCTION_LENGTH_QUEUE_EMPTY{{"Does the function-length-debt queue have something in it?"}}
+  Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_Y["Yes"]
+  Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_N["No"]
+  Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_N --> Q_FUNCTION_LENGTH_QUEUE_EMPTY
+  Q_FUNCTION_LENGTH_QUEUE_EMPTY --> Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_Y
+  Q_FUNCTION_LENGTH_QUEUE_EMPTY --> Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_N
+  Q_ANY_OTHER_DEBT_QUEUE_EMPTY{{"Does the any-other-debt-queue have something in it?"}}
+  Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_Y["Yes"]
+  Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_N["No"]
+  Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_N --> Q_ANY_OTHER_DEBT_QUEUE_EMPTY
+  Q_ANY_OTHER_DEBT_QUEUE_EMPTY --> Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_Y
+  Q_ANY_OTHER_DEBT_QUEUE_EMPTY --> Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_N
+  B_ENTER["Debt-Queue retrieval"]
+  Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_Y --> B_RETURN_FILE_LENGTH_QUEUE_ITEM
+  Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_Y --> B_RETURN_FUNCTION_NAME_QUEUE_ITEM
+  Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_Y --> B_RETURN_FUNCTION_LENGTH_QUEUE_ITEM
+  Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_Y --> B_RETURN_ANY_OTHER_DEBT_QUEUE_ITEM
+  Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_N --> B_RETURN_EMPTY_NO_ITEMS
+  Q_FILE_NAME_DEBT_QUEUE_EMPTY{{"Does the file-name-debt- queue have something in it?"}}
+  Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_Y["Yes"]
+  Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_N["No"]
+  B_ENTER --> Q_FILE_NAME_DEBT_QUEUE_EMPTY
+  Q_FILE_NAME_DEBT_QUEUE_EMPTY --> Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_Y
+  Q_FILE_NAME_DEBT_QUEUE_EMPTY --> Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_N
+  Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_N --> Q_FILE_LENGTH_QUEUE_EMPTY
+  Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_Y --> B_RETURN_FILE_NAME_QUEUE_ITEM
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class Q_FILE_LENGTH_QUEUE_EMPTY,Q_FUNCTION_NAME_QUEUE_EMPTY,Q_FUNCTION_LENGTH_QUEUE_EMPTY,Q_ANY_OTHER_DEBT_QUEUE_EMPTY,Q_FILE_NAME_DEBT_QUEUE_EMPTY Decision
+class Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_Y,Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_Y,Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_Y,Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_Y,Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_Y Yes-path
+class Q_CHOICE_FILE_LENGTH_QUEUE_EMPTY_N,Q_CHOICE_FUNCTION_NAME_QUEUE_EMPTY_N,Q_CHOICE_FUNCTION_LENGTH_QUEUE_EMPTY_N,Q_CHOICE_ANY_OTHER_DEBT_QUEUE_EMPTY_N,Q_CHOICE_FILE_NAME_DEBT_QUEUE_EMPTY_N No-path
+class B_ENTER Enter
+class B_RETURN_EMPTY_NO_ITEMS,B_RETURN_FILE_LENGTH_QUEUE_ITEM,B_RETURN_FUNCTION_NAME_QUEUE_ITEM,B_RETURN_FUNCTION_LENGTH_QUEUE_ITEM,B_RETURN_ANY_OTHER_DEBT_QUEUE_ITEM,B_RETURN_FILE_NAME_QUEUE_ITEM Exit-complete
+  %% ==props==: {"blockId":"B_RETURN_FILE_LENGTH_QUEUE_ITEM","width":218,"height":56}
+  B_RETURN_FILE_LENGTH_QUEUE_ITEM["return the first item"]
+  B_RETURN_FUNCTION_NAME_QUEUE_ITEM["return the first item"]
+  B_RETURN_FUNCTION_LENGTH_QUEUE_ITEM["return the first item"]
+  B_RETURN_ANY_OTHER_DEBT_QUEUE_ITEM["return the first item"]
+  B_RETURN_EMPTY_NO_ITEMS["return []"]
+  B_RETURN_FILE_NAME_QUEUE_ITEM["return the first item"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":377.5,"outputScrollTop":427,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

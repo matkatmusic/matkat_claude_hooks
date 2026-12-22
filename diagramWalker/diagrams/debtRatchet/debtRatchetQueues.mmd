@@ -1,0 +1,120 @@
+flowchart TD
+  B_ENTER[Enter]
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
+  Q_NEW_1{{"Any debt?"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  B_NEW_1 --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  B_SPAWN_HELPERS_AND_START_HELPER_POOL --> B_NEW_3
+  %% ==props==: {"blockId":"B_SORT_DEBT_INTO_QUEUES","enabled":true,"note":"call: debtRatchetDebtQueueSort.mmd"}
+  B_SORT_DEBT_INTO_QUEUES["sort the debt into queues"]
+  Q_CHOICE_NEW_1_Y --> B_SORT_DEBT_INTO_QUEUES
+  B_SORT_DEBT_INTO_QUEUES --> B_SPAWN_HELPERS_AND_START_HELPER_POOL
+  Q_CHOICE_NEW_1_N --> B_NEW_4
+  B_NEW_6 --> B_NEW_7
+  B_NEW_7 --> B_NEW_8
+  %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
+  Q_NEW_3{{"all tests pass?"}}
+  Q_CHOICE_NEW_3_Y["Yes"]
+  Q_CHOICE_NEW_3_N["No"]
+  B_NEW_8 --> Q_NEW_3
+  Q_NEW_3 --> Q_CHOICE_NEW_3_Y
+  Q_NEW_3 --> Q_CHOICE_NEW_3_N
+  Q_CHOICE_NEW_3_N --> B_NEW_10
+  %% ==props==: {"blockId":"B_NEW_12","enabled":true}
+  B_NEW_12["make debt-ratchet log"]
+  %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
+  Q_NEW_4{{"any debt?"}}
+  Q_CHOICE_NEW_4_Y["Yes"]
+  Q_CHOICE_NEW_4_N["No"]
+  B_NEW_12 --> Q_NEW_4
+  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
+  Q_NEW_4 --> Q_CHOICE_NEW_4_N
+  Q_CHOICE_NEW_4_Y --> B_NEW_7
+  Q_CHOICE_NEW_4_N --> B_NEW_9
+  B_ENTER --> B_NEW_5
+  %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
+  Q_NEW_2{{"Any debt?"}}
+  Q_CHOICE_NEW_2_Y["Yes"]
+  Q_CHOICE_NEW_2_N["No"]
+  B_NEW_5 --> Q_NEW_2
+  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
+  Q_NEW_2 --> Q_CHOICE_NEW_2_N
+  Q_CHOICE_NEW_2_Y --> B_NEW_6
+  Q_CHOICE_NEW_2_N --> B_NEW_8
+  %% ==props==: {"blockId":"Q_CHECK_FOR_CODE_CHANGES","enabled":true}
+  Q_CHECK_FOR_CODE_CHANGES{{"Any code changes since last full suite run?"}}
+  Q_CHOICE_CHECK_FOR_CODE_CHANGES_Y["Yes"]
+  Q_CHOICE_CHECK_FOR_CODE_CHANGES_N["No"]
+  Q_CHECK_FOR_CODE_CHANGES --> Q_CHOICE_CHECK_FOR_CODE_CHANGES_Y
+  Q_CHECK_FOR_CODE_CHANGES --> Q_CHOICE_CHECK_FOR_CODE_CHANGES_N
+  Q_CHOICE_NEW_3_Y --> Q_CHECK_FOR_CODE_CHANGES
+  Q_CHOICE_CHECK_FOR_CODE_CHANGES_Y --> B_NEW_12
+  Q_CHOICE_CHECK_FOR_CODE_CHANGES_N --> B_NEW_9
+  B_NEW_10 --> B_NEW_13
+  B_NEW_11 --> Q_NEW_4
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_NEW_1,Q_NEW_3,Q_NEW_4,Q_NEW_2,Q_CHECK_FOR_CODE_CHANGES Decision
+class Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_CHECK_FOR_CODE_CHANGES_Y Yes-path
+class Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_NEW_2_N,Q_CHOICE_CHECK_FOR_CODE_CHANGES_N No-path
+class B_SPAWN_HELPERS_AND_START_HELPER_POOL,B_SORT_DEBT_INTO_QUEUES,B_NEW_3,B_NEW_4,B_NEW_10,B_NEW_7 Call
+class B_NEW_1,B_NEW_2,B_NEW_5,B_NEW_6,B_NEW_8,B_NEW_11,B_NEW_12,B_NEW_13 Command
+class B_NEW_9 Exit-complete
+  %% ==props==: {"blockId":"B_NEW_1","enabled":true,"width":218,"height":56}
+  B_NEW_1["Run debt ratchet to generate the debt log for <project>"]
+  %% ==props==: {"blockId":"B_SPAWN_HELPERS_AND_START_HELPER_POOL","enabled":true,"note":"call: ~/Programming/dotfiles/claude/claude_hooks/diagramWalker/diagrams/helperPoolLoop.mmd"}
+  B_SPAWN_HELPERS_AND_START_HELPER_POOL["Spawn N helpers and start the helper pool."]
+  %% ==props==: {"blockId":"B_NEW_2","enabled":true}
+  B_NEW_2["Finish work, continue loop until debt is gone"]
+  %% ==props==: {"blockId":"B_NEW_3","enabled":true,"note":"call: helperPoolLoop.mmd"}
+  B_NEW_3["run debt-clearing loop"]
+  B_NEW_3 --> B_NEW_2
+  %% ==props==: {"blockId":"B_NEW_4","enabled":true}
+  B_NEW_4["proceed to running the suite"]
+  %% ==props==: {"blockId":"B_NEW_5","enabled":true}
+  B_NEW_5["make debt-ratchet log"]
+  %% ==props==: {"blockId":"B_NEW_6","enabled":true}
+  B_NEW_6["make agents"]
+  %% ==props==: {"blockId":"B_NEW_7","enabled":true,"width":218,"height":56,"note":"call: debtRatchet/clearDebtUsingAgents.mmd"}
+  B_NEW_7["clear debt using agents"]
+  %% ==props==: {"blockId":"B_NEW_8","enabled":true}
+  B_NEW_8["run suite"]
+  %% ==props==: {"blockId":"B_NEW_10","enabled":true}
+  B_NEW_10["fix code used by tests"]
+  %% ==props==: {"blockId":"B_NEW_11","enabled":true}
+  B_NEW_11["make debt-ratchet log"]
+  B_NEW_9["all done"]
+  %% ==props==: {"blockId":"B_NEW_13","enabled":true}
+  B_NEW_13["if code changed, store flag #96;codeChanged#96; for #96;Q_CHECK_FOR_CODE_CHANGES#96; check"]
+  B_NEW_13 --> B_NEW_11
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":1123,"outputScrollTop":892,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====
