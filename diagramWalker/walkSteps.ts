@@ -135,6 +135,27 @@ function executeCheckBlock(diagram: Diagram, block: Block, state: WalkState): st
     return readOnlyNextId(choiceBlock);
 }
 
+function readDisabledRoute(decision: Block): string {
+    const route = decision.routeWhenDisabled;
+    if (route === undefined || !decision.nextIds.includes(route))
+        throw new Error(`Block ${decision.id} is disabled and needs a routeWhenDisabled that is one of its choice blocks`);
+    return route;
+}
+
+// A disabled Command or Agent-task saves an empty list for each saves: name. A disabled Decision takes its routeWhenDisabled.
+function executeDisabledBlockStep(diagram: Diagram, block: Block, state: WalkState): string {
+    if (block.className === BlockClass.Decision) {
+        const route = readDisabledRoute(block);
+        console.log(`Disabled block ${block.id} goes to ${route}`);
+        return route;
+    }
+    for (const name of parseNameList(block.notes.saves ?? ""))
+        state.savedValues[name] = [];
+    removeForgottenValues(diagram, block, state);
+    console.log(`Disabled block ${block.id} is passed`);
+    return readOnlyNextId(block);
+}
+
 // Gives the id of the next block.
 function executeBlockStep(diagram: Diagram, block: Block, state: WalkState, folder: string): string {
     if (block.className === BlockClass.Command)
@@ -149,6 +170,12 @@ export function executeWalkToStop(diagram: Diagram, state: WalkState, folder: st
         const block = diagram.blocks[state.currentBlock];
         if (block.className === BlockClass.Decision)
             state.visitCounts[block.id] = (state.visitCounts[block.id] ?? 0) + 1;
+        // A disabled Call is handled in walkCalls.ts, where the called diagram is read.
+        const isDisabledNonCall = !block.enabled && block.className !== BlockClass.Call;
+        if (isDisabledNonCall) {
+            state.currentBlock = executeDisabledBlockStep(diagram, block, state);
+            continue;
+        }
         const stop = computeStop(diagram, block, state);
         if (stop !== undefined)
             return stop;

@@ -21,6 +21,25 @@ The class of a block is its kind. The first word of each note line is a keyword.
 
 A note line with no keyword continues the line before it.
 
+## Disabled blocks
+
+The props line of a block can have these keys. They are not note keywords.
+
+- `"enabled":false`: the block is disabled. Example: `{"blockId":"B_RERUN_FAILING","enabled":false,"note":"run: ..."}`.
+- `"enabled":true`: the block is enabled. The editor writes it at each save. A block with no `enabled` key is enabled too.
+- `"enabled"` accepts only `true` and `false`. Each other value (a text, a number, `null`) is a fault: the walker and the verifier throw.
+- `"routeWhenDisabled":"<block name>"`: a text. It names one block that comes directly after the block. Only a disabled `Decision` has it, and it always has it.
+- Allowed classes for `"enabled":false`: `Command`, `Agent-task`, `Call` and `Decision`.
+- Refused classes for `"enabled":false`: `Enter`, `Yes-path`, `No-path`, `None-fit-path`, `Exit-complete` and `Exit-stopped`. `"enabled":true` on these classes has no effect.
+
+What the walker does at a disabled block:
+
+- It prints one line with the block name. For a `Decision`, the line also names the route.
+- A `Command` or `Agent-task` block: it runs no command and does not stop for the agent. It saves an empty list under each `saves:` name. A `forgets:` line still applies. It walks to the one next block.
+- A `Call` block: it opens no diagram. It saves an empty list under each `returns:` name of the called diagram. `lastCallEnd` is `complete` and `lastCallResult` is empty. It walks to the one next block.
+- A `Decision` block: it does not run the `check:` and does not ask the `ask:` question. It walks to the block of `routeWhenDisabled`.
+- A disabled `Decision` counts as a visit for `visits to <decision> reach <visit limit>`.
+
 ## Keywords
 
 - `needs: <saved value name>, ...`: only on the `Enter` block. The inputs of this diagram: the saved values that the diagram must get before its walk starts. See "How saved values go into a diagram".
@@ -116,6 +135,17 @@ A decision with `check: last 'call:' exited through its Exit-complete block` com
 - A `Command` block comes directly after each `Agent-task` block. See `What the verifier cannot prove`.
 - Each name in the `saves:` line of an `Agent-task` block is a `{saved value name}` in the `run:` line or in an `arg:` line of the `Command` block directly after it.
 - Each name in a `returns:` line has a value on every path that leads to its exit block.
+- The `enabled` value is `true` or `false`.
+- A block with `"enabled":false` has the class `Command`, `Agent-task`, `Call` or `Decision`.
+- A `Decision` with `"enabled":false` has a `routeWhenDisabled`.
+- A `routeWhenDisabled` names a block that comes directly after its `Decision`.
+- A `routeWhenDisabled` is only on a `Decision` with `"enabled":false`. It is not on a `Decision` with `"enabled":true` or with no `enabled` key, a `Command`, an `Agent-task` or a `Call`.
+- A `routeWhenDisabled` is a text.
+- A name in the `saves:` line of a disabled block still has a value. A name in the `returns:` line of the called diagram of a disabled `Call` still has a value.
+- The `run:` file of a disabled `Command` block is still checked.
+- The file of a disabled `Call` block and its `passes:` names are still checked.
+- The rules about routes follow only the `routeWhenDisabled` of a disabled `Decision`. They are: dead-ends, loops and saved values on every path.
+- The rule about orphaned blocks follows every arrow of a disabled `Decision`. A block that only the side not taken reaches is not an orphan: the user can enable the `Decision` again.
 
 ## Warnings of the diagram verifier
 

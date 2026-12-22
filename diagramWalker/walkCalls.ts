@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { parseDiagram, parseNameList, type Diagram } from "./parseDiagram.ts";
-import { executeNextStep, executeWalkToStop, StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
+import { parseDiagram, parseNameList, type Block, type Diagram } from "./parseDiagram.ts";
+import { EndKind, executeNextStep, executeWalkToStop, StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
 import { createWalkState, type WalkState } from "./walkState.ts";
 
 function readDiagram(diagramPath: string): Diagram {
@@ -17,13 +17,30 @@ function getSavedLines(state: WalkState, name: string): string[] {
     return lines;
 }
 
+// A disabled Call opens no diagram. The returns: names of the called diagram get an empty list.
+function skipDisabledCall(callerState: WalkState, callBlock: Block, calleeDiagram: Diagram): void {
+    for (const calleeBlock of Object.values(calleeDiagram.blocks)) {
+        for (const name of parseNameList(calleeBlock.notes.returns ?? ""))
+            callerState.savedValues[name] = [];
+    }
+    callerState.savedValues.lastCallEnd = [EndKind.Complete];
+    callerState.savedValues.lastCallResult = [];
+    console.log(`Disabled block ${callBlock.id} is passed`);
+    callerState.currentBlock = callBlock.nextIds[0];
+}
+
 function pushCalledDiagram(runFile: WalkState[]): void {
     const callerState = runFile[runFile.length - 1];
     const callBlock = readDiagram(callerState.diagramPath).blocks[callerState.currentBlock];
     // const calleePath = resolve(dirname(callerState.diagramPath), (callBlock.notes.call ?? "").split("\n")[0].trim());
     const callText = (callBlock.notes.call ?? "").split("\n")[0].trim();
     const calleePath = resolve(dirname(callerState.diagramPath), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
-    const calleeState = createWalkState(calleePath, readDiagram(calleePath).enterId);
+    const calleeDiagram = readDiagram(calleePath);
+    if (!callBlock.enabled) {
+        skipDisabledCall(callerState, callBlock, calleeDiagram);
+        return;
+    }
+    const calleeState = createWalkState(calleePath, calleeDiagram.enterId);
     for (const name of parseNameList(callBlock.notes.passes ?? ""))
         calleeState.savedValues[name] = [...getSavedLines(callerState, name)];
     runFile.push(calleeState);

@@ -6,6 +6,7 @@ import { BlockClass, parseDiagramLoosely, parseNameList, type RawBlock, type Raw
 import { collectBlockProblems } from "./verifyBlockRules.ts";
 import { collectCallProblems, type CalleeInfo } from "./verifyCallRules.ts";
 import { collectDecisionProblems } from "./verifyDecisionRules.ts";
+import { collectDisabledProblems } from "./verifyDisabledRules.ts";
 import { collectGraphProblems, findSingleEnterId, listBlockIdsOfClass } from "./verifyGraphRules.ts";
 import { collectLoopFindings } from "./verifyLoopRules.ts";
 import { collectRunLineProblems } from "./verifyRunLineRules.ts";
@@ -91,7 +92,7 @@ function collectReturnedNames(calleeInfoByCallId: Record<string, CalleeInfo>): R
 
 function createVerifiedFile(diagram: RawDiagram, diagramFolder: string): VerifiedFile {
     const loopFindings = collectLoopFindings(diagram);
-    const ownProblems = [...collectBlockProblems(diagram), ...collectRunLineProblems(diagram, diagramFolder), ...collectDecisionProblems(diagram), ...collectGraphProblems(diagram), ...loopFindings.problems];
+    const ownProblems = [...collectBlockProblems(diagram), ...collectRunLineProblems(diagram, diagramFolder), ...collectDecisionProblems(diagram), ...collectDisabledProblems(diagram), ...collectGraphProblems(diagram), ...loopFindings.problems];
     return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram) };
 }
 

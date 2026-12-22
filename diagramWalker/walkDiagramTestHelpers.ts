@@ -10,6 +10,8 @@ export interface TestBlock {
     className: string;
     label: string;
     note?: string;
+    enabled?: unknown;
+    routeWhenDisabled?: unknown;
 }
 
 // The path is a full path, so the Command block works in any folder.
@@ -19,8 +21,9 @@ export function getNoopRunNote(): string {
 
 function formatBlockLines(block: TestBlock): string[] {
     const lines: string[] = [];
-    if (block.note !== undefined)
-        lines.push(`  %% ==props==: ${JSON.stringify({ blockId: block.id, note: block.note })}`);
+    const isEnabledSet = block.enabled !== undefined || block.routeWhenDisabled !== undefined;
+    if (block.note !== undefined || isEnabledSet)
+        lines.push(`  %% ==props==: ${JSON.stringify({ blockId: block.id, enabled: block.enabled, routeWhenDisabled: block.routeWhenDisabled, note: block.note })}`);
     const isDecision = block.className === "Decision";
     const shape = isDecision ? `{{"${block.label}"}}` : `["${block.label}"]`;
     lines.push(`  ${block.id}${shape}`);

@@ -37,6 +37,8 @@ export interface Block {
     className: BlockClass;
     notes: BlockNotes;
     nextIds: string[];
+    enabled: boolean;
+    routeWhenDisabled?: string;
 }
 
 export interface Diagram {
@@ -150,6 +152,33 @@ function readNotes(lines: string[]): Record<string, string> {
     return notesById;
 }
 
+interface EnabledProps {
+    enabled: boolean;
+    routeWhenDisabled?: unknown;
+}
+
+// The editor writes "enabled":false in the props line of a disabled block. A block with no enabled key is enabled.
+function readEnabledProps(lines: string[]): Record<string, EnabledProps> {
+    const enabledPropsById: Record<string, EnabledProps> = {};
+    for (const line of lines) {
+        const match = line.match(/^\s+%% ==props==: (.*)$/);
+        if (match === null)
+            continue;
+        const props = JSON.parse(match[1]);
+        const isBooleanOrAbsent = props.enabled === undefined || typeof props.enabled === "boolean";
+        if (!isBooleanOrAbsent)
+            throw new Error(`Block ${props.blockId} has the enabled value ${JSON.stringify(props.enabled)}: the allowed values are true and false`);
+        enabledPropsById[props.blockId] = { enabled: props.enabled !== false, routeWhenDisabled: props.routeWhenDisabled };
+    }
+    return enabledPropsById;
+}
+
+function validateRouteWhenDisabledIsText(id: string, routeWhenDisabled: unknown): string | undefined {
+    if (routeWhenDisabled !== undefined && typeof routeWhenDisabled !== "string")
+        throw new Error(`Block ${id} has a routeWhenDisabled that is not a text: ${JSON.stringify(routeWhenDisabled)}`);
+    return routeWhenDisabled;
+}
+
 function readNextIds(lines: string[]): Record<string, string[]> {
     const nextIdsById: Record<string, string[]> = {};
     for (const line of lines) {
@@ -213,6 +242,8 @@ export interface RawBlock {
     notes: BlockNotes;
     strayLines: string[];
     nextIds: string[];
+    enabled: boolean;
+    routeWhenDisabled?: unknown;
 }
 
 export interface RawDiagram {
@@ -245,10 +276,12 @@ export function parseDiagramLoosely(text: string): RawDiagram {
     const notes = readNotes(lines);
     const nextIds = readNextIds(lines);
     const classNames = readClassNameLists(lines);
+    const enabledProps = readEnabledProps(lines);
     const blocks: Record<string, RawBlock> = {};
     for (const [id, label] of Object.entries(labels)) {
         const { notes: blockNotes, strayLines } = parseNoteLines(notes[id] ?? "");
-        blocks[id] = { id, label, classNames: classNames[id] ?? [], notes: blockNotes, strayLines, nextIds: nextIds[id] ?? [] };
+        const { enabled, routeWhenDisabled } = enabledProps[id] ?? { enabled: true };
+        blocks[id] = { id, label, classNames: classNames[id] ?? [], notes: blockNotes, strayLines, nextIds: nextIds[id] ?? [], enabled, routeWhenDisabled };
     }
     return { blocks, unlabeledIds: listUnlabeledIds(labels, nextIds) };
 }
@@ -259,10 +292,13 @@ export function parseDiagram(text: string): Diagram {
     const notes = readNotes(lines);
     const nextIds = readNextIds(lines);
     const classNames = readClassNames(lines);
+    const enabledProps = readEnabledProps(lines);
     const blocks: Record<string, Block> = {};
     for (const [id, label] of Object.entries(labels)) {
         const className = validateClassName(id, classNames[id]);
-        blocks[id] = { id, label, className, notes: parseNoteText(notes[id] ?? ""), nextIds: nextIds[id] ?? [] };
+        const { enabled, routeWhenDisabled } = enabledProps[id] ?? { enabled: true };
+        // blocks[id] = { id, label, className, notes: parseNoteText(notes[id] ?? ""), nextIds: nextIds[id] ?? [] };
+        blocks[id] = { id, label, className, notes: parseNoteText(notes[id] ?? ""), nextIds: nextIds[id] ?? [], enabled, routeWhenDisabled: validateRouteWhenDisabledIsText(id, routeWhenDisabled) };
     }
     return { blocks, enterId: findEnterId(blocks) };
 }

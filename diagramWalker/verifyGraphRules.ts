@@ -37,7 +37,8 @@ function collectOrphanProblems(diagram: RawDiagram): string[] {
     if (enterId === undefined)
         return [];
     const problems: string[] = [];
-    const reachableIds = listReachableIds(diagram, enterId);
+    // const reachableIds = listReachableIds(diagram, enterId);
+    const reachableIds = listReachableIds(diagram, enterId, false);
     for (const id of Object.keys(diagram.blocks)) {
         if (!reachableIds.has(id))
             problems.push(`${id}: the Enter block cannot reach this block`);

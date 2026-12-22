@@ -1,21 +1,29 @@
 // Walks the arrows of a diagram: reach, back reach and simple loops.
-import type { RawDiagram } from "./parseDiagram.ts";
+import { BlockClass, isBlockOfClass, type RawDiagram } from "./parseDiagram.ts";
 
-function listKnownNextIds(diagram: RawDiagram, id: string): string[] {
+// followRouteOnly false follows every arrow of a disabled Decision, for the orphan rule.
+function listKnownNextIds(diagram: RawDiagram, id: string, followRouteOnly: boolean = true): string[] {
     const knownNextIds: string[] = [];
-    for (const nextId of diagram.blocks[id]?.nextIds ?? []) {
+    let nextIds = diagram.blocks[id]?.nextIds ?? [];
+    const routeWhenDisabled = diagram.blocks[id]?.routeWhenDisabled;
+    const isDisabledDecision = isBlockOfClass(diagram.blocks[id], BlockClass.Decision) && !diagram.blocks[id].enabled;
+    const isRouteFollowed = isDisabledDecision && followRouteOnly;
+    if (isRouteFollowed && typeof routeWhenDisabled === "string")
+        nextIds = [routeWhenDisabled];
+    // for (const nextId of diagram.blocks[id]?.nextIds ?? []) {
+    for (const nextId of nextIds) {
         if (diagram.blocks[nextId] !== undefined)
             knownNextIds.push(nextId);
     }
     return knownNextIds;
 }
 
-export function listReachableIds(diagram: RawDiagram, startId: string): Set<string> {
+export function listReachableIds(diagram: RawDiagram, startId: string, followRouteOnly: boolean = true): Set<string> {
     const reachedIds = new Set<string>([startId]);
     const pendingIds = [startId];
     while (pendingIds.length > 0) {
         const id = pendingIds.pop() as string;
-        for (const nextId of listKnownNextIds(diagram, id)) {
+        for (const nextId of listKnownNextIds(diagram, id, followRouteOnly)) {
             if (reachedIds.has(nextId))
                 continue;
             reachedIds.add(nextId);
