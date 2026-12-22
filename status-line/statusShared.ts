@@ -15,6 +15,7 @@ function getFableAndOpusModelNames(): Record<string, string> {
         "claude-opus-4-8": "Opus 4.8",
         "claude-opus-5": "Opus 5",
         "claude-opus-5-5": "Opus 5.5",
+        "claude-opus-5-6": "Opus 5.6",
     };
 }
 
@@ -23,6 +24,7 @@ function getSonnetAndHaikuModelNames(): Record<string, string> {
         "claude-sonnet-4-6": "Sonnet 4.6",
         "claude-sonnet-5": "Sonnet 5",
         "claude-sonnet-5-5": "Sonnet 5.5" ,
+        "claude-sonnet-5-6": "Sonnet 5.6",
         "claude-haiku-4-5-20251001": "Haiku 4.5",
         "claude-haiku-5-5": "Haiku 5.5",
     };
@@ -68,6 +70,8 @@ function getShortOpusNames(): Record<string, string> {
         "Opus 5 (1M context)": "opus5[1m]",
         "Opus 5.5": "opus5.5",
         "Opus 5.5 (1M context)": "opus5.5[1m]",
+        "Opus 5.6": "opus5.6",
+        "Opus 5.6 (1M context)": "opus5.6[1m]",
     };
 }
 
@@ -78,6 +82,8 @@ function getShortSonnetAndHaikuNames(): Record<string, string> {
         "Sonnet 5": "sonnet5[1m]",
         "Sonnet 5.5": "sonnet5.5[1m]", //sonnet always runs with 1m context now
         "Sonnet 5.5 (1M context)": "sonnet5.5[1m]",
+        "Sonnet 5.6": "sonnet5.6[1m]",
+        "Sonnet 5.6 (1M context)": "sonnet5.6[1m]",
         "Haiku 4.5": "haiku4.5",
         "Haiku 5.5": "haiku5.5",
         "Haiku 5.5 (1M context)": "haiku5.5[1m]",

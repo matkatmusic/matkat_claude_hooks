@@ -20,6 +20,13 @@ test("formatShortModelName: names built by formatModelName", () => {
     assert.equal(formatShortModelName(formatModelName("claude-haiku-5-5")), "haiku5.5");
 });
 
+test("formatShortModelName: Opus 5.6 and Sonnet 5.6 model IDs map to short names", () => {
+    assert.equal(formatShortModelName(formatModelName("claude-opus-5-6")), "opus5.6");
+    assert.equal(formatShortModelName(formatModelName("claude-opus-5-6[1m]")), "opus5.6[1m]");
+    assert.equal(formatShortModelName(formatModelName("claude-sonnet-5-6")), "sonnet5.6[1m]");
+    assert.equal(formatShortModelName(formatModelName("claude-sonnet-5-6[1m]")), "sonnet5.6[1m]");
+});
+
 test("formatShortModelName: unknown display name throws", () => {
     assert.throws(formatShortModelName.bind(null, "Opus"), /Opus/);
     assert.throws(formatShortModelName.bind(null, undefined), /undefined/);
