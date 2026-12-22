@@ -1,6 +1,6 @@
 // test-helpers Starts a walk with bun --cwd and runs the printed commands from another folder.
 import { spawnSync } from "node:child_process";
-import { renameSync } from "node:fs";
+import { readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { getWalkerStateDirectory } from "./walkDiagramTestHelpers.ts";
 
@@ -16,10 +16,19 @@ function createWalkerEnvironment(sessionId: string): NodeJS.ProcessEnv {
     return { ...process.env, CLAUDE_CODE_SESSION_ID: sessionId, CLAUDE_HOOKS_SESSION_STATE_DIR: getWalkerStateDirectory() };
 }
 
+// The walker prints a short text and the path of the stop file: the stdout of the run becomes the full stop text of the file.
+function replaceStdoutWithStopFileText(run: ProgramRun): ProgramRun {
+    const stopFileMatch = run.stdout.match(/^file: (.+)$/m);
+    if (stopFileMatch === null)
+        return run;
+    return { ...run, stdout: readFileSync(stopFileMatch[1], "utf8") };
+}
+
 export function executeWalkerWithCwd(repoFolder: string, walkerArguments: string[], startFolder: string, sessionId: string = "test-session"): ProgramRun {
     const walkerPath = join(import.meta.dirname, "walkDiagram.ts");
     const run = spawnSync("bun", [`--cwd=${repoFolder}`, walkerPath, ...walkerArguments], { cwd: startFolder, encoding: "utf8", env: createWalkerEnvironment(sessionId) });
-    return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+    // return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+    return replaceStdoutWithStopFileText({ status: run.status, stdout: run.stdout, stderr: run.stderr });
 }
 
 export function readNextCommandLine(stdout: string): string {
@@ -32,7 +41,8 @@ export function readNextCommandLine(stdout: string): string {
 
 export function executeShellCommand(commandLine: string, startFolder: string, sessionId: string = "test-session"): ProgramRun {
     const run = spawnSync("sh", ["-c", commandLine], { cwd: startFolder, encoding: "utf8", env: createWalkerEnvironment(sessionId) });
-    return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+    // return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+    return replaceStdoutWithStopFileText({ status: run.status, stdout: run.stdout, stderr: run.stderr });
 }
 
 // The new folder name has a space in it. The git repository moves with the folder.

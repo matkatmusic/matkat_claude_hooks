@@ -179,7 +179,10 @@ The agent runs these commands with its Bash tool. A person can also run them. No
   - `<project root>` is the project root of the folder where the walker runs: the super project folder inside a submodule. To walk another repo, start with `bun --cwd=<repo of the walk> walkDiagram.ts start ...`.
   - It makes the run file and saves each `needs:` value.
   - It adds the full path of the run file to `walkRunFiles` in the session state file `<CLAUDE_HOOKS_SESSION_STATE_DIR>/<session id>.json`. Each Start and Next command updates this list, and an ended or removed walk leaves it. The chat swap reads the list to find the active walks of a chat in any repo.
-  - It walks from the `Enter` block to the first block that needs the agent. Then it prints that block and stops.
+  - It walks from the `Enter` block to the first block that needs the agent. Then it writes the full stop text to the stop file `<project root>/.claude_hooks/diagramWalker/<name>-stop.md` and stops.
+  - It prints only a short text: the block, the kind of stop, the path of the stop file, the passed disabled blocks, and the order to read the stop file with the Read tool, 200 lines at a time (give `offset` and `limit` in each read). The agent must read the whole stop file to get the instruction and the Next command.
+  - The stop file starts with a line for each disabled block that the walk passed. Then it holds the stop text: the block, the instruction, and the exact Next command.
+  - Each stop replaces the stop file of the walk. An error writes no stop file.
 - Next: `bun walkDiagram.ts next <name> <finished block> [choice] [reason=<text>] [values=<JSON>]`
   - When: each time the agent finished the block that the walker printed last.
   - The walker prints the exact Next command at each stop. The agent copies it.
@@ -187,11 +190,11 @@ The agent runs these commands with its Bash tool. A person can also run them. No
   - `[choice]`: only after an `ask:` decision. The text of the choice that the agent picked. Example: `Yes`.
   - `[reason=<text>]`: only with the choice `None of these fit`.
   - `[values=<JSON>]`: only after an `Agent-task` block with a `saves:` line. One JSON object. Its keys are exactly the `saves:` names. Each value is one text or an array of texts. The walker throws when a key is missing, when a key is not a `saves:` name, or when a value has another type. The run file does not change then.
-  - It walks to the next block that needs the agent, prints that block and stops.
-  - At an `Exit-complete` or `Exit-stopped` block, it prints the end of the walk and no Next command.
+  - It walks to the next block that needs the agent, writes the stop file and prints the short text, as Start does.
+  - At an `Exit-complete` or `Exit-stopped` block, the stop file holds the end of the walk and no Next command.
 - Show: `bun walkDiagram.ts show <name>`
   - When: the agent lost the last stop, or a new chat takes over the walk.
-  - It prints the current stop again, in the same form as Start and Next print it. At an ended walk, it prints the end again.
+  - It writes the current stop to the stop file again and prints the short text, in the same form as Start and Next. At an ended walk, it writes the end again. It does not know the disabled blocks that an earlier Start or Next passed, so the new stop file has none of those lines.
   - It runs no `Command` block, and it does not change the run file. The owner (`sessionId`) stays as it is.
   - It runs the same grammar and run-file checks as Next. It throws when the run file does not exist.
 

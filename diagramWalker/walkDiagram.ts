@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 // Usage: bun walkDiagram.ts start | next | show. The commands are in grammar.md.
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { findProjectRoot } from "./findProjectRoot.ts";
-import { formatStopLines } from "./formatStopLines.ts";
+import { formatShortStopLines, formatStopFileLines } from "./formatStopLines.ts";
 import { parseDiagram, Keyword } from "./parseDiagram.ts";
 import { validateDiagramPaths, validateRunFile } from "./validateRunFile.ts";
 import { registerRunFile } from "./walkRunFileList.ts";
@@ -15,9 +15,17 @@ import { createWalkState, readRunFile, writeRunFile, type WalkState } from "./wa
 //     for (const line of formatStopLines(stop, runPath, import.meta.filename))
 //         console.log(line);
 // }
+// function printStop(stop: Stop, walkName: string): void {
+//     const projectRoot = findProjectRoot(process.cwd());
+//     for (const line of formatStopLines(stop, walkName, import.meta.filename, projectRoot))
+//         console.log(line);
+// }
 function printStop(stop: Stop, walkName: string): void {
     const projectRoot = findProjectRoot(process.cwd());
-    for (const line of formatStopLines(stop, walkName, import.meta.filename, projectRoot))
+    const stopFilePath = join(projectRoot, ".claude_hooks", "diagramWalker", `${walkName}-stop.md`);
+    mkdirSync(dirname(stopFilePath), { recursive: true });
+    writeFileSync(stopFilePath, `${formatStopFileLines(stop, walkName, import.meta.filename, projectRoot).join("\n")}\n`);
+    for (const line of formatShortStopLines(stop, stopFilePath))
         console.log(line);
 }
 

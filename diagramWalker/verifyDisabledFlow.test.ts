@@ -10,12 +10,12 @@ import { createCallerBlocks, createCallerEdges, disablePassingBlock, validateCal
 
 test("test_verifier_counts_a_name_saved_by_a_disabled_command_as_saved_for_a_later_check", () => {
     const result = validatePassingDiagramWithChange((blocks) => disablePassingBlock(blocks, "B_LIST"));
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_counts_a_name_saved_by_a_disabled_agent_task_as_saved_for_a_later_command", () => {
     const result = validatePassingDiagramWithChange((blocks) => disablePassingBlock(blocks, "B_FIX"));
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_counts_two_names_saved_by_a_disabled_agent_task_as_saved_for_a_later_command", () => {
@@ -25,7 +25,7 @@ test("test_verifier_counts_two_names_saved_by_a_disabled_agent_task_as_saved_for
         agentTask.enabled = false;
         findTestBlock(blocks, "B_CHECK").note = "run: bun verify.ts {fixedList}<br/>arg: {extraList}<br/>limit: 5";
     });
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_still_reports_a_name_that_a_disabled_agent_task_does_not_save", () => {
@@ -51,7 +51,7 @@ test("test_verifier_still_checks_the_run_file_of_a_disabled_command", () => {
 });
 
 test("test_verifier_passes_a_disabled_call_to_a_diagram_file_that_exists", () => {
-    assert.deepEqual(validateDisabledCallerWithGoodCallee(), { problems: [], warnings: [] });
+    assert.deepEqual(validateDisabledCallerWithGoodCallee(), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_still_reports_a_disabled_call_to_a_diagram_file_that_does_not_exist", () => {

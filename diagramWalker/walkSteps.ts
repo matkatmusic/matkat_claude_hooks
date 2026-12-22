@@ -26,6 +26,7 @@ export interface Stop {
     endKind?: EndKind;
     savesNames?: string[];
     noFitChoice?: string;
+    passedDisabledLines?: string[];
 }
 
 // What the agent gives with the next command, after the choice.
@@ -143,16 +144,18 @@ function readDisabledRoute(decision: Block): string {
 }
 
 // A disabled Command or Agent-task saves an empty list for each saves: name. A disabled Decision takes its routeWhenDisabled.
-function executeDisabledBlockStep(diagram: Diagram, block: Block, state: WalkState): string {
+function executeDisabledBlockStep(diagram: Diagram, block: Block, state: WalkState, passedDisabledLines: string[]): string {
     if (block.className === BlockClass.Decision) {
         const route = readDisabledRoute(block);
-        console.log(`Disabled block ${block.id} goes to ${route}`);
+        // console.log(`Disabled block ${block.id} goes to ${route}`);
+        passedDisabledLines.push(`Disabled block ${block.id} goes to ${route}`);
         return route;
     }
     for (const name of parseNameList(block.notes.saves ?? ""))
         state.savedValues[name] = [];
     removeForgottenValues(diagram, block, state);
-    console.log(`Disabled block ${block.id} is passed`);
+    // console.log(`Disabled block ${block.id} is passed`);
+    passedDisabledLines.push(`Disabled block ${block.id} is passed`);
     return readOnlyNextId(block);
 }
 
@@ -166,6 +169,7 @@ function executeBlockStep(diagram: Diagram, block: Block, state: WalkState, fold
 }
 
 export function executeWalkToStop(diagram: Diagram, state: WalkState, folder: string): Stop {
+    const passedDisabledLines: string[] = [];
     while (true) {
         const block = diagram.blocks[state.currentBlock];
         if (block.className === BlockClass.Decision)
@@ -173,12 +177,15 @@ export function executeWalkToStop(diagram: Diagram, state: WalkState, folder: st
         // A disabled Call is handled in walkCalls.ts, where the called diagram is read.
         const isDisabledNonCall = !block.enabled && block.className !== BlockClass.Call;
         if (isDisabledNonCall) {
-            state.currentBlock = executeDisabledBlockStep(diagram, block, state);
+            state.currentBlock = executeDisabledBlockStep(diagram, block, state, passedDisabledLines);
             continue;
         }
         const stop = computeStop(diagram, block, state);
-        if (stop !== undefined)
+        if (stop !== undefined) {
+            if (passedDisabledLines.length > 0)
+                stop.passedDisabledLines = passedDisabledLines;
             return stop;
+        }
         state.currentBlock = executeBlockStep(diagram, block, state, folder);
     }
 }

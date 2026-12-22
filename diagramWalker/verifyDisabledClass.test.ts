@@ -57,18 +57,18 @@ test("test_verifier_accepts_enabled_true_on_an_exit_block_with_no_problem_line",
     const result = validatePassingDiagramWithChange((blocks) => {
         findTestBlock(blocks, "B_EXIT_COMPLETE").enabled = true;
     });
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_accepts_enabled_true_on_a_command_with_no_problem_line", () => {
     const result = validatePassingDiagramWithChange((blocks) => {
         findTestBlock(blocks, "B_LIST").enabled = true;
     });
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_accepts_enabled_true_on_a_call_with_no_problem_line", () => {
     const blocks = createCallerBlocks();
     findTestBlock(blocks, "B_CALL").enabled = true;
-    assert.deepEqual(validateCallerBlocks(blocks, createCalleeTextWithReturns()), { problems: [], warnings: [] });
+    assert.deepEqual(validateCallerBlocks(blocks, createCalleeTextWithReturns()), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });

@@ -5,7 +5,7 @@ import { assertHasNoLine, createCalleeTextWithDisabledDecision, createCallerBloc
 
 test("test_verifier_accepts_a_disabled_decision_whose_two_sides_both_lead_to_an_exit", () => {
     const diagram = createDisabledBranchDiagram([], []);
-    assert.deepEqual(validateLoopDiagram(diagram.blocks, diagram.edges), { problems: [], warnings: [] });
+    assert.deepEqual(validateLoopDiagram(diagram.blocks, diagram.edges), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_gives_no_orphan_line_for_a_no_side_of_three_blocks_in_a_row", () => {
@@ -25,7 +25,7 @@ test("test_verifier_still_reports_a_block_that_no_arrow_reaches_as_an_orphan_nex
 
 test("test_verifier_accepts_a_called_diagram_and_its_caller_when_the_callee_has_a_disabled_decision", () => {
     const result = validateCallerBlocks(createCallerBlocks(), createCalleeTextWithDisabledDecision());
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_value_rule_keeps_route_only_a_value_saved_only_by_the_side_not_taken_has_no_value_after_the_join", () => {
@@ -63,5 +63,5 @@ test("test_verifier_accepts_a_disabled_decision_in_the_passing_diagram_whose_two
             block.routeWhenDisabled = "Q_LIMIT_N";
         }
     }
-    assert.deepEqual(validateTestBlocks(blocks, createPassingEdges()), { problems: [], warnings: [] });
+    assert.deepEqual(validateTestBlocks(blocks, createPassingEdges()), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });

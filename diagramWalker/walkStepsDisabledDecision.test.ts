@@ -55,18 +55,29 @@ test("test_loop_of_only_disabled_blocks_routed_back_never_ends", () => {
     const { folder } = createWalkFolder("");
     const diagram = parseDiagram(buildDiagramText(blocks, edges));
     const state = createWalkState("/d.mmd", diagram.enterId);
-    let printedLineCount = 0;
-    const originalLog = console.log;
-    console.log = () => {
-        printedLineCount++;
-        if (printedLineCount === 100)
-            throw new Error("the walk is still running after 100 passes");
-    };
-    try {
-        assert.throws(() => executeWalkToStop(diagram, state, folder), /still running after 100 passes/);
-    } finally {
-        console.log = originalLog;
-    }
+    // The walker no longer prints each disabled block, so the test counts the reads of blocks to end the endless walk.
+    // let printedLineCount = 0;
+    // const originalLog = console.log;
+    // console.log = () => {
+    //     printedLineCount++;
+    //     if (printedLineCount === 100)
+    //         throw new Error("the walk is still running after 100 passes");
+    // };
+    // try {
+    //     assert.throws(() => executeWalkToStop(diagram, state, folder), /still running after 100 passes/);
+    // } finally {
+    //     console.log = originalLog;
+    // }
+    let blockReadCount = 0;
+    diagram.blocks = new Proxy(diagram.blocks, {
+        get(blocks, blockId) {
+            blockReadCount++;
+            if (blockReadCount === 1000)
+                throw new Error("the walk is still running after 1000 block reads");
+            return blocks[blockId as string];
+        },
+    });
+    assert.throws(() => executeWalkToStop(diagram, state, folder), /still running after 1000 block reads/);
     assert.ok(state.visitCounts.Q_CHECK > 20);
 });
 

@@ -79,15 +79,6 @@ export function walkBlocksToStop(blocks: TestBlock[], edges: string[][]): WalkRe
     const { folder } = createWalkFolder("");
     const diagram = parseDiagram(buildDiagramText(blocks, edges));
     const state = createWalkState("/d.mmd", diagram.enterId);
-    const printedLines: string[] = [];
-    const originalLog = console.log;
-    console.log = (...words: unknown[]) => {
-        printedLines.push(words.join(" "));
-    };
-    try {
-        const stop = executeWalkToStop(diagram, state, folder);
-        return { stop, state, printedLines };
-    } finally {
-        console.log = originalLog;
-    }
+    const stop = executeWalkToStop(diagram, state, folder);
+    return { stop, state, printedLines: stop.passedDisabledLines ?? [] };
 }

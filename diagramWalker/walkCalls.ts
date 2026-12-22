@@ -18,18 +18,19 @@ function getSavedLines(state: WalkState, name: string): string[] {
 }
 
 // A disabled Call opens no diagram. The returns: names of the called diagram get an empty list.
-function skipDisabledCall(callerState: WalkState, callBlock: Block, calleeDiagram: Diagram): void {
+function skipDisabledCall(callerState: WalkState, callBlock: Block, calleeDiagram: Diagram, passedDisabledLines: string[]): void {
     for (const calleeBlock of Object.values(calleeDiagram.blocks)) {
         for (const name of parseNameList(calleeBlock.notes.returns ?? ""))
             callerState.savedValues[name] = [];
     }
     callerState.savedValues.lastCallEnd = [EndKind.Complete];
     callerState.savedValues.lastCallResult = [];
-    console.log(`Disabled block ${callBlock.id} is passed`);
+    // console.log(`Disabled block ${callBlock.id} is passed`);
+    passedDisabledLines.push(`Disabled block ${callBlock.id} is passed`);
     callerState.currentBlock = callBlock.nextIds[0];
 }
 
-function pushCalledDiagram(runFile: WalkState[]): void {
+function pushCalledDiagram(runFile: WalkState[], passedDisabledLines: string[]): void {
     const callerState = runFile[runFile.length - 1];
     const callBlock = readDiagram(callerState.diagramPath).blocks[callerState.currentBlock];
     // const calleePath = resolve(dirname(callerState.diagramPath), (callBlock.notes.call ?? "").split("\n")[0].trim());
@@ -37,7 +38,7 @@ function pushCalledDiagram(runFile: WalkState[]): void {
     const calleePath = resolve(dirname(callerState.diagramPath), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
     const calleeDiagram = readDiagram(calleePath);
     if (!callBlock.enabled) {
-        skipDisabledCall(callerState, callBlock, calleeDiagram);
+        skipDisabledCall(callerState, callBlock, calleeDiagram, passedDisabledLines);
         return;
     }
     const calleeState = createWalkState(calleePath, calleeDiagram.enterId);
@@ -66,16 +67,21 @@ function executeLastStateToStop(runFile: WalkState[]): Stop {
 // A Call stop starts the called diagram. An exit of a called diagram goes back to the caller.
 function executeStopsAcrossCalls(runFile: WalkState[], firstStop: Stop): Stop {
     let stop = firstStop;
+    const passedDisabledLines: string[] = [...(firstStop.passedDisabledLines ?? [])];
     while (true) {
         const isCallStop = stop.kind === StopKind.Call;
         const isCalledExit = stop.kind === StopKind.Exit && runFile.length > 1;
-        if (!isCallStop && !isCalledExit)
+        if (!isCallStop && !isCalledExit) {
+            if (passedDisabledLines.length > 0)
+                stop.passedDisabledLines = passedDisabledLines;
             return stop;
+        }
         if (isCallStop)
-            pushCalledDiagram(runFile);
+            pushCalledDiagram(runFile, passedDisabledLines);
         else
             popCalledDiagram(runFile, stop);
         stop = executeLastStateToStop(runFile);
+        passedDisabledLines.push(...(stop.passedDisabledLines ?? []));
     }
 }
 

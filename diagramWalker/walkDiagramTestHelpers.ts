@@ -1,6 +1,6 @@
 // test-helpers Builds small diagram texts and temporary folders for the diagram walker tests.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createWalkState, writeRunFile } from "./walkState.ts";
@@ -221,7 +221,17 @@ export function getWalkerStateDirectory(): string {
 }
 
 // A null sessionId removes CLAUDE_CODE_SESSION_ID from the environment of the walker.
+// The walker prints a short text and the path of the stop file: the stdout of this function is the full stop text of the file.
 export function executeWalker(args: string[], startFolder: string, sessionId: string | null = "test-session"): { status: number | null; stdout: string; stderr: string } {
+    const run = executeWalkerRaw(args, startFolder, sessionId);
+    const stopFileMatch = run.stdout.match(/^file: (.+)$/m);
+    if (stopFileMatch === null)
+        return run;
+    return { ...run, stdout: readFileSync(stopFileMatch[1], "utf8") };
+}
+
+// A null sessionId removes CLAUDE_CODE_SESSION_ID from the environment of the walker.
+export function executeWalkerRaw(args: string[], startFolder: string, sessionId: string | null = "test-session"): { status: number | null; stdout: string; stderr: string } {
     const walkerPath = join(import.meta.dirname, "walkDiagram.ts");
     const environment: NodeJS.ProcessEnv = { ...process.env, CLAUDE_HOOKS_SESSION_STATE_DIR: walkerStateDirectory };
     delete environment.CLAUDE_CODE_SESSION_ID;

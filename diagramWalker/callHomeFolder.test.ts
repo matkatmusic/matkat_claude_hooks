@@ -13,7 +13,7 @@ test("test_the_walker_opens_a_call_path_that_starts_with_tilde_slash_in_the_home
 test("test_the_check_program_opens_a_call_path_that_starts_with_tilde_slash_in_the_home_folder", { timeout: 120000 }, () => {
     const { homeFolder, callerFolder, callerPath } = createCallerForTheCheckProgram("~/calleeInHome.mmd");
     const run = executeProgramWithHome("printGrammarResultTestHelpers.ts", [callerPath], homeFolder, callerFolder);
-    assert.deepEqual(JSON.parse(run.stdout), { problems: [], warnings: [] });
+    assert.deepEqual(JSON.parse(run.stdout), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_a_call_path_that_starts_with_tilde_and_a_name_stays_a_name_beside_the_diagram", () => {

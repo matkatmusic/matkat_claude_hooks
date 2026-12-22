@@ -5,7 +5,7 @@ import { assertHasLine, createPassingBlocks, createPassingEdges, findTestBlock, 
 
 test("test_verifier_passes_the_passing_diagram_with_no_problem_and_no_warning", () => {
     const result = validateTestBlocks(createPassingBlocks(), createPassingEdges());
-    assert.deepEqual(result, { problems: [], warnings: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_reports_a_block_with_no_class", () => {

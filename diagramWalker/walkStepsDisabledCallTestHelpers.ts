@@ -57,15 +57,6 @@ export function createCallFolderWithFiles(files: Record<string, string>): { fold
 export function walkRunFileWithPrintedLines(callerPath: string, heldValues: Record<string, string[]>): CallWalkResult {
     const runFile = createCallerRunFile(callerPath);
     Object.assign(runFile[0].savedValues, heldValues);
-    const printedLines: string[] = [];
-    const originalLog = console.log;
-    console.log = (...words: unknown[]) => {
-        printedLines.push(words.join(" "));
-    };
-    try {
-        const stop = executeRunFileToStop(runFile);
-        return { stop, runFile, printedLines };
-    } finally {
-        console.log = originalLog;
-    }
+    const stop = executeRunFileToStop(runFile);
+    return { stop, runFile, printedLines: stop.passedDisabledLines ?? [] };
 }

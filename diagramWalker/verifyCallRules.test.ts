@@ -9,7 +9,7 @@ test("test_verifier_passes_a_diagram_that_calls_a_diagram_in_a_folder_with_a_spa
     const folder = createVerifyFolder();
     writeDiagramFile(folder, "callee.mmd", createCalleeTextWithReturns());
     const callerPath = writeDiagramFile(folder, "caller.mmd", createCallerText("passes: repoFolder", getLastCallCheck()));
-    assert.deepEqual(validateDiagramGrammar(callerPath), { problems: [], warnings: [] });
+    assert.deepEqual(validateDiagramGrammar(callerPath), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_verifier_reports_a_call_file_that_does_not_exist", () => {

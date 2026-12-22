@@ -7,13 +7,13 @@ import { executeDebtWalkNext } from "./debtWalkTestHelpers.ts";
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 
 test("test_the_fresh_stuck_run_diagram_passes_the_check_program", () => {
-    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFreshStuck.mmd")), { problems: [], warnings: [] });
-    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFreshStuck.mmd")), { problems: [], warnings: [] });
+    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFreshStuck.mmd")), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFreshStuck.mmd")), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_the_fresh_stuck_fix_debt_diagram_passes_the_check_program", () => {
-    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtFreshStuck.mmd")), { problems: [], warnings: [] });
-    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtFreshStuck.mmd")), { problems: [], warnings: [] });
+    // assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "debtRatchetRunFixDebtFreshStuck.mmd")), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtFreshStuck.mmd")), { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
 });
 
 test("test_new_items_with_the_text_of_a_stuck_item_are_listed_in_the_next_stop", { timeout: 600000 }, () => {
