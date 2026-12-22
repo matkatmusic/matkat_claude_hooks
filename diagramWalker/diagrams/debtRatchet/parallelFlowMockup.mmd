@@ -14,8 +14,8 @@ flowchart TD
   Q_SUITE_PASSING_CHECK --> Q_CHOICE_SUITE_PASSING_CHECK_Y
   Q_SUITE_PASSING_CHECK --> Q_CHOICE_SUITE_PASSING_CHECK_N
   Q_CHOICE_ANY_DEBT_N --> B_RUN_TEST_SUITE
-  Q_CHOICE_SUITE_PASSING_CHECK_Y --> B_END
-  Q_CHOICE_SUITE_PASSING_CHECK_N --> B_FIX_FAILING_CODE_USED_BY_TESTS
+  Q_CHOICE_SUITE_PASSING_CHECK_Y --> B_CLOSE_HELPERS
+  Q_CHOICE_SUITE_PASSING_CHECK_N --> Q_TRIES_LEFT_CHECK
   B_FIX_FAILING_CODE_USED_BY_TESTS --> B_RUN_FAILING_TESTS
   Q_FAILING_TEST_CHECK{{"failing tests now pass?"}}
   Q_CHOICE_FAILING_TEST_CHECK_Y["Yes"]
@@ -23,17 +23,17 @@ flowchart TD
   B_RUN_FAILING_TESTS --> Q_FAILING_TEST_CHECK
   Q_FAILING_TEST_CHECK --> Q_CHOICE_FAILING_TEST_CHECK_Y
   Q_FAILING_TEST_CHECK --> Q_CHOICE_FAILING_TEST_CHECK_N
-  Q_CHOICE_FAILING_TEST_CHECK_N --> B_FIX_FAILING_CODE_USED_BY_TESTS
+  Q_CHOICE_FAILING_TEST_CHECK_N --> Q_TRIES_LEFT_CHECK
   Q_CHOICE_FAILING_TEST_CHECK_Y --> B_GENERATE_LOG
-  B_TOP_LEVEL_FILE_DEBT_WORK["#quot;Global/top-level items that multiple files rely on or import#quot; debt fixed.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  Q_CHOICE_ANY_DEBT_Y --> B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL
-  Q_FILE_LEVEL_DEBT_CHECK{{"Is there file-level debt?"}}
-  %% ==props==: {"blockId":"Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y","note":"file-level-debt fixed.<br/>scripts perform work where possible.<br/>parallel agents perform work if script fails.<br/><br/>Debt type and order:<br/>- file name.<br/>- file length."}
+  B_TOP_LEVEL_FILE_DEBT_WORK["#quot;Global/top-level items that multiple files rely on or import#quot; debt fixed.<br/>if parallel processing is possible, distribute the work among helpers, otherwise use 1 helper to do the work.<br/>uses the pool loop with #96;type == topLevelFileDebt#96;."]
+  Q_CHOICE_ANY_DEBT_Y --> Q_SAME_DEBT_CHECK
+  Q_FILE_LEVEL_DEBT_CHECK{{"Is there file-level debt?<br/>- file does not parse<br/>- file name<br/>- file length<br/>- top-level file debt"}}
+  %% ==props==: {"blockId":"Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y","note":"file-level-debt fixed.<br/>scripts perform work where possible.<br/>parallel agents perform work if script fails.<br/><br/>Debt type and order:<br/>- file does not parse.<br/>- file name.<br/>- file length.<br/>- top-level file debt."}
   Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_FILE_LEVEL_DEBT_CHECK_N["No"]
   Q_FILE_LEVEL_DEBT_CHECK --> Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y
   Q_FILE_LEVEL_DEBT_CHECK --> Q_CHOICE_FILE_LEVEL_DEBT_CHECK_N
-  Q_FUNCTION_LEVEL_DEBT_CHECK{{"Is there function-level debt?<br/>- function names<br/>- function length<br/>- Code shape:<br/>Condition too big (over 50 characters, or more than 1 and/or)<br/>Regex call in a condition<br/>Inline function<br/>and/or in an inline function<br/>Array callback or comprehension<br/>Chain of 3 calls<br/>Variable with no first value<br/>"}}
+  Q_FUNCTION_LEVEL_DEBT_CHECK{{"Is there function-level debt?<br/>- function names<br/>- function length<br/>- Code shape:<br/>Condition too big (over 50 characters, or more than 1 and/or)<br/>Regex call in a condition<br/>Inline function<br/>and/or in an inline function<br/>Array callback or comprehension<br/>Chain of 3 calls<br/>Variable with no first value<br/>- TypeScript-only debt<br/>- Python-only debt<br/>- test debt<br/>- long comments, CSS rules, HTML rules<br/>- every other logged kind that is not file-level<br/>"}}
   Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_N["No"]
   Q_CHOICE_FILE_LEVEL_DEBT_CHECK_N --> Q_FUNCTION_LEVEL_DEBT_CHECK
@@ -84,21 +84,17 @@ flowchart TD
   Q_CHOICE_CODE_SHAPE_CHECK_N --> Q_TYPESCRIPT_ONLY_CHECK
   Q_TYPESCRIPT_ONLY_CHECK --> Q_CHOICE_TYPESCRIPT_ONLY_CHECK_Y
   Q_TYPESCRIPT_ONLY_CHECK --> Q_CHOICE_TYPESCRIPT_ONLY_CHECK_N
-  Q_PYTHON_ONLY_CHECK{{"Is there python-only debt?<br/>Ruff codes F and E9<br/>File that does not parse"}}
+  Q_PYTHON_ONLY_CHECK{{"Is there python-only debt?<br/>Ruff codes F and E9"}}
   Q_CHOICE_PYTHON_ONLY_CHECK_Y["Yes"]
   Q_CHOICE_PYTHON_ONLY_CHECK_N["No"]
   Q_CHOICE_TYPESCRIPT_ONLY_CHECK_N --> Q_PYTHON_ONLY_CHECK
   Q_PYTHON_ONLY_CHECK --> Q_CHOICE_PYTHON_ONLY_CHECK_Y
   Q_PYTHON_ONLY_CHECK --> Q_CHOICE_PYTHON_ONLY_CHECK_N
-  Q_JOB_EXCLUSIVE_CHECK{{"Is there any debt found during the job, not in the log?<br/>TypeScript type error<br/>Pyright error<br/>Lost test"}}
-  Q_CHOICE_JOB_EXCLUSIVE_CHECK_Y["Yes"]
-  Q_CHOICE_JOB_EXCLUSIVE_CHECK_N["No"]
-  Q_CHOICE_PYTHON_ONLY_CHECK_N --> Q_JOB_EXCLUSIVE_CHECK
-  Q_JOB_EXCLUSIVE_CHECK --> Q_CHOICE_JOB_EXCLUSIVE_CHECK_Y
-  Q_JOB_EXCLUSIVE_CHECK --> Q_CHOICE_JOB_EXCLUSIVE_CHECK_N
+  Q_CHOICE_PYTHON_ONLY_CHECK_N --> Q_TEST_DEBT_CHECK
+  %% ==props==: {"blockId":"B_AUDIT_PARALLELIZABLE_FILES","note":"two jobs run in parallel when they share no file.<br/>a job holds its file, the test file of it, and each file that imports it."}
   B_AUDIT_PARALLELIZABLE_FILES["figure out which files can be processed in parallel and which files must be processed in series. "]
   Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y --> B_AUDIT_PARALLELIZABLE_FILES
-  Q_PARALLEL_WORK_CHECK{{"Can work be done in parallel?"}}
+  Q_PARALLEL_WORK_CHECK{{"Can work be done in parallel?<br/>Yes: two or more jobs share no file. Jobs that share a file wait and run one after the other.<br/>No: every job shares a file with another job and must be done one at a time."}}
   Q_CHOICE_PARALLEL_WORK_CHECK_Y["Yes"]
   Q_CHOICE_PARALLEL_WORK_CHECK_N["No"]
   B_AUDIT_PARALLELIZABLE_FILES --> Q_PARALLEL_WORK_CHECK
@@ -106,32 +102,138 @@ flowchart TD
   Q_PARALLEL_WORK_CHECK --> Q_CHOICE_PARALLEL_WORK_CHECK_N
   Q_CHOICE_PARALLEL_WORK_CHECK_Y --> B_LAUNCH_N_HELPERS
   Q_CHOICE_PARALLEL_WORK_CHECK_N --> B_LAUNCH_1_HELPER
-  B_LAUNCH_1_HELPER --> Q_FILE_RENAME_CHECK
-  Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_Y --> B_LAUNCH_UP_TO_N_HELPERS
+  Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_Y --> B_SCRIPT_FORMAT_WORK
   Q_CHOICE_FUNCTION_NAME_DEBT_CHECK_Y --> B_FUNCTION_NAME_WORK
   Q_CHOICE_FUNCTION_LENGTH_CHECK_Y --> B_CLEAR_FUNCTION_LENGTH_WORK
   Q_CHOICE_CODE_SHAPE_CHECK_Y --> B_CODE_SHAPE_WORK
   Q_CHOICE_TYPESCRIPT_ONLY_CHECK_Y --> B_TYPESCRIPT_ONLY_WORK
   Q_CHOICE_PYTHON_ONLY_CHECK_Y --> B_PYTHON_ONLY_WORK
-  Q_CHOICE_JOB_EXCLUSIVE_CHECK_Y --> B_JOB_EXCLUSIVE_WORK
   B_TYPESCRIPT_ONLY_WORK --> Q_PYTHON_ONLY_CHECK
   B_CODE_SHAPE_WORK --> Q_TYPESCRIPT_ONLY_CHECK
   B_CLEAR_FUNCTION_LENGTH_WORK --> Q_CODE_SHAPE_CHECK
-  B_FUNCTION_NAME_WORK --> Q_FUNCTION_LENGTH_CHECK
-  B_FILE_RENAME_WORK --> B_GENERATE_LOG
-  B_FILE_SPLIT_WORK --> B_GENERATE_LOG
-  B_TOP_LEVEL_FILE_DEBT_WORK --> B_GENERATE_LOG
-  B_JOB_EXCLUSIVE_WORK --> B_GENERATE_LOG
+  B_FUNCTION_NAME_WORK --> B_APPLY_NAMES_WORK
+  B_FILE_RENAME_WORK --> Q_RENAME_SCRIPT_CHECK
+  B_FILE_SPLIT_WORK --> Q_SPLIT_SCRIPT_CHECK
+  B_TOP_LEVEL_FILE_DEBT_WORK --> B_RUN_TESTS_AFTER_FILE_WORK
   Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_N --> B_RUN_TEST_SUITE
-  Q_CHOICE_JOB_EXCLUSIVE_CHECK_N --> B_GENERATE_LOG
-  Q_ANY_OTHER_LOGGED_DEBT{{"is there any other logged debt we didn't handle?"}}
+  Q_ANY_OTHER_LOGGED_DEBT{{"is there any other logged debt we didn't handle?<br/>- long comments<br/>- CSS rules<br/>- HTML rules"}}
   Q_CHOICE_ANY_OTHER_LOGGED_DEBT_Y["Yes"]
   Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N["No"]
-  B_PYTHON_ONLY_WORK --> Q_ANY_OTHER_LOGGED_DEBT
+  B_PYTHON_ONLY_WORK --> Q_TEST_DEBT_CHECK
   Q_ANY_OTHER_LOGGED_DEBT --> Q_CHOICE_ANY_OTHER_LOGGED_DEBT_Y
   Q_ANY_OTHER_LOGGED_DEBT --> Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N
   Q_CHOICE_ANY_OTHER_LOGGED_DEBT_Y --> B_ANY_OTHER_LOGGED_DEBT_WORK
-  Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N --> Q_JOB_EXCLUSIVE_CHECK
+  Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N --> B_GENERATE_LOG
+  Q_SAME_DEBT_CHECK{{"Is the debt the same as in the last round?"}}
+  Q_CHOICE_SAME_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_DEBT_CHECK_N["No"]
+  Q_SAME_DEBT_CHECK --> Q_CHOICE_SAME_DEBT_CHECK_Y
+  Q_SAME_DEBT_CHECK --> Q_CHOICE_SAME_DEBT_CHECK_N
+  Q_CHOICE_SAME_DEBT_CHECK_Y --> B_CLOSE_HELPERS_STOPPED
+  Q_CHOICE_SAME_DEBT_CHECK_N --> Q_PARSE_CHECK
+  Q_PARSE_CHECK{{"Is there a file that does not parse?"}}
+  Q_CHOICE_PARSE_CHECK_Y["Yes"]
+  Q_CHOICE_PARSE_CHECK_N["No"]
+  Q_PARSE_CHECK --> Q_CHOICE_PARSE_CHECK_Y
+  Q_PARSE_CHECK --> Q_CHOICE_PARSE_CHECK_N
+  Q_CHOICE_PARSE_CHECK_Y --> B_PARSE_REPAIR_WORK
+  Q_CHOICE_PARSE_CHECK_N --> B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL
+  B_PARSE_REPAIR_WORK["repair each file that does not parse.<br/>a helper does this.<br/>uses the pool loop with #96;type == fileDoesNotParse#96;."]
+  B_PARSE_REPAIR_WORK --> B_GENERATE_LOG
+  %% ==props==: {"blockId":"Q_TRIES_LEFT_CHECK","note":"one count of tries for the whole run of `/clear-debt-ratchet`"}
+  Q_TRIES_LEFT_CHECK{{"Are tries left to fix failing tests?"}}
+  Q_CHOICE_TRIES_LEFT_CHECK_Y["Yes"]
+  Q_CHOICE_TRIES_LEFT_CHECK_N["No"]
+  Q_TRIES_LEFT_CHECK --> Q_CHOICE_TRIES_LEFT_CHECK_Y
+  Q_TRIES_LEFT_CHECK --> Q_CHOICE_TRIES_LEFT_CHECK_N
+  Q_CHOICE_TRIES_LEFT_CHECK_Y --> B_FIX_FAILING_CODE_USED_BY_TESTS
+  Q_CHOICE_TRIES_LEFT_CHECK_N --> B_CLOSE_HELPERS_STOPPED
+  B_CLOSE_HELPERS["close the helpers."]
+  B_CLOSE_HELPERS --> B_END
+  B_CLOSE_HELPERS_STOPPED["close the helpers."]
+  B_CLOSE_HELPERS_STOPPED --> B_END_STOPPED
+  B_END_STOPPED["/clear-debt-ratchet stopped: debt or failing tests are left; the 'needs attention' list says what"]
+  %% ==props==: {"blockId":"B_SCRIPT_FORMAT_WORK","note":"format debt: indent, trailing spaces, semicolon, quotes, and the matching Python fixes."}
+  B_SCRIPT_FORMAT_WORK["a script repairs the format debt (eslint --fix, ruff).<br/>helpers get only what the script leaves."]
+  B_SCRIPT_FORMAT_WORK --> Q_ALL_HELPERS_LIVE_CHECK
+  Q_ALL_HELPERS_LIVE_CHECK{{"Are all N helpers already live?"}}
+  Q_CHOICE_ALL_HELPERS_LIVE_CHECK_Y["Yes"]
+  Q_CHOICE_ALL_HELPERS_LIVE_CHECK_N["No"]
+  Q_ALL_HELPERS_LIVE_CHECK --> Q_CHOICE_ALL_HELPERS_LIVE_CHECK_Y
+  Q_ALL_HELPERS_LIVE_CHECK --> Q_CHOICE_ALL_HELPERS_LIVE_CHECK_N
+  Q_CHOICE_ALL_HELPERS_LIVE_CHECK_Y --> Q_FUNCTION_NAME_DEBT_CHECK
+  Q_CHOICE_ALL_HELPERS_LIVE_CHECK_N --> B_LAUNCH_UP_TO_N_HELPERS
+  B_APPLY_NAMES_WORK["one script applies all picked names one time.<br/>no other work runs until it ends."]
+  B_APPLY_NAMES_WORK --> B_GENERATE_LOG
+  Q_RENAME_SCRIPT_CHECK{{"Did the script do the work of the file renames?"}}
+  Q_CHOICE_RENAME_SCRIPT_CHECK_Y["Yes"]
+  Q_CHOICE_RENAME_SCRIPT_CHECK_N["No"]
+  Q_RENAME_SCRIPT_CHECK --> Q_CHOICE_RENAME_SCRIPT_CHECK_Y
+  Q_RENAME_SCRIPT_CHECK --> Q_CHOICE_RENAME_SCRIPT_CHECK_N
+  Q_CHOICE_RENAME_SCRIPT_CHECK_Y --> B_RUN_TESTS_AFTER_FILE_WORK
+  Q_CHOICE_RENAME_SCRIPT_CHECK_N --> B_FILE_RENAME_HAND_WORK
+  B_FILE_RENAME_HAND_WORK["a helper renames the file by hand.<br/>uses the pool loop with #96;type == fileName#96;."]
+  B_FILE_RENAME_HAND_WORK --> B_RUN_TESTS_AFTER_FILE_WORK
+  Q_SPLIT_SCRIPT_CHECK{{"Did the script do the work of the file splits?"}}
+  Q_CHOICE_SPLIT_SCRIPT_CHECK_Y["Yes"]
+  Q_CHOICE_SPLIT_SCRIPT_CHECK_N["No"]
+  Q_SPLIT_SCRIPT_CHECK --> Q_CHOICE_SPLIT_SCRIPT_CHECK_Y
+  Q_SPLIT_SCRIPT_CHECK --> Q_CHOICE_SPLIT_SCRIPT_CHECK_N
+  Q_CHOICE_SPLIT_SCRIPT_CHECK_Y --> B_RUN_TESTS_AFTER_FILE_WORK
+  Q_CHOICE_SPLIT_SCRIPT_CHECK_N --> B_FILE_SPLIT_HAND_WORK
+  B_FILE_SPLIT_HAND_WORK["a helper splits the file by hand.<br/>uses the pool loop with #96;type == longFile#96;."]
+  B_FILE_SPLIT_HAND_WORK --> B_RUN_TESTS_AFTER_FILE_WORK
+  B_RUN_TESTS_AFTER_FILE_WORK["run the tests"]
+  B_RUN_TESTS_AFTER_FILE_WORK --> Q_FILE_WORK_TESTS_CHECK
+  Q_FILE_WORK_TESTS_CHECK{{"Do the tests pass after the file work?"}}
+  Q_CHOICE_FILE_WORK_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_FILE_WORK_TESTS_CHECK_N["No"]
+  Q_FILE_WORK_TESTS_CHECK --> Q_CHOICE_FILE_WORK_TESTS_CHECK_Y
+  Q_FILE_WORK_TESTS_CHECK --> Q_CHOICE_FILE_WORK_TESTS_CHECK_N
+  Q_CHOICE_FILE_WORK_TESTS_CHECK_Y --> B_GENERATE_LOG
+  Q_CHOICE_FILE_WORK_TESTS_CHECK_N --> Q_TRIES_LEFT_CHECK
+  Q_TEST_DEBT_CHECK{{"Is there test debt?<br/>- a test file is missing<br/>- the same test name two times (in two files or in one file)<br/>- a test file holds other code<br/>- a test body is a named function"}}
+  Q_CHOICE_TEST_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_TEST_DEBT_CHECK_N["No"]
+  Q_TEST_DEBT_CHECK --> Q_CHOICE_TEST_DEBT_CHECK_Y
+  Q_TEST_DEBT_CHECK --> Q_CHOICE_TEST_DEBT_CHECK_N
+  Q_CHOICE_TEST_DEBT_CHECK_Y --> B_TEST_DEBT_WORK
+  Q_CHOICE_TEST_DEBT_CHECK_N --> Q_ANY_OTHER_LOGGED_DEBT
+  B_TEST_DEBT_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == testDebt#96;."]
+  B_TEST_DEBT_WORK --> Q_ANY_OTHER_LOGGED_DEBT
+  B_POOL_LOOP_ENTER["pool loop: clear the debt of one #96;type#96; with the helper pool.<br/>each work block that uses the pool loop names its #96;type#96;.<br/>spawn helpers, up to N, if they are not live."]
+  B_POOL_LOOP_ENTER --> Q_POOL_JOB_LEFT_CHECK
+  Q_POOL_JOB_LEFT_CHECK{{"is a job of this #96;type#96; left that shares no file with an open job?"}}
+  Q_CHOICE_POOL_JOB_LEFT_CHECK_Y["Yes"]
+  Q_CHOICE_POOL_JOB_LEFT_CHECK_N["No"]
+  Q_POOL_JOB_LEFT_CHECK --> Q_CHOICE_POOL_JOB_LEFT_CHECK_Y
+  Q_POOL_JOB_LEFT_CHECK --> Q_CHOICE_POOL_JOB_LEFT_CHECK_N
+  Q_CHOICE_POOL_JOB_LEFT_CHECK_Y --> Q_POOL_IDLE_HELPER_CHECK
+  Q_CHOICE_POOL_JOB_LEFT_CHECK_N --> Q_POOL_JOB_OPEN_CHECK
+  Q_POOL_IDLE_HELPER_CHECK{{"is there an idle helper in the helper pool?"}}
+  Q_CHOICE_POOL_IDLE_HELPER_CHECK_Y["Yes"]
+  Q_CHOICE_POOL_IDLE_HELPER_CHECK_N["No"]
+  Q_POOL_IDLE_HELPER_CHECK --> Q_CHOICE_POOL_IDLE_HELPER_CHECK_Y
+  Q_POOL_IDLE_HELPER_CHECK --> Q_CHOICE_POOL_IDLE_HELPER_CHECK_N
+  Q_CHOICE_POOL_IDLE_HELPER_CHECK_Y --> B_POOL_GIVE_JOB
+  Q_CHOICE_POOL_IDLE_HELPER_CHECK_N --> B_POOL_WAIT
+  %% ==props==: {"blockId":"B_POOL_GIVE_JOB","note":"a job is given one time in a round.<br/>debt that is left comes back in the next log."}
+  B_POOL_GIVE_JOB["retrieve a free helper from the pool and give it the job: clear the debt of this #96;type#96; in this file"]
+  B_POOL_GIVE_JOB --> Q_POOL_JOB_LEFT_CHECK
+  Q_POOL_JOB_OPEN_CHECK{{"is a job of this #96;type#96; still open?"}}
+  Q_CHOICE_POOL_JOB_OPEN_CHECK_Y["Yes"]
+  Q_CHOICE_POOL_JOB_OPEN_CHECK_N["No"]
+  Q_POOL_JOB_OPEN_CHECK --> Q_CHOICE_POOL_JOB_OPEN_CHECK_Y
+  Q_POOL_JOB_OPEN_CHECK --> Q_CHOICE_POOL_JOB_OPEN_CHECK_N
+  Q_CHOICE_POOL_JOB_OPEN_CHECK_Y --> B_POOL_WAIT
+  Q_CHOICE_POOL_JOB_OPEN_CHECK_N --> B_POOL_LOOP_DONE
+  B_POOL_WAIT["wait until a helper ends its job.<br/>the helper goes back to the pool as free."]
+  B_POOL_WAIT --> Q_POOL_JOB_LEFT_CHECK
+  B_POOL_LOOP_DONE["pool loop done: go on with the step that used the pool loop"]
+  B_NEW_1["debt queues are active and populated.  each Q_ block below is an attempted read from the front of these debt queues.  see '/Users/matkatmusicllc/Programming/dotfiles/claude/claude_hooks/diagramWalker/pool/sortDebt.ts'"]
+  B_LAUNCH_1_HELPER --> B_NEW_1
+  B_LAUNCH_N_HELPERS --> B_NEW_1
+  B_NEW_1 --> Q_FILE_RENAME_CHECK
   classDef information fill:#ffffff,stroke:#000000
   classDef Decision fill:#ffff00,stroke:#000000
   classDef Yes-path fill:#00ff00,stroke:#000000
@@ -140,33 +242,33 @@ flowchart TD
   classDef Action fill:#fc00ff,stroke:#000000
   classDef Question fill:#79d4fb,stroke:#000000
   classDef Answer fill:#5df9b5,stroke:#000000
-class B_START,B_GENERATE_LOG,B_RUN_TEST_SUITE,B_END,B_FIX_FAILING_CODE_USED_BY_TESTS,B_RUN_FAILING_TESTS,B_TOP_LEVEL_FILE_DEBT_WORK,B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL,B_FILE_RENAME_WORK,B_FILE_SPLIT_WORK,B_AUDIT_PARALLELIZABLE_FILES,B_LAUNCH_N_HELPERS,B_LAUNCH_1_HELPER,B_LAUNCH_UP_TO_N_HELPERS,B_FUNCTION_NAME_WORK,B_CLEAR_FUNCTION_LENGTH_WORK,B_CODE_SHAPE_WORK,B_TYPESCRIPT_ONLY_WORK,B_PYTHON_ONLY_WORK,B_JOB_EXCLUSIVE_WORK,B_ANY_OTHER_LOGGED_DEBT_WORK information
-class Q_ANY_DEBT,Q_SUITE_PASSING_CHECK,Q_FAILING_TEST_CHECK,Q_FILE_LEVEL_DEBT_CHECK,Q_FUNCTION_LEVEL_DEBT_CHECK,Q_TOP_LEVEL_FILE_DEBT_CHECK,Q_FILE_RENAME_CHECK,Q_FILE_LENGTH_CHECK,Q_FUNCTION_NAME_DEBT_CHECK,Q_FUNCTION_LENGTH_CHECK,Q_CODE_SHAPE_CHECK,Q_TYPESCRIPT_ONLY_CHECK,Q_PYTHON_ONLY_CHECK,Q_JOB_EXCLUSIVE_CHECK,Q_PARALLEL_WORK_CHECK,Q_ANY_OTHER_LOGGED_DEBT Decision
-class Q_CHOICE_ANY_DEBT_Y,Q_CHOICE_SUITE_PASSING_CHECK_Y,Q_CHOICE_FAILING_TEST_CHECK_Y,Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y,Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_Y,Q_CHOICE_TOP_LEVEL_FILE_DEBT_CHECK_Y,Q_CHOICE_FILE_RENAME_CHECK_Y,Q_CHOICE_FILE_LENGTH_CHECK_Y,Q_CHOICE_FUNCTION_NAME_DEBT_CHECK_Y,Q_CHOICE_FUNCTION_LENGTH_CHECK_Y,Q_CHOICE_CODE_SHAPE_CHECK_Y,Q_CHOICE_TYPESCRIPT_ONLY_CHECK_Y,Q_CHOICE_PYTHON_ONLY_CHECK_Y,Q_CHOICE_JOB_EXCLUSIVE_CHECK_Y,Q_CHOICE_PARALLEL_WORK_CHECK_Y,Q_CHOICE_ANY_OTHER_LOGGED_DEBT_Y Yes-path
-class Q_CHOICE_ANY_DEBT_N,Q_CHOICE_SUITE_PASSING_CHECK_N,Q_CHOICE_FAILING_TEST_CHECK_N,Q_CHOICE_FILE_LEVEL_DEBT_CHECK_N,Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_N,Q_CHOICE_TOP_LEVEL_FILE_DEBT_CHECK_N,Q_CHOICE_FILE_RENAME_CHECK_N,Q_CHOICE_FILE_LENGTH_CHECK_N,Q_CHOICE_FUNCTION_NAME_DEBT_CHECK_N,Q_CHOICE_FUNCTION_LENGTH_CHECK_N,Q_CHOICE_CODE_SHAPE_CHECK_N,Q_CHOICE_TYPESCRIPT_ONLY_CHECK_N,Q_CHOICE_PYTHON_ONLY_CHECK_N,Q_CHOICE_JOB_EXCLUSIVE_CHECK_N,Q_CHOICE_PARALLEL_WORK_CHECK_N,Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N No-path
+class B_START,B_GENERATE_LOG,B_RUN_TEST_SUITE,B_END,B_FIX_FAILING_CODE_USED_BY_TESTS,B_RUN_FAILING_TESTS,B_TOP_LEVEL_FILE_DEBT_WORK,B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL,B_FILE_RENAME_WORK,B_FILE_SPLIT_WORK,B_AUDIT_PARALLELIZABLE_FILES,B_LAUNCH_N_HELPERS,B_LAUNCH_1_HELPER,B_LAUNCH_UP_TO_N_HELPERS,B_FUNCTION_NAME_WORK,B_CLEAR_FUNCTION_LENGTH_WORK,B_CODE_SHAPE_WORK,B_TYPESCRIPT_ONLY_WORK,B_PYTHON_ONLY_WORK,B_ANY_OTHER_LOGGED_DEBT_WORK,B_PARSE_REPAIR_WORK,B_CLOSE_HELPERS,B_CLOSE_HELPERS_STOPPED,B_END_STOPPED,B_SCRIPT_FORMAT_WORK,B_APPLY_NAMES_WORK,B_FILE_RENAME_HAND_WORK,B_FILE_SPLIT_HAND_WORK,B_RUN_TESTS_AFTER_FILE_WORK,B_TEST_DEBT_WORK,B_POOL_LOOP_ENTER,B_POOL_GIVE_JOB,B_POOL_WAIT,B_POOL_LOOP_DONE,B_NEW_1 information
+class Q_ANY_DEBT,Q_SUITE_PASSING_CHECK,Q_FAILING_TEST_CHECK,Q_FILE_LEVEL_DEBT_CHECK,Q_FUNCTION_LEVEL_DEBT_CHECK,Q_TOP_LEVEL_FILE_DEBT_CHECK,Q_FILE_RENAME_CHECK,Q_FILE_LENGTH_CHECK,Q_FUNCTION_NAME_DEBT_CHECK,Q_FUNCTION_LENGTH_CHECK,Q_CODE_SHAPE_CHECK,Q_TYPESCRIPT_ONLY_CHECK,Q_PYTHON_ONLY_CHECK,Q_PARALLEL_WORK_CHECK,Q_ANY_OTHER_LOGGED_DEBT,Q_SAME_DEBT_CHECK,Q_PARSE_CHECK,Q_TRIES_LEFT_CHECK,Q_ALL_HELPERS_LIVE_CHECK,Q_RENAME_SCRIPT_CHECK,Q_SPLIT_SCRIPT_CHECK,Q_FILE_WORK_TESTS_CHECK,Q_TEST_DEBT_CHECK,Q_POOL_JOB_LEFT_CHECK,Q_POOL_IDLE_HELPER_CHECK,Q_POOL_JOB_OPEN_CHECK Decision
+class Q_CHOICE_ANY_DEBT_Y,Q_CHOICE_SUITE_PASSING_CHECK_Y,Q_CHOICE_FAILING_TEST_CHECK_Y,Q_CHOICE_FILE_LEVEL_DEBT_CHECK_Y,Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_Y,Q_CHOICE_TOP_LEVEL_FILE_DEBT_CHECK_Y,Q_CHOICE_FILE_RENAME_CHECK_Y,Q_CHOICE_FILE_LENGTH_CHECK_Y,Q_CHOICE_FUNCTION_NAME_DEBT_CHECK_Y,Q_CHOICE_FUNCTION_LENGTH_CHECK_Y,Q_CHOICE_CODE_SHAPE_CHECK_Y,Q_CHOICE_TYPESCRIPT_ONLY_CHECK_Y,Q_CHOICE_PYTHON_ONLY_CHECK_Y,Q_CHOICE_PARALLEL_WORK_CHECK_Y,Q_CHOICE_ANY_OTHER_LOGGED_DEBT_Y,Q_CHOICE_SAME_DEBT_CHECK_Y,Q_CHOICE_PARSE_CHECK_Y,Q_CHOICE_TRIES_LEFT_CHECK_Y,Q_CHOICE_ALL_HELPERS_LIVE_CHECK_Y,Q_CHOICE_RENAME_SCRIPT_CHECK_Y,Q_CHOICE_SPLIT_SCRIPT_CHECK_Y,Q_CHOICE_FILE_WORK_TESTS_CHECK_Y,Q_CHOICE_TEST_DEBT_CHECK_Y,Q_CHOICE_POOL_JOB_LEFT_CHECK_Y,Q_CHOICE_POOL_IDLE_HELPER_CHECK_Y,Q_CHOICE_POOL_JOB_OPEN_CHECK_Y Yes-path
+class Q_CHOICE_ANY_DEBT_N,Q_CHOICE_SUITE_PASSING_CHECK_N,Q_CHOICE_FAILING_TEST_CHECK_N,Q_CHOICE_FILE_LEVEL_DEBT_CHECK_N,Q_CHOICE_FUNCTION_LEVEL_DEBT_CHECK_N,Q_CHOICE_TOP_LEVEL_FILE_DEBT_CHECK_N,Q_CHOICE_FILE_RENAME_CHECK_N,Q_CHOICE_FILE_LENGTH_CHECK_N,Q_CHOICE_FUNCTION_NAME_DEBT_CHECK_N,Q_CHOICE_FUNCTION_LENGTH_CHECK_N,Q_CHOICE_CODE_SHAPE_CHECK_N,Q_CHOICE_TYPESCRIPT_ONLY_CHECK_N,Q_CHOICE_PYTHON_ONLY_CHECK_N,Q_CHOICE_PARALLEL_WORK_CHECK_N,Q_CHOICE_ANY_OTHER_LOGGED_DEBT_N,Q_CHOICE_SAME_DEBT_CHECK_N,Q_CHOICE_PARSE_CHECK_N,Q_CHOICE_TRIES_LEFT_CHECK_N,Q_CHOICE_ALL_HELPERS_LIVE_CHECK_N,Q_CHOICE_RENAME_SCRIPT_CHECK_N,Q_CHOICE_SPLIT_SCRIPT_CHECK_N,Q_CHOICE_FILE_WORK_TESTS_CHECK_N,Q_CHOICE_TEST_DEBT_CHECK_N,Q_CHOICE_POOL_JOB_LEFT_CHECK_N,Q_CHOICE_POOL_IDLE_HELPER_CHECK_N,Q_CHOICE_POOL_JOB_OPEN_CHECK_N No-path
   %% ==props==: {"blockId":"B_GENERATE_LOG","width":218,"height":56}
   B_GENERATE_LOG["generate the debt log"]
   B_RUN_TEST_SUITE["Run test suite"]
   B_RUN_TEST_SUITE --> Q_SUITE_PASSING_CHECK
   B_END["/clear-debt-ratchet has finished"]
-  B_FIX_FAILING_CODE_USED_BY_TESTS["fix code used by failing tests"]
+  B_FIX_FAILING_CODE_USED_BY_TESTS["fix code used by failing tests.<br/>a helper does this, one helper per file.<br/>when the test is wrong, the helper repairs the test.<br/>no test is removed or turned off.<br/>spawn up to N helpers if no helpers are live."]
   B_RUN_FAILING_TESTS["run failing tests"]
+  %% ==props==: {"blockId":"B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL","note":"file-level: file does not parse, file name, file length, top-level file debt (global variables, code at the top level, script with no main).<br/>function-level: every other logged kind."}
   B_SPLIT_INTO_FILE_LEVEL_AND_FUNCTION_LEVEL["Split debt into 2 categories:<br/>function-level.<br/>file-level."]
-  B_FILE_RENAME_WORK["perform file renames via script if possible, via agent if script fails.<br/>if parallel processing is possible, distribute the work among helpers."]
-  B_FILE_SPLIT_WORK["Perform file splits via script if possible, via agent if script fails.<br/>if parallel processing is possible, distribute the work among helpers."]
-  B_LAUNCH_N_HELPERS["Spawn the N helpers that the user specified during launch of the skill."]
-  B_LAUNCH_N_HELPERS --> Q_FILE_RENAME_CHECK
-  B_LAUNCH_1_HELPER["spawn 1 helper to series work"]
+  B_FILE_RENAME_WORK["perform file renames via script if possible, via agent if script fails.<br/>If the script fails, if parallel processing is possible, distribute the work among helpers, otherwise use 1 helper to do the work.<br/>a helper picks the new name, the script applies it."]
+  B_FILE_SPLIT_WORK["Perform file splits via script if possible, via agent if script fails.<br/>if parallel processing is possible, distribute the work among helpers, otherwise use 1 helper to do the work."]
+  B_LAUNCH_N_HELPERS["if fewer than N are live, spawn helpers up to the N helpers that the user specified during launch of the skill."]
+  B_LAUNCH_1_HELPER["if no helpers are live, <br/>spawn 1 helper to do the series work."]
   B_LAUNCH_UP_TO_N_HELPERS["use the launch arg 'N helpers' to spawn up to N helpers in case less than N helpers were spawned as a result of Q_PARALLEL_WORK_CHECK."]
   B_LAUNCH_UP_TO_N_HELPERS --> Q_FUNCTION_NAME_DEBT_CHECK
-  B_FUNCTION_NAME_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_CLEAR_FUNCTION_LENGTH_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_CODE_SHAPE_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_TYPESCRIPT_ONLY_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_PYTHON_ONLY_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_JOB_EXCLUSIVE_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_ANY_OTHER_LOGGED_DEBT_WORK["clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file."]
-  B_ANY_OTHER_LOGGED_DEBT_WORK --> Q_JOB_EXCLUSIVE_CHECK
+  B_FUNCTION_NAME_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, otherwise use 1 helper to do the work.<br/>helpers only pick the new names, in parallel.<br/>uses the pool loop with #96;type == functionName#96;."]
+  %% ==props==: {"blockId":"B_CLEAR_FUNCTION_LENGTH_WORK","note":"for every work step of the function-level chain:<br/>a helper reads the file again before each edit.<br/>a debt line that is out of date comes back in the next log.<br/>before a helper ends a job, it runs the check of its file.<br/>it repairs type errors, pyright errors and lost tests in the same job."}
+  B_CLEAR_FUNCTION_LENGTH_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == longFunction#96;."]
+  B_CODE_SHAPE_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == codeShape#96;."]
+  B_TYPESCRIPT_ONLY_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == typeScriptOnly#96;."]
+  B_PYTHON_ONLY_WORK["Clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == pythonOnly#96;."]
+  B_ANY_OTHER_LOGGED_DEBT_WORK["clear the debt.<br/>if parallel processing is possible, distribute the work among helpers, one helper per file.<br/>uses the pool loop with #96;type == other#96;."]
+  B_ANY_OTHER_LOGGED_DEBT_WORK --> B_GENERATE_LOG
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
 %% ==DecoratorGroup==: {"id":3,"name":"Class"}
@@ -184,5 +286,5 @@ class Q_CHOICE_ANY_DEBT_N,Q_CHOICE_SUITE_PASSING_CHECK_N,Q_CHOICE_FAILING_TEST_C
 %% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"mermaid","lastSelectedNodeId":"B_FIX_FAILING_CODE_USED_BY_TESTS","outputScrollLeft":1928,"outputScrollTop":2177,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"mermaid","lastSelectedNodeId":"Q_FAILING_TEST_CHECK","outputScrollLeft":3066,"outputScrollTop":3534,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====
