@@ -69,6 +69,18 @@ test("test_typescript_import_paths_and_mock_strings_get_the_new_name", () => {
     assert.equal(readRepoFile(repo, "holder.ts"), 'import { x } from "./aB";\nimport { y } from "./aB.ts";\njest.mock("./aB");\n');
 });
 
+test("test_a_longer_dashed_name_is_left_alone", () => {
+    const holderText = 'import "./my-a-b";\nimport "./a-b-c.ts";\nconst names = ["a-b", "a-b.ts"];\n';
+    const repo = createRenamedRepo({ "a-b.ts": "export const x = 1;\n", "holder.ts": holderText }, { "a-b.ts": "aB.ts" });
+    assert.equal(readRepoFile(repo, "holder.ts"), 'import "./my-a-b";\nimport "./a-b-c.ts";\nconst names = ["aB", "aB.ts"];\n');
+});
+
+test("test_a_folder_part_of_a_path_is_not_changed", () => {
+    const holderText = 'import "./a-b/c";\nimport "./a-b";\n';
+    const repo = createRenamedRepo({ "a-b.ts": "export const x = 1;\n", "holder.ts": holderText }, { "a-b.ts": "aB.ts" });
+    assert.equal(readRepoFile(repo, "holder.ts"), 'import "./a-b/c";\nimport "./aB";\n');
+});
+
 test("test_the_longer_of_two_old_stems_wins", () => {
     const files = { "a_b.py": "A = 1\n", "a_b.c_d.ts": "export const x = 1;\n", "holder.sh": "cat a_b.c_d a_b\n" };
     const repo = createRenamedRepo(files, { "a_b.py": "aB.py", "a_b.c_d.ts": "aBCd.ts" });

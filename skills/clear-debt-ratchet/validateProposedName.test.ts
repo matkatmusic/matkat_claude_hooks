@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { getFixtureFiles, createFixtureRepo } from "./applyFunctionNamePicksTestHelpers.ts";
 import { createRepo, readRepoFile } from "./renameDebtTestHelper.ts";
-import { executeNameCheck } from "./validateProposedNameTestHelpers.ts";
+import { executeNameCheck, listNamesTheCheckRefuses, listNamesTheDebtRuleFlags } from "./validateProposedNameTestHelpers.ts";
 
 test("test_an_allowed_name_prints_ok_and_changes_no_file", () => {
     const repo = createFixtureRepo();
@@ -20,7 +20,18 @@ test("test_an_underscore_after_the_verb_is_named_as_the_reason", () => {
 test("test_a_name_with_no_verb_and_an_allowed_names_name_are_refused", () => {
     const repo = createFixtureRepo();
     assert.match(executeNameCheck(repo, ["a.ts", "getValue", "getter_x"]), /does not start with a verb/);
-    assert.match(executeNameCheck(repo, ["a.ts", "getValue", "main"]), /does not start with a verb/);
+    // Off: the debt rule accepts an allowedNames.json name, so the program accepts it too.
+    // assert.match(executeNameCheck(repo, ["a.ts", "getValue", "main"]), /does not start with a verb/);
+});
+
+test("test_the_check_gives_the_answer_of_the_debt_rule_for_typescript_names", () => {
+    const names = ["tmux_createNewPane", "git_createCommit", "create_new_pane", "tmux_create_new_pane", "tmuxCreatePane", "main", "toString"];
+    assert.deepEqual(listNamesTheCheckRefuses("a.ts", names), listNamesTheDebtRuleFlags("a.ts", names));
+});
+
+test("test_the_check_gives_the_answer_of_the_debt_rule_for_python_names", () => {
+    const names = ["tmux_createNewPane", "git_createCommit", "create_new_pane", "tmux_create_new_pane", "tmuxCreatePane", "main", "visit_Name", "__enter__", "_getValue"];
+    assert.deepEqual(listNamesTheCheckRefuses("a.py", names), listNamesTheDebtRuleFlags("a.py", names));
 });
 
 test("test_a_name_that_the_file_has_and_the_old_name_are_refused", () => {

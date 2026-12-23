@@ -1,11 +1,13 @@
 // test-helpers Builds a started pool repo with queued debt lines for takeWork.ts.
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { executeDebtCommand } from "../debtCommandsTestHelpers.ts";
 import { createPoolRepo, writePromptFile } from "./printWorkInstructionsTestHelpers.ts";
 import { getPoolFolder, getQueuePath, readJobs, readLines, writeJobs, writeLines } from "./workFiles.ts";
+import { strict as assert } from "node:assert";
+import { popNextWork } from "./takeWork.ts";
 
 export interface QueuedRepo {
     repo: string;
@@ -30,6 +32,9 @@ export function createQueuedRepo(): QueuedRepo {
 export function addDebtLine(queuedRepo: QueuedRepo, workType: WorkType, filePath: string): string {
     const queuePath = getQueuePath(queuedRepo.repo, workType);
     const line = `${filePath}: ${workType} debt`;
+    // the pool drops a queued file that does not exist
+    if (!existsSync(filePath))
+        addRepoFile(queuedRepo, relative(queuedRepo.repo, filePath), "");
     writeLines(queuePath, [...readLines(queuePath), line]);
     return line;
 }
@@ -50,7 +55,16 @@ export function addRepoFile(queuedRepo: QueuedRepo, name: string, text: string):
     return filePath;
 }
 
-export function releaseJobOfWalk(queuedRepo: QueuedRepo, walkName: string): void {
+export function assertLongFileJobsReachEachHelper(helperCount: number): void {
+    const queued = createQueuedRepo();
+    const walkNumbers = [...Array(helperCount).keys()];
+    for (const walk of walkNumbers)
+        addDebtLine(queued, WorkType.LongFile, addRepoFile(queued, `long${walk}.ts`, ""));
+    for (const walk of walkNumbers)
+        assert.notEqual(popNextWork(queued.repo, `walk${walk}`, "chat", WorkType.LongFile), undefined);
+}
+
+export function markJobOfWalkReleased(queuedRepo: QueuedRepo, walkName: string): void {
     const jobs = readJobs(queuedRepo.repo);
     for (const job of jobs) {
         if (job.walkName === walkName)

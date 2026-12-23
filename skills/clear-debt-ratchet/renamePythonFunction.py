@@ -39,25 +39,23 @@ def findTopLevelFunctions(tree: ast.Module, oldName: str) -> list[ast.stmt]:
     return functions
 
 
-def listDefinitionEdits(
-    sourceBytes: bytes, functions: list[ast.stmt], oldName: str, newName: str
-) -> list[tuple[int, int, bytes]]:
+def listDefinitionEdits(sourceBytes: bytes, functions: list[ast.stmt], oldName: str, newName: str) -> list[tuple[int, int, bytes]]:
     lineStarts = listLineStarts(sourceBytes)
     pattern = re.compile(rb"def\s+" + re.escape(oldName.encode()))
     edits = []
     for function in functions:
         start, _, _ = formatEdit(lineStarts, function, "")
         match = pattern.search(sourceBytes, start)
+        assert match is not None
         nameStart = match.end() - len(oldName.encode())
         edits.append((nameStart, match.end(), newName.encode()))
     return edits
 
 
-def listDecoratorNotes(
-    functions: list[ast.stmt], shownPath: str, oldName: str
-) -> list[str]:
+def listDecoratorNotes(functions: list[ast.stmt], shownPath: str, oldName: str) -> list[str]:
     notes = []
     for function in functions:
+        assert isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef))
         if function.decorator_list:
             place = f"{shownPath}:{function.lineno}"
             note = f"leftover: {place}: {oldName} has a decorator."
@@ -65,9 +63,7 @@ def listDecoratorNotes(
     return notes
 
 
-def validateDefiningFile(
-    request: dict, source: str, tree: ast.Module, path: Path
-) -> list[ast.stmt]:
+def validateDefiningFile(request: dict, source: str, tree: ast.Module, path: Path) -> list[ast.stmt]:
     oldName = request["oldName"]
     functions = findTopLevelFunctions(tree, oldName)
     if not functions:

@@ -2,10 +2,10 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { executeCommandLine } from "./executeCommandLine.ts";
-import { buildAgentDiagramText, createWalkFolder } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildPromptNote, createWalkFolder } from "./walkDiagramTestHelpers.ts";
 
 export function createArgsFolder(): string {
-    const { folder } = createWalkFolder(buildAgentDiagramText("do: x"));
+    const { folder } = createWalkFolder(buildAgentDiagramText(buildPromptNote("x")));
     writeFileSync(join(folder, "args.ts"), "console.log(JSON.stringify(process.argv.slice(2)));\n");
     return folder;
 }

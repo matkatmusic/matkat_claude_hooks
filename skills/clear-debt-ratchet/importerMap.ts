@@ -1,8 +1,10 @@
 // Tells which files import a given file.
-import { existsSync, readFileSync } from "node:fs";
+// import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import ts from "typescript";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listImportTargets } from "./importText.ts";
+import { readTextIfPresent } from "./listedFiles.ts";
 import { readPythonFacts } from "./pythonFacts.ts";
 
 function findImportedPath(importerPath: string, specifier: string): string | undefined {
@@ -24,7 +26,10 @@ function addImporter(importerMap: Map<string, Set<string>>, importedPath: string
 }
 
 function addImportsOfFile(importerMap: Map<string, Set<string>>, importerPath: string): void {
-    const text = readFileSync(importerPath, "utf8");
+    // const text = readFileSync(importerPath, "utf8");
+    const text = readTextIfPresent(importerPath);
+    if (text === undefined)
+        return;
     for (const reference of ts.preProcessFile(text).importedFiles) {
         const importedPath = findImportedPath(importerPath, reference.fileName);
         if (importedPath !== undefined)

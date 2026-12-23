@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { createPassingBlocks, createPassingEdges, findTestBlock, removeTestEdge } from "./verifyTestHelpers.ts";
 import { assertPlaceListsMatchTextLists, assertProblemPlace, validatePlacedBlocks } from "./verifyPlacesTestHelpers.ts";
+import { buildPromptNote } from "./walkDiagramTestHelpers.ts";
 
 test("place of a name with no value in a run line is noteKeyword run", () => {
     const blocks = createPassingBlocks();
@@ -18,11 +19,11 @@ test("place of a name with no value in an arg line is noteKeyword arg", () => {
     assertPlaceListsMatchTextLists(result);
 });
 
-test("place of a name with no value in a do line is noteKeyword do", () => {
+test("place of a name with no value in a prompt file is noteKeyword prompt", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "do: Fix {items} {ghost}<br/>saves: fixedList";
+    findTestBlock(blocks, "B_FIX").note = `${buildPromptNote("Fix {items} {ghost}")}<br/>saves: fixedList`;
     const result = validatePlacedBlocks(blocks, createPassingEdges());
-    assertProblemPlace(result, "B_FIX: {ghost} has no value on every path that leads to this block", { blockId: "B_FIX", part: "noteKeyword", name: "do" });
+    assertProblemPlace(result, "B_FIX: {ghost} has no value on every path that leads to this block", { blockId: "B_FIX", part: "noteKeyword", name: "prompt" });
     assertPlaceListsMatchTextLists(result);
 });
 

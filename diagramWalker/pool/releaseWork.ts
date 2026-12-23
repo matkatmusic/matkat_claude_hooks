@@ -2,6 +2,7 @@
 // Usage: bun releaseWork.ts <repoFolder> <walkName> [<functionNamePicks> <fileNamePicks> <jobFailureReason>]. Ends the job of one walk.
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { buildSingleChatName } from "../../claude-tmux/individualSession/singleChat.ts";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 import type { RefusedFileNamePick } from "../../skills/clear-debt-ratchet/applyFileNamePicks.ts";
 import { readPicksFromText, type RefusedFunctionNamePick } from "../../skills/clear-debt-ratchet/applyFunctionNamePicks.ts";
@@ -9,6 +10,7 @@ import { getDebtFile } from "../../skills/clear-debt-ratchet/stuckItems.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { applyNamePicks, readFilePicks, readFunctionPicks } from "../applyNamePicks.ts";
 import { addAttentionLines, readRefusedPicks, writeRefusedPicks } from "./attentionList.ts";
+import { removeGoneLines } from "./takeWork.ts";
 import { getPoolFolder, getQueuePath, readJobs, readLines, writeJobs, writeLines, type Job, type NamePicks } from "./workFiles.ts";
 
 function findJob(jobs: Job[], walkName: string): Job | undefined {
@@ -143,6 +145,8 @@ function isRepeatedRelease(job: Job): boolean {
 // One lock hold, so exactly one release is the last.
 // The last job stays open until its apply ends.
 export function storeNamePicks(repoFolder: string, walkName: string, namePicks: NamePicks): boolean {
+    // a gone line must not count as queued, or no job is the last job
+    removeGoneLines(repoFolder, (findJob(readJobs(repoFolder), walkName) as Job).workType);
     createTeamFileLock(getLockedPath(repoFolder));
     const jobs = readJobs(repoFolder);
     const job = findJob(jobs, walkName) as Job;
@@ -256,12 +260,32 @@ function applyGroupPicks(repoFolder: string, job: Job, failureReason: string): v
     setGroupApplied(repoFolder, job.walkName);
 }
 
+// a swap at the context limit gives the job to a chat with a new name, and the pool closes that chat
+function storeReleasingChatName(repoFolder: string, walkName: string): void {
+    const counterName = process.env.CLAUDE_TMUX_NAME;
+    const chatNumber = process.env.CLAUDE_TMUX_CHAT_NUMBER;
+    const isHelperChat = counterName !== undefined && counterName.endsWith(" helper");
+    if (!isHelperChat)
+        return;
+    createTeamFileLock(getLockedPath(repoFolder));
+    const jobs = readJobs(repoFolder);
+    const job = findJob(jobs, walkName) as Job;
+    job.chatName = buildSingleChatName(counterName, Number(chatNumber));
+    writeJobs(repoFolder, jobs);
+    removeTeamFileLock(getLockedPath(repoFolder));
+}
+
+function validateReleaseArgs(walkName: string, releaseArgs: string[]): void {
+    if (releaseArgs.length < 3)
+        throw new Error(`The job of the walk ${walkName} needs <functionNamePicks> <fileNamePicks> <jobFailureReason>`);
+}
+
 export function closeJob(repoFolder: string, walkName: string, releaseArgs: string[]): void {
     const job = readJobOfWalk(repoFolder, walkName);
     if (job === undefined)
         return;
-    if (releaseArgs.length < 3)
-        throw new Error(`The job of the walk ${walkName} needs <functionNamePicks> <fileNamePicks> <jobFailureReason>`);
+    validateReleaseArgs(walkName, releaseArgs);
+    storeReleasingChatName(repoFolder, walkName);
     const [functionPicksText, filePicksText, jobFailureReason] = releaseArgs;
     const failureReason = getFailureReason(job, functionPicksText, filePicksText, jobFailureReason);
     if (isNameJob(job)) {

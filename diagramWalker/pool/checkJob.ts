@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 // Usage: bun checkJob.ts <repoFolder> <walkName> <jobFailureReason>. Exit 0. Prints only the failures of the open job of the walk.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+// import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { readRealPathIfPresent, readStatsIfPresent } from "../../skills/clear-debt-ratchet/listedFiles.ts";
 import { basename, dirname, join, relative } from "node:path";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
@@ -13,6 +15,7 @@ import { getProjectPython, PythonRunner } from "../../skills/clear-debt-ratchet/
 import { listSubmodules } from "../../skills/clear-debt-ratchet/submoduleTests.ts";
 import { getWorkTypeOfLine, WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { listFailingTestLines, listPythonFailingTestLines } from "../listFailingTests.ts";
+import { listHandRenameLines } from "./listNameFacts.ts";
 import { trimFailureOutput } from "./printWorkInstructions.ts";
 import { readJobs, type Job } from "./workFiles.ts";
 
@@ -43,8 +46,11 @@ function listPathsOfOtherJobs(repoFolder: string, walkName: string): Set<string>
         if (!isOtherOpenJob)
             continue;
         for (const path of [job.filePath, ...job.heldPaths]) {
-            if (existsSync(path))
-                paths.add(realpathSync.native(path));
+            // if (existsSync(path))
+            //     paths.add(realpathSync.native(path));
+            const realPath = readRealPathIfPresent(path);
+            if (realPath !== undefined)
+                paths.add(realPath);
         }
     }
     return paths;
@@ -56,15 +62,22 @@ function findHelperPath(testPath: string): string {
     return specHelperPath.replace(/\/test_([^/]*)\.py$/, "/$1TestHelpers.py");
 }
 
+// function isChangedSince(path: string, seconds: number): boolean {
+//     return statSync(path).mtimeMs >= seconds * 1000;
+// }
+// a path that is gone did not change
 function isChangedSince(path: string, seconds: number): boolean {
-    return statSync(path).mtimeMs >= seconds * 1000;
+    const stats = readStatsIfPresent(path);
+    if (stats === undefined)
+        return false;
+    return stats.mtimeMs >= seconds * 1000;
 }
 
 function listChangedPaths(paths: string[], seconds: number): string[] {
     const changedPaths: string[] = [];
     for (const path of paths) {
-        if (!existsSync(path))
-            continue;
+        // if (!existsSync(path))
+        //     continue;
         if (isChangedSince(path, seconds))
             changedPaths.push(path);
     }
@@ -79,16 +92,73 @@ function listCandidatePaths(job: Job): string[] {
     return paths;
 }
 
+function listUntrackedPaths(folder: string): string[] {
+    const run = spawnSync("git", ["ls-files", "--others", "--exclude-standard", "-z"], { cwd: folder, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+    if (run.status !== 0)
+        throw new Error(`git ls-files gave exit code ${run.status}:\n${run.stderr}`);
+    const paths: string[] = [];
+    for (const name of run.stdout.split("\0")) {
+        if (name !== "")
+            paths.push(join(folder, name));
+    }
+    return paths;
+}
+
+function isTiedByImport(path: string, jobFiles: Set<string>, importerMap: Map<string, Set<string>>): boolean {
+    for (const jobFile of jobFiles) {
+        const importsJobFile = importerMap.get(jobFile)?.has(path);
+        const isImportedByJobFile = importerMap.get(path)?.has(jobFile);
+        if (importsJobFile || isImportedByJobFile)
+            return true;
+    }
+    return false;
+}
+
+// One pass over the new files. Tells if a file joined the job.
+function addTiedPaths(paths: string[], jobFiles: Set<string>, heldByOthers: Set<string>, importerMap: Map<string, Set<string>>): boolean {
+    let didAdd = false;
+    for (const path of paths) {
+        const isOpen = !jobFiles.has(path) && !heldByOthers.has(path);
+        if (!isOpen)
+            continue;
+        if (!isTiedByImport(path, jobFiles, importerMap))
+            continue;
+        jobFiles.add(path);
+        didAdd = true;
+    }
+    return didAdd;
+}
+
+// A split by hand records no new file, so imports find them.
+// ponytail: a test file split has no import tie; the full run of the round finds it.
+function addSplitFiles(job: Job, jobFiles: Set<string>, heldByOthers: Set<string>): void {
+    // const jobFolder = realpathSync.native(dirname(job.filePath));
+    const jobFolder = readRealPathIfPresent(dirname(job.filePath));
+    // a removed folder holds no new file
+    if (jobFolder === undefined)
+        return;
+    const newPaths = listChangedPaths(listUntrackedPaths(jobFolder), job.sentAtSeconds);
+    const importerMap = buildImporterMap([...jobFiles, ...newPaths]);
+    let didAdd = true;
+    while (didAdd)
+        didAdd = addTiedPaths(newPaths, jobFiles, heldByOthers, importerMap);
+}
+
 // Job file, its test and helper files, and changed held paths. No file of another job.
 function listJobFiles(job: Job, heldByOthers: Set<string>): string[] {
     const jobFiles = new Set<string>();
     for (const path of listCandidatePaths(job)) {
-        if (!existsSync(path))
+        // if (!existsSync(path))
+        //     continue;
+        // const realPath = realpathSync.native(path);
+        const realPath = readRealPathIfPresent(path);
+        if (realPath === undefined)
             continue;
-        const realPath = realpathSync.native(path);
         if (!heldByOthers.has(realPath))
             jobFiles.add(realPath);
     }
+    if (job.workType === WorkType.LongFile)
+        addSplitFiles(job, jobFiles, heldByOthers);
     return [...jobFiles];
 }
 
@@ -125,12 +195,43 @@ function isFailureOfJob(item: CheckItem, workType: WorkType): boolean {
     return getWorkTypeOfLine(`${item.path}: ${item.rule}`) === workType;
 }
 
-function listDebtFailures(repoFolder: string, files: string[], workType: WorkType): DebtFailures {
+// A function inside a function has no pick, so the pick programs never repair its name.
+function isHandRenameFailure(item: CheckItem, job: Job, handRenameLines: number[]): boolean {
+    const isNameOfJobFile = job.workType === WorkType.FunctionName && item.path === readRealPathIfPresent(job.filePath);
+    if (!isNameOfJobFile)
+        return false;
+    const itemWorkType = getWorkTypeOfLine(`${item.path}: ${item.rule}`);
+    if (itemWorkType !== WorkType.FunctionName)
+        return false;
+    return handRenameLines.includes(item.line);
+}
+
+// A file that does not parse has no function places.
+function listJobHandRenameLines(job: Job, items: CheckItem[]): number[] {
+    if (job.workType !== WorkType.FunctionName)
+        return [];
+    for (const item of items) {
+        if (item.group === RuleGroup.Unparsed)
+            return [];
+    }
+    // return listHandRenameLines(realpathSync.native(job.filePath));
+    const realPath = readRealPathIfPresent(job.filePath);
+    if (realPath === undefined)
+        return [];
+    return listHandRenameLines(realPath);
+}
+
+// function listDebtFailures(repoFolder: string, files: string[], workType: WorkType): DebtFailures {
+function listDebtFailures(repoFolder: string, files: string[], job: Job): DebtFailures {
     const failures: DebtFailures = { lines: [], hasParseError: false };
-    for (const item of listDebtItems(repoFolder, files)) {
+    const items = listDebtItems(repoFolder, files);
+    const handRenameLines = listJobHandRenameLines(job, items);
+    for (const item of items) {
         if (item.group === RuleGroup.Unparsed)
             failures.hasParseError = true;
-        if (isFailureOfJob(item, workType))
+        // if (isFailureOfJob(item, workType))
+        const isFailure = isFailureOfJob(item, job.workType) || isHandRenameFailure(item, job, handRenameLines);
+        if (isFailure)
             failures.lines.push(`${relative(repoFolder, item.path)}: ${item.rule} (${item.place})`);
     }
     return failures;
@@ -311,7 +412,8 @@ function listJobFailures(repoFolder: string, job: Job, jobRun: TestFileRun | und
     const walkName = job.walkName;
     const heldByOthers = listPathsOfOtherJobs(repoFolder, walkName);
     const files = listJobFiles(job, heldByOthers);
-    const debt = listDebtFailures(repoFolder, files, job.workType);
+    // const debt = listDebtFailures(repoFolder, files, job.workType);
+    const debt = listDebtFailures(repoFolder, files, job);
     // A file that does not parse stops the test runner before it names a test.
     if (debt.hasParseError)
         return debt.lines;

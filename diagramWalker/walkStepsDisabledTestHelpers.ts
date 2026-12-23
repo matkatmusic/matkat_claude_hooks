@@ -1,6 +1,6 @@
 // test-helpers Builds small diagrams with disabled blocks and walks them to the first stop.
 import { parseDiagram } from "./parseDiagram.ts";
-import { buildDiagramText, createWalkFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, createWalkFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
 import { createWalkState, type WalkState } from "./walkState.ts";
 import { executeWalkToStop, type Stop } from "./walkSteps.ts";
 
@@ -55,7 +55,7 @@ export function createDisabledAskBlocks(route: unknown): TestBlock[] {
 export function createAgentWorkBlocks(enabled: boolean | undefined): TestBlock[] {
     return [
         createStartBlock(),
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work<br/>saves: workList", enabled },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: `${buildPromptNote("Work")}<br/>saves: workList`, enabled },
         createCompleteExitBlock(),
     ];
 }
@@ -64,7 +64,7 @@ export function createAgentWorkBlocks(enabled: boolean | undefined): TestBlock[]
 export function createDisabledCalleeBlocks(): TestBlock[] {
     return [
         { id: "B_START", className: "Enter", label: "Start", note: "needs: repoFolder" },
-        { id: "B_INNER", className: "Agent-task", label: "Inner work", note: "do: Inner work<br/>saves: fixedList", enabled: false },
+        { id: "B_INNER", className: "Agent-task", label: "Inner work", note: `${buildPromptNote("Inner work")}<br/>saves: fixedList`, enabled: false },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Made", note: "result: Made {fixedList}<br/>returns: fixedList" },
     ];
 }

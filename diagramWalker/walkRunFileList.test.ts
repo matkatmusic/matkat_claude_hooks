@@ -2,21 +2,21 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
-import { buildAgentDiagramText, createGitFolder, createWalkFolder, getTestRunPath, getWalkerStateDirectory } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildPromptNote, createGitFolder,createWalkFolder, getTestRunPath, getWalkerStateDirectory } from "./walkDiagramTestHelpers.ts";
 import { executeShellCommand, executeWalkerWithCwd, readNextCommandLine } from "./walkRunFolderTestHelpers.ts";
 import { getSessionStatePath } from "../shared/sessionState.ts";
 import { listActiveWalksOfRunFiles } from "./walkState.ts";
 import { listRegisteredRunFiles } from "./walkRunFileList.ts";
 
 test("test_start_puts_the_run_file_in_the_run_file_list_of_the_session", { timeout: 60000 }, () => {
-    const { diagramPath, folder, runPath, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, folder, runPath, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const sessionId = randomUUID();
     executeWalkerWithCwd(folder, ["start", diagramPath, walkName, `repoFolder=${folder}`], createGitFolder(), sessionId);
     assert.deepEqual(listRegisteredRunFiles(sessionId, getWalkerStateDirectory()), [runPath]);
 });
 
 test("test_a_walk_that_ends_leaves_the_run_file_list_of_the_session", { timeout: 60000 }, () => {
-    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const sessionId = randomUUID();
     const start = executeWalkerWithCwd(folder, ["start", diagramPath, walkName, `repoFolder=${folder}`], createGitFolder(), sessionId);
     executeShellCommand(readNextCommandLine(start.stdout), createGitFolder(), sessionId);
@@ -24,8 +24,8 @@ test("test_a_walk_that_ends_leaves_the_run_file_list_of_the_session", { timeout:
 });
 
 test("test_each_session_has_only_its_own_walks_in_its_run_file_list", { timeout: 60000 }, () => {
-    const firstRepo = createWalkFolder(buildAgentDiagramText("do: Fix"));
-    const secondRepo = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const firstRepo = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
+    const secondRepo = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const firstSessionId = randomUUID();
     const secondSessionId = randomUUID();
     executeWalkerWithCwd(firstRepo.folder, ["start", firstRepo.diagramPath, "one", `repoFolder=${firstRepo.folder}`], createGitFolder(), firstSessionId);

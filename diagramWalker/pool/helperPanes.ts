@@ -4,7 +4,18 @@ import { listPaneLines } from "../../claude-tmux/shared/chatPane.ts";
 import { isChatBusy, isInputBoxEmpty, removeDimText } from "../../claude-tmux/shared/chatScreen.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 
-export interface HelperPane { pane: string; chatName: string }
+// The close of a chat, held in a pane option, so it ends with the pane. A chat with "sent" holds no helper place.
+export enum ExitState {
+    Sending = "sending",
+    Sent = "sent",
+    SendFailed = "sendFailed",
+}
+
+export interface HelperPane { pane: string; chatName: string; exitState?: ExitState }
+
+export function setExitState(pane: string, exitState: ExitState): void {
+    tmux_lib.run(["tmux", "set-option", "-p", "-t", pane, "@pool_exit_state", exitState], { capture_output: true, text: true, check: true });
+}
 
 // tmux wraps the name in quote and backslash characters. Only the first --name counts.
 function readStartChatName(startCommand: string): string {
@@ -25,12 +36,12 @@ function isHelperChatName(chatName: string, sessionName: string): boolean {
 
 export function listHelperPanes(sessionName: string): HelperPane[] {
     const helperPanes: HelperPane[] = [];
-    for (const paneLine of listPaneLines("#{session_name}\t#{pane_id}\t#{pane_start_command}")) {
-        const [listedSessionName, pane, startCommand] = paneLine.split("\t");
+    for (const paneLine of listPaneLines("#{session_name}\t#{pane_id}\t#{@pool_exit_state}\t#{pane_start_command}")) {
+        const [listedSessionName, pane, exitState, startCommand] = paneLine.split("\t");
         if (listedSessionName === sessionName) {
             const chatName = readStartChatName(startCommand);
             if (isHelperChatName(chatName, sessionName))
-                helperPanes.push({ pane, chatName });
+                helperPanes.push(exitState === "" ? { pane, chatName } : { pane, chatName, exitState: exitState as ExitState });
         }
     }
     return helperPanes;
@@ -66,7 +77,8 @@ export function listFreeHelperPanes(panes: HelperPane[], openJobs: { chatName: s
         busyChatNames.add(openJob.chatName);
     const freePanes: HelperPane[] = [];
     for (const helperPane of panes) {
-        const hasOpenJob = busyChatNames.has(helperPane.chatName);
+        // a chat that got /exit never gets a job
+        const hasOpenJob = busyChatNames.has(helperPane.chatName) || helperPane.exitState !== undefined;
         if (!hasOpenJob) {
             if (isPaneFree(helperPane.pane))
                 freePanes.push(helperPane);

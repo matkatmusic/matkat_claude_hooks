@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { assertHasLine, createPassingBlocks, createPassingEdges, findTestBlock, removeTestEdge, validateTestBlocks } from "./verifyTestHelpers.ts";
+import { buildPromptNote } from "./walkDiagramTestHelpers.ts";
 
 test("test_verifier_reports_a_mark_that_only_one_of_two_paths_gives", () => {
     const blocks = createPassingBlocks();
@@ -10,7 +11,7 @@ test("test_verifier_reports_a_mark_that_only_one_of_two_paths_gives", () => {
 
 test("test_verifier_passes_a_mark_that_every_path_gives", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "do: Fix {items} in {repoFolder}<br/>saves: fixedList";
+    findTestBlock(blocks, "B_FIX").note = `${buildPromptNote("Fix {items} in {repoFolder}")}<br/>saves: fixedList`;
     assert.deepEqual(validateTestBlocks(blocks, createPassingEdges()).problems, []);
 });
 
@@ -59,7 +60,7 @@ test("test_verifier_reports_an_agent_task_saves_name_that_the_next_run_line_does
 
 test("test_verifier_passes_an_agent_task_with_no_saves_line", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "do: Fix {items}";
+    findTestBlock(blocks, "B_FIX").note = buildPromptNote("Fix {items}");
     findTestBlock(blocks, "B_CHECK").note = "run: bun verify.ts<br/>limit: 5";
     assert.deepEqual(validateTestBlocks(blocks, createPassingEdges()).problems, []);
 });

@@ -1,7 +1,7 @@
 // test-helpers Builds walks that stop in the folder of a test, and reads the stop file that the walker writes.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildDiagramText, createWalkFolder, executeWalkerRaw, getNoopRunNote, type TestBlock } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote,createWalkFolder, executeWalkerRaw, getNoopRunNote, type TestBlock } from "./walkDiagramTestHelpers.ts";
 
 export interface StopFileWalk {
     folder: string;
@@ -53,7 +53,7 @@ export function buildManyLinesAgentDiagramText(lineCount: number): string {
     const blocks: TestBlock[] = [
         { id: "B_START", className: "Enter", label: "Start" },
         { id: "B_LIST", className: "Command", label: "List", note: `run: bun many.ts ${lineCount}<br/>limit: 30<br/>saves: items` },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Fix each line:<br/>{items}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Fix each line:\n{items}") },
         { id: "B_CHECK", className: "Command", label: "Check", note: getNoopRunNote() },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];
@@ -89,9 +89,9 @@ export function buildAskWithNoFitDiagramText(): string {
 export function buildTwoAgentsDiagramText(): string {
     const blocks: TestBlock[] = [
         { id: "B_START", className: "Enter", label: "Start" },
-        { id: "B_FIRST", className: "Agent-task", label: "First", note: "do: First instruction" },
+        { id: "B_FIRST", className: "Agent-task", label: "First", note: buildPromptNote("First instruction") },
         { id: "B_CHECK_ONE", className: "Command", label: "Check one", note: getNoopRunNote() },
-        { id: "B_SECOND", className: "Agent-task", label: "Second", note: "do: Second instruction" },
+        { id: "B_SECOND", className: "Agent-task", label: "Second", note: buildPromptNote("Second instruction") },
         { id: "B_CHECK_TWO", className: "Command", label: "Check two", note: getNoopRunNote() },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];
@@ -104,7 +104,7 @@ export function buildDisabledBeforeAgentDiagramText(): string {
     const blocks: TestBlock[] = [
         { id: "B_START", className: "Enter", label: "Start" },
         { id: "B_DIS", className: "Command", label: "Disabled", note: "run: bun lines.ts a<br/>limit: 5", enabled: false },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work after the disabled block" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Work after the disabled block") },
         { id: "B_CHECK", className: "Command", label: "Check", note: getNoopRunNote() },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];

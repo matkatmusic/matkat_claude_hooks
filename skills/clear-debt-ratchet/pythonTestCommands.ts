@@ -1,6 +1,8 @@
 // The commands that run the Python tests of one folder, for the test step of the loop.
-import { existsSync, readFileSync } from "node:fs";
+// import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename, dirname, relative, resolve } from "node:path";
+import { readTextIfPresent } from "./listedFiles.ts";
 import { isPytestImportable } from "./pythonImportCheck.ts";
 
 export enum PythonRunner {
@@ -43,7 +45,8 @@ function containsPytestSetting(repoRoot: string): boolean {
         const isPresent = existsSync(settingPath);
         if (!isPresent)
             continue;
-        const namesPytest = readFileSync(settingPath, "utf8").includes("pytest");
+        // const namesPytest = readFileSync(settingPath, "utf8").includes("pytest");
+        const namesPytest = readTextIfPresent(settingPath)?.includes("pytest");
         if (namesPytest)
             return true;
     }
@@ -52,7 +55,8 @@ function containsPytestSetting(repoRoot: string): boolean {
 
 function containsPytestImport(testFiles: string[]): boolean {
     for (const testFile of testFiles) {
-        const importsPytest = /^(import|from) pytest\b/m.test(readFileSync(testFile, "utf8"));
+        // const importsPytest = /^(import|from) pytest\b/m.test(readFileSync(testFile, "utf8"));
+        const importsPytest = /^(import|from) pytest\b/m.test(readTextIfPresent(testFile) ?? "");
         if (importsPytest)
             return true;
     }

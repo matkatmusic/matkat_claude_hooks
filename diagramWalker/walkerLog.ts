@@ -45,6 +45,7 @@ export function appendWalkerLog(text: string): void {
 export enum PasteKind {
     First = "paste",
     Resend = "resend",
+    Exit = "exit",
 }
 
 // The pool runs in its own process, so it sets the log target here.

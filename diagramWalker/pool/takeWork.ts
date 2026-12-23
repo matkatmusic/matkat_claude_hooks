@@ -1,12 +1,15 @@
 #!/usr/bin/env bun
 // Usage: bun takeWork.ts <repoFolder> <walkName> [--type]. Prints the stored job of one walk.
 import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { getWalkerLogPath } from "../walkerLog.ts";
 import { getPythonCommand, isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 import { buildImporterMap } from "../../skills/clear-debt-ratchet/importerMap.ts";
 import { listFilesToRename } from "../../skills/clear-debt-ratchet/renameList.ts";
+import { readStatsIfPresent } from "../../skills/clear-debt-ratchet/listedFiles.ts";
 import { listPythonPaths } from "../../skills/clear-debt-ratchet/renamePythonFunction.ts";
 import { readEditedFilePaths } from "../../skills/clear-debt-ratchet/listPromptGroups.ts";
 import { getDebtFile } from "../../skills/clear-debt-ratchet/stuckItems.ts";
@@ -16,7 +19,8 @@ import { getPoolFolder, getQueuePath, readJobs, readLines, writeJobs, writeLines
 
 export type WorkChoice = Pick<Job, "workType" | "filePath" | "lines" | "heldPaths">;
 
-const PYTHON_IMPORTERS_CODE = `import json, sys
+function getPythonImportersCode(): string {
+    return `import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from splitPythonImporters import listImporters
@@ -24,6 +28,7 @@ request = json.load(sys.stdin)
 importers = listImporters(request["files"], Path(request["file"]).resolve())
 print(json.dumps([str(path) for path, _, _ in importers]))
 `;
+}
 
 // // A job of an exclusive type may change other files, so it runs alone.
 // // A job of an exclusive type takes only the lines of its type.
@@ -123,8 +128,17 @@ interface ImporterSearch {
 }
 
 function listTypeScriptImporters(repoFolder: string, filePath: string, search: ImporterSearch): string[] {
-    search.typeScriptImporters ??= buildImporterMap(listFilesToScan(repoFolder).filter((path) => path.endsWith(".ts")));
+    search.typeScriptImporters ??= buildImporterMap(listTypeScriptFiles(repoFolder));
     return [...(search.typeScriptImporters.get(filePath) ?? [])];
+}
+
+function listTypeScriptFiles(repoFolder: string): string[] {
+    const typeScriptFiles: string[] = [];
+    for (const path of listFilesToScan(repoFolder)) {
+        if (path.endsWith(".ts"))
+            typeScriptFiles.push(path);
+    }
+    return typeScriptFiles;
 }
 
 function listPythonImporters(repoFolder: string, filePath: string, search: ImporterSearch): string[] {
@@ -132,7 +146,7 @@ function listPythonImporters(repoFolder: string, filePath: string, search: Impor
     const [command, ...commandArguments] = getPythonCommand();
     const scriptFolder = resolve(import.meta.dirname, "../../skills/clear-debt-ratchet");
     const input = JSON.stringify({ files: search.pythonPaths, file: filePath });
-    const run = spawnSync(command, [...commandArguments, "-B", "-c", PYTHON_IMPORTERS_CODE, scriptFolder], { input, encoding: "utf8" });
+    const run = spawnSync(command, [...commandArguments, "-B", "-c", getPythonImportersCode(), scriptFolder], { input, encoding: "utf8" });
     if (run.status !== 0)
         throw new Error(`listImporters failed: ${run.stderr}`);
     return JSON.parse(run.stdout);
@@ -191,10 +205,37 @@ function buildChoice(repoFolder: string, workType: WorkType, filePath: string, h
     return { workType, filePath, lines: listLinesOfFile(repoFolder, workType, filePath), heldPaths };
 }
 
+// a helper of another job can remove or rename a queued file
+function isFileGone(filePath: string): boolean {
+    return readStatsIfPresent(filePath) === undefined;
+}
+
+// A job for a gone file ends on the needs-attention list, so its lines leave the queue.
+export function removeGoneLines(repoFolder: string, workType: WorkType): void {
+    const lockedPath = join(getPoolFolder(repoFolder), "jobs.json");
+    createTeamFileLock(lockedPath);
+    const queuePath = getQueuePath(repoFolder, workType);
+    const keptLines: string[] = [];
+    for (const line of readLines(queuePath)) {
+        if (isFileGone(getDebtFile(line)))
+            appendFileSync(getWalkerLogPath(repoFolder), `Dropped, the file is gone: ${line}\n`);
+        else
+            keptLines.push(line);
+    }
+    writeLines(queuePath, keptLines);
+    removeTeamFileLock(lockedPath);
+}
+
 function selectWorkOfType(repoFolder: string, workType: WorkType, heldByOpenJobs: Set<string>, search: ImporterSearch): WorkChoice | undefined {
     for (const line of readLines(getQueuePath(repoFolder, workType))) {
         const filePath = getDebtFile(line);
         if (heldByOpenJobs.has(filePath))
+            continue;
+        // // a helper of another job removed its folder: git cannot run there
+        // const isFolderGone = readStatsIfPresent(dirname(filePath)) === undefined;
+        // if (isFolderGone)
+        //     continue;
+        if (isFileGone(filePath))
             continue;
         const heldPaths = listHeldPaths(repoFolder, workType, filePath, search);
         if (!isAnyPathHeld(heldPaths, heldByOpenJobs))
@@ -271,6 +312,7 @@ function storeNextJob(repoFolder: string, walkName: string, chatName: string, wo
 }
 
 export function popNextWork(repoFolder: string, walkName: string, chatName: string, workType: WorkType): Job | undefined {
+    removeGoneLines(repoFolder, workType);
     const lockedPath = join(getPoolFolder(repoFolder), "jobs.json");
     createTeamFileLock(lockedPath);
     let job = findJobOfWalk(repoFolder, walkName);

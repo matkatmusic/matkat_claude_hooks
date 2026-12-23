@@ -85,7 +85,7 @@ test("test_rename_of_a_name_the_file_does_not_export_throws", () => {
 test("test_rename_to_a_name_with_an_underscore_after_the_verb_throws", () => {
     const { repo } = createRenamedFixture();
     // a name that the lint flags again is not a valid new name
-    assert.throws(renameExportedFunction.bind(null, repo, `${repo}/c.ts`, "getValue", "get_value"), /does not start with a verb/);
+    assert.throws(renameExportedFunction.bind(null, repo, `${repo}/c.ts`, "getValue", "get_value"), /has an underscore after the verb/);
     // The file does not change.
     assert.equal(readRepoFile(repo, "c.ts"), getSourceText());
 });

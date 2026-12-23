@@ -1,4 +1,7 @@
 // Walks the diagram until a block needs the agent, and moves on when the agent has finished a block.
+import { readFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { getNoteFileText, getNotePath } from "./notePath.ts";
 import { computeCheckAnswer } from "./computeCheckAnswer.ts";
 import { executeCommandLine } from "./executeCommandLine.ts";
 import { fillSavedValues } from "./fillSavedValues.ts";
@@ -77,8 +80,16 @@ function computeExitStop(block: Block, state: WalkState, endKind: EndKind): Stop
     return { kind: StopKind.Exit, blockId: block.id, instruction, choices: [], endKind };
 }
 
+// The work of an Agent-task is the text of its prompt: file.
+function readAgentText(block: Block, diagramPath: string): string {
+    // if (block.notes.prompt === undefined)
+    //     return readNote(block, Keyword.Do);
+    return readFileSync(getNotePath(dirname(diagramPath), getNoteFileText(readNote(block, Keyword.Prompt))), "utf8").trim();
+}
+
 function computeAgentStop(block: Block, state: WalkState): Stop {
-    const instruction = fillSavedValues(readNote(block, Keyword.Do), state.savedValues);
+    // const instruction = fillSavedValues(readNote(block, Keyword.Do), state.savedValues);
+    const instruction = fillSavedValues(readAgentText(block, state.diagramPath), state.savedValues);
     const savesNames = parseNameList(block.notes.saves ?? "");
     return { kind: StopKind.Agent, blockId: block.id, instruction, choices: [], savesNames: savesNames.length === 0 ? undefined : savesNames };
 }
@@ -138,7 +149,8 @@ function executeCheckBlock(diagram: Diagram, block: Block, state: WalkState): st
 
 function readDisabledRoute(decision: Block): string {
     const route = decision.routeWhenDisabled;
-    if (route === undefined || !decision.nextIds.includes(route))
+    const isBadRoute = route === undefined || !decision.nextIds.includes(route);
+    if (isBadRoute)
         throw new Error(`Block ${decision.id} is disabled and needs a routeWhenDisabled that is one of its choice blocks`);
     return route;
 }
@@ -168,26 +180,35 @@ function executeBlockStep(diagram: Diagram, block: Block, state: WalkState, fold
     return readOnlyNextId(block);
 }
 
+function countDecisionVisit(block: Block, state: WalkState): void {
+    if (block.className === BlockClass.Decision)
+        state.visitCounts[block.id] = (state.visitCounts[block.id] ?? 0) + 1;
+}
+
+// Passes one block. Gives the stop when the block needs the agent.
+function executeBlockToStop(diagram: Diagram, state: WalkState, folder: string, passedDisabledLines: string[]): Stop | undefined {
+    const block = diagram.blocks[state.currentBlock];
+    countDecisionVisit(block, state);
+    // A disabled Call is handled in walkCalls.ts, where the called diagram is read.
+    const isDisabledNonCall = !block.enabled && block.className !== BlockClass.Call;
+    if (isDisabledNonCall) {
+        state.currentBlock = executeDisabledBlockStep(diagram, block, state, passedDisabledLines);
+        return undefined;
+    }
+    const stop = computeStop(diagram, block, state);
+    if (stop === undefined)
+        state.currentBlock = executeBlockStep(diagram, block, state, folder);
+    return stop;
+}
+
 export function executeWalkToStop(diagram: Diagram, state: WalkState, folder: string): Stop {
     const passedDisabledLines: string[] = [];
-    while (true) {
-        const block = diagram.blocks[state.currentBlock];
-        if (block.className === BlockClass.Decision)
-            state.visitCounts[block.id] = (state.visitCounts[block.id] ?? 0) + 1;
-        // A disabled Call is handled in walkCalls.ts, where the called diagram is read.
-        const isDisabledNonCall = !block.enabled && block.className !== BlockClass.Call;
-        if (isDisabledNonCall) {
-            state.currentBlock = executeDisabledBlockStep(diagram, block, state, passedDisabledLines);
-            continue;
-        }
-        const stop = computeStop(diagram, block, state);
-        if (stop !== undefined) {
-            if (passedDisabledLines.length > 0)
-                stop.passedDisabledLines = passedDisabledLines;
-            return stop;
-        }
-        state.currentBlock = executeBlockStep(diagram, block, state, folder);
-    }
+    let stop = executeBlockToStop(diagram, state, folder, passedDisabledLines);
+    while (stop === undefined)
+        stop = executeBlockToStop(diagram, state, folder, passedDisabledLines);
+    if (passedDisabledLines.length > 0)
+        stop.passedDisabledLines = passedDisabledLines;
+    return stop;
 }
 
 // An ask decision gives the block of the choice. Any other block gives nothing.

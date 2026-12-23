@@ -9,7 +9,8 @@ function main(): void {
         throw new Error("Usage: bun markQueuedType.ts <repoFolder> <type>...");
     for (const workType of workTypes) {
         // a wrong type name has no queue file, so the read throws
-        if (readLines(getQueuePath(repoFolder, workType as WorkType)).length > 0)
+        const hasQueuedLines = readLines(getQueuePath(repoFolder, workType as WorkType)).length > 0;
+        if (hasQueuedLines)
             return;
     }
     console.log("none");

@@ -1,6 +1,7 @@
 import ast
 from pathlib import Path
 
+from listedFiles import readBytesOrEmpty
 from pythonImportEdits import applyEdits, formatEdit, listLineStarts
 from pythonNameChecks import validateNewName, validateOldNameIsNotShadowed
 from pythonProviders import (
@@ -20,7 +21,7 @@ def parseImporters(request: dict, definingPath: Path) -> dict:
         path = Path(filePath).resolve()
         if path == definingPath:
             continue
-        sourceBytes = path.read_bytes()
+        sourceBytes = readBytesOrEmpty(path)
         isMention = request["oldName"].encode() in sourceBytes
         # a star import can pass the name on without a mention of it
         isStar = b"import *" in sourceBytes

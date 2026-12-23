@@ -5,11 +5,11 @@ import { join } from "node:path";
 import { parseDiagram } from "./parseDiagram.ts";
 import { createWalkState } from "./walkState.ts";
 import { EndKind, executeNextStep, executeWalkToStop, StopKind } from "./walkSteps.ts";
-import { buildAgentDiagramText, buildAgentSavesDiagramText, buildAskDiagramText, buildCheckDiagramText, buildDiagramText, buildNoFitDiagramText, buildSeenListDiagramText, buildVisitLimitDiagramText, createWalkFolder, getNoopRunNote } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildAgentSavesDiagramText, buildAskDiagramText, buildCheckDiagramText, buildDiagramText, buildNoFitDiagramText, buildPromptNote, buildSeenListDiagramText, buildVisitLimitDiagramText, createWalkFolder, getNoopRunNote } from "./walkDiagramTestHelpers.ts";
 import { createCallerText, getLastCallCheck } from "./verifyTestHelpers.ts";
 
 test("test_walk_stops_at_the_first_agent_block_with_the_filled_instruction", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix {repoFolder}"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix {repoFolder}")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/my repo"];
     const stop = executeWalkToStop(diagram, state, "/");
@@ -22,7 +22,7 @@ test("test_walk_saves_the_output_lines_of_a_command_and_fills_many_lines_in_a_do
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start" },
         { id: "B_LIST", className: "Command", label: "List", note: "run: bun lines.ts a b c<br/>limit: 5<br/>saves: items" },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Fix each item:<br/>{items}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Fix each item:\n{items}") },
     ];
     const diagram = parseDiagram(buildDiagramText(blocks, [["B_START", "B_LIST"], ["B_LIST", "B_WORK"]]));
     const state = createWalkState("/d.mmd", diagram.enterId);
@@ -58,7 +58,7 @@ test("test_walk_stops_at_an_ask_decision_with_the_choice_texts", () => {
 });
 
 test("test_next_step_goes_past_an_agent_block_to_the_exit", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");
@@ -76,7 +76,7 @@ test("test_next_step_follows_the_choice_that_the_agent_gave", () => {
 });
 
 test("test_next_step_throws_for_a_block_that_is_not_the_current_block", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");
@@ -88,7 +88,7 @@ test("test_next_step_throws_for_a_block_that_is_not_the_current_block", () => {
 });
 
 test("test_next_step_throws_for_a_block_name_that_the_diagram_does_not_have", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");
@@ -121,7 +121,7 @@ test("test_next_step_throws_with_the_allowed_choices_for_a_choice_that_the_diagr
 });
 
 test("test_next_step_throws_for_a_choice_at_an_agent_block", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");
@@ -132,7 +132,7 @@ test("test_next_step_throws_for_a_choice_at_an_agent_block", () => {
 });
 
 test("test_next_step_throws_after_an_exit_block", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");
@@ -165,7 +165,7 @@ test("test_walk_forgets_the_saved_value_that_a_command_block_names", () => {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start" },
         { id: "B_LIST", className: "Command", label: "List", note: "run: bun lines.ts a<br/>limit: 5<br/>saves: items<br/>forgets: old" },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Got {items}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Got {items}") },
     ];
     const diagram = parseDiagram(buildDiagramText(blocks, [["B_START", "B_LIST"], ["B_LIST", "B_WORK"]]));
     const state = createWalkState("/d.mmd", diagram.enterId);
@@ -177,7 +177,7 @@ test("test_walk_forgets_the_saved_value_that_a_command_block_names", () => {
 test("test_walk_forgets_the_saved_value_that_an_agent_block_names_only_when_the_agent_finishes", () => {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start" },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work on {old}<br/>forgets: old" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: `${buildPromptNote("Work on {old}")}<br/>forgets: old` },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];
     const diagram = parseDiagram(buildDiagramText(blocks, [["B_START", "B_WORK"], ["B_WORK", "B_EXIT_COMPLETE"]]));
@@ -193,7 +193,7 @@ test("test_walk_forgets_the_earlier_lists_of_the_decisions_that_check_a_forgotte
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start" },
         { id: "B_FORGET", className: "Command", label: "Forget", note: `${getNoopRunNote()}<br/>forgets: items` },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Work") },
         { id: "Q_SEEN", className: "Decision", label: "Seen?", note: "check: items was seen before" },
         { id: "Q_OTHER", className: "Decision", label: "Other?", note: "check: other was seen before" },
     ];
@@ -272,7 +272,7 @@ test("test_next_step_throws_when_an_agent_block_with_a_saves_line_gets_no_values
 });
 
 test("test_next_step_throws_for_values_at_a_block_that_has_no_saves_line", () => {
-    const diagram = parseDiagram(buildAgentDiagramText("do: Fix"));
+    const diagram = parseDiagram(buildAgentDiagramText(buildPromptNote("Fix")));
     const state = createWalkState("/d.mmd", diagram.enterId);
     state.savedValues.repoFolder = ["/r"];
     executeWalkToStop(diagram, state, "/");

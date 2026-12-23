@@ -1,8 +1,9 @@
 // #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { existsSync } from "node:fs";
-import { createRepo, getSourceText, readRepoFile, renameTexts } from "./renameDebtTestHelper.ts";
+// import { existsSync } from "node:fs";
+// import { createRepo, getSourceText, readRepoFile, renameTexts } from "./renameDebtTestHelper.ts";
+import { createRepo, readRepoFile, renameTexts } from "./renameDebtTestHelper.ts";
 import { assertTextGetsTheNewFileName } from "./pathTextTestHelpers.ts";
 import { formatPathText } from "./pathText.ts";
 
@@ -70,22 +71,30 @@ test("test_name_inside_a_template_string_after_a_template_expression_gets_the_ne
     assertTextGetsTheNewFileName("user.ts", "const text = `${1} http://x ./a-b.ts`;\n");
 });
 
-test("test_a_name_with_no_file_ending_or_a_longer_name_is_not_changed", () => {
-    const text = `const names = ["a-b", "my-a-b.ts", "./my-a-b.ts"];\n`;
-    const { repo } = renameTexts({ "user.ts": text, "page.html": `<div class="a-b"></div>\n` });
-    assert.equal(readRepoFile(repo, "user.ts"), text);
+// Off: user decision "whole-word replace, strings included" changes a bare name in code. New: test_a_longer_dashed_name_is_left_alone (renameWholeWord.test.ts).
+// test("test_a_name_with_no_file_ending_or_a_longer_name_is_not_changed", () => {
+//     const text = `const names = ["a-b", "my-a-b.ts", "./my-a-b.ts"];\n`;
+//     const { repo } = renameTexts({ "user.ts": text, "page.html": `<div class="a-b"></div>\n` });
+//     assert.equal(readRepoFile(repo, "user.ts"), text);
+//     assert.equal(readRepoFile(repo, "page.html"), `<div class="a-b"></div>\n`);
+// });
+
+test("test_a_name_with_no_file_ending_in_a_page_is_not_changed", () => {
+    const { repo } = renameTexts({ "page.html": `<div class="a-b"></div>\n` });
     assert.equal(readRepoFile(repo, "page.html"), `<div class="a-b"></div>\n`);
 });
 
-test("test_a_path_to_a_file_of_the_same_name_that_is_not_renamed_stays", () => {
-    const text = `mock.module("./vendor/a-b.ts");\nconst path = "./a-b.ts";\n`;
-    const { repo } = renameTexts({ ".gitignore": "vendor/\n", "vendor/a-b.ts": getSourceText(), "user.ts": text });
-    assert.equal(readRepoFile(repo, "user.ts"), `mock.module("./vendor/a-b.ts");\nconst path = "./aB.ts";\n`);
-    assert.equal(existsSync(`${repo}/vendor/a-b.ts`), true);
-});
+// Off: user decision "a same stem in two folders is replaced anyway". New: test_a_stem_of_a_second_file_in_another_folder_is_replaced_too (renameWholeWord.test.ts).
+// test("test_a_path_to_a_file_of_the_same_name_that_is_not_renamed_stays", () => {
+//     const text = `mock.module("./vendor/a-b.ts");\nconst path = "./a-b.ts";\n`;
+//     const { repo } = renameTexts({ ".gitignore": "vendor/\n", "vendor/a-b.ts": getSourceText(), "user.ts": text });
+//     assert.equal(readRepoFile(repo, "user.ts"), `mock.module("./vendor/a-b.ts");\nconst path = "./aB.ts";\n`);
+//     assert.equal(existsSync(`${repo}/vendor/a-b.ts`), true);
+// });
 
-test("test_a_dot_path_that_names_a_file_next_to_the_holder_is_not_changed_by_the_repo_top_fallback", () => {
-    const text = `import "./a-b.ts";\nconst path = "./a-b.ts";\n`;
-    const { repo } = renameTexts({ ".gitignore": "sub/a-b.ts\n", "sub/a-b.ts": getSourceText(), "sub/user.ts": text });
-    assert.equal(readRepoFile(repo, "sub/user.ts"), text);
-});
+// Off: same user decision and same new test as above.
+// test("test_a_dot_path_that_names_a_file_next_to_the_holder_is_not_changed_by_the_repo_top_fallback", () => {
+//     const text = `import "./a-b.ts";\nconst path = "./a-b.ts";\n`;
+//     const { repo } = renameTexts({ ".gitignore": "sub/a-b.ts\n", "sub/a-b.ts": getSourceText(), "sub/user.ts": text });
+//     assert.equal(readRepoFile(repo, "sub/user.ts"), text);
+// });

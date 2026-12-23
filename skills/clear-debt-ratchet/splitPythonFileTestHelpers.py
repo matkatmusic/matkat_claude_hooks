@@ -8,11 +8,11 @@ from pathlib import Path
 from pythonImportsTestHelpers import writeRepo
 
 
-def executeSplit(folder: Path, names: list[str], maxFileLines: int) -> str | None:
+def executeSplit(folder: Path, names: list[str], maxFileLines: int, cutName: str = "mod.py") -> str | None:
     filePaths = []
     for name in names:
         filePaths.append(str(folder / name))
-    request = {"repoRoot": str(folder), "file": str(folder / "mod.py")}
+    request = {"repoRoot": str(folder), "file": str(folder / cutName)}
     request.update(maxFileLines=maxFileLines, files=filePaths)
     scriptPath = Path(__file__).with_name("splitPythonFile.py")
     command = [sys.executable, "-B", str(scriptPath)]
@@ -58,6 +58,44 @@ def readSources(folder: Path) -> dict[str, str]:
     for path in folder.rglob("*.py"):
         sources[path.relative_to(folder).as_posix()] = path.read_text(encoding="utf-8")
     return sources
+
+
+def applyRuff(folder: Path) -> None:
+    # the same commands as applyRuffFix in debt-ratchet/debtPython.ts
+    config = Path(__file__).parents[2] / "debt-ratchet" / "ruff.toml"
+    shared = ["--config", str(config), "--no-cache"]
+    # ruff check exits 1 for a leftover finding, which applyRuffFix accepts too
+    subprocess.run(["ruff", "check", *shared, "--fix", str(folder)], capture_output=True)
+    subprocess.run(["ruff", "format", *shared, str(folder)], capture_output=True, check=True)
+
+
+def splitThenFix(
+    sources: dict[str, str], maxFileLines: int, checkedCode: str, cutName: str = "mod.py"
+) -> dict[str, str]:
+    # cuts the file, runs ruff as the next walk step does, then runs checkedCode
+    with tempfile.TemporaryDirectory() as folderText:
+        folder = Path(folderText)
+        writeRepo(folder, sources)
+        newPath = executeSplit(folder, list(sources), maxFileLines, cutName)
+        assert newPath is not None
+        applyRuff(folder)
+        command = [sys.executable, "-B", "-c", checkedCode]
+        subprocess.run(command, cwd=folder, check=True)
+        newSources = readSources(folder)
+    return newSources
+
+
+def formatCallTest() -> str:
+    return "import use\nassert use.run() == 2\n"
+
+
+def formatCaller(importLine: str, moduleText: str) -> str:
+    return f"{importLine}\n\n\ndef run():\n    return {moduleText}.last()\n"
+
+
+def splitForCaller(caller: str) -> str:
+    newSources = splitThenFix({"mod.py": formatTwoFunctions(), "use.py": caller}, 5, formatCallTest())
+    return newSources["use.py"]
 
 
 def splitMod(

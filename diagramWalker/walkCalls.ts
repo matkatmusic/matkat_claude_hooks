@@ -1,7 +1,9 @@
 // Walks a run file across Call blocks. The last state is the diagram of the walk.
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+// import { homedir } from "node:os";
+// import { dirname, join, resolve } from "node:path";
+import { dirname } from "node:path";
+import { getNotePath } from "./notePath.ts";
 import { parseDiagram, parseNameList, type Block, type Diagram } from "./parseDiagram.ts";
 import { EndKind, executeNextStep, executeWalkToStop, StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
 import { createWalkState, type WalkState } from "./walkState.ts";
@@ -18,7 +20,7 @@ function getSavedLines(state: WalkState, name: string): string[] {
 }
 
 // A disabled Call opens no diagram. The returns: names of the called diagram get an empty list.
-function skipDisabledCall(callerState: WalkState, callBlock: Block, calleeDiagram: Diagram, passedDisabledLines: string[]): void {
+function markDisabledCallPassed(callerState: WalkState, callBlock: Block, calleeDiagram: Diagram, passedDisabledLines: string[]): void {
     for (const calleeBlock of Object.values(calleeDiagram.blocks)) {
         for (const name of parseNameList(calleeBlock.notes.returns ?? ""))
             callerState.savedValues[name] = [];
@@ -35,10 +37,11 @@ function pushCalledDiagram(runFile: WalkState[], passedDisabledLines: string[]):
     const callBlock = readDiagram(callerState.diagramPath).blocks[callerState.currentBlock];
     // const calleePath = resolve(dirname(callerState.diagramPath), (callBlock.notes.call ?? "").split("\n")[0].trim());
     const callText = (callBlock.notes.call ?? "").split("\n")[0].trim();
-    const calleePath = resolve(dirname(callerState.diagramPath), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
+    // const calleePath = resolve(dirname(callerState.diagramPath), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
+    const calleePath = getNotePath(dirname(callerState.diagramPath), callText);
     const calleeDiagram = readDiagram(calleePath);
     if (!callBlock.enabled) {
-        skipDisabledCall(callerState, callBlock, calleeDiagram, passedDisabledLines);
+        markDisabledCallPassed(callerState, callBlock, calleeDiagram, passedDisabledLines);
         return;
     }
     const calleeState = createWalkState(calleePath, calleeDiagram.enterId);
@@ -64,25 +67,32 @@ function executeLastStateToStop(runFile: WalkState[]): Stop {
     return executeWalkToStop(readDiagram(state.diagramPath), state, dirname(state.diagramPath));
 }
 
+// True for a Call stop and for an exit of a called diagram.
+function isCallBoundary(runFile: WalkState[], stop: Stop): boolean {
+    if (stop.kind === StopKind.Call)
+        return true;
+    return stop.kind === StopKind.Exit && runFile.length > 1;
+}
+
 // A Call stop starts the called diagram. An exit of a called diagram goes back to the caller.
+function executeCallBoundary(runFile: WalkState[], stop: Stop, passedDisabledLines: string[]): Stop {
+    if (stop.kind === StopKind.Call)
+        pushCalledDiagram(runFile, passedDisabledLines);
+    else
+        popCalledDiagram(runFile, stop);
+    const nextStop = executeLastStateToStop(runFile);
+    passedDisabledLines.push(...(nextStop.passedDisabledLines ?? []));
+    return nextStop;
+}
+
 function executeStopsAcrossCalls(runFile: WalkState[], firstStop: Stop): Stop {
     let stop = firstStop;
     const passedDisabledLines: string[] = [...(firstStop.passedDisabledLines ?? [])];
-    while (true) {
-        const isCallStop = stop.kind === StopKind.Call;
-        const isCalledExit = stop.kind === StopKind.Exit && runFile.length > 1;
-        if (!isCallStop && !isCalledExit) {
-            if (passedDisabledLines.length > 0)
-                stop.passedDisabledLines = passedDisabledLines;
-            return stop;
-        }
-        if (isCallStop)
-            pushCalledDiagram(runFile, passedDisabledLines);
-        else
-            popCalledDiagram(runFile, stop);
-        stop = executeLastStateToStop(runFile);
-        passedDisabledLines.push(...(stop.passedDisabledLines ?? []));
-    }
+    while (isCallBoundary(runFile, stop))
+        stop = executeCallBoundary(runFile, stop, passedDisabledLines);
+    if (passedDisabledLines.length > 0)
+        stop.passedDisabledLines = passedDisabledLines;
+    return stop;
 }
 
 export function executeRunFileToStop(runFile: WalkState[]): Stop {

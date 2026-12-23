@@ -257,14 +257,38 @@ def listEmptiedBlockLines(block: ast.If, commentedCalls: list) -> list[int]:
     return lines
 
 
-def formatOldImportText(keptNames: set[str], newPath: Path) -> str:
+# def formatOldImportText(keptNames: set[str], newPath: Path) -> str:
+def formatOldImportText(keptNames: set[str], newPath: Path, stayingReads: set[str]) -> str:
     if not keptNames:
         return ""
     prefix = ""
     isPackage = newPath.with_name("__init__.py").exists()
     if isPackage:
         prefix = "."
-    return f"from {prefix}{newPath.stem} import {', '.join(sorted(keptNames))}\n"
+    # ruff removes an import that only other files or a string read
+    # return f"from {prefix}{newPath.stem} import {', '.join(sorted(keptNames))}\n"
+    suffix = "" if keptNames <= stayingReads else "  # noqa: F401"
+    return f"from {prefix}{newPath.stem} import {', '.join(sorted(keptNames))}{suffix}\n"
+
+
+def formatStringReadImports(body: list[ast.stmt], names: set[str]) -> str:
+    # the imports that only a string reads: no rewrite reaches a string
+    lines = ""
+    for statement in listTopImports(body):
+        importText = formatImportWith(statement, names)
+        if importText:
+            lines += f"{importText}  # noqa: F401\n"
+    return lines
+
+
+def listMovedImportNames(sourceBytes: bytes, moved: list, staying: list) -> set[str]:
+    # imported names that only the moved code reads: ruff removes them from the cut file
+    importedNames = set()
+    for statement in listTopImports(ast.parse(sourceBytes).body):
+        importedNames |= listBoundAliases(statement)
+    usedByMoved = listUsedNames(moved, isStringCounted=False)
+    usedByStaying = listUsedNames(staying, isStringCounted=False)
+    return (importedNames & usedByMoved) - usedByStaying
 
 
 def listFunctionNames(functions: list) -> set[str]:
@@ -293,6 +317,17 @@ def formatNewFileText(body: list, moved: list, movedText: str) -> str:
     return formatNewSource(body, namesReadByMoved, movedText)
 
 
+def formatKeptImports(sourceBytes: bytes, newPath: Path, statements: tuple, usedOnModule: set) -> tuple[str, set]:
+    # the imports the cut file keeps, and the imported names that only a string reads
+    moved, staying, commentedCalls = statements
+    keptNames = listKeptNames(moved, staying, commentedCalls)
+    keptNames |= listFunctionNames(moved) & usedOnModule
+    stringImportNames = listMovedImportNames(sourceBytes, moved, staying) & usedOnModule
+    importText = formatOldImportText(keptNames, newPath, listUsedNames(staying, isStringCounted=False))
+    importText += formatStringReadImports(ast.parse(sourceBytes).body, stringImportNames)
+    return importText, stringImportNames
+
+
 # def formatOwnSources(
 #     sourceBytes: bytes, paths: tuple, moved: list, staying: list, takenNames: set
 def formatOwnSources(
@@ -304,10 +339,12 @@ def formatOwnSources(
     movedText, movedSpans = formatMovedTexts(sourceBytes, body, moved)
     usedByMoved = listUsedNames(moved)
     commentedCalls = listCommentedTestCalls(staying, moved)
-    keptNames = listKeptNames(moved, staying, commentedCalls)
-    keptNames |= listFunctionNames(moved) & usedOnModule
-    importText = formatOldImportText(keptNames, newPath)
-    deadNames = usedByMoved - listUsedNames(staying) - takenNames
+    # keptNames = listKeptNames(moved, staying, commentedCalls)
+    # keptNames |= listFunctionNames(moved) & usedOnModule
+    # importText = formatOldImportText(keptNames, newPath)
+    importText, stringImportNames = formatKeptImports(sourceBytes, newPath, (moved, staying, commentedCalls), usedOnModule)
+    # deadNames = usedByMoved - listUsedNames(staying) - takenNames
+    deadNames = (usedByMoved - listUsedNames(staying) - takenNames) | stringImportNames
     oldEdits = {"movedSpans": movedSpans, "commentedLines": listCommentedLines(staying, commentedCalls)}
     oldBytes = formatOldSource(sourceBytes, body, oldEdits, importText, deadNames)
     # newText = formatNewFileText(body, moved, movedText)

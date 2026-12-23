@@ -1,15 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { createRepoWithFiles } from "../debtCommandsTestHelpers.ts";
-import { listNameFacts } from "./listNameFacts.ts";
-
-function listFactsOfRepo(fileTexts: Record<string, string>, fileName: string): { facts: string; filePath: string } {
-    const repo = createRepoWithFiles(fileTexts);
-    const filePath = join(repo, fileName);
-    return { facts: listNameFacts(repo, filePath).join("\n"), filePath };
-}
+// import { join } from "node:path";
+// import { createRepoWithFiles } from "../debtCommandsTestHelpers.ts";
+// import { listNameFacts } from "./listNameFacts.ts";
+import { listFactsOfRepo } from "./listNameFactsTestHelpers.ts";
+// listFactsOfRepo moved to listNameFactsTestHelpers.ts.
 
 test("test_listNameFacts_gives_the_name_and_5_lines_of_a_top_level_function", { timeout: 60000 }, () => {
     const text = "export function value_of(): number {\n    const a = 1;\n    const b = 2;\n    const c = 3;\n    const d = 4;\n    return a + b + c + d;\n}\n";

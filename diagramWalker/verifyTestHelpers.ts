@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { parseDiagram, parseDiagramLoosely, type Diagram, type RawDiagram } from "./parseDiagram.ts";
 import { computeKnownValues } from "./valueFlow.ts";
 import { validateDiagramGrammar, type VerifyResult } from "./verifyDiagramGrammar.ts";
-import { buildDiagramText, type TestBlock } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, type TestBlock } from "./walkDiagramTestHelpers.ts";
 
 export function getLastCallCheck(): string {
     return "last 'call:' exited through its Exit-complete block";
@@ -55,7 +55,7 @@ function createLimitAndAskBlocks(): TestBlock[] {
 
 function createWorkAndExitBlocks(): TestBlock[] {
     return [
-        { id: "B_FIX", className: "Agent-task", label: "Fix", note: "do: Fix {items}<br/>saves: fixedList" },
+        { id: "B_FIX", className: "Agent-task", label: "Fix", note: `${buildPromptNote("Fix {items}")}<br/>saves: fixedList` },
         { id: "B_CHECK", className: "Command", label: "Check", note: "run: bun verify.ts {fixedList}<br/>limit: 5" },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done {repoFolder}" },
         { id: "B_EXIT_STOPPED", className: "Exit-stopped", label: "Stopped", note: "result: Stopped {items}" },

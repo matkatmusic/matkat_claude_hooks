@@ -1,5 +1,6 @@
 // Lists lines that still hold an old name after a rename.
-import { readFileSync } from "node:fs";
+// import { readFileSync } from "node:fs";
+import { readTextIfPresent } from "./listedFiles.ts";
 import { relative } from "node:path";
 import { listRepoFiles } from "./repoFiles.ts";
 
@@ -19,8 +20,11 @@ export function listOldNameLines(repoRoot: string, oldName: string, textFilePatt
     for (const filePath of listRepoFiles(repoRoot)) {
         // const isTextFile = /\.(ts|js|mjs|sh|json|md)$/.test(filePath);
         const isTextFile = textFilePattern.test(filePath);
-        if (isTextFile)
-            addOldNameLines(oldNameLines, relative(repoRoot, filePath), readFileSync(filePath, "utf8"), wholeWord);
+        // if (isTextFile)
+        //     addOldNameLines(oldNameLines, relative(repoRoot, filePath), readFileSync(filePath, "utf8"), wholeWord);
+        const text = isTextFile ? readTextIfPresent(filePath) : undefined;
+        if (text !== undefined)
+            addOldNameLines(oldNameLines, relative(repoRoot, filePath), text, wholeWord);
     }
     return oldNameLines;
 }

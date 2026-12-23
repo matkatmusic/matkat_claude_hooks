@@ -2,7 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildDiagramText } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote } from "./walkDiagramTestHelpers.ts";
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 import { createFolderWithFiles } from "./verifyRunLineTestHelpers.ts";
 import { assertHasLine, createCalleeTextWithReturns, createCallerText, createVerifyFolder, findTestBlock, getLastCallCheck, writeDiagramFile } from "./verifyTestHelpers.ts";
@@ -23,7 +23,7 @@ test("test_verifier_counts_a_name_saved_by_a_disabled_agent_task_as_saved_for_a_
 test("test_verifier_counts_two_names_saved_by_a_disabled_agent_task_as_saved_for_a_later_command", () => {
     const result = validatePassingDiagramWithChange((blocks) => {
         const agentTask = findTestBlock(blocks, "B_FIX");
-        agentTask.note = "do: Fix {items}<br/>saves: fixedList, extraList";
+        agentTask.note = `${buildPromptNote("Fix {items}")}<br/>saves: fixedList, extraList`;
         agentTask.enabled = false;
         findTestBlock(blocks, "B_CHECK").note = "run: bun verify.ts {fixedList}<br/>arg: {extraList}<br/>limit: 5";
     });
@@ -34,7 +34,7 @@ test("test_verifier_counts_two_names_saved_by_a_disabled_agent_task_as_saved_for
 test("test_verifier_still_reports_a_name_that_a_disabled_agent_task_does_not_save", () => {
     const result = validatePassingDiagramWithChange((blocks) => {
         const agentTask = findTestBlock(blocks, "B_FIX");
-        agentTask.note = "do: Fix {items}";
+        agentTask.note = buildPromptNote("Fix {items}");
         agentTask.enabled = false;
     });
     assertHasLine(result.problems, "B_CHECK: {fixedList} has no value on every path that leads to this block");

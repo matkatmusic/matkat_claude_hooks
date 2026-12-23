@@ -43,7 +43,7 @@ function getFirstRunLines(facts: FixFacts): string[] {
 
 // With --kind in the command, the same loop does only the work of that kind.
 // The walk that asks for picks runs the check and the Python tests itself (checkJob.ts).
-function formatProgramCheckSection(sourcePath: string): string[] {
+export function formatProgramCheckSection(sourcePath: string): string[] {
     const runLine = isPythonFile(sourcePath)
         ? "A program runs the debt check and the tests after your edits. Do not run them."
         : "A program runs the debt check after your edits. Do not run it.";

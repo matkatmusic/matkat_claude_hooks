@@ -1,7 +1,7 @@
 // test-helpers Builds a small diagram with one Command block and checks it in a temporary folder.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildDiagramText } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote } from "./walkDiagramTestHelpers.ts";
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 import { createVerifyFolder } from "./verifyTestHelpers.ts";
 
@@ -33,7 +33,7 @@ export function listProblemsOfCommandNote(commandNote: string, fileNames: string
 export function buildAgentThenCommandDiagramText(commandNote: string): string {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start", note: "needs: repoFolder" },
-        { id: "B_FIX", className: "Agent-task", label: "Fix", note: "do: Fix {repoFolder}<br/>saves: fixedList" },
+        { id: "B_FIX", className: "Agent-task", label: "Fix", note: `${buildPromptNote("Fix {repoFolder}")}<br/>saves: fixedList` },
         { id: "B_RUN", className: "Command", label: "Run", note: commandNote },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];

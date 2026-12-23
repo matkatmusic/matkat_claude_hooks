@@ -1,6 +1,8 @@
 // Reads git: the repo top of a folder, and the files of a repo.
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, realpathSync } from "node:fs";
+// import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { readLinkStatsIfPresent, readRealPathIfPresent } from "./listedFiles.ts";
 import { dirname, resolve } from "node:path";
 
 export function readGitLines(folder: string, gitArguments: string[]): string[] {
@@ -42,6 +44,17 @@ export function readRepoRoot(folder: string, repoRoots: Map<string, string>): st
     return repoRoot;
 }
 
+// The real path of a file, or undefined for a folder, a link, or a path that is gone.
+// const isFile = lstatSync(listedPath).isFile();
+// if (isFile)
+//     files.push(realpathSync.native(listedPath));
+function readListedFilePath(listedPath: string): string | undefined {
+    const isFile = readLinkStatsIfPresent(listedPath)?.isFile();
+    if (!isFile)
+        return undefined;
+    return readRealPathIfPresent(listedPath);
+}
+
 function addFilesOfRoot(files: string[], root: string): void {
     const listArguments = ["-c", "core.quotePath=false", "ls-files", "--cached", "--others", "--exclude-standard"];
     const dependencyFolderPattern = /(^|\/)(node_modules|\.venv)\//;
@@ -50,12 +63,9 @@ function addFilesOfRoot(files: string[], root: string): void {
         if (isInDependencyFolder)
             continue;
         const listedPath = resolve(root, line);
-        const pathExists = existsSync(listedPath);
-        if (!pathExists)
-            continue;
-        const isFile = lstatSync(listedPath).isFile();
-        if (isFile)
-            files.push(realpathSync.native(listedPath));
+        const realPath = readListedFilePath(listedPath);
+        if (realPath !== undefined)
+            files.push(realPath);
     }
 }
 

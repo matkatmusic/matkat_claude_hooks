@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+// import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { readRealPathIfPresent } from "../skills/clear-debt-ratchet/listedFiles.ts";
 import { filterUniqueDebtCheckedFiles } from "../shared/debtFiles.ts";
 
 export function executeGit(args: string[], cwd: string): string {
@@ -24,7 +26,9 @@ function listScanRoots(repoRoot: string): string[] {
 
 function getPathWithDiskCase(absolutePath: string): string {
     // git keeps the old name after a change of letter case only, so take that name from the disk.
-    const diskPath = realpathSync.native(absolutePath);
+    // const diskPath = realpathSync.native(absolutePath);
+    // a helper can remove the file after the existence check: each later read skips it
+    const diskPath = readRealPathIfPresent(absolutePath) ?? absolutePath;
     const isSameButCase = diskPath.toLowerCase() === absolutePath.toLowerCase();
     return isSameButCase ? diskPath : absolutePath;
 }

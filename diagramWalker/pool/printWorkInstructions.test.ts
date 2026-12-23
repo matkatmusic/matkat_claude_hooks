@@ -1,6 +1,10 @@
 import { test } from "node:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import assert from "node:assert/strict";
-import { buildSplitJobLines } from "../../skills/clear-debt-ratchet/buildSplitJobLines.ts";
+// import { buildSplitJobLines } from "../../skills/clear-debt-ratchet/buildSplitJobLines.ts";
+import { buildWalkerSplitJobLines } from "../../skills/clear-debt-ratchet/buildSplitJobLines.ts";
+import { formatProgramCheckSection } from "../../skills/clear-debt-ratchet/formatCheckSection.ts";
 import { readDebtPaths } from "../../skills/clear-debt-ratchet/orderDebtFixes.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { buildNameFields, findPromptPath } from "./printWorkInstructions.ts";
@@ -13,9 +17,29 @@ test("test_buildNameFields_gives_the_facts_and_the_verbs_of_a_functionName_job",
     assert.match(fields.functionVerbs, /\bget, read\b/);
 });
 
+test("test_buildNameFields_gives_the_real_path_of_the_name_check_program", () => {
+    const poolRepo = createPoolRepo({ "a.ts": "export function value_of(): number {\n    return 1;\n}\n" });
+    const fields = buildNameFields(poolRepo.repo, buildJobOfType(poolRepo, WorkType.FunctionName));
+    assert.match(fields.checkNameProgram, /skills\/clear-debt-ratchet\/validateProposedName\.ts$/);
+    assert.ok(existsSync(fields.checkNameProgram), fields.checkNameProgram);
+});
+
 test("test_buildNameFields_gives_no_field_for_a_job_of_another_type", () => {
     const poolRepo = createPoolRepo({ "a.ts": "export function value_of(): number {\n    return 1;\n}\n" });
     assert.deepEqual(buildNameFields(poolRepo.repo, buildJobOfType(poolRepo, WorkType.Other)), {});
+});
+
+test("test_printWorkInstructions_gives_the_debt_check_words_for_a_long_typescript_or_python_file", () => {
+    for (const fileName of ["a.ts", "a.test.ts", "a.py", "test_a.py"]) {
+        const poolRepo = createPoolRepo({ [fileName]: "\n" });
+        poolRepo.filePath = `${poolRepo.repo}/${fileName}`;
+        writeJobOfType(poolRepo, WorkType.LongFile);
+        const run = printInstructions(poolRepo);
+        assert.equal(run.status, 0, run.stderr);
+        assert.ok(run.stdout.includes(formatProgramCheckSection(poolRepo.filePath).join("\n")), run.stdout);
+        assert.doesNotMatch(run.stdout, /Test run:|Run only the test files/);
+        assert.match(run.stdout, /leave the file unchanged/);
+    }
 });
 
 test("test_findPromptPath_finds_the_prompt_of_a_file", () => {
@@ -74,8 +98,7 @@ test("test_printWorkInstructions_fills_every_placeholder_of_each_of_the_7_files"
         // // Each work type but the long file names the prompt file.
         // assert.equal(run.stdout.includes(promptPath), workType !== WorkType.LongFile, workType);
         // These types have their own full instructions, so they name no prompt file.
-        const typesWithNoPromptFile = [WorkType.LongFile, WorkType.FileNameByHand, WorkType.FailingTest, WorkType.FunctionName];
-        assert.equal(run.stdout.includes(promptPath), !typesWithNoPromptFile.includes(workType), workType);
+        assert.equal(run.stdout.includes(promptPath), ![WorkType.LongFile, WorkType.FileNameByHand, WorkType.FailingTest, WorkType.FunctionName].includes(workType), workType);
     }
 });
 
@@ -90,6 +113,16 @@ test("test_printWorkInstructions_gives_a_functionName_job_the_facts_and_no_promp
     assert.doesNotMatch(run.stdout, /\{(nameFacts|functionVerbs)\}/);
 });
 
+test("test_printWorkInstructions_gives_a_functionName_job_the_command_that_checks_a_name", () => {
+    const poolRepo = createPoolRepo({ "a.ts": "export function value_of(): number {\n    return 1;\n}\n" });
+    writeJobOfType(poolRepo, WorkType.FunctionName);
+    const run = printInstructions(poolRepo);
+    assert.equal(run.status, 0, run.stderr);
+    const checkNameProgram = join(import.meta.dirname, "../../skills/clear-debt-ratchet/validateProposedName.ts");
+    assert.ok(run.stdout.includes(`run bun ${checkNameProgram} ${poolRepo.repo} <file> <oldName> <newName> .`), run.stdout);
+    assert.doesNotMatch(run.stdout, /\{checkNameProgram\}/);
+});
+
 test("test_printWorkInstructions_gives_split_words_for_a_long_file", () => {
     // A long file has no prompt file: the prompts folder does not exist.
     const poolRepo = createPoolRepo();
@@ -97,7 +130,8 @@ test("test_printWorkInstructions_gives_split_words_for_a_long_file", () => {
     const run = printInstructions(poolRepo);
     assert.equal(run.status, 0, run.stderr);
     const { maxFileLines } = readDebtPaths(poolRepo.repo);
-    assert.ok(run.stdout.includes(buildSplitJobLines(poolRepo.filePath, String(maxFileLines)).join("\n")));
+    // assert.ok(run.stdout.includes(buildSplitJobLines(poolRepo.filePath, String(maxFileLines)).join("\n")));
+    assert.ok(run.stdout.includes(buildWalkerSplitJobLines(poolRepo.filePath, String(maxFileLines)).join("\n")));
 });
 
 test("test_printWorkInstructions_adds_the_refused_picks_to_a_name_job", () => {

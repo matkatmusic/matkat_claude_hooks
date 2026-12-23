@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { readFolderTexts } from "./printWorkInstructionsTestHelpers.ts";
 import { popNextWork, selectNextWork } from "./takeWork.ts";
-import { addDebtLine, addEditList, addRepoFile, createQueuedRepo, popNextWorkInTwoProcesses, printJobOfWalk, readAllQueuedLines, releaseJobOfWalk } from "./takeWorkTestHelpers.ts";
+import { addDebtLine, addEditList, addRepoFile, createQueuedRepo, popNextWorkInTwoProcesses, printJobOfWalk, readAllQueuedLines, markJobOfWalkReleased, assertLongFileJobsReachEachHelper } from "./takeWorkTestHelpers.ts";
 import { getPoolFolder, readJobs } from "./workFiles.ts";
 
 // The pool takes one type at a time, so no type comes before another.
@@ -154,7 +154,7 @@ test("test_popNextWork_gives_no_second_job_for_the_test_file_after_the_release",
     addDebtLine(queued, WorkType.FileName, testPath);
     popNextWork(queued.repo, "walk1", "chat1", WorkType.FileName);
     // Step 1: the released job holds nothing, but one pick renames the two files.
-    releaseJobOfWalk(queued, "walk1");
+    markJobOfWalkReleased(queued, "walk1");
     assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.FileName), undefined);
 });
 
@@ -254,7 +254,7 @@ test("test_popNextWork_starts_the_waiting_type_after_the_name_job_ends", () => {
     assert.equal(popNextWork(queued.repo, "walk1", "chat1", WorkType.FunctionName)?.filePath, queued.bPath);
     assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction), undefined);
     // Step 2: the other type starts after the open job ends.
-    releaseJobOfWalk(queued, "walk1");
+    markJobOfWalkReleased(queued, "walk1");
     assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction)?.filePath, queued.aPath);
 });
 
@@ -314,7 +314,7 @@ test("test_popNextWork_gives_no_longFile_job_while_a_fileName_job_is_open", () =
 //     popNextWork(queued.repo, "walk1", "chat1");
 //     for (const name of ["c.ts", "d.ts", "e.ts", "f.ts"])
 //         addDebtLine(queued, WorkType.LongFunction, `${queued.repo}/${name}`);
-//     releaseJobOfWalk(queued, "walk1");
+//     markJobOfWalkReleased(queued, "walk1");
 //     // Step 1: each of four free helpers gets a job.
 //     for (const walk of [2, 3, 4, 5])
 //         assert.notEqual(popNextWork(queued.repo, `walk${walk}`, "chat"), undefined);
@@ -326,16 +326,13 @@ test("test_popNextWork_gives_no_longFile_job_while_a_fileName_job_is_open", () =
 //     assert.equal(popNextWork(queued.repo, "walk1", "chat1")?.filePath, queued.aPath);
 // });
 
-for (const helperCount of [4, 6]) {
-    test(`test_popNextWork_gives_${helperCount}_long_file_jobs_to_${helperCount}_helpers`, () => {
-        const queued = createQueuedRepo();
-        const walkNumbers = [...Array(helperCount).keys()];
-        for (const walk of walkNumbers)
-            addDebtLine(queued, WorkType.LongFile, addRepoFile(queued, `long${walk}.ts`, ""));
-        for (const walk of walkNumbers)
-            assert.notEqual(popNextWork(queued.repo, `walk${walk}`, "chat", WorkType.LongFile), undefined);
-    });
-}
+test("test_popNextWork_gives_4_long_file_jobs_to_4_helpers", () => {
+    assertLongFileJobsReachEachHelper(4);
+});
+
+test("test_popNextWork_gives_6_long_file_jobs_to_6_helpers", () => {
+    assertLongFileJobsReachEachHelper(6);
+});
 
 // The step of each later type needs the lines that are left.
 // test("test_popNextWork_takes_all_queued_lines_of_the_file", () => {
@@ -366,7 +363,7 @@ test("test_popNextWork_gives_one_job_for_each_of_five_types_of_one_file", () => 
     // Step 1: each type gives its own line after the job before it ends.
     for (const [index, type] of types.entries()) {
         assert.deepEqual(popNextWork(queued.repo, `walk${index}`, "chat", type)?.lines, [lines[index]]);
-        releaseJobOfWalk(queued, `walk${index}`);
+        markJobOfWalkReleased(queued, `walk${index}`);
     }
 });
 

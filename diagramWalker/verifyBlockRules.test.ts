@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { buildDiagramText } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote } from "./walkDiagramTestHelpers.ts";
 import { assertHasLine, createPassingBlocks, createPassingEdges, findTestBlock, removeTestEdge, validateDiagramText, validateTestBlocks } from "./verifyTestHelpers.ts";
 
 test("test_verifier_passes_the_passing_diagram_with_no_problem_and_no_warning", () => {
@@ -28,19 +28,19 @@ test("test_verifier_reports_a_class_that_is_not_in_the_table", () => {
 
 test("test_verifier_reports_a_keyword_that_the_class_does_not_allow", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "do: Fix {items}<br/>run: bun x.ts<br/>saves: fixedList";
+    findTestBlock(blocks, "B_FIX").note = `${buildPromptNote("Fix {items}")}<br/>run: bun x.ts<br/>saves: fixedList`;
     assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_FIX: the class Agent-task does not allow the keyword run:");
 });
 
 test("test_verifier_passes_a_note_line_that_continues_the_line_before_it", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "do: Fix {items}<br/>Then rest.<br/>saves: fixedList";
+    findTestBlock(blocks, "B_EXIT_COMPLETE").note = "result: Done {repoFolder}<br/>Then rest.";
     assert.deepEqual(validateTestBlocks(blocks, createPassingEdges()).problems, []);
 });
 
 test("test_verifier_reports_a_note_line_with_no_keyword_before_it", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "Fix it<br/>do: Fix {items}<br/>saves: fixedList";
+    findTestBlock(blocks, "B_FIX").note = `Fix it<br/>${buildPromptNote("Fix {items}")}<br/>saves: fixedList`;
     assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_FIX: this note line has no keyword before it: Fix it");
 });
 
@@ -101,10 +101,16 @@ test("test_verifier_reports_a_command_block_with_a_run_line_that_has_no_text", (
     assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_CHECK: the class Command needs a run: line");
 });
 
-test("test_verifier_reports_an_agent_task_block_with_no_do_line", () => {
+// test("test_verifier_reports_an_agent_task_block_with_no_do_line", () => {
+//     const blocks = createPassingBlocks();
+//     findTestBlock(blocks, "B_FIX").note = "saves: fixedList";
+//     assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_FIX: the class Agent-task needs a do: line");
+// });
+
+test("test_verifier_reports_an_agent_task_block_with_no_prompt_line", () => {
     const blocks = createPassingBlocks();
     findTestBlock(blocks, "B_FIX").note = "saves: fixedList";
-    assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_FIX: the class Agent-task needs a do: line");
+    assertHasLine(validateTestBlocks(blocks, createPassingEdges()).problems, "B_FIX: the class Agent-task needs a prompt: line");
 });
 
 test("test_verifier_reports_a_call_block_with_no_call_line", () => {

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { assertHasLine } from "./verifyTestHelpers.ts";
 import { listProblemsOfAgentThenCommand, listProblemsOfCommandNote } from "./verifyRunLineTestHelpers.ts";
+import { buildPromptNote } from "./walkDiagramTestHelpers.ts";
 
 test("test_a_run_line_with_a_runner_and_an_existing_source_file_passes", () => {
     assert.deepEqual(listProblemsOfCommandNote("run: bun make.ts<br/>limit: 5"), []);
@@ -96,11 +97,11 @@ test("test_an_arg_line_with_no_text_is_a_problem", () => {
 });
 
 test("test_an_arg_line_on_a_block_that_is_not_a_command_block_is_a_problem", () => {
-    assertHasLine(listProblemsOfCommandNote("do: Work<br/>arg: one", ["make.ts"], "Agent-task"), "B_RUN: the class Agent-task does not allow the keyword arg:");
+    assertHasLine(listProblemsOfCommandNote(`${buildPromptNote("Work")}<br/>arg: one`, ["make.ts"], "Agent-task"), "B_RUN: the class Agent-task does not allow the keyword arg:");
 });
 
 test("test_an_arg_off_line_on_a_block_that_is_not_a_command_block_is_a_problem", () => {
-    assertHasLine(listProblemsOfCommandNote("do: Work<br/>arg-off: one", ["make.ts"], "Agent-task"), "B_RUN: the class Agent-task does not allow the keyword arg-off:");
+    assertHasLine(listProblemsOfCommandNote(`${buildPromptNote("Work")}<br/>arg-off: one`, ["make.ts"], "Agent-task"), "B_RUN: the class Agent-task does not allow the keyword arg-off:");
 });
 
 test("test_an_arg_line_on_a_command_block_with_no_run_line_is_a_problem", () => {

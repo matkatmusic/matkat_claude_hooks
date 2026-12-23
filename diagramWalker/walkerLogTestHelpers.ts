@@ -2,14 +2,14 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildDiagramText, createWalkFolder, getNoopRunNote } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, createWalkFolder, getNoopRunNote } from "./walkDiagramTestHelpers.ts";
 
 // Start, a Command, an Agent-task, the Command after it, and an exit.
 function buildLoggedDiagramText(command: string): string {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start", note: "needs: word" },
         { id: "B_SAY", className: "Command", label: "Say", note: `run: ${command}<br/>limit: 5` },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Say {word}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Say {word}") },
         { id: "B_CHECK", className: "Command", label: "Check", note: getNoopRunNote() },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];

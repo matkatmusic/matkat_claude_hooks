@@ -4,7 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { getTypeScriptPickFiles } from "../applyCommandsTestHelpers.ts";
-import { addOpenJob, buildFilePicksText, buildFunctionPicksText, createReleaseRepo, executeRelease, existsResultFile, readAttentionEntries, readJobByName, readOtherQueue, readPickFileText, readRefusedPicksFile, readReleasedJob, readResult, readResultOfWalk, setHeldPaths, setJobSentAfterFileChanges, writeRefusedPicksFile } from "./releaseWorkTestHelpers.ts";
+import { addOpenJob, buildFilePicksText, buildFunctionPicksText, createNamedFunctionFiles, createReleaseRepo, executeRelease, existsResultFile, isEveryJobReleased,readAttentionEntries, readJobByName, readOtherQueue, readPickFileText, readRefusedPicksFile, readReleasedJob, readResult, readResultOfWalk, setHeldPaths, setJobSentAfterFileChanges, writeRefusedPicksFile } from "./releaseWorkTestHelpers.ts";
 import { storeNamePicks } from "./releaseWork.ts";
 import { sortDebtIntoQueues } from "./sortDebt.ts";
 import { getQueuePath, readJobs, readLines, writeLines } from "./workFiles.ts";
@@ -119,9 +119,9 @@ test("test_releaseWork_of_a_name_job_with_another_open_job_applies_no_pick", { t
 test("test_releaseWork_of_the_last_of_four_jobs_applies_every_stored_pick", { timeout: 120000 }, () => {
     // Make four jobs, each with a pick for its own file.
     const names = ["b_one", "c_two", "d_three"];
-    const extraFiles = Object.fromEntries(names.map((name) => [`${name}.ts`, `export function get_${name}(): number {\n    return 1;\n}\n`]));
-    const repo = createReleaseRepo(WorkType.FunctionName, extraFiles);
-    names.forEach((name, index) => addOpenJob(repo, `walk${index + 2}`, `${name}.ts`));
+    const repo = createReleaseRepo(WorkType.FunctionName, createNamedFunctionFiles(names));
+    for (const [index, name] of names.entries())
+        addOpenJob(repo, `walk${index + 2}`, `${name}.ts`);
     const buildPicks = (name: string) => JSON.stringify([{ path: join(repo, `${name}.ts`), oldName: `get_${name}`, newName: `getNew${name[0]}` }]);
     // Release them in the order 3, 1, 4, 2.
     executeRelease(repo, [buildPicks("c_two"), "[]", "none"], "walk3");
@@ -132,7 +132,7 @@ test("test_releaseWork_of_the_last_of_four_jobs_applies_every_stored_pick", { ti
     assert.equal(readPickFileText(repo).includes("getUserName"), true);
     for (const name of names)
         assert.equal(readFileSync(join(repo, `${name}.ts`), "utf8").includes(`getNew${name[0]}`), true);
-    assert.equal(readJobs(repo).every((job) => job.isReleased), true);
+    assert.equal(isEveryJobReleased(repo), true);
 });
 
 test("test_storeNamePicks_gives_the_last_job_to_exactly_one_release", { timeout: 120000 }, () => {
@@ -269,7 +269,7 @@ test("test_releaseWork_of_a_pick_with_a_wrong_shape_throws_and_keeps_the_job_ope
     // Release a job with a pick that has no newName, while walk2 is open.
     const repo = createReleaseRepo();
     addOpenJob(repo, "walk2");
-    assert.throws(() => executeRelease(repo, [JSON.stringify([{ path: "a_b.ts", oldName: "x" }]), "[]", "none"]));
+    assert.throws(executeRelease.bind(null, repo, [JSON.stringify([{ path: "a_b.ts", oldName: "x" }]), "[]", "none"]));
     // The bad pick is not stored.
     assert.equal(readJobByName(repo, "walk1").isReleased, false);
 });

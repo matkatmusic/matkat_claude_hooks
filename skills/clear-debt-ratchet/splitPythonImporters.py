@@ -1,6 +1,7 @@
 import ast
 from pathlib import Path
 
+from listedFiles import readBytesOrEmpty
 from pythonImports import findModuleFiles
 from pythonProviders import (
     findResolvedModule,
@@ -87,7 +88,7 @@ def listImporters(filePaths: list[str], oldPath: Path) -> list:
         path = Path(filePath).resolve()
         if path == oldPath:
             continue
-        sourceBytes = path.read_bytes()
+        sourceBytes = readBytesOrEmpty(path)
         isMention = oldPath.stem.encode() in sourceBytes
         if isMention:
             tree = ast.parse(sourceBytes.decode("utf-8"))

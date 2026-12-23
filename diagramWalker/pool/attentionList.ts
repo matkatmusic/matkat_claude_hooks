@@ -115,6 +115,10 @@ function main(): void {
     const [command, repoFolder, debtList] = process.argv.slice(2);
     if (repoFolder === undefined)
         throw new Error(getUsageText());
+    executeCommand(command, repoFolder, debtList);
+}
+
+function executeCommand(command: string, repoFolder: string, debtList: string): void {
     if (command === "start")
         createAttentionList(repoFolder);
     else if (command === "add")

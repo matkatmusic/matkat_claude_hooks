@@ -107,6 +107,13 @@ def listReadNames(node: ast.AST, bindings: set, stem: str) -> set[str]:
     isModuleAttribute = isAttributeOfModule(node, bindings)
     if isModuleAttribute:
         return {node.attr}
+    # text = findText(node) or ""
+    # readNames = set(re.findall(rf"\b{re.escape(stem)}\.(\w+)", text))
+    # return readNames | listTextImports(text, stem)
+    return listTextReadNames(node, stem)
+
+
+def listTextReadNames(node: ast.AST, stem: str) -> set[str]:
     text = findText(node) or ""
     readNames = set(re.findall(rf"\b{re.escape(stem)}\.(\w+)", text))
     return readNames | listTextImports(text, stem)
@@ -131,6 +138,15 @@ def listPatchedNames(node: ast.AST, stem: str) -> set[str]:
         names.add(match.group(1))
     # "mod.py" is the file name
     return names - {"py"}
+
+
+def listStringNames(filePaths: list[str], oldPath: Path) -> set[str]:
+    # the names that no rewrite reaches, because only a string holds them
+    names = set()
+    for _, _, tree in listImporters(filePaths, oldPath):
+        for node in ast.walk(tree):
+            names |= listTextReadNames(node, oldPath.stem)
+    return names
 
 
 def listModuleUses(filePaths: list[str], oldPath: Path) -> tuple[set, set] | None:

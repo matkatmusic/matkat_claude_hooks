@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Usage: bun validateProposedName.ts <repo folder> <file> <old name> <new name> [byHand]. Prints "ok" or why the rename refuses. Changes no file.
+// Usage: bun validateProposedName.ts <repo folder> <file> <old> <new> [byHand]
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { RefusedRenameError } from "./refusedRenameError.ts";
@@ -24,7 +24,8 @@ function main(): void {
     try {
         validateProposedName(repoFolder, fileArgument, oldName, newName, renameWay);
         console.log("ok");
-    } catch (error) {
+    }
+    catch (error) {
         const isRefusal = error instanceof RefusedRenameError;
         if (!isRefusal)
             throw error;

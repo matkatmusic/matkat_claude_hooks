@@ -8,10 +8,11 @@ from pathlib import Path
 from pythonSplitPicker import selectClosedSet
 from pythonSplitCut import findCutIndex, findMovedEnd, listSelfContainedHelpers, listStatementsWithout
 # from pythonSplitTexts import formatOwnSources, listFunctionNames
-from pythonSplitTexts import containsEmptiedElseBlock, formatOwnSources, listFunctionNames
+from pythonSplitTexts import containsEmptiedElseBlock, formatOwnSources, listFunctionNames, listMovedImportNames
 from splitPythonImporters import readImporters
 from splitPythonRewrites import formatImporters
-from splitPythonUses import isCopiedAlone, listModuleUses
+# from splitPythonUses import isCopiedAlone, listModuleUses
+from splitPythonUses import isCopiedAlone, listModuleUses, listStringNames
 
 
 def findFreePartPath(path: Path) -> Path:
@@ -53,6 +54,22 @@ def findMovedStatements(
     return body[index:movedEnd], body[:index] + body[movedEnd:]
 
 
+def listCallerNames(sourceBytes: bytes, statements: tuple, usedOnModule: set | None) -> set[str]:
+    # a name that stays importable from the cut file keeps its callers, so a patch of it still reaches them
+    moved, staying = statements
+    callerNames = listFunctionNames(moved) | listMovedImportNames(sourceBytes, moved, staying)
+    return callerNames - (usedOnModule or set())
+
+
+def listImportBackUses(filePaths: list[str], path: Path) -> tuple[set, set] | None:
+    # an attribute read is rewritten, so only a string read or a replaced name needs the import back
+    uses = listModuleUses(filePaths, path)
+    if uses is None:
+        return None
+    _, replacedNames = uses
+    return listStringNames(filePaths, path) | replacedNames, replacedNames
+
+
 # def formatSources(
 #     request: dict, path: Path, newPath: Path, sourceBytes: bytes, statements: tuple
 def formatSources(
@@ -67,7 +84,8 @@ def formatSources(
     importers = readImporters(request["files"], path, movedNames if usedOnModule is None else set())
     if importers is None:
         return None
-    newSources, takenNames = formatImporters(importers, path, newPath, movedNames)
+    # newSources, takenNames = formatImporters(importers, path, newPath, movedNames)
+    newSources, takenNames = formatImporters(importers, path, newPath, listCallerNames(sourceBytes, statements, usedOnModule))
     paths = (path, newPath)
     # ownSources = formatOwnSources(sourceBytes, paths, moved, staying, takenNames)
     ownSources = formatOwnSources(sourceBytes, paths, moved, staying, takenNames, usedOnModule or set())
@@ -160,7 +178,8 @@ def resetFiles(originals: dict) -> None:
 
 def splitSourceFile(request: dict, path: Path) -> list[Path]:
     # cuts parts until the file is at the limit; [] and no changed file when it cannot get there
-    uses = listModuleUses(request["files"], path)
+    # uses = listModuleUses(request["files"], path)
+    uses = listImportBackUses(request["files"], path)
     if uses is None:
         return []
     originals = {}

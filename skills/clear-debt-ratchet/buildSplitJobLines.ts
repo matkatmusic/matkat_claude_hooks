@@ -1,4 +1,6 @@
 // The words that tell a helper how to split one long file. The workflow and the walker share them.
+import { formatProgramCheckSection } from "./formatCheckSection.ts";
+
 function listMoveRuleLines(path: string, maxFileLinesText: string): string[] {
     return [
         `Split the file ${path} into files that each have fewer than ${maxFileLinesText} lines.`,
@@ -71,12 +73,21 @@ function listTestRunLines(): string[] {
     ];
 }
 
-// The limit is text: the workflow puts a name in its place before the run.
-export function buildSplitJobLines(path: string, maxFileLinesText: string): string[] {
+function listSplitRuleLines(path: string, maxFileLinesText: string): string[] {
     const lines = [...listMoveRuleLines(path, maxFileLinesText), ...listTestRuleLines(), ...listSourceFileLines(), ...listTestFileLines()];
     const isPythonFile = path.endsWith(".py");
     if (isPythonFile)
         lines.push(...listPythonLines());
-    lines.push(...listTestRunLines());
     return lines;
+}
+
+// The limit is text: the workflow puts a name in its place before the run.
+export function buildSplitJobLines(path: string, maxFileLinesText: string): string[] {
+    return [...listSplitRuleLines(path, maxFileLinesText), ...listTestRunLines()];
+}
+
+// A program runs the checks of a walker job, so it has no 'Test run:' part.
+export function buildWalkerSplitJobLines(path: string, maxFileLinesText: string): string[] {
+    const giveUpLine = listTestRunLines().at(-1)!;
+    return [...listSplitRuleLines(path, maxFileLinesText), giveUpLine, ...formatProgramCheckSection(path)];
 }

@@ -17,6 +17,7 @@ import { collectPythonChanges, listOldPythonStems, listRenamedPythonStems } from
 import { validateNewNames } from "./renameList.ts";
 import { listRenameUnits } from "./renameUnits.ts";
 import { splitUnitsByNameClash } from "./splitUnitsByNameClash.ts";
+import { readBytesIfPresent } from "./listedFiles.ts";
 import { listRepoFiles, readGitLines, readRepoRoot } from "./repoFiles.ts";
 
 // function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {
@@ -85,10 +86,8 @@ function listNewBaseNames(renames: Map<string, string>): Map<string, string> {
     return newBaseNames;
 }
 
-// A bare name is ambiguous when a file that keeps its name has it, or when two renamed files with it get different new names.
-function listAmbiguousBaseNames(repoFiles: string[], renames: Map<string, string>): Set<string> {
-    const ambiguousBaseNames = new Set<string>();
-    const firstNewBaseNames = new Map<string, string>();
+// Fills firstNewBaseNames. A name that gets a second, different new name is ambiguous.
+function addClashingBaseNames(ambiguousBaseNames: Set<string>, firstNewBaseNames: Map<string, string>, renames: Map<string, string>): void {
     for (const [oldPath, newPath] of renames) {
         const oldBaseName = basename(oldPath);
         const firstNewBaseName = firstNewBaseNames.get(oldBaseName);
@@ -101,6 +100,13 @@ function listAmbiguousBaseNames(repoFiles: string[], renames: Map<string, string
                 ambiguousBaseNames.add(oldBaseName);
         }
     }
+}
+
+// A bare name is ambiguous when a file that keeps its name has it, or when two renamed files with it get different new names.
+function listAmbiguousBaseNames(repoFiles: string[], renames: Map<string, string>): Set<string> {
+    const ambiguousBaseNames = new Set<string>();
+    const firstNewBaseNames = new Map<string, string>();
+    addClashingBaseNames(ambiguousBaseNames, firstNewBaseNames, renames);
     for (const repoFile of repoFiles) {
         const isRenamed = renames.has(repoFile);
         const keptBaseName = basename(repoFile);
@@ -119,39 +125,52 @@ function addLeftoverLinesToChanges(changes: RepoChanges, filePath: string, repoR
     changes.commentLineCount += leftoverLines.commentLineCount;
 }
 
+// What each file of one rename needs.
+interface RenameContext {
+    repoRoot: string;
+    renames: Map<string, string>;
+    pythonSources: Map<string, string>;
+    oldStems: Set<string>;
+    newBaseNames: Map<string, string>;
+    stems: StemMaps;
+    ambiguousBaseNames: Set<string>;
+    repoRoots: Map<string, string>;
+}
+
+// const text = readFileSync(filePath, "utf8");
+// const isUnreadCode = isCodeFile(filePath) && !isUtf8(readFileSync(filePath));
+function addFileChange(changes: RepoChanges, filePath: string, context: RenameContext): void {
+    const bytes = readBytesIfPresent(filePath);
+    if (bytes !== undefined)
+        addChangeOfBytes(changes, filePath, bytes, context);
+}
+
+function addChangeOfBytes(changes: RepoChanges, filePath: string, bytes: Buffer, context: RenameContext): void {
+    const text = bytes.toString("utf8");
+    const isUnreadCode = isCodeFile(filePath) && !isUtf8(bytes);
+    if (isUnreadCode) {
+        addUnreadFile(changes, filePath, text, context.stems);
+        return;
+    }
+    const newText = formatNewText(filePath, context.repoRoot, context.pythonSources.get(filePath) ?? text, context.renames, context.newBaseNames, context.repoRoots, context.ambiguousBaseNames, context.stems);
+    const isChanged = newText !== text;
+    if (isChanged)
+        changes.newTexts.set(filePath, newText);
+    addLeftoverLinesToChanges(changes, filePath, context.repoRoot, context.renames, newText, context.oldStems);
+}
+
 // Reads each file one time and writes nothing, so a throw leaves every file as it was.
-// function collectRepoChanges(repoRoot: string, renames: Map<string, string>): RepoChanges {
 function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pythonSources: Map<string, string>): RepoChanges {
-    const oldStems = listOldStems(renames);
-    const newBaseNames = listNewBaseNames(renames);
-    const stems = listStemMaps(renames);
-    const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
-    const repoRoots = new Map<string, string>();
     const repoFiles = listRepoFiles(repoRoot);
     const ambiguousBaseNames = listAmbiguousBaseNames(repoFiles, renames);
+    const context: RenameContext = { repoRoot, renames, pythonSources, oldStems: listOldStems(renames), newBaseNames: listNewBaseNames(renames), stems: listStemMaps(renames), ambiguousBaseNames, repoRoots: new Map() };
+    const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     const lockFilePattern = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|[^/]*\.lockb?)$/;
     // The dependency folder rule is in listRepoFiles.
-    // const dependencyFolderPattern = /(^|\/)(node_modules|\.venv)\//;
-    // for (const filePath of listRepoFiles(repoRoot)) {
     for (const filePath of repoFiles) {
-        // const isInDependencyFolder = dependencyFolderPattern.test(relative(repoRoot, filePath));
-        // if (isInDependencyFolder)
-        // continue;
         const isLockFile = lockFilePattern.test(filePath);
-        if (isLockFile)
-            continue;
-        const text = readFileSync(filePath, "utf8");
-        const isUnreadCode = isCodeFile(filePath) && !isUtf8(readFileSync(filePath));
-        if (isUnreadCode) {
-            addUnreadFile(changes, filePath, text, stems);
-            continue;
-        }
-        // const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
-        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots, ambiguousBaseNames, stems);
-        const isChanged = newText !== text;
-        if (isChanged)
-            changes.newTexts.set(filePath, newText);
-        addLeftoverLinesToChanges(changes, filePath, repoRoot, renames, newText, oldStems);
+        if (!isLockFile)
+            addFileChange(changes, filePath, context);
     }
     return changes;
 }
@@ -176,7 +195,7 @@ function readFileNameLog(logPath: string): DebtLog {
     return log;
 }
 
-// A Python import of a case only rename is bare code, so only the structure reading code can find its uses.
+// A case only Python rename changes bare code, so it needs the structure reading code.
 function listCaseOnlyPythonRenames(renames: Map<string, string>): Map<string, string> {
     const caseRenames = new Map<string, string>();
     for (const [oldPath, newPath] of renames) {

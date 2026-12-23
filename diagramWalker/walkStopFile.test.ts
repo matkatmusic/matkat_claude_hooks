@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
-import { buildAgentDiagramText, buildCheckDiagramText, buildListAndAgentDiagramText } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildCheckDiagramText, buildListAndAgentDiagramText, buildPromptNote } from "./walkDiagramTestHelpers.ts";
 import { buildAskWithNoFitDiagramText, buildDisabledBeforeAgentDiagramText, buildManyLinesAgentDiagramText, buildManyLinesExitDiagramText, buildTwoAgentsDiagramText, createStopFileWalk, getRunFolder, getStopFilePath, nextStopFileWalk, readStopFile, showStopFileWalk, startStopFileWalk, stopFileExists } from "./walkStopFileTestHelpers.ts";
 
 test("test_start_writes_the_full_stop_text_to_a_file_and_prints_only_the_path_and_the_block", { timeout: 60000 }, () => {
@@ -17,7 +17,7 @@ test("test_start_writes_the_full_stop_text_to_a_file_and_prints_only_the_path_an
 });
 
 test("test_start_creates_the_run_folder_when_it_does_not_exist_yet", { timeout: 60000 }, () => {
-    const walk = createStopFileWalk(buildAgentDiagramText("do: Work"));
+    const walk = createStopFileWalk(buildAgentDiagramText(buildPromptNote("Work")));
     assert.equal(existsSync(getRunFolder(walk.folder)), false);
     const run = startStopFileWalk(walk, ["repoFolder=/r"]);
     assert.equal(run.status, 0, run.stderr);
@@ -25,7 +25,7 @@ test("test_start_creates_the_run_folder_when_it_does_not_exist_yet", { timeout: 
 });
 
 test("test_a_stop_text_of_one_line_goes_to_the_file", { timeout: 60000 }, () => {
-    const walk = createStopFileWalk(buildAgentDiagramText("do: Work"));
+    const walk = createStopFileWalk(buildAgentDiagramText(buildPromptNote("Work")));
     startStopFileWalk(walk, ["repoFolder=/r"]);
     const stopText = readStopFile(walk.folder, walk.walkName);
     assert.ok(stopText.includes("block: B_WORK"));

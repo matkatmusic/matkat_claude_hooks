@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { computeKnownValues } from "./valueFlow.ts";
 import { createFlowDiagram, listKnownNames } from "./verifyTestHelpers.ts";
+import { buildPromptNote } from "./walkDiagramTestHelpers.ts";
 
 test("test_known_values_start_with_the_needs_names_of_the_enter_block", () => {
     const diagram = createFlowDiagram([["B_START", "Enter", "needs: repoFolder, other"], ["B_NEXT", "Command", "run: x"]], [["B_START", "B_NEXT"]]);
@@ -14,7 +15,7 @@ test("test_known_values_include_the_saves_name_of_a_command_after_that_command",
 });
 
 test("test_known_values_include_each_saves_name_of_an_agent_task", () => {
-    const diagram = createFlowDiagram([["B_START", "Enter"], ["B_WORK", "Agent-task", "do: x<br/>saves: a, b"], ["B_NEXT", "Command", "run: y"]], [["B_START", "B_WORK"], ["B_WORK", "B_NEXT"]]);
+    const diagram = createFlowDiagram([["B_START", "Enter"], ["B_WORK", "Agent-task", `${buildPromptNote("x")}<br/>saves: a, b`], ["B_NEXT", "Command", "run: y"]], [["B_START", "B_WORK"], ["B_WORK", "B_NEXT"]]);
     assert.deepEqual(listKnownNames(diagram, "B_NEXT"), ["a", "b"]);
 });
 

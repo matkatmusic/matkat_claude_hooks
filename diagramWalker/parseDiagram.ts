@@ -21,6 +21,7 @@ export enum Keyword {
     Limit = "limit",
     Forgets = "forgets",
     Do = "do",
+    Prompt = "prompt",
     Check = "check",
     Ask = "ask",
     Call = "call",
@@ -174,7 +175,8 @@ function readEnabledProps(lines: string[]): Record<string, EnabledProps> {
 }
 
 function validateRouteWhenDisabledIsText(id: string, routeWhenDisabled: unknown): string | undefined {
-    if (routeWhenDisabled !== undefined && typeof routeWhenDisabled !== "string")
+    const isOtherThanText = routeWhenDisabled !== undefined && typeof routeWhenDisabled !== "string";
+    if (isOtherThanText)
         throw new Error(`Block ${id} has a routeWhenDisabled that is not a text: ${JSON.stringify(routeWhenDisabled)}`);
     return routeWhenDisabled;
 }

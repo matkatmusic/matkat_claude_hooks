@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { buildDiagramText } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote } from "./walkDiagramTestHelpers.ts";
 import { createPassingBlocks, createPassingEdges, findTestBlock, removeTestEdge } from "./verifyTestHelpers.ts";
 import { assertPlaceListsMatchTextLists, assertProblemPlace, validatePlacedBlocks, validatePlacedText } from "./verifyPlacesTestHelpers.ts";
 
@@ -28,7 +28,7 @@ test("place of a class that is not in the table is classLine null", () => {
 
 test("place of a note line with no keyword is noteKeyword null", () => {
     const blocks = createPassingBlocks();
-    findTestBlock(blocks, "B_FIX").note = "Fix it<br/>do: Fix {items}<br/>saves: fixedList";
+    findTestBlock(blocks, "B_FIX").note = `Fix it<br/>${buildPromptNote("Fix {items}")}<br/>saves: fixedList`;
     const result = validatePlacedBlocks(blocks, createPassingEdges());
     assertProblemPlace(result, "B_FIX: this note line has no keyword before it", { blockId: "B_FIX", part: "noteKeyword", name: null });
     assertPlaceListsMatchTextLists(result);

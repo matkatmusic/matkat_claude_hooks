@@ -51,9 +51,14 @@ function replaceStems(text: string, stems: Map<string, string>, wordCharacters: 
     if (stems.size === 0)
         return text;
     const escapedStems: string[] = [];
-    for (const oldStem of [...stems.keys()].sort(compareByLength))
-        escapedStems.push(oldStem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    const pattern = new RegExp(`(?<![${wordCharacters}])(${escapedStems.join("|")})(?![${wordCharacters}])`, "gu");
+    for (const oldStem of [...stems.keys()].sort(compareByLength)) {
+        const escapedStem = oldStem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        // A stem with a dash is a file name, so a longer dashed name is another word.
+        const stemCharacters = oldStem.includes("-") ? `${wordCharacters}\\-` : wordCharacters;
+        // A match before "/" is a folder, and no folder is renamed.
+        escapedStems.push(`(?<![${stemCharacters}])${escapedStem}(?![${stemCharacters}/])`);
+    }
+    const pattern = new RegExp(escapedStems.join("|"), "gu");
     return text.replace(pattern, readNewStem.bind(null, stems));
 }
 

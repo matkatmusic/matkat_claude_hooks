@@ -1,20 +1,21 @@
 #!/usr/bin/env bun
 // Usage: bun helperPool.ts <assert|idle|work|start|busy|wait> <repoFolder> <sessionName> [helperCount|walkPath|seconds|workType] [workType]
 // work takes <workType> as the 4th word. start and wait take it as the 5th.
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { waitForIdleChat } from "../../claude-tmux/shared/chatPane.ts";
+import { launchHelperChat } from "../../claude-tmux/individualSession/tmuxHelper.ts";
+import { waitForChatReady, waitForIdleChat } from "../../claude-tmux/shared/chatPane.ts";
 import { sendTextToChat } from "../../claude-tmux/shared/chatSend.ts";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 import { readWalkEnd } from "../../skills/clear-debt-ratchet/debtRunFiles.ts";
 import { readDialogWaitSeconds } from "../../skills/clear-debt-ratchet/debtSessionSteps.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { formatShellWord } from "../formatShellWord.ts";
-import { appendPastedTextToWalkerLog, PasteKind } from "../walkerLog.ts";
+import { appendPastedTextToWalkerLog, getWalkerLogPath, PasteKind } from "../walkerLog.ts";
 import { readSessionStateDirectory } from "../walkRunFileList.ts";
-import { existsHelperSwapRecord, listFreeHelperPanes, listHelperPanes, type HelperPane } from "./helperPanes.ts";
+import { existsHelperSwapRecord, ExitState, listFreeHelperPanes, listHelperPanes, setExitState, type HelperPane } from "./helperPanes.ts";
 import type { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
-import { popNextWork, selectNextWork } from "./takeWork.ts";
+import { popNextWork, removeGoneLines, selectNextWork } from "./takeWork.ts";
 import { getPoolFolder, readJobs, writeJobs, type Job } from "./workFiles.ts";
 
 function getRunPath(repoFolder: string, walkName: string): string {
@@ -57,8 +58,128 @@ function listOpenJobs(repoFolder: string): Job[] {
 //     return walkNames;
 // }
 
+function getHelperLimitPath(repoFolder: string): string {
+    return join(getPoolFolder(repoFolder), "helper-limit");
+}
+
+function containsJobOfChat(jobs: Job[], chatName: string): boolean {
+    for (const job of jobs) {
+        if (job.chatName === chatName)
+            return true;
+    }
+    return false;
+}
+
+// a helper chat does one job: after it, the chat closes
+function isChatDone(repoFolder: string, chatName: string): boolean {
+    const hasOpenJob = containsJobOfChat(listOpenJobs(repoFolder), chatName);
+    if (hasOpenJob)
+        return false;
+    return containsJobOfChat(readJobs(repoFolder), chatName);
+}
+
 function listFreePanes(repoFolder: string, sessionName: string): HelperPane[] {
-    return listFreeHelperPanes(listHelperPanes(sessionName), listOpenJobs(repoFolder));
+    const helperPanes = listHelperPanes(sessionName);
+    const unusedPanes: HelperPane[] = [];
+    for (const helperPane of helperPanes) {
+        if (!isChatDone(repoFolder, helperPane.chatName))
+            unusedPanes.push(helperPane);
+    }
+    return listFreeHelperPanes(unusedPanes, listOpenJobs(repoFolder));
+}
+
+// a chat holds a place from its start until /exit is in it
+function isHelperStartAllowed(repoFolder: string, sessionName: string): boolean {
+    let heldPlaces = 0;
+    for (const helperPane of listHelperPanes(sessionName)) {
+        if (helperPane.exitState !== ExitState.Sent)
+            heldPlaces += 1;
+    }
+    return heldPlaces < Number(readFileSync(getHelperLimitPath(repoFolder), "utf8"));
+}
+
+function isHelperPlaceFree(repoFolder: string, sessionName: string): boolean {
+    if (listFreePanes(repoFolder, sessionName).length > 0)
+        return true;
+    return isHelperStartAllowed(repoFolder, sessionName);
+}
+
+function containsReleasedJob(jobs: Job[]): boolean {
+    for (const job of jobs) {
+        if (job.isReleased)
+            return true;
+    }
+    return false;
+}
+
+// done chats that do not have /exit yet: the pool must not end before they get it
+function listPanesToClose(repoFolder: string, sessionName: string): HelperPane[] {
+    const panesToClose: HelperPane[] = [];
+    // before the first release no chat is done, and the panes need no read
+    if (!containsReleasedJob(readJobs(repoFolder)))
+        return panesToClose;
+    for (const helperPane of listHelperPanes(sessionName)) {
+        const isExitDue = helperPane.exitState === undefined || helperPane.exitState === ExitState.Sending;
+        if (isExitDue) {
+            if (isChatDone(repoFolder, helperPane.chatName))
+                panesToClose.push(helperPane);
+        }
+    }
+    return panesToClose;
+}
+
+function findWalkNameOfChat(repoFolder: string, chatName: string): string {
+    for (const job of readJobs(repoFolder)) {
+        if (job.chatName === chatName)
+            return job.walkName;
+    }
+    throw new Error(`No job of ${repoFolder} has the chat "${chatName}"`);
+}
+
+function findHelperPane(sessionName: string, chatName: string): HelperPane | undefined {
+    for (const helperPane of listHelperPanes(sessionName)) {
+        if (helperPane.chatName === chatName)
+            return helperPane;
+    }
+    return undefined;
+}
+
+function buildCloseCommand(mode: string, repoFolder: string, helperPane: HelperPane): string {
+    const words = ["bun", join(import.meta.dirname, "closeHelperChat.ts"), mode, repoFolder, findWalkNameOfChat(repoFolder, helperPane.chatName), helperPane.pane, helperPane.chatName, "300"];
+    const shellWords: string[] = [];
+    for (const word of words)
+        shellWords.push(formatShellWord(word));
+    return shellWords.join(" ");
+}
+
+// each close runs in the background: the chat takes a turn to write its handoff file
+function closeDoneChats(repoFolder: string, sessionName: string): void {
+    for (const helperPane of listPanesToClose(repoFolder, sessionName)) {
+        // a chat that still prints its last text gets /exit at a later poll
+        const isIdle = listFreeHelperPanes([helperPane], []).length === 1;
+        if (!isIdle)
+            continue;
+        setExitState(helperPane.pane, ExitState.Sending);
+        const sendCommand = buildCloseCommand("send", repoFolder, helperPane);
+        const failedCommand = buildCloseCommand("sendFailed", repoFolder, helperPane);
+        const logWord = formatShellWord(getWalkerLogPath(repoFolder));
+        const shellLine = `{ ${sendCommand} || ${sendCommand} || ${sendCommand} || ${failedCommand}; } >> ${logWord} 2>&1`;
+        tmux_lib.run(["tmux", "run-shell", "-b", shellLine], { capture_output: true, text: true, check: true });
+    }
+}
+
+// opens a chat the way /tmux-new-helper does
+function openHelperPane(repoFolder: string, sessionName: string): HelperPane {
+    const overseerPane = process.env.TMUX_PANE;
+    if (overseerPane === undefined)
+        throw new Error("The pool opens a helper chat beside its own pane: TMUX_PANE is not set");
+    process.env.CLAUDE_TMUX_NAME = sessionName;
+    const chatName = launchHelperChat(overseerPane, { cwd: repoFolder }, "", sessionName);
+    const helperPane = findHelperPane(sessionName, chatName);
+    if (helperPane === undefined)
+        throw new Error(`The new helper chat "${chatName}" closed at its start`);
+    waitForChatReady(helperPane.pane, helperPane.chatName);
+    return helperPane;
 }
 
 function isHelperSwapping(sessionName: string): boolean {
@@ -89,16 +210,30 @@ function sendStartCommand(repoFolder: string, helperPane: HelperPane, walkArgume
 
 function assertHelperCount(sessionName: string, helperCount: number): void {
     const helperPanes = listHelperPanes(sessionName);
-    if (helperPanes.length < helperCount)
-        throw new Error(`The session ${sessionName} has ${helperPanes.length} helper panes: the pool needs ${helperCount}`);
+    // the pool opens chats as it needs them, so no count of panes is needed now
+    // if (helperPanes.length < helperCount)
+    //     throw new Error(`The session ${sessionName} has ${helperPanes.length} helper panes: the pool needs ${helperCount}`);
     for (const helperPane of helperPanes)
         console.log(helperPane.chatName);
 }
 
+function storeHelperLimit(repoFolder: string, helperCount: number): void {
+    mkdirSync(getPoolFolder(repoFolder), { recursive: true });
+    writeFileSync(getHelperLimitPath(repoFolder), String(helperCount));
+}
+
+function openHelperPaneForWork(repoFolder: string, sessionName: string, workType: WorkType): HelperPane {
+    if (isEveryPlaceStuck(repoFolder, sessionName))
+        throw new Error(buildStuckPlacesMessage(sessionName));
+    if (!isHelperStartAllowed(repoFolder, sessionName))
+        throw new Error(`The session ${sessionName} has no free helper pane and no free helper place`);
+    if (selectNextWork(repoFolder, workType) === undefined)
+        throw new Error(`The pool of ${repoFolder} has no work to start`);
+    return openHelperPane(repoFolder, sessionName);
+}
+
 function launchJob(repoFolder: string, sessionName: string, walkArgument: string, workType: WorkType): void {
-    const [helperPane] = listFreePanes(repoFolder, sessionName);
-    if (helperPane === undefined)
-        throw new Error(`The session ${sessionName} has no free helper pane`);
+    const helperPane = listFreePanes(repoFolder, sessionName)[0] ?? openHelperPaneForWork(repoFolder, sessionName, workType);
     const walkName = `${sessionName}-job-${Date.now()}`;
     const job = popNextWork(repoFolder, walkName, helperPane.chatName, workType);
     if (job === undefined)
@@ -133,12 +268,16 @@ function storeResentJob(repoFolder: string, walkName: string, chatName: string):
 }
 
 // ponytail: one resend for each poll; the next poll takes the next lost job
-function sendLostJobAgain(repoFolder: string, freePanes: HelperPane[]): void {
+function sendLostJobAgain(repoFolder: string, sessionName: string): void {
     const lostJob = findLostJob(repoFolder);
-    const [helperPane] = freePanes;
-    const canResend = lostJob !== undefined && helperPane !== undefined;
-    if (!canResend)
+    if (lostJob === undefined)
         return;
+    let [helperPane] = listFreePanes(repoFolder, sessionName);
+    if (helperPane === undefined) {
+        if (!isHelperStartAllowed(repoFolder, sessionName))
+            return;
+        helperPane = openHelperPane(repoFolder, sessionName);
+    }
     storeResentJob(repoFolder, lostJob.walkName, helperPane.chatName);
     // ponytail: a job holds no walk path; the pool has only this one helper walk
     sendStartCommand(repoFolder, helperPane, "helperWorkLoop.mmd", lostJob.walkName, PasteKind.Resend);
@@ -161,16 +300,55 @@ function isWorkReadyOrPoolDone(repoFolder: string, workType: WorkType): boolean 
     return selectNextWork(repoFolder, workType) !== undefined;
 }
 
+function listUnreachedChatNames(sessionName: string): string[] {
+    const chatNames: string[] = [];
+    for (const helperPane of listHelperPanes(sessionName)) {
+        if (helperPane.exitState === ExitState.SendFailed)
+            chatNames.push(helperPane.chatName);
+    }
+    return chatNames;
+}
+
+function isEveryPlaceStuck(repoFolder: string, sessionName: string): boolean {
+    const helperLimit = Number(readFileSync(getHelperLimitPath(repoFolder), "utf8"));
+    return listUnreachedChatNames(sessionName).length >= helperLimit;
+}
+
+function buildStuckPlacesMessage(sessionName: string): string {
+    return `A job waits and /exit did not reach: ${listUnreachedChatNames(sessionName).join(", ")}. They hold all helper places.`;
+}
+
+// such a chat never frees its place, so a wait with all places held by them cannot end by itself
+function isRoundOverWithStuckChats(repoFolder: string, sessionName: string, workType: WorkType): boolean {
+    if (!isEveryPlaceStuck(repoFolder, sessionName))
+        return false;
+    const chatNames = listUnreachedChatNames(sessionName);
+    if (selectNextWork(repoFolder, workType) !== undefined)
+        throw new Error(buildStuckPlacesMessage(sessionName));
+    if (listOpenJobs(repoFolder).length > 0)
+        return false;
+    appendFileSync(getWalkerLogPath(repoFolder), `The round is over. /exit did not reach: ${chatNames.join(", ")}\n`);
+    return true;
+}
+
 // function isPoolReady(repoFolder: string, sessionName: string, startWalkNames: string[]): boolean {
 function isPoolReady(repoFolder: string, sessionName: string, workType: WorkType): boolean {
     markEndedJobsReleased(repoFolder);
     // const hasDoneJob = isAnyJobDone(startWalkNames, listOpenWalkNames(repoFolder));
     // if (!hasDoneJob)
     //     return false;
+    closeDoneChats(repoFolder, sessionName);
     if (isHelperSwapping(sessionName))
         return false;
-    if (listFreePanes(repoFolder, sessionName).length === 0)
-        return false;
+    if (!isHelperPlaceFree(repoFolder, sessionName))
+        // return false;
+        return isRoundOverWithStuckChats(repoFolder, sessionName, workType);
+    // the pool is not done while a chat still needs its /exit
+    if (listOpenJobs(repoFolder).length === 0) {
+        const isCloseDue = listPanesToClose(repoFolder, sessionName).length > 0;
+        if (isCloseDue)
+            return selectNextWork(repoFolder, workType) !== undefined;
+    }
     return isWorkReadyOrPoolDone(repoFolder, workType);
 }
 
@@ -188,7 +366,7 @@ function waitForJobEnd(repoFolder: string, sessionName: string, waitSeconds: num
     // let isReady = isPoolReady(repoFolder, sessionName, startWalkNames);
     let isReady = isPoolReady(repoFolder, sessionName, workType);
     while (!isReady) {
-        sendLostJobAgain(repoFolder, listFreePanes(repoFolder, sessionName));
+        sendLostJobAgain(repoFolder, sessionName);
         if ((Date.now() - waitStartedAt) / 1000 >= waitSeconds)
             throw new Error(buildTimeLimitMessage(repoFolder, waitSeconds));
         // tmux_lib.sleep(5);
@@ -199,28 +377,41 @@ function waitForJobEnd(repoFolder: string, sessionName: string, waitSeconds: num
 }
 
 function isAnswerNone(subcommand: string, repoFolder: string, sessionName: string, argument: string): boolean {
-    if (subcommand === "work")
+    if (subcommand === "work") {
+        removeGoneLines(repoFolder, argument as WorkType);
         return selectNextWork(repoFolder, argument as WorkType) === undefined;
+    }
     if (subcommand === "busy")
-        return listOpenJobs(repoFolder).length === 0;
+        return listOpenJobs(repoFolder).length === 0 && listPanesToClose(repoFolder, sessionName).length === 0;
     if (subcommand !== "idle")
         throw new Error(`Unknown subcommand ${subcommand}. Use assert, idle, work, start, busy or wait.`);
     if (isHelperSwapping(sessionName))
         return true;
-    return listFreePanes(repoFolder, sessionName).length === 0;
+    // "none" sends the walk to "wait" for ever: no place can come free, so the walk goes on to its end or to "start"
+    if (isEveryPlaceStuck(repoFolder, sessionName))
+        return false;
+    return !isHelperPlaceFree(repoFolder, sessionName);
+}
+
+function printAnswerNone(subcommand: string, repoFolder: string, sessionName: string, argument: string): void {
+    const isNone = isAnswerNone(subcommand, repoFolder, sessionName, argument);
+    if (isNone)
+        console.log("none");
 }
 
 function main(): void {
     const [subcommand, repoFolder, sessionName, argument, typeArgument] = process.argv.slice(2);
-    if (subcommand === "assert")
+    if (subcommand === "assert") {
+        storeHelperLimit(repoFolder, Number(argument));
         return assertHelperCount(sessionName, Number(argument));
+    }
     if (subcommand === "wait")
         return waitForJobEnd(repoFolder, sessionName, Number(argument), typeArgument as WorkType);
     markEndedJobsReleased(repoFolder);
+    closeDoneChats(repoFolder, sessionName);
     if (subcommand === "start")
         return launchJob(repoFolder, sessionName, argument, typeArgument as WorkType);
-    if (isAnswerNone(subcommand, repoFolder, sessionName, argument))
-        console.log("none");
+    printAnswerNone(subcommand, repoFolder, sessionName, argument);
 }
 
 if (import.meta.main)

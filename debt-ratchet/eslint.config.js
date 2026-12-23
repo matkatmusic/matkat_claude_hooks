@@ -24,7 +24,7 @@ const ALLOWED_NAMES = JSON.parse(readFileSync(new URL('./allowedNames.json', imp
 
 // const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(main|toJSON|toString|writeln|scrollToBottom|onSelectionChange|resize|fit|proposeDimensions|observe|unobserve|disconnect)$`;
 // const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9_]|$)|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
-const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9][a-zA-Z0-9]*)?$|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
+export const VERB_WORD = `^([a-z0-9]+_)?(${FUNCTION_VERBS.join('|')})([A-Z0-9][a-zA-Z0-9]*)?$|^(${ALLOWED_NAMES.typescript.functionNames.join('|')})$`;
 const FUNCTION_NAME_SELECTOR = [
   `FunctionDeclaration > Identifier.id[name!=/${VERB_WORD}/]`,
   `VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/] > Identifier.id[name!=/${VERB_WORD}/]`,

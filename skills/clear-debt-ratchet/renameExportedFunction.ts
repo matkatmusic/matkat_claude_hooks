@@ -1,9 +1,13 @@
 // Renames an exported function and its uses with the TypeScript language service. Usage: bun renameExportedFunction.ts <file> <old> <new>
+// import { readFileSync, realpathSync } from "node:fs";
 import { readFileSync, realpathSync } from "node:fs";
+import { readTextIfPresent } from "./listedFiles.ts";
 import { resolve } from "node:path";
 import type ts from "typescript";
 // import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
+import { isPythonTestFile } from "../../debt-ratchet/debtPythonTestFile.ts";
 import type { Compiler } from "./callOrigins.ts";
+import { executePythonScript } from "./executePythonScript.ts";
 import { listExportedFunctions } from "./exportedFunctions.ts";
 import { listOldNameLines } from "./renameLeftovers.ts";
 import { RefusedRenameError } from "./refusedRenameError.ts";
@@ -17,25 +21,43 @@ export interface RenameReport {
     leftoverLines: string[];
 }
 
-function validateNewName(newName: string): void {
+interface NameRules { FUNCTION_VERBS: string[]; VERB_WORD: string }
+
+// The rules of the debt check, so the rename never differs from it.
+function isNameAccepted(filePath: string, newName: string, rules: NameRules): boolean {
+    if (!filePath.endsWith(".py")) {
+        const verbName = new RegExp(rules.VERB_WORD);
+        return verbName.test(newName);
+    }
+    const allowedPath = resolve(import.meta.dirname, "../../debt-ratchet/allowedNames.json");
+    const allowedNames = JSON.parse(readFileSync(allowedPath, "utf8")).python;
+    const request = { name: newName, functionVerbs: rules.FUNCTION_VERBS, allowedNames, isTestFile: isPythonTestFile(filePath) };
+    const scriptPath = resolve(import.meta.dirname, "../../debt-ratchet/validatePythonName.py");
+    return !executePythonScript<{ isFlagged: boolean }>(scriptPath, request).isFlagged;
+}
+
+function validateNewName(filePath: string, newName: string): void {
     const verbListPath = resolve(import.meta.dirname, "../../debt-ratchet/eslint.config.js");
-    const verbs: string[] = require(verbListPath).FUNCTION_VERBS;
-    // const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9_][\\w$]*)?$`);
-    const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9][a-zA-Z0-9]*)?$`);
-    const underscoreAfterVerb = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9][a-zA-Z0-9]*)?_`);
-    const hasUnderscoreAfterVerb = underscoreAfterVerb.test(newName);
+    const rules: NameRules = require(verbListPath);
+    if (isNameAccepted(filePath, newName, rules))
+        return;
+    // This pattern only picks the reason text.
+    const underscoreAfterVerb = new RegExp(`^([a-z0-9]+_)?(${rules.FUNCTION_VERBS.join("|")})([A-Z0-9][a-zA-Z0-9]*)?_`);
+    const hasUnderscoreAfterVerb = underscoreAfterVerb.test(newName.replace(/^_+/, ""));
     if (hasUnderscoreAfterVerb)
         throw new RefusedRenameError(`${newName} has an underscore after the verb`);
-    const hasVerb = verbName.test(newName);
-    if (!hasVerb)
-        throw new RefusedRenameError(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
+    throw new RefusedRenameError(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
 }
 
 function readSnapshot(typescript: typeof ts, filePath: string): ts.IScriptSnapshot | undefined {
     const isFile = typescript.sys.fileExists(filePath);
     if (!isFile)
         return undefined;
-    return typescript.ScriptSnapshot.fromString(readFileSync(filePath, "utf8"));
+    // return typescript.ScriptSnapshot.fromString(readFileSync(filePath, "utf8"));
+    const text = readTextIfPresent(filePath);
+    if (text === undefined)
+        return undefined;
+    return typescript.ScriptSnapshot.fromString(text);
 }
 
 function listTypescriptFiles(repoRoot: string): string[] {
@@ -114,9 +136,11 @@ function findRenameSpots(repoRoot: string, filePath: string, oldName: string, ne
 }
 
 export function validateNameShape(filePath: string, newName: string): void {
-    const isPython = filePath.endsWith(".py");
-    // a Python name may start with underscores
-    validateNewName(isPython ? newName.replace(/^_+/, "") : newName);
+    // const isPython = filePath.endsWith(".py");
+    // // a Python name may start with underscores
+    // validateNewName(isPython ? newName.replace(/^_+/, "") : newName);
+    // The Python rule strips the leading underscores itself.
+    validateNewName(filePath, newName);
 }
 
 // Each refusal that the rename of this one name can give, with no file change.
@@ -141,16 +165,21 @@ export function renameExportedFunction(repoRoot: string, filePath: string, oldNa
     return { changedFiles, leftoverLines: listOldNameLines(repoRoot, oldName) };
 }
 
+function renameFromArguments(): void {
+    const [fileArgument, oldName, newName] = process.argv.slice(2);
+    const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
+    const filePath = realpathSync.native(resolve(fileArgument));
+    const { changedFiles, leftoverLines } = renameExportedFunction(repoRoot, filePath, oldName, newName);
+    for (const line of leftoverLines)
+        console.log(line);
+    console.log(JSON.stringify({ changedFiles, leftoverLines: leftoverLines.length }));
+}
+
 function main(): void {
     try {
-        const [fileArgument, oldName, newName] = process.argv.slice(2);
-        const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
-        const filePath = realpathSync.native(resolve(fileArgument));
-        const { changedFiles, leftoverLines } = renameExportedFunction(repoRoot, filePath, oldName, newName);
-        for (const line of leftoverLines)
-            console.log(line);
-        console.log(JSON.stringify({ changedFiles, leftoverLines: leftoverLines.length }));
-    } catch (error) {
+        renameFromArguments();
+    }
+    catch (error) {
         const isRefusal = error instanceof RefusedRenameError;
         if (!isRefusal)
             throw error;

@@ -6,7 +6,8 @@ function listAllowedKeywords(blockClass: BlockClass): Keyword[] {
     const allowedKeywordsByClass: Record<BlockClass, Keyword[]> = {
         [BlockClass.Enter]: [Keyword.Needs],
         [BlockClass.Command]: [Keyword.Run, Keyword.Arg, Keyword.ArgOff, Keyword.Saves, Keyword.Limit, Keyword.Forgets],
-        [BlockClass.AgentTask]: [Keyword.Do, Keyword.Saves, Keyword.Forgets],
+        // [BlockClass.AgentTask]: [Keyword.Do, Keyword.Prompt, Keyword.Saves, Keyword.Forgets],
+        [BlockClass.AgentTask]: [Keyword.Prompt, Keyword.Saves, Keyword.Forgets],
         [BlockClass.Call]: [Keyword.Call, Keyword.Passes],
         [BlockClass.Decision]: [Keyword.Check, Keyword.Ask],
         [BlockClass.YesPath]: [],
@@ -87,10 +88,18 @@ function collectKeywordProblems(block: RawBlock, blockClass: BlockClass): Placed
     const problems: PlacedLine[] = [];
     for (const keyword of Object.keys(block.notes)) {
         const isAllowed = listAllowedKeywords(blockClass).includes(keyword as Keyword);
+        // if (!isAllowed)
+        //     problems.push({ text: `${block.id}: the class ${blockClass} does not allow the keyword ${keyword}:`, place: { blockId: block.id, part: PlacePart.NoteKeyword, name: keyword } });
         if (!isAllowed)
-            problems.push({ text: `${block.id}: the class ${blockClass} does not allow the keyword ${keyword}:`, place: { blockId: block.id, part: PlacePart.NoteKeyword, name: keyword } });
+            problems.push({ text: `${block.id}: ${formatKeywordProblem(blockClass, keyword as Keyword)}`, place: { blockId: block.id, part: PlacePart.NoteKeyword, name: keyword } });
     }
     return problems;
+}
+
+function formatKeywordProblem(blockClass: BlockClass, keyword: Keyword): string {
+    if (keyword === Keyword.Do)
+        return "the do: line is not allowed. Use a prompt: <file> line.";
+    return `the class ${blockClass} does not allow the keyword ${keyword}:`;
 }
 
 // function collectDecisionKeywordProblems(block: RawBlock): string[] {
@@ -169,7 +178,8 @@ function collectCommandProblems(block: RawBlock): PlacedLine[] {
 function getRequiredKeyword(blockClass: BlockClass): Keyword | undefined {
     const requiredKeywordByClass: Partial<Record<BlockClass, Keyword>> = {
         [BlockClass.Command]: Keyword.Run,
-        [BlockClass.AgentTask]: Keyword.Do,
+        // [BlockClass.AgentTask]: Keyword.Do,
+        [BlockClass.AgentTask]: Keyword.Prompt,
         [BlockClass.Call]: Keyword.Call,
         [BlockClass.ExitComplete]: Keyword.Result,
         [BlockClass.ExitStopped]: Keyword.Result,
@@ -187,16 +197,34 @@ function getRequiredKeyword(blockClass: BlockClass): Keyword | undefined {
 //     return [`${block.id}: the class ${blockClass} needs a ${requiredKeyword}: line`];
 // }
 function collectRequiredKeywordProblems(block: RawBlock, blockClass: BlockClass): PlacedLine[] {
+    // const requiredKeyword = getRequiredKeyword(blockClass);
+    // const isPromptBlock = blockClass === BlockClass.AgentTask && block.notes.prompt !== undefined;
+    // const requiredKeyword = isPromptBlock ? Keyword.Prompt : getRequiredKeyword(blockClass);
     const requiredKeyword = getRequiredKeyword(blockClass);
     if (requiredKeyword === undefined)
         return [];
     const lineText = block.notes[requiredKeyword];
-    if (lineText === undefined)
+    if (lineText === undefined) {
+        // the do: problem already tells the user to add the prompt: line
+        const isDoBlock = blockClass === BlockClass.AgentTask && block.notes.do !== undefined;
+        if (isDoBlock)
+            return [];
+        // const otherLineText = blockClass === BlockClass.AgentTask ? " or a prompt: line" : "";
+        // return [{ text: `${block.id}: the class ${blockClass} needs a ${requiredKeyword}: line${otherLineText}`, place: { blockId: block.id, part: PlacePart.Declaration, name: null } }];
         return [{ text: `${block.id}: the class ${blockClass} needs a ${requiredKeyword}: line`, place: { blockId: block.id, part: PlacePart.Declaration, name: null } }];
+    }
     if (lineText.trim() !== "")
         return [];
     return [{ text: `${block.id}: the class ${blockClass} needs a ${requiredKeyword}: line`, place: { blockId: block.id, part: PlacePart.NoteKeyword, name: requiredKeyword } }];
 }
+
+// function collectTwoTextProblems(block: RawBlock): PlacedLine[] {
+//     const hasDo = block.notes.do !== undefined;
+//     const hasPrompt = block.notes.prompt !== undefined;
+//     if (hasDo && hasPrompt)
+//         return [{ text: `${block.id}: the class Agent-task needs a do: line or a prompt: line, not both`, place: { blockId: block.id, part: PlacePart.NoteKeyword, name: Keyword.Prompt } }];
+//     return [];
+// }
 
 // function collectBlockClassProblems(block: RawBlock, blockClass: BlockClass): string[] {
 //     const problems = [...collectKeywordProblems(block, blockClass), ...collectArrowProblems(block, blockClass), ...collectRequiredKeywordProblems(block, blockClass)];
@@ -206,6 +234,8 @@ function collectBlockClassProblems(block: RawBlock, blockClass: BlockClass): Pla
         problems.push(...collectDecisionKeywordProblems(block));
     if (blockClass === BlockClass.Command)
         problems.push(...collectCommandProblems(block));
+    // if (blockClass === BlockClass.AgentTask)
+    //     problems.push(...collectTwoTextProblems(block));
     return problems;
 }
 

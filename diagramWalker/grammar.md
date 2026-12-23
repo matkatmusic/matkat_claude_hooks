@@ -12,7 +12,7 @@ The class of a block is its kind. The first word of each note line is a keyword.
 |---|---|---|---|
 | `Enter` | The walk starts here. | `needs:` | 1 |
 | `Command` | The walker runs a command. The agent does nothing. | `run:`, `arg:`, `arg-off:`, `saves:`, `limit:`, `forgets:` | 1 |
-| `Agent-task` | The agent does work. | `do:`, `saves:`, `forgets:` | 1 |
+| `Agent-task` | The agent does work. | `prompt:`, `saves:`, `forgets:` | 1 |
 | `Call` | The walker walks another diagram, then comes back. | `call:`, `passes:` | 1 |
 | `Decision` | A question with choices. | `check:` or `ask:` | 1 for each choice |
 | `Yes-path`, `No-path`, `None-fit-path` | One choice of a decision. | none | 1 |
@@ -50,7 +50,8 @@ What the walker does at a disabled block:
 - `saves: <saved value name>, ...` on an `Agent-task` block: the values that the agent hands back as JSON when it finishes the block. See "Walker commands". The line is optional.
 - `limit: <seconds>`: the walker stops the command after this time. Each `run:` needs a `limit:`.
 - `forgets: <saved value name>, ...`: the walker removes these saved values, and the earlier lists that it remembers for them.
-- `do: <prose instruction>`: the work of the agent. The diagram decides the order and the stop rules. The agent decides how to do the work. Write few, big `do:` blocks.
+- `prompt: <file>`: the work of the agent. The agent gets the whole text of the file, with each `{saved value name}` filled in. The path rules are the rules of `call:`. The file must exist and hold text. The diagram decides the order and the stop rules. The agent decides how to do the work. Write few, big `Agent-task` blocks.
+- A `do:` line is not allowed. Use a `prompt:` line.
 - `check: <check>`: the walker answers the question. See "Checks that the walker can answer".
 - `ask: <question>`: the agent answers the question.
 - `call: <diagram file>`: the diagram to walk. A path that starts with `/` is a full path. A path that starts with `~/` is the home folder of the current user plus the rest of the path. Each other path starts at the folder of this diagram: subfolders and `../` work. Only `~/` at the start means the home folder.  see `passes: <saved value name>, ...` and `needs: <saved value name>, ...`.
@@ -111,7 +112,7 @@ A decision with `check: last 'call:' exited through its Exit-complete block` com
 - Each block's `note` field must have only the keywords specified in the `Block Kinds` for that block's assigned `class`.
 - Each block has the number of arrows out that the `Block Kinds` table gives.
 - Each `Command` block has a `run:` line.
-- Each `Agent-task` block has a `do:` line.
+- Each `Agent-task` block has a `prompt:` line. No block has a `do:` line.
 - Each `Call` block has a `call:` line.
 - Each `Exit-complete` and `Exit-stopped` block has a `result:` line.
 - A decision has two or more choices. 
@@ -167,7 +168,7 @@ A warning does not fail the diagram.
 ## What the verifier cannot prove
 
 - The verifier cannot know if the agent tells the truth. Use a `Command` block after each `Agent-task` block to check the agent's work.
-- The verifier cannot know if a `do:` instruction is clear.
+- The verifier cannot know if the instruction of a `prompt:` file is clear.
 
 ## Walker commands
 

@@ -88,9 +88,14 @@ def listImportedFiles(importerPath: Path, tree: ast.Module) -> list[str]:
     return sorted(importedFiles)
 
 
-def buildFactsOfFile(filePath: str) -> dict:
+def buildFactsOfFile(filePath: str) -> dict | None:
     importerPath = Path(filePath)
-    tree = ast.parse(importerPath.read_bytes(), filePath)
+    try:
+        sourceBytes = importerPath.read_bytes()
+    # a helper removed or moved it after the listing
+    except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
+        return None
+    tree = ast.parse(sourceBytes, filePath)
     return {
         "functionNames": listFunctionNames(tree),
         "hasImportWork": containsImportWork(tree),
@@ -103,7 +108,9 @@ def main() -> None:
     request = json.load(sys.stdin)
     factsByPath = {}
     for filePath in request["files"]:
-        factsByPath[filePath] = buildFactsOfFile(filePath)
+        facts = buildFactsOfFile(filePath)
+        if facts is not None:
+            factsByPath[filePath] = facts
     print(json.dumps(factsByPath))
 
 

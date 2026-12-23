@@ -6,7 +6,7 @@ import { parseDiagram } from "./parseDiagram.ts";
 import { createWalkState } from "./walkState.ts";
 import { EndKind, executeNextStep, executeWalkToStop, StopKind } from "./walkSteps.ts";
 import { executeRunFileToStop } from "./walkCalls.ts";
-import { buildDiagramText, createWalkFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, createWalkFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
 import { createCallFolder, createCallerRunFile } from "./walkCallTestHelpers.ts";
 import { createCompleteExitBlock, createDisabledAskBlocks, createDisabledCheckBlocks, createDisabledCommandBlock, createStartBlock, createStoppedExitBlock, getYesNoEdges, walkBlocksToStop } from "./walkStepsDisabledTestHelpers.ts";
 
@@ -35,7 +35,7 @@ test("test_disabled_decision_directly_after_a_disabled_command_takes_its_route",
 });
 
 test("test_disabled_decision_counts_as_a_visit_and_a_visit_limit_decision_routed_to_no_does_not_end_the_loop", () => {
-    const agentBlock: TestBlock = { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work" };
+    const agentBlock: TestBlock = { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Work") };
     const blocks = [createStartBlock(), agentBlock, ...createDisabledCheckBlocks("visits to Q_CHECK reach 2", "Q_N"), createCompleteExitBlock(), createStoppedExitBlock()];
     const edges = [["B_START", "B_WORK"], ["B_WORK", "Q_CHECK"], ["Q_CHECK", "Q_Y"], ["Q_CHECK", "Q_N"], ["Q_Y", "B_EXIT_COMPLETE"], ["Q_N", "B_WORK"]];
     const { folder } = createWalkFolder("");

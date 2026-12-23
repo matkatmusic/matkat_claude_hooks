@@ -27,7 +27,10 @@ function writeScreenToSwapLog(pane: string, chatName: string): void {
     const sizeResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", pane, "#{pane_width}x#{pane_height}"], { capture_output: true, text: true, check: true });
     const header = `send failed for "${chatName}" in pane ${pane} of size ${sizeResult.stdout.trim()}. The screen:`;
     const screen = tmux_lib.tmux_capturePane(pane);
-    appendFileSync(`${getDispatcherDirectory()}/claude-tmux-swap.log`, `${header}\n${screen}\n`);
+    // appendFileSync(`${getDispatcherDirectory()}/claude-tmux-swap.log`, `${header}\n${screen}\n`);
+    // A test names its own log here, so the real swap log gets no test text.
+    const swapLogPath = process.env.CLAUDE_HOOKS_SWAP_LOG_PATH ?? `${getDispatcherDirectory()}/claude-tmux-swap.log`;
+    appendFileSync(swapLogPath, `${header}\n${screen}\n`);
 }
 
 function waitForTextInInputBox(pane: string, chatName: string, text: string): void {
@@ -143,7 +146,8 @@ export function sendExitToChat(pane: string, chatName: string, helperWaitSeconds
     let isPaneStillOpen = true;
     while (isPaneStillOpen) {
         const elapsedSeconds = (Date.now() - startedAt) / 1000;
-        if (elapsedSeconds > helperWaitSeconds + closeWaitSeconds)
+        const isCloseWaitOver = elapsedSeconds > helperWaitSeconds + closeWaitSeconds;
+        if (isCloseWaitOver)
             throw new Error(`"${chatName}" did not close`);
         isPaneStillOpen = isChatStillOpen(pane, chatProcessId);
         if (isPaneStillOpen)

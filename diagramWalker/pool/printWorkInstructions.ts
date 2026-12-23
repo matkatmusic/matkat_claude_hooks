@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fillTemplate } from "../../claude-tmux/shared/chatSwap.ts";
-import { buildSplitJobLines } from "../../skills/clear-debt-ratchet/buildSplitJobLines.ts";
+import { buildWalkerSplitJobLines } from "../../skills/clear-debt-ratchet/buildSplitJobLines.ts";
 import { getPromptsFolder } from "../../skills/clear-debt-ratchet/fixWorkflowFolder.ts";
 import { readDebtPaths } from "../../skills/clear-debt-ratchet/orderDebtFixes.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
@@ -65,7 +65,8 @@ export function buildNameFields(repoFolder: string, job: Job): Record<string, st
         return {};
     const rules: { FUNCTION_VERBS: string[] } = require("../../debt-ratchet/eslint.config.js");
     const nameFacts = listNameFacts(repoFolder, job.filePath).join("\n");
-    return { nameFacts, functionVerbs: rules.FUNCTION_VERBS.join(", ") };
+    const checkNameProgram = join(import.meta.dirname, "../../skills/clear-debt-ratchet/validateProposedName.ts");
+    return { nameFacts, functionVerbs: rules.FUNCTION_VERBS.join(", "), checkNameProgram };
 }
 
 // Each failure keeps an equal share: its error is at the end of its block.
@@ -108,7 +109,8 @@ function buildWorkInstructions(repoFolder: string, job: Job): string {
     fields.refusedLines = listRefusedLines(repoFolder, job.filePath).join("\n");
     // A long file has no prompt file: it gets the split words.
     if (job.workType === WorkType.LongFile) {
-        fields.splitInstructions = buildSplitJobLines(job.filePath, String(readDebtPaths(repoFolder).maxFileLines)).join("\n");
+        // fields.splitInstructions = buildSplitJobLines(job.filePath, String(readDebtPaths(repoFolder).maxFileLines)).join("\n");
+        fields.splitInstructions = buildWalkerSplitJobLines(job.filePath, String(readDebtPaths(repoFolder).maxFileLines)).join("\n");
         return fillTemplate(template, fields);
     }
     const promptPath = findPromptPath(repoFolder, job.filePath);

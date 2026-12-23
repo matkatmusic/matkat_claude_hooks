@@ -1,5 +1,6 @@
 // Runs pythonImports.py, which changes the imports of renamed Python files.
-import { readFileSync } from "node:fs";
+// import { readFileSync } from "node:fs";
+import { readTextIfPresent } from "./listedFiles.ts";
 import { basename } from "node:path";
 import { isPythonFile, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
 import { executePythonScript } from "./executePythonScript.ts";
@@ -77,7 +78,10 @@ function listImporterFiles(repoRoot: string, oldStems: Set<string>): PythonFile[
     for (const path of listRepoFiles(repoRoot)) {
         const isPythonName = isPythonFile(path);
         if (isPythonName) {
-            const source = readFileSync(path, "utf8");
+            // const source = readFileSync(path, "utf8");
+            const source = readTextIfPresent(path);
+            if (source === undefined)
+                continue;
             const namesOldStem = containsStem(source, oldStems);
             if (namesOldStem)
                 files.push({ path, source });

@@ -1,14 +1,14 @@
 // test-helpers Builds a caller diagram and a called diagram that both pass the diagram verifier.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { buildDiagramText, createGitFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, createGitFolder, type TestBlock } from "./walkDiagramTestHelpers.ts";
 import { createCallerText, getLastCallCheck } from "./verifyTestHelpers.ts";
 import { createWalkState, type WalkState } from "./walkState.ts";
 
 function createCalleeWorkBlocks(): TestBlock[] {
     return [
         { id: "B_START", className: "Enter", label: "Start", note: "needs: repoFolder" },
-        { id: "B_INNER", className: "Agent-task", label: "Inner work", note: "do: Inner work in {repoFolder}<br/>saves: fixedList" },
+        { id: "B_INNER", className: "Agent-task", label: "Inner work", note: `${buildPromptNote("Inner work in {repoFolder}")}<br/>saves: fixedList` },
         { id: "B_MAKE", className: "Command", label: "Make", note: "run: bun lines.ts {fixedList}<br/>limit: 5<br/>saves: madeList" },
         { id: "Q_OK", className: "Decision", label: "Worked?", note: "ask: Did it work for {madeList}?" },
         { id: "Q_OK_Y", className: "Yes-path", label: "Yes" },

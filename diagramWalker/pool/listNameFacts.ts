@@ -7,9 +7,13 @@ import type { EslintMessage } from "../../debt-ratchet/debtEslint.ts";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { executePythonScript } from "../../skills/clear-debt-ratchet/executePythonScript.ts";
+import { readTextIfPresent } from "../../skills/clear-debt-ratchet/listedFiles.ts";
 import type { FunctionSpan } from "../../skills/clear-debt-ratchet/listPythonCheckItems.ts";
 
-const SPANS_SCRIPT = `${import.meta.dirname}/../../skills/clear-debt-ratchet/listPythonFunctionSpans.py`;
+// const SPANS_SCRIPT = `${import.meta.dirname}/../../skills/clear-debt-ratchet/listPythonFunctionSpans.py`;
+function getSpansScriptPath(): string {
+    return `${import.meta.dirname}/../../skills/clear-debt-ratchet/listPythonFunctionSpans.py`;
+}
 
 interface NamedPlace {
     name: string;
@@ -17,9 +21,9 @@ interface NamedPlace {
     column: number;
 }
 
-function readLines(path: string): string[] {
-    return readFileSync(path, "utf8").split(/\r\n|\r|\n/);
-}
+// function readLines(path: string): string[] {
+//     return readFileSync(path, "utf8").split(/\r\n|\r|\n/);
+// }
 
 // The names and their messages come in the same order. computeDebt with false changes no file.
 function listNamedPlaces(filePath: string): NamedPlace[] {
@@ -37,7 +41,7 @@ function listNamedPlaces(filePath: string): NamedPlace[] {
 }
 
 function isInsidePythonFunction(source: string, line: number): boolean {
-    const spans = executePythonScript<FunctionSpan[]>(SPANS_SCRIPT, { source });
+    const spans = executePythonScript<FunctionSpan[]>(getSpansScriptPath(), { source });
     let holdingCount = 0;
     for (const span of spans) {
         const isHolding = line >= span.firstLine && line <= span.lastLine;
@@ -84,13 +88,14 @@ function formatHeaderLine(filePath: string, place: NamedPlace): string {
 
 function listCallerLinesOfFile(repoRoot: string, path: string, filePath: string, place: NamedPlace): string[] {
     const wholeWord = new RegExp(`(?<![\\w$])${place.name.replaceAll("$", "\\$")}(?![\\w$])`);
-    const lines = readLines(path);
+    const lines = readTextIfPresent(path)?.split(/\r\n|\r|\n/) ?? [];
     const callerLines: string[] = [];
     for (const [index, line] of lines.entries()) {
         const isDefinition = path === filePath && index + 1 === place.line;
         if (isDefinition)
             continue;
-        if (wholeWord.test(line))
+        const hasName = wholeWord.test(line);
+        if (hasName)
             callerLines.push(`${relative(repoRoot, path)}:${index + 1} ${line.trim()}`);
     }
     return callerLines;
@@ -106,8 +111,22 @@ function listCallerLines(repoFolder: string, filePath: string, place: NamedPlace
     return [...callerLines.slice(0, 3), `and ${callerLines.length - 3} more`];
 }
 
+// The lines of the badly named functions that have no pick, so a helper renames them by hand.
+export function listHandRenameLines(filePath: string): number[] {
+    const handRenameLines: number[] = [];
+    for (const place of listNamedPlaces(filePath)) {
+        if (isInsideFunction(filePath, place))
+            handRenameLines.push(place.line);
+    }
+    return handRenameLines;
+}
+
 export function listNameFacts(repoFolder: string, filePath: string): string[] {
-    const lines = readLines(filePath);
+    // const lines = readLines(filePath);
+    const lines = readTextIfPresent(filePath)?.split(/\r\n|\r|\n/);
+    // a gone file has no facts; the job check then ends the job
+    if (lines === undefined)
+        return [];
     const facts: string[] = [];
     for (const place of listNamedPlaces(filePath)) {
         facts.push(formatHeaderLine(filePath, place));

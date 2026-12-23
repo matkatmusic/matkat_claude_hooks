@@ -4,9 +4,9 @@ import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { buildSingleChatPaneCommand } from "../claude-tmux/individualSession/singleChat.ts";
+// import { buildSingleChatPaneCommand } from "../claude-tmux/individualSession/singleChat.ts";
 import { createRepoWithFiles } from "./debtCommandsTestHelpers.ts";
-import { createPoolBed, type PoolBed } from "./pool/helperPoolTestHelpers.ts";
+import { addOverseerPane, createPoolBed, type PoolBed } from "./pool/helperPoolTestHelpers.ts";
 import { readJobs, type Job } from "./pool/workFiles.ts";
 import { createGitFolder } from "./walkDiagramTestHelpers.ts";
 
@@ -42,6 +42,7 @@ process.stdin.on("data", (chunk) => {
   const text = chunk.toString();
   received += text;
   if (text === "\\r") {
+    if (received.includes("/exit\\x1b[201~")) process.exit(0);
     process.stdout.write("\\r\\x1b[2K❯ ");
     const walk = received.match(/walkName=([A-Za-z0-9-]+)/);
     received = "";
@@ -52,28 +53,36 @@ process.stdin.on("data", (chunk) => {
 `;
 }
 
-function addWorkingHelper(walkBed: WalkBed, helperNumber: number): void {
+// function addWorkingHelper(walkBed: WalkBed, helperNumber: number): void {
+//     const { bed, repo } = walkBed;
+//     const programPath = join(bed.folder, "workingHelper.cjs");
+//     writeFileSync(programPath, getFakeHelperCode());
+//     const receivedPath = join(bed.folder, `received-${helperNumber}.txt`);
+//     const paneNameWord = buildSingleChatPaneCommand(`pool helper ${helperNumber}`, "sonnet", "");
+//     const command = ["node", programPath, receivedPath, import.meta.filename, repo, paneNameWord];
+//     const tmuxArguments = bed.hasServer ? ["new-window", "-d", "-t", "=pool:", ...command] : ["new-session", "-d", "-x", "200", "-y", "50", "-s", "pool", ...command];
+//     const run = spawnSync("tmux", tmuxArguments, { encoding: "utf8", env: bed.environment });
+//     assert.equal(run.status, 0, run.stderr);
+//     bed.hasServer = true;
+//     spawnSync("sleep", ["1"]);
+// }
+
+// the pool opens a new chat for each job: that chat runs this fake in place of claude
+function useWorkingHelperAsClaude(walkBed: WalkBed): void {
     const { bed, repo } = walkBed;
     const programPath = join(bed.folder, "workingHelper.cjs");
     writeFileSync(programPath, getFakeHelperCode());
-    const receivedPath = join(bed.folder, `received-${helperNumber}.txt`);
-    const paneNameWord = buildSingleChatPaneCommand(`pool helper ${helperNumber}`, "sonnet", "");
-    const command = ["node", programPath, receivedPath, import.meta.filename, repo, paneNameWord];
-    const tmuxArguments = bed.hasServer ? ["new-window", "-d", "-t", "=pool:", ...command] : ["new-session", "-d", "-x", "200", "-y", "50", "-s", "pool", ...command];
-    const run = spawnSync("tmux", tmuxArguments, { encoding: "utf8", env: bed.environment });
-    assert.equal(run.status, 0, run.stderr);
-    bed.hasServer = true;
-    spawnSync("sleep", ["1"]);
+    writeFileSync(join(bed.folder, ".zshrc"), `claude() { node ${programPath} ${bed.folder}/received-$CLAUDE_TMUX_CHAT_NUMBER.txt ${import.meta.filename} ${repo} "$@" }\n`);
 }
 
-// The repo has two fake helpers. fixes says what a helper does with each job.
+// The repo has two helper places. fixes says what a helper does with each job.
 export function createWalkBed(t: TestContext, fileTexts: Record<string, string>, fixes: Record<string, FakeFix>): WalkBed {
     const bed = createPoolBed(t);
     const repo = createRepoWithFiles({ ".gitignore": ".claude_hooks/\n", ...fileTexts });
     const walkBed = { bed, repo };
     writeFileSync(join(bed.folder, "fixes.json"), JSON.stringify(fixes));
-    addWorkingHelper(walkBed, 1);
-    addWorkingHelper(walkBed, 2);
+    useWorkingHelperAsClaude(walkBed);
+    addOverseerPane(bed);
     return walkBed;
 }
 

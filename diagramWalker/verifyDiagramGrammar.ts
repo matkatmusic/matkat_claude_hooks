@@ -1,7 +1,10 @@
 // Runs the grammar rules on a diagram file and each diagram it calls. No checkDiagram.ts.
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+// import { homedir } from "node:os";
+// import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { getNotePath } from "./notePath.ts";
+import { collectPromptProblems } from "./verifyPromptRules.ts";
 import { PlacePart, type PlacedLine, type ProblemPlace } from "./diagramPlaces.ts";
 import { BlockClass, Keyword, parseDiagramLoosely, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
 import { collectBlockProblems } from "./verifyBlockRules.ts";
@@ -92,7 +95,8 @@ function readCallText(callBlock: RawBlock): string {
 // The last path of the chain is the file that holds the Call block.
 function validateCallBlock(callId: string, callText: string, chainPaths: string[], cache: Map<string, VerifiedFile>, verified: VerifiedFile): CalleeInfo | undefined {
     // const calleePath = resolve(dirname(chainPaths[chainPaths.length - 1]), callText);
-    const calleePath = resolve(dirname(chainPaths[chainPaths.length - 1]), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
+    // const calleePath = resolve(dirname(chainPaths[chainPaths.length - 1]), callText.startsWith("~/") ? join(homedir(), callText.slice(2)) : callText);
+    const calleePath = getNotePath(dirname(chainPaths[chainPaths.length - 1]), callText);
     if (chainPaths.includes(calleePath)) {
         verified.ownProblems.push({ text: `${callId}: the call: file ${callText} calls this diagram again, directly or through other diagrams`, place: { blockId: callId, part: PlacePart.NoteKeyword, name: Keyword.Call } });
         return undefined;
@@ -126,14 +130,14 @@ function collectReturnedNames(calleeInfoByCallId: Record<string, CalleeInfo>): R
 
 function createVerifiedFile(diagram: RawDiagram, diagramFolder: string): VerifiedFile {
     const loopFindings = collectLoopFindings(diagram);
-    const ownProblems = [...collectBlockProblems(diagram), ...collectRunLineProblems(diagram, diagramFolder), ...collectDecisionProblems(diagram), ...collectDisabledProblems(diagram), ...collectGraphProblems(diagram), ...loopFindings.problems];
+    const ownProblems = [...collectBlockProblems(diagram), ...collectRunLineProblems(diagram, diagramFolder), ...collectPromptProblems(diagram, diagramFolder),...collectDecisionProblems(diagram), ...collectDisabledProblems(diagram), ...collectGraphProblems(diagram), ...loopFindings.problems];
     // return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram) };
     return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram), ownEndlessLoops: loopFindings.endlessLoops };
 }
 
-function collectFlowProblems(diagram: RawDiagram, enterId: string, calleeInfoByCallId: Record<string, CalleeInfo>): PlacedLine[] {
+function collectFlowProblems(diagram: RawDiagram, enterId: string, calleeInfoByCallId: Record<string, CalleeInfo>, diagramFolder: string): PlacedLine[] {
     const knownValues = computeKnownValues(diagram, enterId, collectReturnedNames(calleeInfoByCallId));
-    return [...collectValueProblems(diagram, knownValues), ...collectCallProblems(diagram, knownValues, calleeInfoByCallId)];
+    return [...collectValueProblems(diagram, knownValues, diagramFolder), ...collectCallProblems(diagram, knownValues, calleeInfoByCallId)];
 }
 
 function validateFile(filePath: string, callStack: string[], cache: Map<string, VerifiedFile>): VerifiedFile {
@@ -145,7 +149,7 @@ function validateFile(filePath: string, callStack: string[], cache: Map<string, 
     const calleeInfoByCallId = validateCalledFiles(diagram, [...callStack, filePath], cache, verified);
     const enterId = findSingleEnterId(diagram);
     if (enterId !== undefined)
-        verified.ownProblems.push(...collectFlowProblems(diagram, enterId, calleeInfoByCallId));
+        verified.ownProblems.push(...collectFlowProblems(diagram, enterId, calleeInfoByCallId, dirname(filePath)));
     cache.set(filePath, verified);
     return verified;
 }

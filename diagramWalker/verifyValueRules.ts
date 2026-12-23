@@ -2,6 +2,7 @@
 import { BlockClass, isBlockOfClass, Keyword, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
 import { PlacePart, type PlacedLine } from "./diagramPlaces.ts";
 import { CheckKind, readBlockCheck } from "./parseCheckText.ts";
+import { readPromptText } from "./verifyPromptRules.ts";
 import { listBlockIdsOfClass } from "./verifyGraphRules.ts";
 import type { KnownValues } from "./valueFlow.ts";
 
@@ -19,13 +20,16 @@ function listMarkNames(text: string): string[] {
 //         names.push(...listMarkNames(text ?? ""));
 //     return names;
 // }
-function listBlockMarkNames(block: RawBlock): { name: string; keyword: Keyword }[] {
-    const keywords = [Keyword.Run, Keyword.Arg, Keyword.Do, Keyword.Ask, Keyword.Result];
+function listBlockMarkNames(block: RawBlock, diagramFolder: string): { name: string; keyword: Keyword }[] {
+    // const keywords = [Keyword.Run, Keyword.Arg, Keyword.Do, Keyword.Ask, Keyword.Result];
+    const keywords = [Keyword.Run, Keyword.Arg, Keyword.Ask, Keyword.Result];
     const markNames: { name: string; keyword: Keyword }[] = [];
     for (const keyword of keywords) {
         for (const name of listMarkNames(block.notes[keyword] ?? ""))
             markNames.push({ name, keyword });
     }
+    for (const name of listMarkNames(readPromptText(block, diagramFolder)))
+        markNames.push({ name, keyword: Keyword.Prompt });
     return markNames;
 }
 
@@ -49,10 +53,10 @@ function listBlockCheckNames(block: RawBlock): { name: string; keyword: Keyword 
 //     }
 //     return problems;
 // }
-function collectMissingValueProblems(block: RawBlock, knownNames: Set<string>): PlacedLine[] {
+function collectMissingValueProblems(block: RawBlock, knownNames: Set<string>, diagramFolder: string): PlacedLine[] {
     const problems: PlacedLine[] = [];
     const seenTexts: string[] = [];
-    for (const { name, keyword } of [...listBlockMarkNames(block), ...listBlockCheckNames(block)]) {
+    for (const { name, keyword } of [...listBlockMarkNames(block, diagramFolder), ...listBlockCheckNames(block)]) {
         const line = `${block.id}: {${name}} has no value on every path that leads to this block`;
         if (!knownNames.has(name) && !seenTexts.includes(line)) {
             seenTexts.push(line);
@@ -73,6 +77,10 @@ function collectAgentTaskProblems(diagram: RawDiagram, agentTask: RawBlock): Pla
             return [{ text, place: { blockId: agentTask.id, part: PlacePart.Declaration, name: null } }];
         return [{ text, place: { blockId: agentTask.id, part: PlacePart.Arrow, name: agentTask.nextIds[0] } }];
     }
+    return collectUnsavedNameProblems(agentTask, nextBlock);
+}
+
+function collectUnsavedNameProblems(agentTask: RawBlock, nextBlock: RawBlock): PlacedLine[] {
     // const problems: string[] = [];
     const problems: PlacedLine[] = [];
     // const runMarkNames = listMarkNames(nextBlock.notes.run ?? "");
@@ -106,6 +114,13 @@ function collectReturnsValueProblems(exitId: string, names: string[], knownNames
     return problems;
 }
 
+function buildReturnsNamesProblem(exitBlock: RawBlock, firstExitId: string): PlacedLine {
+    const text = `${exitBlock.id}: the returns: names differ from ${firstExitId}`;
+    if (exitBlock.notes.returns === undefined)
+        return { text, place: { blockId: exitBlock.id, part: PlacePart.Declaration, name: null } };
+    return { text, place: { blockId: exitBlock.id, part: PlacePart.NoteKeyword, name: Keyword.Returns } };
+}
+
 // function collectReturnsProblems(diagram: RawDiagram, knownValues: KnownValues): string[] {
 function collectReturnsProblems(diagram: RawDiagram, knownValues: KnownValues): PlacedLine[] {
     // const problems: string[] = [];
@@ -115,26 +130,21 @@ function collectReturnsProblems(diagram: RawDiagram, knownValues: KnownValues): 
     for (const id of exitIds) {
         const names = parseNameList(diagram.blocks[id].notes.returns ?? "");
         const hasSameNames = names.sort().join(",") === firstNames.sort().join(",");
-        if (!hasSameNames) {
-            // problems.push(`${id}: the returns: names differ from ${exitIds[0]}`);
-            const text = `${id}: the returns: names differ from ${exitIds[0]}`;
-            if (diagram.blocks[id].notes.returns === undefined)
-                problems.push({ text, place: { blockId: id, part: PlacePart.Declaration, name: null } });
-            else
-                problems.push({ text, place: { blockId: id, part: PlacePart.NoteKeyword, name: Keyword.Returns } });
-        }
+        // problems.push(`${id}: the returns: names differ from ${exitIds[0]}`);
+        if (!hasSameNames)
+            problems.push(buildReturnsNamesProblem(diagram.blocks[id], exitIds[0]));
         problems.push(...collectReturnsValueProblems(id, names, knownValues[id]));
     }
     return problems;
 }
 
 // export function collectValueProblems(diagram: RawDiagram, knownValues: KnownValues): string[] {
-export function collectValueProblems(diagram: RawDiagram, knownValues: KnownValues): PlacedLine[] {
+export function collectValueProblems(diagram: RawDiagram, knownValues: KnownValues, diagramFolder: string): PlacedLine[] {
     // const problems: string[] = [];
     const problems: PlacedLine[] = [];
     for (const block of Object.values(diagram.blocks)) {
         if (knownValues[block.id] !== undefined)
-            problems.push(...collectMissingValueProblems(block, knownValues[block.id]));
+            problems.push(...collectMissingValueProblems(block, knownValues[block.id], diagramFolder));
         if (isBlockOfClass(block, BlockClass.AgentTask))
             problems.push(...collectAgentTaskProblems(diagram, block));
     }

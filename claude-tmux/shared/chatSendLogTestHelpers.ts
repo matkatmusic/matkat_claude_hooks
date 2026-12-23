@@ -2,16 +2,20 @@
 import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getDispatcherDirectory } from "../../shared/settings.ts";
 
-export function readSwapLog(): string {
-    const swapLogPath = `${getDispatcherDirectory()}/claude-tmux-swap.log`;
-    if (!existsSync(swapLogPath))
-        return "";
-    return readFileSync(swapLogPath, "utf8");
+function removeTestSwapLog(): void {
+    delete process.env.CLAUDE_HOOKS_SWAP_LOG_PATH;
+}
+
+// The fake send runs in a child process, which reads this variable.
+export function setTestSwapLog(context: TestContext): string {
+    const testLogPath = join(mkdtempSync(join(tmpdir(), "swap-log-")), "claude-tmux-swap.log");
+    process.env.CLAUDE_HOOKS_SWAP_LOG_PATH = testLogPath;
+    context.after(removeTestSwapLog);
+    return testLogPath;
 }
 
 function buildFakeChatProgram(): string {

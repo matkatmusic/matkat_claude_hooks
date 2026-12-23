@@ -6,7 +6,7 @@ import { parseDiagram } from "./parseDiagram.ts";
 import { createWalkState } from "./walkState.ts";
 import { EndKind, executeNextStep, executeWalkToStop, StopKind } from "./walkSteps.ts";
 import { executeRunFileToStop } from "./walkCalls.ts";
-import { buildDiagramText, createWalkFolder } from "./walkDiagramTestHelpers.ts";
+import { buildDiagramText, buildPromptNote, createWalkFolder } from "./walkDiagramTestHelpers.ts";
 import { createCallFolder, createCallerRunFile } from "./walkCallTestHelpers.ts";
 import { createAgentWorkBlocks, createCheckBlocks, createCompleteExitBlock, createDisabledCalleeBlocks, createDisabledCommandBlock, createStartBlock, createStoppedExitBlock, walkBlocksToStop } from "./walkStepsDisabledTestHelpers.ts";
 
@@ -28,7 +28,7 @@ test("test_disabled_command_with_no_saves_line_saves_nothing_and_the_walk_goes_o
 test("test_disabled_agent_task_with_two_saves_names_gives_the_agent_no_work_and_the_next_command_gets_empty_values", () => {
     const blocks = [
         createStartBlock(),
-        { id: "B_DIS", className: "Agent-task", label: "Work", note: "do: Work<br/>saves: firstList, secondList", enabled: false },
+        { id: "B_DIS", className: "Agent-task", label: "Work", note: `${buildPromptNote("Work")}<br/>saves: firstList, secondList`, enabled: false },
         { id: "B_USE", className: "Command", label: "Use", note: "run: bun lines.ts<br/>arg: {firstList}<br/>arg: {secondList}<br/>limit: 5<br/>saves: usedList" },
         createCompleteExitBlock(),
     ];
@@ -38,8 +38,8 @@ test("test_disabled_agent_task_with_two_saves_names_gives_the_agent_no_work_and_
 });
 
 test("test_disabled_agent_task_with_no_saves_line_does_not_stop_the_walk", () => {
-    const blocks = [createStartBlock(), { id: "B_DIS", className: "Agent-task", label: "Work", note: "do: Work", enabled: false }, createCompleteExitBlock()];
-    const { stop } = walkBlocksToStop(blocks, [["B_START", "B_DIS"], ["B_DIS", "B_EXIT_COMPLETE"]]);
+    const blocks = [createStartBlock(), { id: "B_DIS", className: "Agent-task", label: "Work", note: buildPromptNote("Work"), enabled: false }, createCompleteExitBlock()];
+    const { stop } =walkBlocksToStop(blocks, [["B_START", "B_DIS"], ["B_DIS", "B_EXIT_COMPLETE"]]);
     assert.equal(stop.kind, StopKind.Exit);
 });
 
@@ -87,7 +87,7 @@ test("test_forgets_line_of_a_disabled_block_still_removes_the_saved_value", () =
 });
 
 test("test_walker_prints_one_line_with_the_block_id_for_each_disabled_block_it_passes", () => {
-    const blocks = [createStartBlock(), createDisabledCommandBlock("B_DIS_ONE", "oneList"), { id: "B_DIS_TWO", className: "Agent-task", label: "Work", note: "do: Work", enabled: false }, createCompleteExitBlock()];
+    const blocks = [createStartBlock(), createDisabledCommandBlock("B_DIS_ONE", "oneList"), { id: "B_DIS_TWO", className: "Agent-task", label: "Work", note: buildPromptNote("Work"), enabled: false }, createCompleteExitBlock()];
     const { printedLines } = walkBlocksToStop(blocks, [["B_START", "B_DIS_ONE"], ["B_DIS_ONE", "B_DIS_TWO"], ["B_DIS_TWO", "B_EXIT_COMPLETE"]]);
     assert.equal(printedLines.length, 2);
     assert.ok(printedLines[0].includes("B_DIS_ONE"));

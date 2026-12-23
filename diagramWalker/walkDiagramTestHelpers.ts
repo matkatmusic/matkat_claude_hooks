@@ -42,6 +42,17 @@ export function buildDiagramText(blocks: TestBlock[], edges: string[][]): string
     return `${lines.join("\n")}\n`;
 }
 
+export function formatDoProblem(blockId: string): string {
+    return `${blockId}: the do: line is not allowed. Use a prompt: <file> line.`;
+}
+
+// Writes the text to its own prompt file. The note names the file with its full path.
+export function buildPromptNote(text: string): string {
+    const promptPath = join(mkdtempSync(join(tmpdir(), "walker-prompt-")), "work.md");
+    writeFileSync(promptPath, `${text}\n`);
+    return `prompt: ${promptPath}`;
+}
+
 // Enter, one Agent-task, the Command that follows it, and an exit: the shortest walk that stops for an agent.
 export function buildAgentDiagramText(agentNote: string): string {
     const blocks = [
@@ -58,7 +69,7 @@ export function buildListAndAgentDiagramText(startNote: string | undefined, list
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start", note: startNote },
         { id: "B_LIST", className: "Command", label: "List", note: listNote },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Got {items}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Got {items}") },
         { id: "B_CHECK", className: "Command", label: "Check", note: getNoopRunNote() },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done" },
     ];
@@ -69,7 +80,7 @@ export function buildListAndAgentDiagramText(startNote: string | undefined, list
 export function buildAgentSavesDiagramText(): string {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start", note: "needs: repoFolder" },
-        { id: "B_FIX", className: "Agent-task", label: "Fix", note: "do: Fix {repoFolder}<br/>saves: fixedList" },
+        { id: "B_FIX", className: "Agent-task", label: "Fix", note: `${buildPromptNote("Fix {repoFolder}")}<br/>saves: fixedList` },
         { id: "B_CHECK", className: "Command", label: "Check", note: "run: bun lines.ts {fixedList}<br/>limit: 5" },
         { id: "B_EXIT_COMPLETE", className: "Exit-complete", label: "Done", note: "result: Done {fixedList}" },
     ];
@@ -111,7 +122,7 @@ export function buildCheckDiagramText(commandNote: string, checkText: string): s
 export function buildVisitLimitDiagramText(): string {
     const blocks = [
         { id: "B_START", className: "Enter", label: "Start" },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Work" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Work") },
         { id: "Q_LIMIT", className: "Decision", label: "Three?", note: "check: visits to Q_LIMIT reach 3" },
         { id: "Q_Y", className: "Yes-path", label: "Yes" },
         { id: "Q_N", className: "No-path", label: "No" },
@@ -129,7 +140,7 @@ export function buildSeenListDiagramText(listPath: string): string {
         { id: "Q_SEEN", className: "Decision", label: "Seen?", note: "check: items was seen before" },
         { id: "Q_Y", className: "Yes-path", label: "Yes" },
         { id: "Q_N", className: "No-path", label: "No" },
-        { id: "B_WORK", className: "Agent-task", label: "Work", note: "do: Fix {items}" },
+        { id: "B_WORK", className: "Agent-task", label: "Work", note: buildPromptNote("Fix {items}") },
         { id: "B_EXIT_STOPPED", className: "Exit-stopped", label: "Stuck", note: "result: Stuck {items}" },
     ];
     const edges = [["B_START", "B_LIST"], ["B_LIST", "Q_SEEN"], ["Q_SEEN", "Q_Y"], ["Q_SEEN", "Q_N"], ["Q_Y", "B_EXIT_STOPPED"], ["Q_N", "B_WORK"], ["B_WORK", "B_LIST"]];

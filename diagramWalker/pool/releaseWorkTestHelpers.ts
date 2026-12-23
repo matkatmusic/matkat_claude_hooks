@@ -43,11 +43,34 @@ export function addOpenJob(repo: string, walkName: string, fileName = "a_b.ts"):
 
 export function setHeldPaths(repo: string, fileNames: string[]): void {
     const [job] = readJobs(repo);
-    writeJobs(repo, [{ ...job, heldPaths: fileNames.map((fileName) => join(repo, fileName)) }]);
+    const heldPaths: string[] = [];
+    for (const fileName of fileNames)
+        heldPaths.push(join(repo, fileName));
+    writeJobs(repo, [{ ...job, heldPaths }]);
 }
 
 export function readJobByName(repo: string, walkName: string): Job {
-    return readJobs(repo).find((job) => job.walkName === walkName) as Job;
+    let foundJob: Job | undefined = undefined;
+    for (const job of readJobs(repo)) {
+        if (job.walkName === walkName)
+            foundJob = job;
+    }
+    return foundJob as Job;
+}
+
+export function createNamedFunctionFiles(names: string[]): Record<string, string> {
+    const fileTexts: Record<string, string> = {};
+    for (const name of names)
+        fileTexts[`${name}.ts`] = `export function get_${name}(): number {\n    return 1;\n}\n`;
+    return fileTexts;
+}
+
+export function isEveryJobReleased(repo: string): boolean {
+    for (const job of readJobs(repo)) {
+        if (!job.isReleased)
+            return false;
+    }
+    return true;
 }
 
 export function readResultOfWalk(repo: string, walkName: string): Record<string, unknown> {

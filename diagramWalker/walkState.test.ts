@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { dirname, join } from "node:path";
-import { computeShowCommand, createWalkFolder, createGitFolder, buildAgentDiagramText, listFileNames, writeTestRunFile } from "./walkDiagramTestHelpers.ts";
+import { computeShowCommand, createWalkFolder, createGitFolder, buildAgentDiagramText, buildPromptNote, listFileNames,writeTestRunFile } from "./walkDiagramTestHelpers.ts";
 import { createWalkState, listActiveWalks, readRunFile, writeRunFile } from "./walkState.ts";
 
 test("test_walk_state_starts_with_no_saved_value_no_list_and_no_visit", () => {
@@ -10,7 +10,7 @@ test("test_walk_state_starts_with_no_saved_value_no_list_and_no_visit", () => {
 });
 
 test("test_run_file_reads_back_the_array_that_it_wrote", () => {
-    const { folder } = createWalkFolder(buildAgentDiagramText("do: x"));
+    const { folder } = createWalkFolder(buildAgentDiagramText(buildPromptNote("x")));
     const state = createWalkState("/d.mmd", "B_START");
     state.savedValues.items = ["a", "b"];
     state.visitCounts.Q_A = 2;
@@ -20,7 +20,7 @@ test("test_run_file_reads_back_the_array_that_it_wrote", () => {
 });
 
 test("test_run_file_write_leaves_no_temporary_file_beside_the_run_file", () => {
-    const { folder } = createWalkFolder(buildAgentDiagramText("do: x"));
+    const { folder } = createWalkFolder(buildAgentDiagramText(buildPromptNote("x")));
     const runPath = join(folder, "state-run.json");
     writeRunFile(runPath, [createWalkState("/d.mmd", "B_START")]);
     writeRunFile(runPath, [createWalkState("/e.mmd", "B_START")]);

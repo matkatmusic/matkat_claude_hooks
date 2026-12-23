@@ -1,5 +1,7 @@
 // Checks a run file before a step: grammar rules, current block, and needed saved values.
 import { readFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { getNoteFileText, getNotePath } from "./notePath.ts";
 import { CheckKind, parseCheckText } from "./parseCheckText.ts";
 import { parseDiagram, parseNameList, type Block } from "./parseDiagram.ts";
 import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
@@ -17,9 +19,19 @@ export function validateDiagramPaths(diagramPaths: string[]): void {
     }
 }
 
-function listNeededNames(block: Block): string[] {
+// The note lines, and the text of the prompt: file: the {name} marks of an Agent-task are in the file.
+function listBlockTexts(block: Block, diagramPath: string): string[] {
+    const texts = Object.values(block.notes);
+    if (block.notes.prompt !== undefined)
+        texts.push(readFileSync(getNotePath(dirname(diagramPath), getNoteFileText(block.notes.prompt)), "utf8"));
+    return texts;
+}
+
+// function listNeededNames(block: Block): string[] {
+function listNeededNames(block: Block, diagramPath: string): string[] {
     const names = parseNameList(block.notes.passes ?? "");
-    for (const noteText of Object.values(block.notes)) {
+    // for (const noteText of Object.values(block.notes)) {
+    for (const noteText of listBlockTexts(block, diagramPath)) {
         for (const match of noteText.matchAll(/\{(\w+)\}/g))
             names.push(match[1]);
     }
@@ -35,7 +47,8 @@ function validateCurrentBlock(state: WalkState): void {
     const block = diagram.blocks[state.currentBlock];
     if (block === undefined)
         throw new Error(`The diagram ${state.diagramPath} no longer has the current block ${state.currentBlock}`);
-    for (const name of listNeededNames(block)) {
+    // for (const name of listNeededNames(block)) {
+    for (const name of listNeededNames(block, state.diagramPath)) {
         if (state.savedValues[name] === undefined)
             throw new Error(`The block ${block.id} needs the saved value ${name}, and it has no value`);
     }

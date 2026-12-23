@@ -3,11 +3,11 @@ import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createCallFolder } from "./walkCallTestHelpers.ts";
-import { buildAgentDiagramText, buildAgentSavesDiagramText, buildDiagramText, buildListAndAgentDiagramText, buildNoFitDiagramText, createGitFolder, createSubmoduleFolders, createWalkFolder, executeWalker, executeWalkerRaw, getNoopRunNote, getTestRunPath } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildAgentSavesDiagramText, buildDiagramText, buildListAndAgentDiagramText, buildNoFitDiagramText, buildPromptNote, createGitFolder, createSubmoduleFolders, createWalkFolder, executeWalker, executeWalkerRaw, getNoopRunNote, getTestRunPath } from "./walkDiagramTestHelpers.ts";
 import { readRunFile } from "./walkState.ts";
 
 test("test_start_stops_at_the_agent_block_and_prints_absolute_paths_from_another_folder", { timeout: 60000 }, () => {
-    const { diagramPath, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix {repoFolder}"));
+    const { diagramPath, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix {repoFolder}")));
     const otherFolder = createGitFolder();
     const run = executeWalker(["start", diagramPath, walkName, "repoFolder=/some repo"], otherFolder);
     assert.equal(run.status, 0, run.stderr);
@@ -28,7 +28,7 @@ test("test_start_runs_the_commands_in_the_folder_of_the_diagram_from_any_start_f
 });
 
 test("test_start_and_next_walk_to_the_exit_and_next_after_the_exit_fails", { timeout: 60000 }, () => {
-    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const ended = executeWalker(["next", walkName, "B_WORK"], folder);
     assert.match(ended.stdout, /end: complete\nblock: B_EXIT_COMPLETE\nresult: Done in /);
@@ -38,7 +38,7 @@ test("test_start_and_next_walk_to_the_exit_and_next_after_the_exit_fails", { tim
 });
 
 test("test_next_with_a_block_that_is_not_the_current_block_fails_and_keeps_the_run_file", { timeout: 60000 }, () => {
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
     const run = executeWalker(["next", walkName, "B_START"], folder);
@@ -71,7 +71,7 @@ test("test_start_fails_and_writes_no_run_file_for_a_command_that_exits_with_a_co
 });
 
 test("test_start_fails_for_a_needs_name_that_has_no_value", { timeout: 60000 }, () => {
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const run = executeWalker(["start", diagramPath, walkName], folder);
     assert.notEqual(run.status, 0);
     assert.match(run.stderr, /missing value for repoFolder/);
@@ -89,7 +89,7 @@ test("test_start_gives_a_saved_value_with_a_space_in_the_path_to_a_command", { t
 
 test("test_start_from_a_subfolder_writes_the_run_file_into_the_project_root_folder", { timeout: 60000 }, () => {
     // A git folder holds a diagram, and the walker starts in a folder inside it.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const subFolder = join(folder, "deep", "deeper");
     mkdirSync(subFolder, { recursive: true });
     // Start the walk from the subfolder.
@@ -103,7 +103,7 @@ test("test_start_from_a_subfolder_writes_the_run_file_into_the_project_root_fold
 test("test_start_from_inside_a_submodule_writes_the_run_file_into_the_superproject_folder", { timeout: 60000 }, () => {
     // A repository holds a submodule, and the walker starts inside the submodule.
     const { superFolder, submoduleFolder } = createSubmoduleFolders();
-    const { diagramPath, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${superFolder}`], submoduleFolder);
     assert.equal(run.status, 0, run.stderr);
     // The run file is in the superproject folder, not in the submodule folder.
@@ -113,7 +113,7 @@ test("test_start_from_inside_a_submodule_writes_the_run_file_into_the_superproje
 
 test("test_start_stores_the_session_id_and_is_ended_false_in_the_first_state", { timeout: 60000 }, () => {
     // Start a walk with a known session id.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder, "session-one");
     // The run file holds that session id and is not ended.
     const firstState = readRunFile(runPath)[0];
@@ -132,7 +132,7 @@ test("test_next_updates_the_session_id_to_the_current_environment_value", { time
 
 test("test_the_exit_stop_sets_is_ended_to_true", { timeout: 60000 }, () => {
     // Start a walk that stops at an agent block.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     assert.equal(readRunFile(runPath)[0].isEnded, false);
     // Finish the agent block: the walk reaches the exit block.
@@ -144,7 +144,7 @@ test("test_the_exit_stop_sets_is_ended_to_true", { timeout: 60000 }, () => {
 
 test("test_start_fails_when_the_session_id_variable_is_missing", { timeout: 60000 }, () => {
     // Start a walk with no CLAUDE_CODE_SESSION_ID in the environment.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     const run = executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder, null);
     // The walker fails with the variable name and writes no run file.
     assert.notEqual(run.status, 0);
@@ -154,7 +154,7 @@ test("test_start_fails_when_the_session_id_variable_is_missing", { timeout: 6000
 
 test("test_start_with_a_name_whose_run_file_has_not_ended_fails_and_keeps_the_run_file", { timeout: 60000 }, () => {
     // A walk is started and not ended.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
     // A second start with the same name fails, and the run file is the same.
@@ -166,7 +166,7 @@ test("test_start_with_a_name_whose_run_file_has_not_ended_fails_and_keeps_the_ru
 
 test("test_start_with_a_name_whose_run_file_has_ended_overwrites_the_run_file", { timeout: 60000 }, () => {
     // A walk is started and ended.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     executeWalker(["next", walkName, "B_WORK"], folder);
     assert.equal(readRunFile(runPath)[0].isEnded, true);
@@ -192,7 +192,7 @@ test("test_start_fails_for_a_diagram_that_breaks_a_grammar_rule_and_writes_no_ru
 
 test("test_next_fails_for_a_diagram_that_broke_a_grammar_rule_after_start_and_keeps_the_run_file", { timeout: 60000 }, () => {
     // A walk is started. Then the diagram changes: the exit block loses its result: line.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
     writeFileSync(diagramPath, readFileSync(diagramPath, "utf8").replace("result: Done in {repoFolder}", ""));
@@ -205,7 +205,7 @@ test("test_next_fails_for_a_diagram_that_broke_a_grammar_rule_after_start_and_ke
 
 test("test_next_fails_when_the_current_block_is_gone_from_the_diagram_and_keeps_the_run_file", { timeout: 60000 }, () => {
     // A walk is started. Then the diagram changes: B_WORK has a new name.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
     writeFileSync(diagramPath, readFileSync(diagramPath, "utf8").replaceAll("B_WORK", "B_LABOR"));
@@ -217,12 +217,11 @@ test("test_next_fails_when_the_current_block_is_gone_from_the_diagram_and_keeps_
 
 test("test_next_fails_when_the_changed_diagram_needs_a_saved_value_that_has_no_value", { timeout: 60000 }, () => {
     // A walk is started. Then the diagram changes: the Enter block needs one more value, and B_WORK uses it.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
-    const startText = readFileSync(diagramPath, "utf8");
-    const needsText = startText.replace("needs: repoFolder", "needs: repoFolder, extra");
-    writeFileSync(diagramPath, needsText.replace("do: Fix", "do: Fix {extra}"));
+    const needsText = buildAgentDiagramText(buildPromptNote("Fix {extra}")).replace("needs: repoFolder", "needs: repoFolder, extra");
+    writeFileSync(diagramPath, needsText);
     const run = executeWalker(["next", walkName, "B_WORK"], folder);
     assert.notEqual(run.status, 0);
     assert.match(run.stderr, /block B_WORK needs the saved value extra, and it has no value/);
@@ -231,7 +230,7 @@ test("test_next_fails_when_the_changed_diagram_needs_a_saved_value_that_has_no_v
 
 test("test_next_fails_for_a_command_that_runs_past_its_limit_and_keeps_the_run_file", { timeout: 60000 }, () => {
     // The Command after the agent block sleeps 10 seconds, and has a limit of 1 second.
-    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText("do: Fix"));
+    const { diagramPath, runPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote("Fix")));
     writeFileSync(diagramPath, readFileSync(diagramPath, "utf8").replace(getNoopRunNote(), "run: bun sleeps.ts<br/>limit: 1"));
     executeWalker(["start", diagramPath, walkName, `repoFolder=${folder}`], folder);
     const before = readFileSync(runPath, "utf8");
@@ -302,7 +301,7 @@ test("test_next_from_another_session_inside_a_call_updates_the_owner", { timeout
 });
 
 function executeStartWithInlineLimit(jobText: string, limitText: string | undefined): { stdout: string; stopFileText: string } {
-    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(`do: ${jobText}`));
+    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(buildPromptNote(jobText)));
     if (limitText !== undefined)
         process.env.CLAUDE_HOOKS_WALKER_INLINE_LIMIT = limitText;
     const run = executeWalkerRaw(["start", diagramPath, walkName, "repoFolder=/repo"], folder);
