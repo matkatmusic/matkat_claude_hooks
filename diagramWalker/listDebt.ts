@@ -4,10 +4,15 @@ import { spawnSync } from "node:child_process";
 // import { getDispatcherDirectory, getValues, readSettings } from "../shared/settings.ts";
 // import { readDebtPaths, type DebtLog } from "../skills/clear-debt-ratchet/orderDebtFixes.ts";
 
-export function executeDebtReport(repoFolder: string): void {
+// export function executeDebtReport(repoFolder: string): void {
+export function executeDebtReport(repoFolder: string, isFixing = false, isSkippingFileNames = false): void {
     const reportPath = `${import.meta.dirname}/../debt-ratchet/debtRatchetReport.ts`;
     // --read-only: the report changes no file of the repo.
-    const run = spawnSync("bun", [reportPath, "--read-only"], { cwd: repoFolder, encoding: "utf8" });
+    const reportArguments = isFixing ? [reportPath] : [reportPath, "--read-only"];
+    if (isSkippingFileNames)
+        reportArguments.push("--skip-file-names");
+    // const run = spawnSync("bun", [reportPath, "--read-only"], { cwd: repoFolder, encoding: "utf8" });
+    const run = spawnSync("bun", reportArguments,{ cwd: repoFolder, encoding: "utf8" });
     if (run.error)
         throw run.error;
     if (run.status !== 0)

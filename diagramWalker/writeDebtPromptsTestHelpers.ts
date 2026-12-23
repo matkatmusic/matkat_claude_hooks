@@ -45,6 +45,18 @@ export function readFixtureTexts(fixtureFolderName: string): Record<string, stri
     return fixtureTexts;
 }
 
+// A command line that starts with bun is not a line that names the function.
+export function listLinesWithBoth(text: string, firstPart: string, secondPart: string): string[] {
+    const matchingLines: string[] = [];
+    for (const line of text.split("\n")) {
+        const hasBoth = line.includes(firstPart) && line.includes(secondPart);
+        const isCommandLine = line.startsWith("bun ");
+        if (hasBoth && !isCommandLine)
+            matchingLines.push(line);
+    }
+    return matchingLines;
+}
+
 export function listCommandLinesOfText(promptText: string): string[] {
     const commandLines: string[] = [];
     for (const line of promptText.split("\n")) {

@@ -6,7 +6,8 @@ import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 
 test("test_the_fix_tests_no_rules_diagram_has_no_problem_and_no_warning", () => {
     const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixTestsNoRules.mmd"));
-    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    // assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: [] });
 });
 
 test("test_the_walk_stops_at_the_fix_code_block_and_asks_for_the_picks", { timeout: 300000 }, () => {

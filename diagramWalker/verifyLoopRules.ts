@@ -1,5 +1,7 @@
 // Grammar rules of loops: each loop needs a loop check. Warnings: no visit check, forgotten saved value.
-import { listSimpleLoops } from "./diagramGraph.ts";
+// import { listSimpleLoops } from "./diagramGraph.ts";
+import { listIdsThatReachAnId, listSimpleLoops } from "./diagramGraph.ts";
+import { listBlockIdsOfClass } from "./verifyGraphRules.ts";
 import { BlockClass, isBlockOfClass, Keyword, parseNameList, type RawDiagram } from "./parseDiagram.ts";
 import { CheckKind, readBlockCheck, type ParsedCheck } from "./parseCheckText.ts";
 import { PlacePart, type PlacedLine } from "./diagramPlaces.ts";
@@ -9,6 +11,18 @@ export interface LoopFindings {
     // warnings: string[];
     problems: PlacedLine[];
     warnings: PlacedLine[];
+    endlessLoops: EndlessLoop[];
+}
+
+export enum EndlessLoopKind {
+    NoLoopCheck = "noLoopCheck",
+    NoWayOut = "noWayOut",
+}
+
+export interface EndlessLoop {
+    firstBlockId: string;
+    blockIds: string[];
+    kind: EndlessLoopKind;
 }
 
 interface LoopChecks {
@@ -84,7 +98,10 @@ function appendNewLines(lines: PlacedLine[], newLines: PlacedLine[]): void {
 }
 
 export function collectLoopFindings(diagram: RawDiagram): LoopFindings {
-    const findings: LoopFindings = { problems: [], warnings: [] };
+    // const findings: LoopFindings = { problems: [], warnings: [] };
+    const findings: LoopFindings = { problems: [], warnings: [], endlessLoops: [] };
+    const exitIds = [...listBlockIdsOfClass(diagram, BlockClass.ExitComplete), ...listBlockIdsOfClass(diagram, BlockClass.ExitStopped)];
+    const idsThatReachAnExit = listIdsThatReachAnId(diagram, exitIds);
     for (const loopIds of listSimpleLoops(diagram)) {
         const loopChecks = findLoopChecks(diagram, loopIds);
         const loopText = loopIds.join(" > ");
@@ -94,7 +111,11 @@ export function collectLoopFindings(diagram: RawDiagram): LoopFindings {
                 text: `${loopIds[0]}: the loop ${loopText} has no loop check`,
                 place: { blockId: loopIds[0], part: PlacePart.Declaration, name: null },
             });
+            findings.endlessLoops.push({ firstBlockId: loopIds[0], blockIds: loopIds, kind: EndlessLoopKind.NoLoopCheck });
         }
+        // One block of a loop reaches an exit only when all of them do.
+        if (!idsThatReachAnExit.has(loopIds[0]))
+            findings.endlessLoops.push({ firstBlockId: loopIds[0], blockIds: loopIds, kind: EndlessLoopKind.NoWayOut });
         // if (!loopChecks.hasVisitCheck)
         if (!loopChecks.hasVisitCheck && !loopChecks.hasSeenBeforeCheck) {
             // findings.warnings.push(`${loopIds[0]}: the loop ${loopText} has no visits to <decision> reach <visit limit> check that names a decision of the same loop`);

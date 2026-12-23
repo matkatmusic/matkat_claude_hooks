@@ -8,12 +8,14 @@ import { validateDiagramGrammar } from "./verifyDiagramGrammar.ts";
 
 test("test_the_helpers_run_diagram_has_no_problem_and_no_warning", () => {
     const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunHelpers.mmd"));
-    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    // assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: [] });
 });
 
 test("test_the_helpers_fix_debt_diagram_has_no_problem_and_no_warning", () => {
     const result = validateDiagramGrammar(join(import.meta.dirname, "diagrams", "debtRatchetRunFixDebtHelpers.mmd"));
-    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    // assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: [] });
 });
 
 test("test_two_files_with_no_test_files_give_two_groups_for_two_helper_chats", { timeout: 300000 }, () => {

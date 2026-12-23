@@ -46,7 +46,8 @@ test("test_verifier_reports_a_loop_with_no_loop_check", () => {
 
 test("test_verifier_passes_a_loop_whose_visit_check_names_its_own_decision", () => {
     const result = validateTestBlocks(createMiniLoopBlocks("visits to Q_LOOP reach 2"), createMiniLoopEdges());
-    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    // assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: [] });
 });
 
 test("test_verifier_reports_a_loop_whose_only_visit_check_names_a_decision_outside_the_loop", () => {
@@ -58,7 +59,8 @@ test("test_verifier_does_not_warn_for_a_loop_that_has_only_a_was_seen_before_che
     const blocks = createPassingBlocks();
     findTestBlock(blocks, "Q_LIMIT").note = "check: items was seen before";
     const result = validateTestBlocks(blocks, createPassingEdges());
-    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    // assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] });
+    assert.deepEqual(result, { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: [] });
 });
 
 test("test_verifier_warns_for_a_loop_that_has_no_check_at_all", () => {

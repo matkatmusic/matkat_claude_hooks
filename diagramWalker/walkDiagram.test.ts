@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createCallFolder } from "./walkCallTestHelpers.ts";
-import { buildAgentDiagramText, buildAgentSavesDiagramText, buildDiagramText, buildListAndAgentDiagramText, buildNoFitDiagramText, createGitFolder, createSubmoduleFolders, createWalkFolder, executeWalker, getNoopRunNote, getTestRunPath } from "./walkDiagramTestHelpers.ts";
+import { buildAgentDiagramText, buildAgentSavesDiagramText, buildDiagramText, buildListAndAgentDiagramText, buildNoFitDiagramText, createGitFolder, createSubmoduleFolders, createWalkFolder, executeWalker, executeWalkerRaw, getNoopRunNote, getTestRunPath } from "./walkDiagramTestHelpers.ts";
 import { readRunFile } from "./walkState.ts";
 
 test("test_start_stops_at_the_agent_block_and_prints_absolute_paths_from_another_folder", { timeout: 60000 }, () => {
@@ -299,6 +299,53 @@ test("test_next_from_another_session_inside_a_call_updates_the_owner", { timeout
     assert.equal(run.status, 0, run.stderr);
     const runFile = readRunFile(getTestRunPath(folder, "walk"));
     assert.deepEqual([runFile[0].sessionId, runFile.length], ["session-two", 2]);
+});
+
+function executeStartWithInlineLimit(jobText: string, limitText: string | undefined): { stdout: string; stopFileText: string } {
+    const { diagramPath, folder, walkName } = createWalkFolder(buildAgentDiagramText(`do: ${jobText}`));
+    if (limitText !== undefined)
+        process.env.CLAUDE_HOOKS_WALKER_INLINE_LIMIT = limitText;
+    const run = executeWalkerRaw(["start", diagramPath, walkName, "repoFolder=/repo"], folder);
+    delete process.env.CLAUDE_HOOKS_WALKER_INLINE_LIMIT;
+    assert.equal(run.status, 0, run.stderr);
+    const stopFileText = readFileSync(join(folder, ".claude_hooks", "diagramWalker", `${walkName}-stop.md`), "utf8");
+    return { stdout: run.stdout, stopFileText };
+}
+
+// The stop text holds the folder of the test, so the size comes from a walk of the same diagram.
+function measureStopText(): number {
+    const { stopFileText } = executeStartWithInlineLimit("Fix {repoFolder}", undefined);
+    return Buffer.byteLength(stopFileText.slice(0, -1));
+}
+
+test("test_start_prints_the_whole_stop_text_when_it_is_not_longer_than_the_inline_limit", { timeout: 60000 }, () => {
+    const { stdout, stopFileText } = executeStartWithInlineLimit("Fix {repoFolder}", "4000");
+    assert.equal(stdout, stopFileText);
+});
+
+test("test_start_prints_the_short_lines_when_the_stop_text_is_longer_than_the_inline_limit", { timeout: 60000 }, () => {
+    const { stdout } = executeStartWithInlineLimit("Fix {repoFolder}", "20");
+    assert.match(stdout, /^file: /m);
+    assert.doesNotMatch(stdout, /Fix \/repo/);
+});
+
+test("test_start_prints_the_short_lines_with_no_inline_limit", { timeout: 60000 }, () => {
+    const { stdout } = executeStartWithInlineLimit("Fix {repoFolder}", undefined);
+    assert.match(stdout, /^file: /m);
+    assert.doesNotMatch(stdout, /Fix \/repo/);
+});
+
+test("test_start_prints_a_stop_text_of_exactly_the_inline_limit", { timeout: 60000 }, () => {
+    // The temporary folder names all have the same length, so two walks give the same size.
+    const { stdout, stopFileText } = executeStartWithInlineLimit("Fix {repoFolder}", String(measureStopText()));
+    assert.equal(stdout, stopFileText);
+});
+
+test("test_start_prints_backticks_quotes_and_braces_of_the_job_text_unchanged", { timeout: 60000 }, () => {
+    const jobText = "Run `ls` and keep 'one' and \\\"two\\\" and {\\\"path\\\":1}";
+    const { stdout, stopFileText } = executeStartWithInlineLimit(jobText, "4000");
+    assert.equal(stdout, stopFileText);
+    assert.ok(stdout.includes("Run `ls` and keep 'one'"), stdout);
 });
 
 test("test_next_with_the_block_of_the_caller_inside_a_call_fails_and_keeps_the_run_file", { timeout: 120000 }, () => {

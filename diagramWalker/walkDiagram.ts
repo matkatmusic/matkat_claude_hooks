@@ -10,6 +10,7 @@ import { registerRunFile } from "./walkRunFileList.ts";
 import { executeRunFileNextStep, executeRunFileToStop } from "./walkCalls.ts";
 import { StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
 import { createWalkState, readRunFile, writeRunFile, type WalkState } from "./walkState.ts";
+import { appendWalkerLog, initWalkerLog } from "./walkerLog.ts";
 
 // function printStop(stop: Stop, runPath: string): void {
 //     for (const line of formatStopLines(stop, runPath, import.meta.filename))
@@ -20,13 +21,38 @@ import { createWalkState, readRunFile, writeRunFile, type WalkState } from "./wa
 //     for (const line of formatStopLines(stop, walkName, import.meta.filename, projectRoot))
 //         console.log(line);
 // }
+// function printStop(stop: Stop, walkName: string): void {
+//     const projectRoot = findProjectRoot(process.cwd());
+//     const stopFilePath = join(projectRoot, ".claude_hooks", "diagramWalker", `${walkName}-stop.md`);
+//     mkdirSync(dirname(stopFilePath), { recursive: true });
+//     writeFileSync(stopFilePath, `${formatStopFileLines(stop, walkName, import.meta.filename, projectRoot).join("\n")}\n`);
+//     for (const line of formatShortStopLines(stop, stopFilePath))
+//         console.log(line);
+// }
+
+// Only run chats set the limit: printed text saves a chat the request that reads the stop file.
+function isShortEnoughToPrint(stopText: string): boolean {
+    const limitText = process.env.CLAUDE_HOOKS_WALKER_INLINE_LIMIT;
+    if (limitText === undefined)
+        return false;
+    return Buffer.byteLength(stopText) <= Number(limitText);
+}
+
 function printStop(stop: Stop, walkName: string): void {
     const projectRoot = findProjectRoot(process.cwd());
     const stopFilePath = join(projectRoot, ".claude_hooks", "diagramWalker", `${walkName}-stop.md`);
     mkdirSync(dirname(stopFilePath), { recursive: true });
-    writeFileSync(stopFilePath, `${formatStopFileLines(stop, walkName, import.meta.filename, projectRoot).join("\n")}\n`);
-    for (const line of formatShortStopLines(stop, stopFilePath))
-        console.log(line);
+    const stopText = formatStopFileLines(stop, walkName, import.meta.filename, projectRoot).join("\n");
+    writeFileSync(stopFilePath, `${stopText}\n`);
+    if (isShortEnoughToPrint(stopText)) {
+        console.log(stopText);
+        appendWalkerLog(stopText);
+        return;
+    }
+    const shortText = formatShortStopLines(stop, stopFilePath).join("\n");
+    console.log(shortText);
+    // the chat reads the stop file next, so the log holds its text too
+    appendWalkerLog(`${shortText}\n${stopText}`);
 }
 
 function readSessionId(): string {
@@ -132,6 +158,10 @@ function executeShowCommand(commandArguments: string[]): void {
 
 function main(): void {
     const [commandName, ...commandArguments] = process.argv.slice(2);
+    // start names the diagram before the walk
+    const walkName = commandArguments[commandName === "start" ? 1 : 0];
+    if (walkName !== undefined)
+        initWalkerLog(findProjectRoot(process.cwd()), walkName, process.argv.slice(2));
     if (commandName === "start")
         return executeStartCommand(commandArguments);
     if (commandName === "next")

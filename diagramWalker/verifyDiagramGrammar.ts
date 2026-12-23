@@ -9,7 +9,8 @@ import { collectCallProblems, type CalleeInfo } from "./verifyCallRules.ts";
 import { collectDecisionProblems } from "./verifyDecisionRules.ts";
 import { collectDisabledProblems } from "./verifyDisabledRules.ts";
 import { collectGraphProblems, findSingleEnterId, listBlockIdsOfClass } from "./verifyGraphRules.ts";
-import { collectLoopFindings } from "./verifyLoopRules.ts";
+// import { collectLoopFindings } from "./verifyLoopRules.ts";
+import { collectLoopFindings, type EndlessLoop } from "./verifyLoopRules.ts";
 import { collectRunLineProblems } from "./verifyRunLineRules.ts";
 import { collectValueProblems } from "./verifyValueRules.ts";
 import { computeKnownValues } from "./valueFlow.ts";
@@ -24,6 +25,8 @@ export interface VerifyResult {
     warnings: string[];
     problemPlaces: (ProblemPlace | null)[];
     warningPlaces: (ProblemPlace | null)[];
+    // Only the loops of the checked file, not of called files.
+    endlessLoops: EndlessLoop[];
 }
 
 // The inherited lines come from called files, and each already starts with the path of its file.
@@ -33,6 +36,7 @@ interface VerifiedFile {
     inheritedProblems: PlacedLine[];
     inheritedWarnings: PlacedLine[];
     calleeInfo: CalleeInfo;
+    ownEndlessLoops: EndlessLoop[];
 }
 
 // function appendNewLines(lines: string[], newLines: string[]): void {
@@ -123,7 +127,8 @@ function collectReturnedNames(calleeInfoByCallId: Record<string, CalleeInfo>): R
 function createVerifiedFile(diagram: RawDiagram, diagramFolder: string): VerifiedFile {
     const loopFindings = collectLoopFindings(diagram);
     const ownProblems = [...collectBlockProblems(diagram), ...collectRunLineProblems(diagram, diagramFolder), ...collectDecisionProblems(diagram), ...collectDisabledProblems(diagram), ...collectGraphProblems(diagram), ...loopFindings.problems];
-    return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram) };
+    // return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram) };
+    return { ownProblems, ownWarnings: loopFindings.warnings, inheritedProblems: [], inheritedWarnings: [], calleeInfo: readCalleeInfo(diagram), ownEndlessLoops: loopFindings.endlessLoops };
 }
 
 function collectFlowProblems(diagram: RawDiagram, enterId: string, calleeInfoByCallId: Record<string, CalleeInfo>): PlacedLine[] {
@@ -151,7 +156,8 @@ export function validateDiagramGrammar(filePath: string): VerifyResult {
     //     problems: [...verified.ownProblems, ...verified.inheritedProblems],
     //     warnings: [...verified.ownWarnings, ...verified.inheritedWarnings],
     // };
-    const result: VerifyResult = { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] };
+    // const result: VerifyResult = { problems: [], warnings: [], problemPlaces: [], warningPlaces: [] };
+    const result: VerifyResult = { problems: [], warnings: [], problemPlaces: [], warningPlaces: [], endlessLoops: verified.ownEndlessLoops };
     for (const line of [...verified.ownProblems, ...verified.inheritedProblems]) {
         result.problems.push(line.text);
         result.problemPlaces.push(line.place);

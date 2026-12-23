@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 // Usage: bun listFailingTests.ts <repoFolder>. A repo with no package.json runs its Python test commands.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+// import { existsSync, realpathSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { getPoolFolder } from "./pool/workFiles.ts";
 import { join, relative } from "node:path";
 import { isPythonFile } from "../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../debt-ratchet/debtRatchetReportScan.ts";
@@ -124,16 +127,61 @@ function executePythonTestCommands(repoFolder: string): { output: string; status
     return { output, status };
 }
 
-function main(): void {
-    const repoFolder = process.argv[2];
-    if (repoFolder === undefined)
-        throw new Error("Usage: bun listFailingTests.ts <repoFolder>");
+interface TestRun { hash: string; failingLines: string[] }
+
+// undefined outside git: an empty file list cannot show a change.
+function computeScanHash(repoFolder: string): string | undefined {
+    const paths = listFilesToScan(repoFolder);
+    if (paths.length === 0)
+        return undefined;
+    const hash = createHash("sha256");
+    for (const path of paths) {
+        const stats = statSync(path);
+        hash.update(`${path}|${stats.size}|${stats.mtimeMs}\n`);
+    }
+    return hash.digest("hex");
+}
+
+function getLastRunPath(repoFolder: string): string {
+    return join(getPoolFolder(repoFolder), "lastTestRun.json");
+}
+
+function readKeptLines(repoFolder: string, hash: string | undefined): string[] | undefined {
+    const lastRunPath = getLastRunPath(repoFolder);
+    if (!existsSync(lastRunPath))
+        return undefined;
+    const lastRun: TestRun = JSON.parse(readFileSync(lastRunPath, "utf8"));
+    return lastRun.hash === hash ? lastRun.failingLines : undefined;
+}
+
+function storeTestRun(repoFolder: string, hash: string | undefined, failingLines: string[]): void {
+    if (hash === undefined)
+        return;
+    mkdirSync(getPoolFolder(repoFolder), { recursive: true });
+    writeFileSync(getLastRunPath(repoFolder), JSON.stringify({ hash, failingLines }));
+}
+
+function executeTests(repoFolder: string): string[] {
     const isPythonRepo = !existsSync(join(repoFolder, "package.json"));
     const { output, status } = isPythonRepo ? executePythonTestCommands(realpathSync(repoFolder)) : executeTestCommand(repoFolder, "bun", ["run", "test"]);
     const failingLines = isPythonRepo ? listPythonFailingTestLines(output, realpathSync(repoFolder)) : listFailingTestLines(output);
     const didNotRun = status !== 0 && failingLines.length === 0;
     if (didNotRun)
         throw new Error(`The tests did not run, exit code ${status}:\n${output.slice(-2000)}`);
+    return failingLines;
+}
+
+function main(): void {
+    const repoFolder = process.argv[2];
+    if (repoFolder === undefined)
+        throw new Error("Usage: bun listFailingTests.ts <repoFolder>");
+    // The hash is from before the run: an edit during the run must give a new run.
+    const hash = computeScanHash(repoFolder);
+    let failingLines = readKeptLines(repoFolder, hash);
+    if (failingLines === undefined) {
+        failingLines = executeTests(repoFolder);
+        storeTestRun(repoFolder, hash, failingLines);
+    }
     for (const line of failingLines)
         console.log(line);
 }

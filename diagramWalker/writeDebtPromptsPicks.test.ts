@@ -1,19 +1,11 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createRepoWithFiles, executeDebtCommand } from "./debtCommandsTestHelpers.ts";
-import { buildTypeScriptRepoFiles, listCommandLinesOfText, readFixtureTexts, writePromptTextsOfRepo } from "./writeDebtPromptsTestHelpers.ts";
+// import { buildTypeScriptRepoFiles, listCommandLinesOfText, readFixtureTexts, writePromptTextsOfRepo } from "./writeDebtPromptsTestHelpers.ts";
+// import { buildTypeScriptRepoFiles, listCommandLinesOfText, writePromptTextsOfRepo } from "./writeDebtPromptsTestHelpers.ts";
+import { buildTypeScriptRepoFiles, listCommandLinesOfText, listLinesWithBoth, writePromptTextsOfRepo } from "./writeDebtPromptsTestHelpers.ts";
 
-// A command line that starts with bun is not a line that names the function.
-function listLinesWithBoth(text: string, firstPart: string, secondPart: string): string[] {
-    const matchingLines: string[] = [];
-    for (const line of text.split("\n")) {
-        const hasBoth = line.includes(firstPart) && line.includes(secondPart);
-        const isCommandLine = line.startsWith("bun ");
-        if (hasBoth && !isCommandLine)
-            matchingLines.push(line);
-    }
-    return matchingLines;
-}
+// listLinesWithBoth is in writeDebtPromptsTestHelpers.ts: a test file holds only tests.
 
 test("test_the_picks_form_names_the_function_with_its_path_and_its_old_name", { timeout: 300000 }, () => {
     // Make a repo with a snake_case function in a.ts.
@@ -44,12 +36,18 @@ test("test_the_picks_form_does_not_tell_the_agent_to_rename_the_function_by_hand
     assert.equal(promptTexts["1-a.ts.md"].includes("Rename each one with a verb above"), false);
 });
 
-test("test_the_picks_form_writes_the_old_prompt_for_a_file_with_no_function_to_rename", { timeout: 300000 }, () => {
-    // Make a repo with a snake_case function in a.ts and a good function in b.ts.
-    // Write the prompt files with the third argument picks.
+// Obsolete: each picks prompt now has the short debt check section (user decision T6).
+// test("test_the_picks_form_writes_the_old_prompt_for_a_file_with_no_function_to_rename", { timeout: 300000 }, () => {
+//     // Make a repo with a snake_case function in a.ts and a good function in b.ts.
+//     // Write the prompt files with the third argument picks.
+//     const promptTexts = writePromptTextsOfRepo(buildTypeScriptRepoFiles(), ["picks"]);
+//     // The prompt file of b.ts is equal to the prompt file of the old form.
+//     assert.equal(promptTexts["2-b.ts.md"], readFixtureTexts("oldFormTypeScript")["2-b.ts.md"]);
+// });
+
+test("test_the_picks_form_gives_no_check_command_for_a_file_with_no_function_to_rename", { timeout: 300000 }, () => {
     const promptTexts = writePromptTextsOfRepo(buildTypeScriptRepoFiles(), ["picks"]);
-    // The prompt file of b.ts is equal to the prompt file of the old form.
-    assert.equal(promptTexts["2-b.ts.md"], readFixtureTexts("oldFormTypeScript")["2-b.ts.md"]);
+    assert.equal(promptTexts["2-b.ts.md"].includes("checkDebt.ts"), false);
 });
 
 test("test_an_unknown_third_argument_stops_the_command_and_writes_no_prompt_file", { timeout: 300000 }, () => {

@@ -18,14 +18,14 @@ function validateFilePick(pick: unknown): FileNamePick {
     return pick as FileNamePick;
 }
 
-function readFunctionPicks(picksText: string): FunctionNamePick[] {
+export function readFunctionPicks(picksText: string): FunctionNamePick[] {
     const picks: FunctionNamePick[] = [];
     for (const pick of readPicksFromText(picksText))
         picks.push(validatePick(pick));
     return picks;
 }
 
-function readFilePicks(picksText: string): FileNamePick[] {
+export function readFilePicks(picksText: string): FileNamePick[] {
     const picks: FileNamePick[] = [];
     for (const pick of readPicksFromText(picksText))
         picks.push(validateFilePick(pick));
@@ -33,7 +33,7 @@ function readFilePicks(picksText: string): FileNamePick[] {
 }
 
 // applyFunctionNamePicks throws for a path that does not exist, so these picks are listed here.
-function separateMissingFunctionPicks(repoFolder: string, picks: FunctionNamePick[]): { existingPicks: FunctionNamePick[]; refusedPicks: RefusedFunctionNamePick[] } {
+function filterMissingFunctionPicks(repoFolder: string, picks: FunctionNamePick[]): { existingPicks: FunctionNamePick[]; refusedPicks: RefusedFunctionNamePick[] } {
     const existingPicks: FunctionNamePick[] = [];
     const refusedPicks: RefusedFunctionNamePick[] = [];
     for (const pick of picks) {
@@ -46,26 +46,31 @@ function separateMissingFunctionPicks(repoFolder: string, picks: FunctionNamePic
     return { existingPicks, refusedPicks };
 }
 
-function main(): void {
-    const [repoFolder, functionPicksText, filePicksText] = process.argv.slice(2);
-    const usageText = "Usage: bun applyNamePicks.ts <repoFolder> <functionNamePicks> <fileNamePicks>";
-    if (repoFolder === undefined || functionPicksText === undefined)
-        throw new Error(usageText);
-    if (filePicksText === undefined)
-        throw new Error(usageText);
+export function applyNamePicks(repoFolder: string, functionPicksText: string, filePicksText: string): Record<string, unknown> {
     const functionPicks = readFunctionPicks(functionPicksText);
     const filePicks = readFilePicks(filePicksText);
-    const { existingPicks, refusedPicks } = separateMissingFunctionPicks(repoFolder, functionPicks);
+    const { existingPicks, refusedPicks } = filterMissingFunctionPicks(repoFolder, functionPicks);
     const functionResult = applyFunctionNamePicks(repoFolder, existingPicks);
     const fileResult = applyFileNamePicksOneByOne(repoFolder, filePicks);
-    console.log(JSON.stringify({
+    return {
         functionChangedFiles: functionResult.changedFiles,
         renamedFiles: fileResult.renamedFiles,
         leftoverLines: [...functionResult.leftoverLines, ...fileResult.leftoverLines],
         oldPythonStems: fileResult.oldPythonStems,
         refusedFunctionPicks: [...refusedPicks, ...functionResult.refused],
         refusedFileNamePicks: fileResult.refused,
-    }));
+    };
+}
+
+function main(): void {
+    const [repoFolder, functionPicksText, filePicksText] = process.argv.slice(2);
+    const usageText = "Usage: bun applyNamePicks.ts <repoFolder> <functionNamePicks> <fileNamePicks>";
+    const isArgumentMissing = repoFolder === undefined || functionPicksText === undefined;
+    if (isArgumentMissing)
+        throw new Error(usageText);
+    if (filePicksText === undefined)
+        throw new Error(usageText);
+    console.log(JSON.stringify(applyNamePicks(repoFolder, functionPicksText, filePicksText)));
 }
 
 if (import.meta.main)

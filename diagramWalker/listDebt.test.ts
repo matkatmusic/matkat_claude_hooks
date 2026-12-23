@@ -1,3 +1,23 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createRepoWithFiles, executeDebtCommand } from "./debtCommandsTestHelpers.ts";
+
+const unusedImportSource = "import os\n\n\ndef get_value():\n    return 1\n";
+
+test("test_findDebtLog_changes_no_file_without_fix", () => {
+    const repoFolder = createRepoWithFiles({ "subject.py": unusedImportSource });
+    executeDebtCommand("findDebtLog.ts", [repoFolder]);
+    expect(readFileSync(join(repoFolder, "subject.py"), "utf8")).toBe(unusedImportSource);
+}, 120000);
+
+test("test_findDebtLog_with_fix_repairs_the_files", () => {
+    const repoFolder = createRepoWithFiles({ "subject.py": unusedImportSource });
+    const run = executeDebtCommand("findDebtLog.ts", [repoFolder, "fix"]);
+    expect(run.status).toBe(0);
+    expect(readFileSync(join(repoFolder, "subject.py"), "utf8")).not.toContain("import os");
+}, 120000);
+
 // Turned off with listDebt.ts: listDebtItems.test.ts and debtCommands.test.ts test the lines of the skill code now.
 // import { test } from "node:test";
 // import { strict as assert } from "node:assert";
