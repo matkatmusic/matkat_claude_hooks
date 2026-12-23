@@ -20,7 +20,7 @@ flowchart TD
   B_EXIT_POOL_LIMIT["Exit: too many passes"]
   Q_CHOICE_POOL_LIMIT_Y --> B_EXIT_POOL_LIMIT
   %% ==props==: {"blockId":"B_LIST_IDLE","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: idle<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>saves: noIdleHelper<br/>limit: 120"}
-  B_LIST_IDLE["Look for an idle helper"]
+  B_LIST_IDLE["Look for a free helper place<br/>each pool command sends '/exit' to a chat with a finished job<br/>a chat that does not close in 300 s stays open and is logged"]
   Q_CHOICE_POOL_LIMIT_N --> B_LIST_IDLE
   B_LIST_IDLE --> Q_IDLE_HELPER_IN_HELPER_POOL_CHECK
   %% ==props==: {"blockId":"B_LIST_WORK","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: work<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: {workType}<br/>saves: noWork<br/>limit: 120"}
@@ -34,7 +34,7 @@ flowchart TD
   Q_ANY_WORK_LEFT --> Q_CHOICE_ANY_WORK_LEFT_Y
   Q_ANY_WORK_LEFT --> Q_CHOICE_ANY_WORK_LEFT_N
   %% ==props==: {"blockId":"B_START_HELPER_WORK_LOOP","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: start<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: helperWorkLoop.mmd<br/>arg: {workType}<br/>saves: startedJob<br/>limit: 1500"}
-  B_START_HELPER_WORK_LOOP["start the idle helper on helperWorkLoop.mmd<br/>do not wait for the helper"]
+  B_START_HELPER_WORK_LOOP["start a new helper chat on helperWorkLoop.mmd<br/>do not wait for the helper"]
   Q_CHOICE_ANY_WORK_LEFT_Y --> B_START_HELPER_WORK_LOOP
   B_START_HELPER_WORK_LOOP --> Q_POOL_LIMIT
   %% ==props==: {"blockId":"B_LIST_BUSY","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: busy<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>saves: noBusyHelper<br/>limit: 120"}
@@ -71,9 +71,9 @@ class B_HELPER_POOL_DONE Exit-complete
 class B_EXIT_POOL_LIMIT Exit-stopped
 %% class Q_IDLE_HELPER_IN_HELPER_POOL_CHECK Decision
   %% ==props==: {"blockId":"B_NEW_32","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: wait<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: 3600<br/>arg: {workType}<br/>saves: waitResult<br/>limit: 3700"}
-  B_NEW_32["wait for a helper to become idle"]
+  B_NEW_32["wait for a free helper place"]
   %% ==props==: {"blockId":"B_ADD_HELPER_TO_POOL","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: assert<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: {helperCount}<br/>saves: helpers<br/>limit: 120"}
-  B_ADD_HELPER_TO_POOL["add helper to pool<br/>all N helpers exist from the start: check that they are live<br/>jobs that share a file wait, others run together"]
+  B_ADD_HELPER_TO_POOL["set the helper limit to N<br/>each job gets a new helper chat<br/>jobs that share a file wait, others run together"]
   B_ADD_HELPER_TO_POOL --> Q_POOL_LIMIT
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

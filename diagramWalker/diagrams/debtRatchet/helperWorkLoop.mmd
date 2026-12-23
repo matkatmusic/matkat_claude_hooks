@@ -14,9 +14,9 @@ flowchart TD
   %% ==props==: {"blockId":"B_NEW_35","enabled":true,"note":"do: Do these instructions in {repoFolder}:<br/>{workInstructions}<br/>Hand back the list of file picks as one text in the value fileNamePicks. Hand back the list of function picks as one text in the value functionNamePicks.<br/>The program reads each path in {repoFolder}. An empty list is normal for each value. Then hand back the text [].<br/>Do not ask the user. When you cannot decide, or cannot do the job, end the job: hand back the reason in one line in the value `jobFailureReason`. When you did the job, hand back the text \"none\" in `jobFailureReason`.<br/>saves: fileNamePicks, functionNamePicks, jobFailureReason"}
   B_NEW_35["helper follows the instructions and performs the work"]
   %% ==props==: {"blockId":"B_NEW_36","enabled":true,"note":"run: bun ../../pool/releaseWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>arg: {functionNamePicks}<br/>arg: {fileNamePicks}<br/>arg: {jobFailureReason}<br/>limit: 600"}
-  B_NEW_36["helper finishes work, writes result, and returns to helper pool"]
+  B_NEW_36["helper finishes work and writes result<br/>the pool then closes this chat"]
   %% ==props==: {"blockId":"B_NEW_3","enabled":true,"note":"run: bun ../../pool/releaseWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>limit: 120"}
-  B_NEW_3["release helper back into pool"]
+  B_NEW_3["end the job<br/>the pool then closes this chat"]
   %% ==props==: {"blockId":"B_NEW_1","enabled":true,"note":"result: all done"}
   B_NEW_1["all done"]
   B_ENTER --> B_GET_WORK

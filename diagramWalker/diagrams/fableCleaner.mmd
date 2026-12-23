@@ -1,0 +1,182 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_START","note":"needs: repoFolder"}
+  B_START["Start"]
+  %% ==props==: {"blockId":"B_LIST_UNCOMMITTED","note":"run: bun ../listUncommittedChanges.ts<br/>arg: {repoFolder}<br/>saves: uncommittedChanges<br/>limit: 60"}
+  B_LIST_UNCOMMITTED["List the uncommitted changes of the repository"]
+  %% ==props==: {"blockId":"Q_UNCOMMITTED_EMPTY","note":"check: uncommittedChanges is empty"}
+  Q_UNCOMMITTED_EMPTY{{"Is the list of uncommitted changes empty?"}}
+  Q_CHOICE_UNCOMMITTED_EMPTY_Y["Yes"]
+  Q_CHOICE_UNCOMMITTED_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_UNCOMMITTED","note":"result: Commit these changes first: {uncommittedChanges}"}
+  B_EXIT_UNCOMMITTED["Exit with an error: commit the changes first"]
+  %% ==props==: {"blockId":"B_LIST_START_FAILING_TESTS","note":"run: bun ../listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: startFailingTests<br/>limit: 1800"}
+  B_LIST_START_FAILING_TESTS["Run the tests and list the tests that fail at the start"]
+  %% ==props==: {"blockId":"B_FIND_DEBT","note":"run: bun ../findDebtLog.ts<br/>arg: {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT["Run every rule check and write the debt log"]
+  %% ==props==: {"blockId":"B_RECORD_START_DEBT","note":"run: bun ../listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: startDebt<br/>limit: 600"}
+  B_RECORD_START_DEBT["Record the debt list at the start"]
+  %% ==props==: {"blockId":"B_RUN_FIXERS","note":"run: bun ../findDebtLog.ts<br/>arg: {repoFolder}<br/>arg: fix<br/>saves: debtLogPath<br/>limit: 600"}
+  B_RUN_FIXERS["Run every automatic fixer and every rule check"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_AFTER_FIXERS","note":"run: bun ../listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: debtList<br/>limit: 600"}
+  B_FIND_DEBT_AFTER_FIXERS["Write the debt list"]
+  %% ==props==: {"blockId":"Q_DEBT_EMPTY","note":"check: debtList is empty"}
+  Q_DEBT_EMPTY{{"Is the debt list empty?"}}
+  Q_CHOICE_DEBT_EMPTY_Y["Yes"]
+  Q_CHOICE_DEBT_EMPTY_N["No"]
+  %% ==props==: {"blockId":"Q_ROUND_NO_GAIN","note":"check: debtList was seen before"}
+  Q_ROUND_NO_GAIN{{"Did this loop see the same debt list before?"}}
+  Q_CHOICE_ROUND_NO_GAIN_Y["Yes"]
+  Q_CHOICE_ROUND_NO_GAIN_N["No"]
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT","note":"check: visits to Q_ROUND_LIMIT reach 20"}
+  Q_ROUND_LIMIT{{"Did this loop reach this question 20 times?"}}
+  Q_CHOICE_ROUND_LIMIT_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_STUCK","note":"result: The debt count does not fall. This debt is left: {debtList}"}
+  B_EXIT_STUCK["Exit with an error: the debt count does not fall"]
+  %% ==props==: {"blockId":"B_LIST_SPLIT_FILES","note":"run: bun ../listSplitFiles.ts<br/>arg: {debtLogPath}<br/>saves: splitFiles<br/>limit: 120"}
+  B_LIST_SPLIT_FILES["List the files that are longer than the line limit"]
+  %% ==props==: {"blockId":"Q_SPLIT_FILES_EMPTY","note":"check: splitFiles is empty"}
+  Q_SPLIT_FILES_EMPTY{{"Is the list of long files empty?"}}
+  Q_CHOICE_SPLIT_FILES_EMPTY_Y["Yes"]
+  Q_CHOICE_SPLIT_FILES_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_SPLIT_FILES","note":"run: bun ../applyFileSplit.ts<br/>arg: {repoFolder}<br/>arg: {splitFiles}<br/>saves: splitResult<br/>limit: 600"}
+  B_SPLIT_FILES["The script splits each long file that it can cut"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_AFTER_SPLIT","note":"run: bun ../findDebtLog.ts<br/>arg: {repoFolder}<br/>arg: fix<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT_AFTER_SPLIT["Run every automatic fixer and every rule check after the split"]
+  %% ==props==: {"blockId":"B_LIST_RENAME_ITEMS","note":"run: bun ../listRenameItems.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>saves: renameItems<br/>limit: 120"}
+  B_LIST_RENAME_ITEMS["List the debt items that a new name can fix"]
+  %% ==props==: {"blockId":"Q_RENAME_ITEMS_EMPTY","note":"check: renameItems is empty"}
+  Q_RENAME_ITEMS_EMPTY{{"Is the list of rename items empty?"}}
+  Q_CHOICE_RENAME_ITEMS_EMPTY_Y["Yes"]
+  Q_CHOICE_RENAME_ITEMS_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_ASK_AGENTS","note":"do: Start cheap subagents in parallel, all in one message, with the model haiku. Start as few subagents as possible, because each subagent has a high fixed token cost. Give each subagent at most 100 lines of this list of rename items of {repoFolder}: {renameItems}<br/>Each subagent picks a new name for each line and edits no file. It can read the code near the old name.<br/>A function name starts with one verb of this list in lowercase, then CamelCase words with no underscore, in Python and in TypeScript. For example list_dropbox_folder becomes listDropboxFolder and dropbox_token becomes getDropboxToken. The verbs are get read load fetch collect extract open set write store save fill create update format list emit install copy generate compute calculate count measure add parse init apply reset dispatch trigger execute stop launch wait retry enable toggle select filter wrap sort hide disable block deny remove clear trim pop append insert push modify replace convert transform normalize encode decode merge join split move validate contains match compare is exists equals find search scan build schedule close receive attach rename sync report send notify mark refresh render print log spawn register assert. Do not pick a name that another function of the same file has. A line that ends with a number in brackets, such as (2), is a second function with the same name. Its old name has no bracket part.<br/>A file name line needs a new stem that follows the pattern that the line names. The stem starts with a lowercase letter and has only letters and digits, for example fooBar. For a Python file with a name that starts with test_, give the stem without test_, because the program adds it. The program also renames the test file of a renamed Python file.<br/>Each subagent returns only JSON picks. A function pick is {\"path\":\"<path from the line>\",\"oldName\":\"<old name>\",\"newName\":\"<new name>\"}. A file name pick is {\"path\":\"<path from the line>\",\"newStem\":\"<new stem>\"}.<br/>Give functionNamePicks as a list of texts, one JSON pick in each text. Give fileNamePicks in the same way. Give an empty list when there is no pick of that kind.<br/>saves: functionNamePicks, fileNamePicks"}
+  B_ASK_AGENTS["Parallel agents return one name decision for each rename item"]
+  %% ==props==: {"blockId":"B_APPLY_DECISIONS","note":"run: bun ../applyNamePicks.ts<br/>arg: {repoFolder}<br/>arg: {functionNamePicks}<br/>arg: {fileNamePicks}<br/>saves: applyResult<br/>limit: 600"}
+  B_APPLY_DECISIONS["The script applies all name decisions"]
+  %% ==props==: {"blockId":"B_RUN_FIXERS_AFTER_APPLY","note":"run: bun ../findDebtLog.ts<br/>arg: {repoFolder}<br/>arg: fix<br/>saves: debtLogPath<br/>limit: 600"}
+  B_RUN_FIXERS_AFTER_APPLY["Run every automatic fixer and every rule check again"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_AFTER_APPLY","note":"run: bun ../listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: leftDebt<br/>limit: 600"}
+  B_FIND_DEBT_AFTER_APPLY["List the debt that the script did not fix"]
+  %% ==props==: {"blockId":"Q_LEFT_DEBT_EMPTY","note":"check: leftDebt is empty"}
+  Q_LEFT_DEBT_EMPTY{{"Is the list of debt that the script did not fix empty?"}}
+  Q_CHOICE_LEFT_DEBT_EMPTY_Y["Yes"]
+  Q_CHOICE_LEFT_DEBT_EMPTY_N["No"]
+  %% ==props==: {"blockId":"B_WRITE_PROMPTS","note":"run: bun ../writeDebtPrompts.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>saves: promptFiles<br/>limit: 600"}
+  B_WRITE_PROMPTS["Write one prompt file for each file that has debt"]
+  %% ==props==: {"blockId":"B_PRINT_SPLIT_INSTRUCTIONS","note":"run: bun ../printSplitInstructions.ts<br/>arg: {debtLogPath}<br/>saves: splitInstructions<br/>limit: 120"}
+  B_PRINT_SPLIT_INSTRUCTIONS["Print the split instructions for each file that is still too long"]
+  %% ==props==: {"blockId":"B_AGENTS_EDIT_FILES","note":"do: Start subagents in {repoFolder}, all in parallel in one message, with the model sonnet. Start no second subagent for the same file.<br/>These files are longer than the line limit: {splitInstructions}<br/>When that list is not empty, start one subagent for each of these files and give it only the split instructions of that file. Start no other subagent in this round, because a split changes the other files.<br/>When that list is empty, each file to fix has a prompt file in this list: {promptFiles}<br/>Start at most 8 subagents and divide the prompt files between them, about 5 prompt files for each subagent, because each subagent has a high fixed token cost. Tell each of these subagents only this, with its own prompt file paths. Do the prompt files one after another. Read each prompt file and do what it says. Edit only the files that the prompt file allows. When a debt line tells you to move code to a helper file and the prompt file names no helper file, create a helper file in the same folder. After you rename a function, search all files for the old name in text that runs as code, and change it there too. You can repair such an old name in any file, also in a file that the prompt file does not allow. Read a file again just before each edit, because other subagents edit files at the same time. Run no tests.<br/>When both lists are empty, start no subagent."}
+  B_AGENTS_EDIT_FILES["Parallel agents edit the files, each file by one agent"]
+  %% ==props==: {"blockId":"B_LIST_END_FAILING_TESTS","note":"run: bun ../listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: endFailingTests<br/>limit: 1800"}
+  B_LIST_END_FAILING_TESTS["Run the tests one time and list the tests that fail at the end"]
+  %% ==props==: {"blockId":"B_FIND_NEW_FAILING_TESTS","note":"run: bun ../listNewFailingTests.ts<br/>arg: {endFailingTests}<br/>arg: {startFailingTests}<br/>saves: newFailingTests<br/>limit: 30"}
+  B_FIND_NEW_FAILING_TESTS["Find the tests that fail at the end and did not fail at the start"]
+  %% ==props==: {"blockId":"Q_NEW_FAILING_TESTS_EMPTY","note":"check: newFailingTests is empty"}
+  Q_NEW_FAILING_TESTS_EMPTY{{"Is the list of new failing tests empty?"}}
+  Q_CHOICE_NEW_FAILING_TESTS_EMPTY_Y["Yes"]
+  Q_CHOICE_NEW_FAILING_TESTS_EMPTY_N["No"]
+  %% ==props==: {"blockId":"Q_TEST_REPAIR_LIMIT","note":"check: visits to Q_TEST_REPAIR_LIMIT reach 5"}
+  Q_TEST_REPAIR_LIMIT{{"Did this loop reach this question 5 times?"}}
+  Q_CHOICE_TEST_REPAIR_LIMIT_Y["Yes"]
+  Q_CHOICE_TEST_REPAIR_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_AGENTS_REPAIR_TESTS","note":"do: These tests of {repoFolder} fail now and did not fail at the start: {newFailingTests}<br/>Start as few subagents as possible, with the model sonnet, because each subagent has a high fixed token cost. Give each subagent only its failing test lines and these rules.<br/>Find the real cause before you edit. The usual cause is that a file split or a rename moved a function, and the test still calls it in the old module or by the old name.<br/>Repair the test or the code so that the test checks the same behaviour as before. Do not make an assert weaker. Do not remove a test.<br/>Obey the style rules. A function name starts with a verb and is camelCase. A function has 15 lines or fewer. A file has fewer than 150 lines. A test file holds only imports and test_ functions.<br/>Run only the failing tests to prove the repair."}
+  B_AGENTS_REPAIR_TESTS["Parallel agents repair the new failing tests"]
+  %% ==props==: {"blockId":"B_EXIT_TESTS_FAILED","note":"result: These tests fail after 5 repair rounds and did not fail at the start: {newFailingTests}"}
+  B_EXIT_TESTS_FAILED["Exit with an error: new tests fail"]
+  %% ==props==: {"blockId":"B_PRINT_COUNTS","note":"run: bun ../printDebtCounts.ts<br/>arg: {startDebt}<br/>arg: {debtList}<br/>saves: debtCounts<br/>limit: 30"}
+  B_PRINT_COUNTS["Print the debt count at the start and the debt count at the end"]
+  %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: The debt count is 0. {debtCounts} The changes are not committed."}
+  B_EXIT_COMPLETE["Exit: the debt count is 0"]
+  B_START --> B_LIST_UNCOMMITTED
+  B_LIST_UNCOMMITTED --> Q_UNCOMMITTED_EMPTY
+  Q_UNCOMMITTED_EMPTY --> Q_CHOICE_UNCOMMITTED_EMPTY_Y
+  Q_UNCOMMITTED_EMPTY --> Q_CHOICE_UNCOMMITTED_EMPTY_N
+  Q_CHOICE_UNCOMMITTED_EMPTY_N --> B_EXIT_UNCOMMITTED
+  Q_CHOICE_UNCOMMITTED_EMPTY_Y --> B_LIST_START_FAILING_TESTS
+  B_LIST_START_FAILING_TESTS --> B_FIND_DEBT
+  B_FIND_DEBT --> B_RECORD_START_DEBT
+  B_RECORD_START_DEBT --> B_RUN_FIXERS
+  B_RUN_FIXERS --> B_FIND_DEBT_AFTER_FIXERS
+  B_FIND_DEBT_AFTER_FIXERS --> Q_DEBT_EMPTY
+  Q_DEBT_EMPTY --> Q_CHOICE_DEBT_EMPTY_Y
+  Q_DEBT_EMPTY --> Q_CHOICE_DEBT_EMPTY_N
+  Q_CHOICE_DEBT_EMPTY_Y --> B_LIST_END_FAILING_TESTS
+  Q_CHOICE_DEBT_EMPTY_N --> Q_ROUND_NO_GAIN
+  Q_ROUND_NO_GAIN --> Q_CHOICE_ROUND_NO_GAIN_Y
+  Q_ROUND_NO_GAIN --> Q_CHOICE_ROUND_NO_GAIN_N
+  Q_CHOICE_ROUND_NO_GAIN_Y --> B_EXIT_STUCK
+  Q_CHOICE_ROUND_NO_GAIN_N --> Q_ROUND_LIMIT
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_Y
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_N
+  Q_CHOICE_ROUND_LIMIT_Y --> B_EXIT_STUCK
+  Q_CHOICE_ROUND_LIMIT_N --> B_LIST_RENAME_ITEMS
+  B_LIST_SPLIT_FILES --> Q_SPLIT_FILES_EMPTY
+  Q_SPLIT_FILES_EMPTY --> Q_CHOICE_SPLIT_FILES_EMPTY_Y
+  Q_SPLIT_FILES_EMPTY --> Q_CHOICE_SPLIT_FILES_EMPTY_N
+  Q_CHOICE_SPLIT_FILES_EMPTY_Y --> B_FIND_DEBT_AFTER_APPLY
+  Q_CHOICE_SPLIT_FILES_EMPTY_N --> B_SPLIT_FILES
+  B_SPLIT_FILES --> B_FIND_DEBT_AFTER_SPLIT
+  B_FIND_DEBT_AFTER_SPLIT --> B_FIND_DEBT_AFTER_APPLY
+  B_LIST_RENAME_ITEMS --> Q_RENAME_ITEMS_EMPTY
+  Q_RENAME_ITEMS_EMPTY --> Q_CHOICE_RENAME_ITEMS_EMPTY_Y
+  Q_RENAME_ITEMS_EMPTY --> Q_CHOICE_RENAME_ITEMS_EMPTY_N
+  Q_CHOICE_RENAME_ITEMS_EMPTY_Y --> B_LIST_SPLIT_FILES
+  Q_CHOICE_RENAME_ITEMS_EMPTY_N --> B_ASK_AGENTS
+  B_ASK_AGENTS --> B_APPLY_DECISIONS
+  B_APPLY_DECISIONS --> B_RUN_FIXERS_AFTER_APPLY
+  B_RUN_FIXERS_AFTER_APPLY --> B_LIST_SPLIT_FILES
+  B_FIND_DEBT_AFTER_APPLY --> Q_LEFT_DEBT_EMPTY
+  Q_LEFT_DEBT_EMPTY --> Q_CHOICE_LEFT_DEBT_EMPTY_Y
+  Q_LEFT_DEBT_EMPTY --> Q_CHOICE_LEFT_DEBT_EMPTY_N
+  Q_CHOICE_LEFT_DEBT_EMPTY_Y --> B_RUN_FIXERS
+  Q_CHOICE_LEFT_DEBT_EMPTY_N --> B_WRITE_PROMPTS
+  B_WRITE_PROMPTS --> B_PRINT_SPLIT_INSTRUCTIONS
+  B_PRINT_SPLIT_INSTRUCTIONS --> B_AGENTS_EDIT_FILES
+  B_AGENTS_EDIT_FILES --> B_RUN_FIXERS
+  B_LIST_END_FAILING_TESTS --> B_FIND_NEW_FAILING_TESTS
+  B_FIND_NEW_FAILING_TESTS --> Q_NEW_FAILING_TESTS_EMPTY
+  Q_NEW_FAILING_TESTS_EMPTY --> Q_CHOICE_NEW_FAILING_TESTS_EMPTY_Y
+  Q_NEW_FAILING_TESTS_EMPTY --> Q_CHOICE_NEW_FAILING_TESTS_EMPTY_N
+  Q_CHOICE_NEW_FAILING_TESTS_EMPTY_Y --> B_PRINT_COUNTS
+  Q_CHOICE_NEW_FAILING_TESTS_EMPTY_N --> Q_TEST_REPAIR_LIMIT
+  Q_TEST_REPAIR_LIMIT --> Q_CHOICE_TEST_REPAIR_LIMIT_Y
+  Q_TEST_REPAIR_LIMIT --> Q_CHOICE_TEST_REPAIR_LIMIT_N
+  Q_CHOICE_TEST_REPAIR_LIMIT_Y --> B_EXIT_TESTS_FAILED
+  Q_CHOICE_TEST_REPAIR_LIMIT_N --> B_AGENTS_REPAIR_TESTS
+  B_AGENTS_REPAIR_TESTS --> B_RUN_FIXERS
+  B_PRINT_COUNTS --> B_EXIT_COMPLETE
+  classDef Enter fill:#79d4fb,stroke:#000000
+  classDef Command fill:#ffffff,stroke:#000000
+  classDef Agent-task fill:#fc9cff,stroke:#000000
+  classDef Decision fill:#ffff00,stroke:#000000
+  classDef Yes-path fill:#00ff00,stroke:#000000
+  classDef No-path fill:#ff0000,stroke:#000000
+  classDef Exit-complete fill:#5df9b5,stroke:#000000
+  classDef Exit-stopped fill:#ff8000,stroke:#000000
+  class B_START Enter
+  class B_LIST_UNCOMMITTED,B_LIST_START_FAILING_TESTS,B_FIND_DEBT,B_RECORD_START_DEBT,B_RUN_FIXERS,B_FIND_DEBT_AFTER_FIXERS,B_LIST_RENAME_ITEMS,B_APPLY_DECISIONS,B_RUN_FIXERS_AFTER_APPLY,B_FIND_DEBT_AFTER_APPLY,B_WRITE_PROMPTS,B_LIST_END_FAILING_TESTS,B_FIND_NEW_FAILING_TESTS,B_PRINT_COUNTS,B_LIST_SPLIT_FILES,B_SPLIT_FILES,B_FIND_DEBT_AFTER_SPLIT,B_PRINT_SPLIT_INSTRUCTIONS Command
+  class B_ASK_AGENTS,B_AGENTS_EDIT_FILES,B_AGENTS_REPAIR_TESTS Agent-task
+  class Q_UNCOMMITTED_EMPTY,Q_DEBT_EMPTY,Q_ROUND_NO_GAIN,Q_ROUND_LIMIT,Q_RENAME_ITEMS_EMPTY,Q_LEFT_DEBT_EMPTY,Q_NEW_FAILING_TESTS_EMPTY,Q_SPLIT_FILES_EMPTY,Q_TEST_REPAIR_LIMIT Decision
+  class Q_CHOICE_UNCOMMITTED_EMPTY_Y,Q_CHOICE_DEBT_EMPTY_Y,Q_CHOICE_ROUND_NO_GAIN_Y,Q_CHOICE_ROUND_LIMIT_Y,Q_CHOICE_RENAME_ITEMS_EMPTY_Y,Q_CHOICE_LEFT_DEBT_EMPTY_Y,Q_CHOICE_NEW_FAILING_TESTS_EMPTY_Y,Q_CHOICE_SPLIT_FILES_EMPTY_Y,Q_CHOICE_TEST_REPAIR_LIMIT_Y Yes-path
+  class Q_CHOICE_UNCOMMITTED_EMPTY_N,Q_CHOICE_DEBT_EMPTY_N,Q_CHOICE_ROUND_NO_GAIN_N,Q_CHOICE_ROUND_LIMIT_N,Q_CHOICE_RENAME_ITEMS_EMPTY_N,Q_CHOICE_LEFT_DEBT_EMPTY_N,Q_CHOICE_NEW_FAILING_TESTS_EMPTY_N,Q_CHOICE_SPLIT_FILES_EMPTY_N,Q_CHOICE_TEST_REPAIR_LIMIT_N No-path
+  class B_EXIT_COMPLETE Exit-complete
+  class B_EXIT_UNCOMMITTED,B_EXIT_STUCK,B_EXIT_TESTS_FAILED Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"mermaid","lastSelectedNodeId":"B_AGENTS_EDIT_FILES","outputScrollLeft":234.5,"outputScrollTop":2555.5,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====
