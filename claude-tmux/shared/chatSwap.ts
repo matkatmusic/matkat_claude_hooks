@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { waitForIdleChatAndClearInputBox } from "./chatPane.ts";
-import { sendTextToChat } from "./chatSend.ts";
+// import { sendTextToChat } from "./chatSend.ts";
+import { sendTextThroughModOrTyping } from "./chatModSend.ts";
+import { getDispatcherDirectory } from "../../shared/settings.ts";
 import { addActiveWalksToHandoffFile } from "./handoffActiveWalks.ts";
 
 // The bodies of these helpers stay in claude-team for now: see plan 2026-11-16, Risk R6.
@@ -30,16 +32,26 @@ export function findNewHandoffFile(filesBefore: string[], filesNow: string[]): s
     return undefined;
 }
 
+// export function fillTemplate(template: string, fields: Record<string, string>): string {
+//     let filled = template;
+//     const keysInTemplate = template.matchAll(/\{(\w+)\}/g);
+//     for (const keyMatch of keysInTemplate) {
+//         const key = keyMatch[1];
+//         if (!(key in fields))
+//             throw new Error(`template needs the field ${key}`);
+//         filled = filled.replaceAll(`{${key}}`, fields[key]);
+//     }
+//     return filled;
+// }
+function readField(fields: Record<string, string>, _placeholder: string, key: string): string {
+    if (!(key in fields))
+        throw new Error(`template needs the field ${key}`);
+    return fields[key];
+}
+
+// One pass: text that comes from a field is never filled again.
 export function fillTemplate(template: string, fields: Record<string, string>): string {
-    let filled = template;
-    const keysInTemplate = template.matchAll(/\{(\w+)\}/g);
-    for (const keyMatch of keysInTemplate) {
-        const key = keyMatch[1];
-        if (!(key in fields))
-            throw new Error(`template needs the field ${key}`);
-        filled = filled.replaceAll(`{${key}}`, fields[key]);
-    }
-    return filled;
+    return template.replaceAll(/\{(\w+)\}/g, readField.bind(null, fields));
 }
 
 export function launchChatInNewWindow(anchorPane: string, workDirectory: string, environmentFlags: string[], paneCommand: string): string {
@@ -102,7 +114,8 @@ export function waitForNewHandoffFile(idleStateDirectories: string[], sessionId:
 
 export function sendHandoffCommandAndWaitForFile(pane: string, chatName: string, handoffCommand: string, idleStateDirectories: string[], sessionId: string, dialogWaitSeconds: number, handoffWaitSeconds: number): string {
     const handoffFilesBefore = listHandoffFilesInDirectories(idleStateDirectories, sessionId);
-    sendTextToChat(pane, chatName, handoffCommand, dialogWaitSeconds);
+    // sendTextToChat(pane, chatName, handoffCommand, dialogWaitSeconds);
+    sendTextThroughModOrTyping(getDispatcherDirectory(), sessionId, pane, chatName, handoffCommand, dialogWaitSeconds);
     const handoffFilePath = waitForNewHandoffFile(idleStateDirectories, sessionId, handoffFilesBefore, chatName, handoffWaitSeconds);
     waitForIdleChatAndClearInputBox(pane, chatName, handoffWaitSeconds);
     addActiveWalksToHandoffFile(handoffFilePath, idleStateDirectories, sessionId);

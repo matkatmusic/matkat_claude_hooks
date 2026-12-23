@@ -12,9 +12,8 @@ function validateHelperCount(helperCount: number | string): number {
     return helperCountNumber;
 }
 
-// Reads only the block under the marker line: the "- " lines up to the first blank line.
-// The writer puts a line that starts with "- each other file that uses" in the list when the files that use a flagged export are not known: it is no path.
-function readEditedFilePaths(promptFilePath: string, repoFolder: string): string[] {
+// Reads the "- " lines under the marker line. A "- each other file that uses" line is no path.
+export function readEditedFilePaths(promptFilePath: string, repoFolder: string): string[] {
     const promptLines = readFileSync(promptFilePath, "utf8").split("\n");
     const markerIndex = promptLines.indexOf("Edit only these files:");
     const editedFilePaths: string[] = [];
@@ -24,7 +23,8 @@ function readEditedFilePaths(promptFilePath: string, repoFolder: string): string
         if (!line.startsWith("- "))
             break;
         if (!line.startsWith("- each other file that uses"))
-            editedFilePaths.push(resolve(repoFolder, line.slice("- ".length)));
+            // editedFilePaths.push(resolve(repoFolder, line.slice("- ".length)));
+            editedFilePaths.push(resolve(repoFolder, line.slice("- ".length).split(": ")[0]));
     }
     return editedFilePaths;
 }
@@ -51,6 +51,7 @@ function readEditedFilePaths(promptFilePath: string, repoFolder: string): string
 //     }
 //     return parents;
 // }
+
 //
 // // A unit is the prompt file numbers that share files, directly or through a chain. Units are in order of their first prompt file.
 // function buildUnits(editedFilePathLists: string[][]): number[][] {
@@ -67,7 +68,7 @@ interface PromptJob extends BatchableJob {
     promptIndex: number;
 }
 
-// A unit is the prompt file numbers that share files, directly or through a chain. Units are in order of their first prompt file.
+// A unit is the prompts that share files, also through a chain. Order: first prompt file.
 function buildUnits(promptFilePaths: string[], editedFilePathLists: string[][]): number[][] {
     const jobs: PromptJob[] = [];
     for (const [promptIndex, editedFilePaths] of editedFilePathLists.entries())
@@ -100,7 +101,7 @@ function findSmallestGroupIndex(groupSizes: number[]): number {
     return smallestGroupIndex;
 }
 
-// Largest unit first (the first one on a tie), each into the group with the fewest prompt files (the lowest number on a tie).
+// Largest unit first, each into the smallest group. A tie takes the first one.
 function computeGroupIndexOfEachPrompt(units: number[][], groupCount: number): number[] {
     const groupIndexByPrompt: number[] = [];
     const groupSizes: number[] = new Array(groupCount).fill(0);

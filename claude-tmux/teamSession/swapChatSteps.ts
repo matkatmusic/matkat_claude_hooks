@@ -6,7 +6,8 @@ import { addReplacementChat } from "./teamChats.ts";
 import { listIdleStateDirectories } from "./teamFolders.ts";
 import { buildHandle, buildPaneEnvironmentFlags, getReplacementChatModel } from "./teamText.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
-import { buildHandoffFilePath, fillTemplate, removeHandoffPathMarker, sendHandoffCommandAndWaitForFile, sendTextToChat, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
+import { buildHandoffFilePath, fillTemplate, removeHandoffPathMarker, sendHandoffCommandAndWaitForFile, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
+import { sendTextThroughModOrTyping } from "../shared/chatModSend.ts";
 
 export interface SwapArguments {
     teamName: string;
@@ -107,5 +108,6 @@ export function markNewChatActive(request: SwapRequest): void {
 export function sendLeavingNotice(request: SwapRequest): void {
     const { values, newChat, oldChat, oldChatName, dialogWaitSeconds } = request;
     const leavingNotice = fillTemplate(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_LEAVING_NOTICE"], { newHandle: buildHandle(newChat.chatName) });
-    sendTextToChat(oldChat.pane, oldChatName, leavingNotice, dialogWaitSeconds);
+    // sendTextToChat(oldChat.pane, oldChatName, leavingNotice, dialogWaitSeconds);
+    sendTextThroughModOrTyping(getDispatcherDirectory(), oldChat.sessionId, oldChat.pane, oldChatName, leavingNotice, dialogWaitSeconds);
 }

@@ -1,7 +1,20 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listPromptGroups } from "./listPromptGroups.ts";
+import { listPromptGroups, readEditedFilePaths } from "./listPromptGroups.ts";
 import { createPromptFolder, listPromptCountsOfGroups, parsePromptGroupText, writeFakePrompt, writeFakePrompts } from "./listPromptGroupsTestHelpers.ts";
+import { listTestFileMessages } from "./debtPhases.ts";
+import { formatTestHelperLines } from "./formatTestHelperLine.ts";
+import type { FixFacts } from "./buildFixPrompt.ts";
+
+test("test_the_helper_file_line_gives_only_the_path", () => {
+    // The real writer makes the helper file line of one test file.
+    const eslintMessages = [{ line: 1, column: 1, message: listTestFileMessages()[0], text: "x" }];
+    const helperLines = formatTestHelperLines({ sourcePath: "/r/a.test.ts", eslintMessages } as unknown as FixFacts);
+    // A prompt file lists the test file and then that line.
+    const promptPath = writeFakePrompt(createPromptFolder(), "helper", ["/r/a.test.ts"], helperLines);
+    // The list holds the two paths and no other words.
+    assert.deepEqual(readEditedFilePaths(promptPath, "/r"), ["/r/a.test.ts", "/r/aTestHelpers.ts"]);
+});
 
 test("test_no_prompt_file_gives_empty_text", () => {
     assert.equal(listPromptGroups(3, "/r", []), "");

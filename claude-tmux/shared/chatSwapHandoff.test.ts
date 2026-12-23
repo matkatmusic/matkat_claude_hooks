@@ -23,6 +23,20 @@ test("test_fillTemplate_throws_on_missing_key", () => {
     assert.throws(fillTemplateWithMissingKey);
 });
 
+test("test_fillTemplate_does_not_fill_a_placeholder_that_a_value_holds", () => {
+    // The value of a holds the name of another key.
+    assert.equal(fillTemplate("{a} and {b}", { a: "{b}", b: "2" }), "{b} and 2");
+});
+
+test("test_fillTemplate_keeps_a_value_that_holds_its_own_placeholder", () => {
+    assert.equal(fillTemplate("{a}", { a: "x {a} x" }), "x {a} x");
+});
+
+test("test_fillTemplate_keeps_dollar_signs_of_a_value", () => {
+    // A source line can hold the text that replaceAll reads as the match.
+    assert.equal(fillTemplate("{a}", { a: "cost $& and $1" }), "cost $& and $1");
+});
+
 test("test_listHandoffFiles_returns_only_files_of_the_session", () => {
     // Scenario: the folder holds files of two sessions.  Step: list one session. Check its two files, sorted.
     const directory = mkdtempSync(join(tmpdir(), "handoff-"));

@@ -40,22 +40,24 @@ test("test_a_bare_old_name_stays_and_its_line_is_listed", () => {
     // a README.md with a line that runs "python -m dropbox_sync" and a line with dropbox_sync.py
     const repo = createRepo({ "dropbox_sync.py": "", "README.md": "python -m dropbox_sync\nrun dropbox_sync.py\n" });
     // rename dropbox_sync.py
-    const run = executeRenameOfLog(repo, ["dropbox_sync.py"]);
+    executeRenameOfLog(repo, ["dropbox_sync.py"]);
     // the bare name stays, the name with the ending changes
     assert.equal(readRepoFile(repo, "README.md"), "python -m dropbox_sync\nrun dropboxSync.py\n");
-    // only line 1 is listed
-    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: README.md:1: python -m dropbox_sync"]);
+    // // only line 1 is listed
+    // Off: the module name part of leftoverLines (user ruling on the whole word replace).
+    // assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: README.md:1: python -m dropbox_sync"]);
 });
 
-test("test_a_comment_line_with_a_bare_old_name_is_counted_and_listed", () => {
-    // user.ts has a comment line with "./a-b" and no ending
-    const repo = createRepo({ "a-b.ts": "", "user.ts": "// see ./a-b\n" });
-    // rename a-b.ts
-    const run = executeRenameOfLog(repo, ["a-b.ts"]);
-    // one comment line is counted and listed
-    assert.equal(readCommentLineCount(run), 1);
-    assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: user.ts:1: // see ./a-b"]);
-});
+// Off: a comment in a code file now gets the new name (user ruling).
+// test("test_a_comment_line_with_a_bare_old_name_is_counted_and_listed", () => {
+//     // user.ts has a comment line with "./a-b" and no ending
+//     const repo = createRepo({ "a-b.ts": "", "user.ts": "// see ./a-b\n" });
+//     // rename a-b.ts
+//     const run = executeRenameOfLog(repo, ["a-b.ts"]);
+//     // one comment line is counted and listed
+//     assert.equal(readCommentLineCount(run), 1);
+//     assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: user.ts:1: // see ./a-b"]);
+// });
 
 test("test_a_name_that_ends_with_the_old_name_is_not_changed", () => {
     // README.md names my_dropbox_sync.py
@@ -420,14 +422,15 @@ test("test_a_name_with_no_folder_that_two_files_have_stays_and_is_listed", () =>
     assert.deepEqual(JSON.parse(run.stdout).leftoverLines, ["leftover: README.md:1: run dropbox_sync.py"]);
 });
 
-test("test_a_name_with_no_folder_that_two_renamed_files_give_different_names_stays", () => {
-    // one/a_b.py gets c_d.py and two/a_b.py gets e_f.py
-    const repo = createRepo({ "one/a_b.py": "", "two/a_b.py": "", "README.md": "run a_b.py\n" });
-    const renames = new Map([[`${repo}/one/a_b.py`, `${repo}/one/c_d.py`], [`${repo}/two/a_b.py`, `${repo}/two/e_f.py`]]);
-    applyRenames(repo, renames);
-    // the line stays
-    assert.equal(readRepoFile(repo, "README.md"), "run a_b.py\n");
-});
+// Off: two new names for one old stem are refused now (renameWholeWord.test.ts).
+// test("test_a_name_with_no_folder_that_two_renamed_files_give_different_names_stays", () => {
+//     // one/a_b.py gets c_d.py and two/a_b.py gets e_f.py
+//     const repo = createRepo({ "one/a_b.py": "", "two/a_b.py": "", "README.md": "run a_b.py\n" });
+//     const renames = new Map([[`${repo}/one/a_b.py`, `${repo}/one/c_d.py`], [`${repo}/two/a_b.py`, `${repo}/two/e_f.py`]]);
+//     applyRenames(repo, renames);
+//     // the line stays
+//     assert.equal(readRepoFile(repo, "README.md"), "run a_b.py\n");
+// });
 
 test("test_a_file_with_a_very_long_word_is_read_in_short_time", () => {
     // a README.md with a word of 3 million letters and a-b.ts after it

@@ -6,11 +6,13 @@ import { sendTextToChat } from "../../claude-tmux/shared/chatSend.ts";
 import { isTmuxSessionNameTaken } from "../../claude-tmux/individualSession/singleChat.ts";
 import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { executeDebtTmux } from "./debtTmux.ts";
+import { openWalkerLogPane } from "./openWalkerLogPane.ts";
 
 export interface DebtSessionSteps {
     findGitRoot(): string;
     isSessionTaken(sessionName: string): boolean;
     launchClaudeTmux(commandWords: string[], workFolder: string): void;
+    openWalkerLogPane(sessionName: string, gitRoot: string): void;
     findOverseerPane(sessionName: string): string;
     waitForChatReady(pane: string, chatName: string): void;
     sendTextToChat(pane: string, chatName: string, text: string): void;
@@ -58,6 +60,7 @@ export function createRealDebtSessionSteps(workFolder: string): DebtSessionSteps
         isSessionTaken: isTmuxSessionNameTaken,
         launchClaudeTmux,
         findOverseerPane: (sessionName) => findOverseerPane(sessionName),
+        openWalkerLogPane,
         waitForChatReady,
         sendTextToChat: sendTextToChatWithDialogWait,
         spawnWatcher,

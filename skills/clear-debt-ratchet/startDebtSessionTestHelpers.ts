@@ -37,10 +37,13 @@ function buildRecordingGitSteps(calls: CallRecord[], options: RecordingOptions):
     };
 }
 
-function buildRecordingStartSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "launchClaudeTmux" | "findOverseerPane" | "waitForChatReady"> {
+function buildRecordingStartSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "launchClaudeTmux" | "openWalkerLogPane" | "findOverseerPane" | "waitForChatReady"> {
     return {
         launchClaudeTmux: (commandWords, workFolder) => {
             calls.push({ name: "launchClaudeTmux", args: [commandWords, workFolder] });
+        },
+        openWalkerLogPane: (sessionName, gitRoot) => {
+            calls.push({ name: "openWalkerLogPane", args: [sessionName, gitRoot] });
         },
         findOverseerPane: (sessionName) => {
             calls.push({ name: "findOverseerPane", args: [sessionName] });

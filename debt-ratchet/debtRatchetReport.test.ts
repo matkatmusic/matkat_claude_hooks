@@ -63,6 +63,16 @@ test("test_report_log_holds_line_column_and_message_of_each_eslint_message", () 
     rmSync(logPath);
 });
 
+test("test_report_logs_a_parse_message_for_a_python_file_that_does_not_parse", () => {
+    const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
+    writeFileSync(`${repo}/broken.py`, "def (:\n");
+    const brokenPath = realpathSync(`${repo}/broken.py`);
+    const { logPath, log } = readDebtLog(executeReport(repo));
+    assert.equal(log.files[brokenPath], 1);
+    assert.equal(log.details[brokenPath].eslintMessages[0].message, "invalid-syntax the file does not parse");
+    rmSync(logPath);
+});
+
 test("test_report_logs_new_file_that_git_does_not_track_yet", () => {
     // Steps: a repo has one committed clean file and a new flagged .ts file that was never git added.
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");

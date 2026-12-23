@@ -33,6 +33,12 @@ export function listPythonPaths(repoRoot: string): PythonPaths {
     return { parsedPaths, unparsedPaths };
 }
 
+// Throws RefusedRenameError for a name that the rename refuses. Changes no file.
+export function validatePythonRename(repoRoot: string, filePath: string, oldName: string, newName: string): void {
+    const request = { repoRoot, file: filePath, oldName, newName, isCheckOnly: true };
+    executePythonScript(resolve(import.meta.dirname, "renamePythonFunction.py"), request);
+}
+
 export function renamePythonFunction(repoRoot: string, filePath: string, oldName: string, newName: string): RenameReport {
     const { parsedPaths, unparsedPaths } = listPythonPaths(repoRoot);
     const leftoverLines: string[] = [];

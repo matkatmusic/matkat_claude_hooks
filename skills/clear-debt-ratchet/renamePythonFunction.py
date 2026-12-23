@@ -103,10 +103,19 @@ def renameFunction(request: dict) -> dict:
     return {"changedFiles": len(newSources), "notes": notes}
 
 
+def validateRequestedName(request: dict) -> dict:
+    # the checks of the defining file only: no file changes
+    definingPath = Path(request["file"]).resolve()
+    source = definingPath.read_bytes().decode("utf-8")
+    validateDefiningFile(request, source, ast.parse(source), definingPath)
+    return {"changedFiles": 0, "notes": []}
+
+
 def main() -> None:
     request = json.load(sys.stdin)
+    isCheckOnly = request.get("isCheckOnly", False)
     try:
-        answer = renameFunction(request)
+        answer = validateRequestedName(request) if isCheckOnly else renameFunction(request)
     except RefusedRenameError as refusal:
         print(refusal, file=sys.stderr)
         sys.exit(3)

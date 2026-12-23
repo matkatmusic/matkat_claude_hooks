@@ -207,6 +207,24 @@ def listCommentedTestCalls(staying: list, moved: list) -> list[ast.stmt]:
     return commentedCalls
 
 
+def containsEmptiedElseBlock(staying: list, moved: list) -> bool:
+    # with an else or elif the if line stays: no code left is a syntax error, only prints show a false success
+    commentedCalls = listCommentedTestCalls(staying, moved)
+    for statement in staying:
+        if not isMainBlock(statement) or not statement.orelse:
+            continue
+        commentedCount = 0
+        otherCount = 0
+        for inner in statement.body:
+            if inner in commentedCalls:
+                commentedCount += 1
+            elif not isCallOfName(inner, {"print"}):
+                otherCount += 1
+        if commentedCount > 0 and otherCount == 0:
+            return True
+    return False
+
+
 def listCommentedLines(staying: list, commentedCalls: list) -> list[int]:
     lines = []
     for call in commentedCalls:
@@ -214,10 +232,28 @@ def listCommentedLines(staying: list, commentedCalls: list) -> list[int]:
     for statement in staying:
         if not isMainBlock(statement):
             continue
-        isAllCommented = len(commentedCalls) == len(statement.body)
-        if isAllCommented:
-            # a main block with no code left would be a syntax error
-            lines.append(statement.lineno)
+        # isAllCommented = len(commentedCalls) == len(statement.body)
+        # if isAllCommented:
+        #     # a main block with no code left would be a syntax error
+        #     lines.append(statement.lineno)
+        lines.extend(listEmptiedBlockLines(statement, commentedCalls))
+    return lines
+
+
+def listEmptiedBlockLines(block: ast.If, commentedCalls: list) -> list[int]:
+    # with no test call left the prints go too, so no "all tests passed" shows; an empty block is a syntax error
+    printCalls = []
+    for inner in block.body:
+        isPrint = isCallOfName(inner, {"print"})
+        if isPrint:
+            printCalls.append(inner)
+    isEmptied = len(commentedCalls) + len(printCalls) == len(block.body)
+    isTestless = isEmptied and commentedCalls
+    if not isTestless or block.orelse:
+        return []
+    lines = [block.lineno]
+    for call in printCalls:
+        lines.extend(range(call.lineno, call.end_lineno + 1))
     return lines
 
 
@@ -234,7 +270,11 @@ def formatOldImportText(keptNames: set[str], newPath: Path) -> str:
 def listFunctionNames(functions: list) -> set[str]:
     functionNames = set()
     for function in functions:
-        functionNames.add(function.name)
+        # functionNames.add(function.name)
+        # a moved constant has no .name
+        for node in [function, *getattr(function, "targets", []), getattr(function, "target", None)]:
+            functionNames.add(getattr(node, "name", getattr(node, "id", None)))
+    functionNames.discard(None)
     return functionNames
 
 
@@ -253,19 +293,23 @@ def formatNewFileText(body: list, moved: list, movedText: str) -> str:
     return formatNewSource(body, namesReadByMoved, movedText)
 
 
+# def formatOwnSources(
+#     sourceBytes: bytes, paths: tuple, moved: list, staying: list, takenNames: set
 def formatOwnSources(
-    sourceBytes: bytes, paths: tuple, moved: list, staying: list, takenNames: set
+    sourceBytes: bytes, paths: tuple, moved: list, staying: list, takenNames: set, usedOnModule: set = frozenset()
 ) -> dict[Path, bytes]:
-    # paths: the cut file, then the new file
+    # paths: the cut file, then the new file. usedOnModule: names other files use on the module, so they stay
     oldPath, newPath = paths
     body = ast.parse(sourceBytes).body
     movedText, movedSpans = formatMovedTexts(sourceBytes, body, moved)
     usedByMoved = listUsedNames(moved)
     commentedCalls = listCommentedTestCalls(staying, moved)
     keptNames = listKeptNames(moved, staying, commentedCalls)
+    keptNames |= listFunctionNames(moved) & usedOnModule
     importText = formatOldImportText(keptNames, newPath)
     deadNames = usedByMoved - listUsedNames(staying) - takenNames
     oldEdits = {"movedSpans": movedSpans, "commentedLines": listCommentedLines(staying, commentedCalls)}
     oldBytes = formatOldSource(sourceBytes, body, oldEdits, importText, deadNames)
-    newText = formatNewFileText(body, moved, movedText)
-    return {oldPath: oldBytes, newPath: newText.encode("utf-8")}
+    # newText = formatNewFileText(body, moved, movedText)
+    # return {oldPath: oldBytes, newPath: newText.encode("utf-8")}
+    return {oldPath: oldBytes, newPath: formatNewFileText(body, moved, movedText).encode("utf-8")}

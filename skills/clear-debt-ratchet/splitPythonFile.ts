@@ -5,18 +5,29 @@ import { executePythonScript } from "./executePythonScript.ts";
 import { listPythonPaths } from "./renamePythonFunction.ts";
 import type { SplitReport } from "./splitLongFiles.ts";
 
-// undefined: the file is not cut.
-function splitPythonFile(repoRoot: string, filePath: string, maxFileLines: number): string | undefined {
+// Old lines:
+// // undefined: the file is not cut.
+// function splitPythonFile(repoRoot: string, filePath: string, maxFileLines: number): string | undefined {
+//         return undefined;
+//         return undefined;
+//     const answer = executePythonScript<{ newPath: string | null }>(resolve(import.meta.dirname, "splitPythonFile.py"), request);
+//     return answer.newPath ?? undefined;
+//         const newPath = splitPythonFile(repoRoot, filePath, maxFileLines);
+//         if (newPath === undefined) {
+//         cutReport.newFiles.push(newPath);
+//         queue.push(...listLongPaths([filePath, newPath], maxFileLines));
+// The new part files. Empty: the file is not cut.
+function splitPythonFile(repoRoot: string, filePath: string, maxFileLines: number): string[] {
     const isPython = filePath.endsWith(".py");
     if (!isPython)
-        return undefined;
+        return [];
     const files = listPythonPaths(repoRoot).parsedPaths;
     const isParsed = files.includes(filePath);
     if (!isParsed)
-        return undefined;
+        return [];
     const request = { repoRoot, file: filePath, maxFileLines, files };
-    const answer = executePythonScript<{ newPath: string | null }>(resolve(import.meta.dirname, "splitPythonFile.py"), request);
-    return answer.newPath ?? undefined;
+    const answer = executePythonScript<{ newPaths: string[] }>(resolve(import.meta.dirname, "splitPythonFile.py"), request);
+    return answer.newPaths;
 }
 
 function listLongPaths(filePaths: string[], maxFileLines: number): string[] {
@@ -35,13 +46,13 @@ export function addPythonSplits(repoRoot: string, report: SplitReport, maxFileLi
     const queue = [...report.leftFiles];
     while (queue.length > 0) {
         const filePath = queue.shift()!;
-        const newPath = splitPythonFile(repoRoot, filePath, maxFileLines);
-        if (newPath === undefined) {
+        const newPaths = splitPythonFile(repoRoot, filePath, maxFileLines);
+        if (newPaths.length === 0) {
             cutReport.leftFiles.push(filePath);
             continue;
         }
-        cutReport.newFiles.push(newPath);
-        queue.push(...listLongPaths([filePath, newPath], maxFileLines));
+        cutReport.newFiles.push(...newPaths);
+        queue.push(...listLongPaths([filePath, ...newPaths], maxFileLines));
     }
     return cutReport;
 }

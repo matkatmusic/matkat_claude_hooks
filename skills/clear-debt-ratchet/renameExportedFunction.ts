@@ -7,7 +7,7 @@ import type { Compiler } from "./callOrigins.ts";
 import { listExportedFunctions } from "./exportedFunctions.ts";
 import { listOldNameLines } from "./renameLeftovers.ts";
 import { RefusedRenameError } from "./refusedRenameError.ts";
-import { renamePythonFunction } from "./renamePythonFunction.ts";
+import { renamePythonFunction, validatePythonRename } from "./renamePythonFunction.ts";
 import { writeRenamedFiles } from "./renameSpots.ts";
 import { listRepoFiles, readGitLines } from "./repoFiles.ts";
 import { loadSourceProgram } from "./sourceFacts.ts";
@@ -22,6 +22,10 @@ function validateNewName(newName: string): void {
     const verbs: string[] = require(verbListPath).FUNCTION_VERBS;
     // const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9_][\\w$]*)?$`);
     const verbName = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9][a-zA-Z0-9]*)?$`);
+    const underscoreAfterVerb = new RegExp(`^([a-z0-9]+_)?(${verbs.join("|")})([A-Z0-9][a-zA-Z0-9]*)?_`);
+    const hasUnderscoreAfterVerb = underscoreAfterVerb.test(newName);
+    if (hasUnderscoreAfterVerb)
+        throw new RefusedRenameError(`${newName} has an underscore after the verb`);
     const hasVerb = verbName.test(newName);
     if (!hasVerb)
         throw new RefusedRenameError(`${newName} does not start with a verb of FUNCTION_VERBS in ${verbListPath}`);
@@ -109,11 +113,27 @@ function findRenameSpots(repoRoot: string, filePath: string, oldName: string, ne
     return { typescript, program, spots: service.findRenameLocations(sourceFile.fileName, position, false, false, { providePrefixAndSuffixTextForRename: false })! };
 }
 
-export function renameExportedFunction(repoRoot: string, filePath: string, oldName: string, newName: string): RenameReport {
-    // validateNewName(newName);
+export function validateNameShape(filePath: string, newName: string): void {
     const isPython = filePath.endsWith(".py");
     // a Python name may start with underscores
     validateNewName(isPython ? newName.replace(/^_+/, "") : newName);
+}
+
+// Each refusal that the rename of this one name can give, with no file change.
+export function validateRename(repoRoot: string, filePath: string, oldName: string, newName: string): void {
+    validateNameShape(filePath, newName);
+    if (filePath.endsWith(".py"))
+        validatePythonRename(repoRoot, filePath, oldName, newName);
+    else
+        findRenameSpots(repoRoot, filePath, oldName, newName);
+}
+
+export function renameExportedFunction(repoRoot: string, filePath: string, oldName: string, newName: string): RenameReport {
+    // validateNewName(newName);
+    const isPython = filePath.endsWith(".py");
+    // // a Python name may start with underscores
+    // validateNewName(isPython ? newName.replace(/^_+/, "") : newName);
+    validateNameShape(filePath, newName);
     if (isPython)
         return renamePythonFunction(repoRoot, filePath, oldName, newName);
     const { typescript, program, spots } = findRenameSpots(repoRoot, filePath, oldName, newName);

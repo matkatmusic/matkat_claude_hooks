@@ -25,6 +25,26 @@ test("test_a_test_file_and_a_spec_file_of_one_name_get_two_helper_files", () => 
     assert.ok(!lines.includes("/p/aTestHelpers.ts"));
 });
 
+test("test_a_long_function_in_a_typescript_test_file_gets_a_helper_file", () => {
+    const eslintMessages = [{ line: 1, column: 1, message: "Function 'runAll' has too many lines (30). Maximum allowed is 15.", text: "x" }];
+    const facts = { sourcePath: "/p/a.test.ts", eslintMessages, exportedFunctionsToName: [], flaggedExportedValueNames: [] };
+    const lines = formatOutsideFileLines(facts as unknown as FixFacts).join("\n");
+    assert.ok(lines.includes("/p/aTestHelpers.ts:"));
+});
+
+test("test_a_long_function_in_a_python_test_file_gets_a_helper_file", () => {
+    const eslintMessages = [{ line: 1, column: 1, message: "Function 'run_all' has too many lines (30). Maximum allowed is 15.", text: "x" }];
+    const facts = { sourcePath: "/p/test_orderTotals.py", eslintMessages, exportedFunctionsToName: [], flaggedExportedValueNames: [] };
+    const lines = formatOutsideFileLines(facts as unknown as FixFacts).join("\n");
+    assert.ok(lines.includes("/p/orderTotalsTestHelpers.py:"));
+});
+
+test("test_a_long_function_in_a_file_that_is_no_test_file_gets_no_helper_file", () => {
+    const eslintMessages = [{ line: 1, column: 1, message: "Function 'runAll' has too many lines (30). Maximum allowed is 15.", text: "x" }];
+    const facts = { sourcePath: "/p/a.ts", eslintMessages, exportedFunctionsToName: [], flaggedExportedValueNames: [] };
+    assert.deepEqual(formatOutsideFileLines(facts as unknown as FixFacts), []);
+});
+
 test("test_a_file_without_test_file_form_debt_gets_no_helper_file", () => {
     const eslintMessages = [{ line: 1, column: 1, message: "Unexpected any.", text: "x" }];
     const facts = { sourcePath: "/p/a.test.ts", eslintMessages, exportedFunctionsToName: [], flaggedExportedValueNames: [] };

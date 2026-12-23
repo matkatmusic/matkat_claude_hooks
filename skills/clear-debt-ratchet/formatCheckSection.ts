@@ -1,4 +1,5 @@
 // The check section of a fix prompt: one command loop for every file kind.
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatFullCheckLines, formatNoHideSentences, formatTypeErrorRule } from "./formatDebtCheck.ts";
 
@@ -11,7 +12,8 @@ export function getStopRuleLines(checkCommand: string): string[] {
         "Then run your last command one time with --all at the end, for all messages:",
         `    ${checkCommand} --all`,
         "Fix each message that you are allowed to fix. Then stop. Do not start the loop again.",
-        // "End your answer with one line for each message that stays in your own file or on a line that you changed: left for you: <file>: <message>",
+        // "End your answer with one line for each message that stays in your own file
+        // or on a line that you changed: left for you: <file>: <message>",
     ];
 }
 
@@ -40,7 +42,27 @@ function getFirstRunLines(facts: FixFacts): string[] {
 }
 
 // With --kind in the command, the same loop does only the work of that kind.
+// The walk that asks for picks runs the check and the Python tests itself (checkJob.ts).
+function formatProgramCheckSection(sourcePath: string): string[] {
+    const runLine = isPythonFile(sourcePath)
+        ? "A program runs the debt check and the tests after your edits. Do not run them."
+        : "A program runs the debt check after your edits. Do not run it.";
+    return [
+        "",
+        "## Debt check",
+        // "A program runs the debt check and the tests after your edits. Do not run them.",
+        runLine,
+        "When it sends you failures, repair them.",
+    ];
+}
+
 export function formatCheckSection(facts: FixFacts): string[] {
+    if (facts.asksForPicks)
+        return formatProgramCheckSection(facts.sourcePath);
+    return formatLoopCheckSection(facts);
+}
+
+function formatLoopCheckSection(facts: FixFacts): string[] {
     return [
         "",
         "## Debt check",

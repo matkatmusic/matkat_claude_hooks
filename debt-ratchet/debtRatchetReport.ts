@@ -75,6 +75,14 @@ function addFileDebt(report: RepoDebtReport, filePath: string, debt: FileDebt, m
         report.debtLines.push(buildDebtLine(debt.file, [...debt.lines, ...longCommentLines]));
 }
 
+// lineCount 0: a file that does not parse cannot be split before its repair.
+function addParseDebt(report: RepoDebtReport, filePath: string): void {
+    const message = { line: 1, column: 1, message: "invalid-syntax the file does not parse" };
+    report.fileDebtCounts[filePath] = 1;
+    report.details[filePath] = { eslintLines: [1], eslintMessages: [message], longCommentLines: [], lineCount: 0, missingTest: false };
+    report.debtLines.push(buildDebtLine(filePath, [1]));
+}
+
 function computeRepoDebts(repoRoot: string, files: string[], shouldFix: boolean): (FileDebt | undefined)[] {
     for (let i = 0; i < files.length; i++)
         applyReflowToFile(files[i], shouldFix);
@@ -100,6 +108,11 @@ function collectRepoDebt(repoRoot: string, files: string[], maxFileLines: number
             report.exportedFunctionsToRename.push({ path: parsedFiles[i], functionName });
         // addFileDebt(report, files[i], debt, maxFileLines, shouldFix);
         addFileDebt(report, parsedFiles[i], debt, maxFileLines, shouldFix);
+    }
+    for (const filePath of files) {
+        const isParsed = parsedFiles.includes(filePath);
+        if (!isParsed)
+            addParseDebt(report, filePath);
     }
     return report;
 }
@@ -134,11 +147,13 @@ async function main(): Promise<void> {
     // File names come first: while one is bad, no other check runs and no file changes.
     // const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
     // The clear-debt-ratchet loop skips the name check when each bad name is stuck.
-    const hasBadFileNames = process.argv[2] !== "--skip-file-names" && await writeFileNameLayer(files, repoRoot);
+    // const hasBadFileNames = process.argv[2] !== "--skip-file-names" && await writeFileNameLayer(files, repoRoot);
+    const hasBadFileNames = !process.argv.includes("--skip-file-names") && await writeFileNameLayer(files, repoRoot);
     if (hasBadFileNames)
         process.exit(0);
     const maxFileLines = Number(getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
-    const report = collectRepoDebt(repoRoot, files, maxFileLines, process.argv[2] !== "--read-only");
+    // const report = collectRepoDebt(repoRoot, files, maxFileLines, process.argv[2] !== "--read-only");
+    const report = collectRepoDebt(repoRoot, files, maxFileLines, !process.argv.includes("--read-only"));
     const ledger = buildLedger(report.fileDebtCounts);
     const logPath = writeDebtLog(repoRoot, ledger, report);
     printDebtReport(ledger.total, report, maxFileLines, logPath);

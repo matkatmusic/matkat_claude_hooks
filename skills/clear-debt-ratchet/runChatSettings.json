@@ -1,0 +1,17 @@
+{
+    "enabledPlugins": {
+        "context-mode@context-mode": false,
+        "typescript-lsp@claude-plugins-official": false,
+        "mattpocock-skills@mattpocock": false,
+        "plugin-dev@claude-plugins-official": false,
+        "typesafe@typesafe-ai": false,
+        "pstack@cursor-plugins": false,
+        "jfredToolsPlugin@inline": false,
+        "jot@inline": false,
+        "agent-skills@inline": false,
+        "taskTools@inline": false,
+        "ask-dont-dump@inline": false,
+        "anything-for-me@inline": false,
+        "prompt-intent@inline": false
+    }
+}

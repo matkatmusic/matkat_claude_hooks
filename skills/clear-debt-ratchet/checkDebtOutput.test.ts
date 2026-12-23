@@ -13,6 +13,13 @@ test("test_a_file_that_does_not_parse_exits_1", () => {
     assert.ok(result.stdout.includes("does not parse"), result.stdout);
 });
 
+test("test_the_json_flag_prints_each_item_with_its_group", () => {
+    const folder = createFolder({ "sample.py": "def (:\n" });
+    const result = executeDebtCheck("--all", "--json", `${folder}/sample.py`);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.equal(JSON.parse(result.stdout)[0].group, "unparsed");
+});
+
 test("test_a_file_with_only_a_long_comment_prints_its_line_and_not_its_text", () => {
     const longComment = `# ${"word ".repeat(30).trim()}`;
     const folder = createFolder({ "sample.py": `def getOne():\n    ${longComment}\n    return 1\n` });

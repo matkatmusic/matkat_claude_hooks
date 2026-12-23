@@ -1,3 +1,5 @@
+import { appendFileSync } from "node:fs";
+import { getDispatcherDirectory } from "../../shared/settings.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { isBackgroundWorkDialogOpen, isDialogOpen, isMessageInInputBox } from "./chatScreen.ts";
 import { isChatProcessEnded, listPaneLines } from "./chatPane.ts";
@@ -20,6 +22,14 @@ function sendPasteToPane(pane: string, text: string): void {
     tmux_lib.run(["tmux", "paste-buffer", "-p", "-d", "-b", bufferName, "-t", pane], { capture_output: true, text: true, check: true });
 }
 
+// The screen shows why no input box was found. Git ignores this log.
+function writeScreenToSwapLog(pane: string, chatName: string): void {
+    const sizeResult = tmux_lib.run(["tmux", "display-message", "-p", "-t", pane, "#{pane_width}x#{pane_height}"], { capture_output: true, text: true, check: true });
+    const header = `send failed for "${chatName}" in pane ${pane} of size ${sizeResult.stdout.trim()}. The screen:`;
+    const screen = tmux_lib.tmux_capturePane(pane);
+    appendFileSync(`${getDispatcherDirectory()}/claude-tmux-swap.log`, `${header}\n${screen}\n`);
+}
+
 function waitForTextInInputBox(pane: string, chatName: string, text: string): void {
     const appearPollSeconds = 0.25;
     const appearPolls = 240;
@@ -30,8 +40,10 @@ function waitForTextInInputBox(pane: string, chatName: string, text: string): vo
             break;
         tmux_lib.sleep(appearPollSeconds);
     }
-    if (!textIsInInputBox)
+    if (!textIsInInputBox) {
+        writeScreenToSwapLog(pane, chatName);
         throw new Error(`the text did not appear in the input box of "${chatName}"`);
+    }
 }
 
 function waitForInputBoxToSubmit(pane: string, chatName: string, text: string): boolean {

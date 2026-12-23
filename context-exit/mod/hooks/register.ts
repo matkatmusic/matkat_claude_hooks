@@ -3,6 +3,7 @@ import { logAndRethrowHookFailure, wrapNextForDebugLog } from './logHookFailure'
 import { getPluginName, getToastMilliseconds, getDispatcherDir, isEventEnabled, readValue } from './dispatchSettings';
 import { isSingleChatPromptBlocked } from './singleChatSwap';
 import { launchSwapOnStop } from './swapOnStop';
+import { launchModSendTimer } from './modSender';
 
 type TurnCompleteEvent = Parameters<Hook<'turn.complete'>>[1];
 
@@ -42,6 +43,12 @@ const writeStopHooksOffMarkerOnHandoffPrompt: Hook<'prompt.submit'> = async ($, 
     await $.fs.write(await getStopHooksOffMarkerPath($), '');
     HandoffTurn.getInstance().isActive = true;
     return next(e);
+};
+
+const launchModSendOnSessionStart: Hook<'session.start'> = async ($, e, next) => {
+    const started = await next(e);
+    launchModSendTimer($);
+    return started;
 };
 
 async function removeStopHooksOffMarkerAfterHandoffTurn($: EngineInterface, e: TurnCompleteEvent): Promise<void> {
@@ -128,4 +135,5 @@ export const register: Register = on => {
     on('prompt.submit', logTurnOffStopHooksOnHandoffPrompt).catch(logAndRethrowHookFailure);
     on('turn.complete', reportContextUsageOnTurnCompleteWithDebugLog).catch(logAndRethrowHookFailure);
     on('classic.Stop', launchSwapOnStopWithDebugLog).catch(logAndRethrowHookFailure);
+    on('session.start', launchModSendOnSessionStart).catch(logAndRethrowHookFailure);
 };

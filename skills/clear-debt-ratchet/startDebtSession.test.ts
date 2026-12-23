@@ -6,7 +6,7 @@ test("test_launchDebtSession_calls_the_steps_in_order", () => {
     // Scenario: a valid count starts a session.  Step 1: launch with recording steps.
     const launched = launchWithRecordingSteps(3);
     // Step 2: the steps ran in the order of the job.
-    const expectedOrder = ["findGitRoot", "isSessionTaken", "launchClaudeTmux", "findOverseerPane", "waitForChatReady", "sendTextToChat", "spawnWatcher"];
+    const expectedOrder = ["findGitRoot", "isSessionTaken", "launchClaudeTmux", "openWalkerLogPane", "findOverseerPane", "waitForChatReady", "sendTextToChat", "spawnWatcher"];
     assert.deepEqual(listCallNames(launched.calls), expectedOrder);
 });
 

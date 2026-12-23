@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags } from "./singleChat.ts";
+import { parseSingleChatArguments, buildSingleChatName, buildSingleChatEnvironmentFlags, RUN_VALUE_NAMES } from "./singleChat.ts";
 import { parseArgumentsWithoutName, parseArgumentsWithUnknownFlag, parseArgumentsWithNegativeHelperCount, parseArgumentsWithTextHelperCount } from "./singleChatTestHelpers.ts";
 
 test("test_parseSingleChatArguments_returns_the_given_name", () => {
@@ -69,6 +69,10 @@ test("test_buildSingleChatName_joins_the_name_and_the_number", () => {
     // Scenario: a session name and a chat number.  Step: build the name. Check the space join.
     assert.equal(buildSingleChatName("bed", 2), "bed 2");
 });
+
+// A test run inside a debt run chat holds the run values.
+for (const runValueName of RUN_VALUE_NAMES)
+    delete process.env[runValueName];
 
 test("test_buildSingleChatEnvironmentFlags_returns_four_pairs", () => {
     // Scenario: four values and an empty swap percent.  Step: build the flags. Check four -e pairs.

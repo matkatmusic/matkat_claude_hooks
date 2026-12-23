@@ -93,8 +93,14 @@ def addFileTests(suite: unittest.TestSuite, testPath: Path) -> None:
             addPlainClassTests(suite, value)
 
 
-def addFolderTests(suite: unittest.TestSuite, testFolder: Path) -> None:
-    testPaths = sorted(testFolder.glob("test_*.py"))
+def addFolderTests(suite: unittest.TestSuite, testFolder: Path, fileNames: list[str]) -> None:
+    # testPaths = sorted(testFolder.glob("test_*.py"))
+    # With no file name, each test file of the folder runs.
+    testPaths = []
+    for name in fileNames:
+        testPaths.append(testFolder / name)
+    if not testPaths:
+        testPaths = sorted(testFolder.glob("test_*.py"))
     # Every file is imported first: a TestCase of a later file can inherit from a class.
     for testPath in testPaths:
         importlib.import_module(testPath.stem)
@@ -107,7 +113,8 @@ def main() -> None:
     sys.path.insert(0, str(testFolder))
     sys.path.insert(1, os.getcwd())
     suite = unittest.TestSuite()
-    addFolderTests(suite, testFolder)
+    # addFolderTests(suite, testFolder)
+    addFolderTests(suite, testFolder, sys.argv[2:])
     runner = unittest.TextTestRunner()
     result = runner.run(suite)
     isPassed = result.wasSuccessful()

@@ -1,3 +1,4 @@
+import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatCheckSection } from "./formatCheckSection.ts";
 import { formatTestKeepSection } from "./formatDebtCheck.ts";
@@ -23,6 +24,24 @@ function getTestRunRuleLines(): string[] {
     ];
 }
 
+// checkJob.ts runs the Python tests of a picks job, so the helper gets no order to run them.
+function getProgramTestRuleLines(): string[] {
+    return [
+        "",
+        "When a test that you wrote fails, repair the test. Do not change what the source code does to make a new test pass.",
+        "When a test from before your edit fails now, your edit has a fault. Repair your edit.",
+        "Do not commit and do not stage.",
+        "Do not overwrite or remove a file that you did not make in this job. When a file that you must write already exists, stop and say so in your report.",
+    ];
+}
+
+function getTestRuleLinesOfJob(facts: FixFacts): string[] {
+    const isRunByProgram = facts.asksForPicks === true && isPythonFile(facts.sourcePath);
+    if (isRunByProgram)
+        return getProgramTestRuleLines();
+    return getTestRunRuleLines();
+}
+
 export function formatFixPrompt(facts: FixFacts): string {
     const lines = formatEditedFileLines(facts);
     lines.push(
@@ -35,7 +54,8 @@ export function formatFixPrompt(facts: FixFacts): string {
         // ...formatNewTestSection(facts), ...formatDebtCheckSection(facts.checkCommand, facts.sourcePath),
         ...formatNewTestSection(facts), ...formatCheckSection(facts),
         ...formatTestKeepSection(), ...getPythonTestKeepLines(facts),
-        ...getTestRunRuleLines(),
+        // ...getTestRunRuleLines(),
+        ...getTestRuleLinesOfJob(facts),
     );
     return `${lines.join("\n")}\n`;
 }

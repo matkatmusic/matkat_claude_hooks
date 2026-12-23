@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { wrapShellWord } from "../shared/chatSwap.ts";
@@ -6,6 +6,9 @@ import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { readTmuxOutput } from "./singleChatTracker.ts";
 
 export interface SingleChatSwapRecord { newChatName: string; newPane: string; isNewChatReady: boolean }
+
+// The values of a debt run chat. A chat without them starts as usual.
+export const RUN_VALUE_NAMES = ["CLAUDE_TMUX_CHAT_FLAGS", "CLAUDE_TMUX_REPORTS", "CLAUDE_HOOKS_WALKER_INLINE_LIMIT", "CLAUDE_CODE_DISABLE_CLAUDE_MDS", "CLAUDE_CODE_DISABLE_ADVISOR_TOOL"];
 
 export function parseSingleChatArguments(args: string[], defaultModel: string): { name: string; model: string; helperCount: number } {
     const parsed = parseArgs({
@@ -35,6 +38,11 @@ export function buildSingleChatEnvironmentFlags(name: string, chatNumber: number
     const hasSwapPercent = swapPercent !== "";
     if (hasSwapPercent)
         environmentFlags.push("-e", `CLAUDE_TMUX_SWAP_PERCENT=${swapPercent}`);
+    for (const runValueName of RUN_VALUE_NAMES) {
+        const runValue = process.env[runValueName];
+        if (runValue !== undefined)
+            environmentFlags.push("-e", `${runValueName}=${runValue}`);
+    }
     return environmentFlags;
 }
 
@@ -43,12 +51,18 @@ export function removeSingleChatEnvironmentFromSession(pane: string, environment
         if (environmentFlag !== "-e") {
             const variableName = environmentFlag.slice(0, environmentFlag.indexOf("="));
             readTmuxOutput(["set-environment", "-t", pane, "-r", variableName]);
+            // A tmux server that this start created holds the run values for all its sessions.
+            if (RUN_VALUE_NAMES.includes(variableName))
+                readTmuxOutput(["set-environment", "-g", "-u", variableName]);
         }
     }
 }
 
 export function buildSingleChatPaneCommand(chatName: string, model: string, startingText: string): string {
     let claudeCommand = `claude --name ${wrapShellWord(chatName)} --model ${wrapShellWord(model)}`;
+    const chatFlags = process.env.CLAUDE_TMUX_CHAT_FLAGS;
+    if (chatFlags !== undefined)
+        claudeCommand += ` ${chatFlags}`;
     if (startingText !== "")
         claudeCommand += ` -- ${wrapShellWord(startingText)}`;
     return `zsh -ic ${wrapShellWord(claudeCommand)}`;
@@ -98,7 +112,21 @@ export function buildSavedChatValuesPath(dispatcherDirectory: string, sessionId:
 export function writeSavedChatValues(savedValuesPath: string, environment: NodeJS.ProcessEnv): void {
     const { CLAUDE_TMUX_NAME, CLAUDE_TMUX_CHAT_NUMBER, CLAUDE_TMUX_MODEL, CLAUDE_TMUX_WORK_DIRECTORY, CLAUDE_TMUX_SWAP_PERCENT } = environment;
     mkdirSync(dirname(savedValuesPath), { recursive: true });
-    writeFileSync(savedValuesPath, JSON.stringify({ CLAUDE_TMUX_NAME, CLAUDE_TMUX_CHAT_NUMBER, CLAUDE_TMUX_MODEL, CLAUDE_TMUX_WORK_DIRECTORY, CLAUDE_TMUX_SWAP_PERCENT }, null, 2));
+    const savedValues: Record<string, string | undefined> = { CLAUDE_TMUX_NAME, CLAUDE_TMUX_CHAT_NUMBER, CLAUDE_TMUX_MODEL, CLAUDE_TMUX_WORK_DIRECTORY, CLAUDE_TMUX_SWAP_PERCENT };
+    for (const runValueName of RUN_VALUE_NAMES)
+        savedValues[runValueName] = environment[runValueName];
+    writeFileSync(savedValuesPath, JSON.stringify(savedValues, null, 2));
+}
+
+// The swap script runs under the tmux server, so it does not inherit the run values of the old chat.
+export function applySavedRunValues(savedValuesPath: string, environment: NodeJS.ProcessEnv): void {
+    if (!existsSync(savedValuesPath))
+        return;
+    const savedValues = JSON.parse(readFileSync(savedValuesPath, "utf8"));
+    for (const runValueName of RUN_VALUE_NAMES) {
+        if (savedValues[runValueName] !== undefined)
+            environment[runValueName] = savedValues[runValueName];
+    }
 }
 
 export function validateSwapPercentText(swapPercentText: string | undefined): void {

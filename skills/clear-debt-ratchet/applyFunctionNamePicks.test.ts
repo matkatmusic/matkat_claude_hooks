@@ -59,6 +59,26 @@ test("test_a_new_name_without_a_verb_is_listed_as_refused_and_the_files_stay", (
     assert.equal(readRepoFile(repo, "b.ts"), getFixtureFiles()["b.ts"]);
 });
 
+test("test_an_empty_new_name_and_a_longer_word_than_a_verb_are_listed_as_refused", () => {
+    const repo = createFixtureRepo();
+    // 'getter' starts with the letters of get, but get is not a word of its own there
+    const run = executeFunctionPicks(repo, [
+        { path: `${repo}/a.ts`, oldName: "getValue", newName: "" },
+        { path: `${repo}/a.ts`, oldName: "getValue", newName: "getter" },
+    ]);
+    assert.equal(run.status, 0, run.stderr);
+    // all picks are refused, so no file changes
+    assert.equal(readFunctionPicksOutput(run).refused.length, 2);
+    assert.equal(readRepoFile(repo, "a.ts"), getFixtureFiles()["a.ts"]);
+});
+
+test("test_a_new_name_equal_to_the_old_name_is_listed_as_refused", () => {
+    const repo = createFixtureRepo();
+    const run = executeFunctionPicks(repo, [{ path: `${repo}/a.ts`, oldName: "getValue", newName: "getValue" }]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readFunctionPicksOutput(run).refused.length, 1);
+});
+
 test("test_a_new_name_that_the_file_already_has_is_listed_as_refused", () => {
     const repo = createFixtureRepo();
     // a.ts already has getOther

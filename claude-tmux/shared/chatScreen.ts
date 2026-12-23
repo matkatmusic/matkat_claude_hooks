@@ -8,6 +8,10 @@ function findLastPromptLineIndex(lines: string[]): number {
         const lineStartsWithPrompt = lines[lineIndex].trimStart().startsWith("❯");
         if (lineStartsWithPrompt)
             return lineIndex;
+        // a long text scrolls the prompt mark out, and the top border says how many lines are above
+        const lineIsScrolledBoxBorder = /^─+ ↑ \d+ more /.test(lines[lineIndex]);
+        if (lineIsScrolledBoxBorder)
+            return lineIndex;
     }
     return -1;
 }

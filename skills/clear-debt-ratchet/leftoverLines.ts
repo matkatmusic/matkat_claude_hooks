@@ -24,11 +24,13 @@ function containsOldPythonName(line: string, oldPythonStems: Set<string>): boole
     // "import name" inside a quote is code that runs later. A live import line is reported by the import step.
     // const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(\w+)\.py(?!\w)/g;
     // The look-behind keeps a long word from costing a scan at each letter.
-    const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(?<!\w)(\w+)\.py(?!\w)/g;
-    for (const [, moduleName, fileStem] of line.matchAll(pythonNamePattern)) {
-        const isOldModuleName = oldPythonStems.has(moduleName);
-        if (isOldModuleName)
-            return true;
+    // Off: the module name part. The rename now replaces a module name in each code file.
+    // const pythonNamePattern = /(?:["'][^"']*\b(?:import|from) |["'/.]|-m )(\w+)(?!\w)|(?<!\w)(\w+)\.py(?!\w)/g;
+    const pythonNamePattern = /(?<!\w)(\w+)\.py(?!\w)/g;
+    for (const [, fileStem] of line.matchAll(pythonNamePattern)) {
+        // const isOldModuleName = oldPythonStems.has(moduleName);
+        // if (isOldModuleName)
+        //     return true;
         const isOldFileStem = oldPythonStems.has(fileStem);
         if (isOldFileStem)
             return true;

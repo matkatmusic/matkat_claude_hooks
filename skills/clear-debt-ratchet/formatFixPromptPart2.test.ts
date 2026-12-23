@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { collectFixFacts } from "./buildFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { createRepo, createDetail, createSourceFacts } from "./formatFixPromptTestHelpers.ts";
+import { createFixFacts } from "./formatPythonFixSectionsTestHelpers.ts";
 
 // Off: a fix helper must resolve a flagged exported name, see exportedFunctionsToName.test.ts.
 
@@ -15,6 +16,26 @@ import { createRepo, createDetail, createSourceFacts } from "./formatFixPromptTe
 //     assert.ok(prompt.includes("line 3, column 7: Unexpected any."));
 //     assert.ok(prompt.includes(`${repo}/a.ts`));
 // });
+
+test("test_a_picks_prompt_of_a_python_file_gives_no_test_run_order", () => {
+    const prompt = formatFixPrompt(createFixFacts({ asksForPicks: true }));
+    assert.equal(prompt.includes("run that test file alone"), false);
+});
+
+test("test_a_picks_prompt_of_a_python_test_file_gives_no_test_run_order", () => {
+    const prompt = formatFixPrompt(createFixFacts({ asksForPicks: true, sourcePath: "/repo/test_a.py" }));
+    assert.equal(prompt.includes("run that test file alone"), false);
+});
+
+test("test_a_picks_prompt_of_a_typescript_file_keeps_the_test_run_order", () => {
+    const prompt = formatFixPrompt(createFixFacts({ asksForPicks: true, sourcePath: "/repo/a.ts" }));
+    assert.equal(prompt.includes("run that test file alone"), true);
+});
+
+test("test_a_prompt_without_picks_of_a_python_file_keeps_the_test_run_order", () => {
+    const prompt = formatFixPrompt(createFixFacts({}));
+    assert.equal(prompt.includes("run that test file alone"), true);
+});
 
 test("test_long_comment_lines_are_read_from_the_file_unchanged", () => {
     // Line 2 holds a backtick and ${.

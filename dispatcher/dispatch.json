@@ -93,7 +93,8 @@
       "CLAUDE_HOOKS_CLAUDE_TMUX_HELPERS_CREATED_NOTICE": "helpers have been created.  use them for work instead of your own subagents:  {helperHandles}",
       "CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_SUPERVISOR_PROMPT": "[claude-tmux] your supervisor is {supervisorHandle}. send your reports and questions to it. if it is gone, use the ListAgents tool to find the newest {supervisorBaseName} chat.",
       "CLAUDE_HOOKS_CLAUDE_TMUX_MAIN_TEAM_RULE": "[claude-tmux] You are the supervisor of the team {baseName}. Your helpers are the live chats named \"{baseName} helper N\". Use the ListAgents tool to find them. Send them work instead of starting your own subagents.",
-      "CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE": "[claude-tmux] You are a helper of the team {baseName}. Your supervisor is the live chat named \"{baseName} N\" with the highest N. Use the ListAgents tool to find it. Send your reports and questions to it."
+      "CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE": "[claude-tmux] You are a helper of the team {baseName}. Your supervisor is the live chat named \"{baseName} N\" with the highest N. Use the ListAgents tool to find it. Send your reports and questions to it.",
+      "CLAUDE_HOOKS_CLAUDE_TMUX_RUN_HELPER_RULE": "[claude-tmux] You are a helper of the team {baseName}. Send no message to other chats. The program records the result of each job."
     },
     "ask-dont-dump": { "useTypesafe": false, "typesafeQuestions": "hooks/typesafeQuestions.json" },
     "planFileReminder": {

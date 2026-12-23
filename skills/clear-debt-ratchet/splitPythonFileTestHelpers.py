@@ -19,7 +19,38 @@ def executeSplit(folder: Path, names: list[str], maxFileLines: int) -> str | Non
     run = subprocess.run(
         command, input=json.dumps(request), capture_output=True, text=True, check=True
     )
-    return json.loads(run.stdout)["newPath"]
+    # return json.loads(run.stdout)["newPath"]
+    newPaths = json.loads(run.stdout)["newPaths"]
+    return newPaths[0] if newPaths else None
+
+
+def formatTwoFunctions() -> str:
+    return "def first():\n    return 1\n\n\ndef last():\n    return 2\n"
+
+
+def formatMainBlockTests(otherLine: str) -> str:
+    tests = "def test_first():\n    assert 1\n\n\ndef test_last():\n    assert 2\n\n\n"
+    calls = '    test_first()\n    test_last()\n    print("all tests passed")\n'
+    return tests + 'if __name__ == "__main__":\n' + otherLine + calls
+
+
+def splitMainBlock(block: str, maxFileLines: int = 7) -> str | None:
+    tests = "def test_first():\n    assert 1\n\n\ndef test_last():\n    assert 2\n\n\n"
+    source = tests + 'if __name__ == "__main__":\n' + block
+    # the import fails the test when the cut leaves a syntax error
+    newPath, _ = splitMod({"mod.py": source}, maxFileLines, "import mod")
+    return newPath
+
+
+def formatStayingClass() -> str:
+    # a class never moves
+    return "class Stays:\n    a = 1\n    b = 2\n    c = 3\n"
+
+
+def assertRefused(sources: dict[str, str], maxFileLines: int) -> None:
+    newPath, newSources = splitMod(sources, maxFileLines)
+    assert newPath is None
+    assert newSources == sources
 
 
 def readSources(folder: Path) -> dict[str, str]:

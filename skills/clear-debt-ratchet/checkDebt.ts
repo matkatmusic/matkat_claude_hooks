@@ -88,11 +88,20 @@ function listPaths(programArguments: string[]): string[] {
         const isKindFlag = programArgument === "--kind";
         const isKindWord = programArguments[index - 1] === "--kind";
         const isAllFlag = programArgument === "--all";
-        const isFlag = isKindFlag || isKindWord || isAllFlag;
+        const isJsonFlag = programArgument === "--json";
+        // const isFlag = isKindFlag || isKindWord || isAllFlag;
+        const isFlag = isKindFlag || isKindWord || isAllFlag || isJsonFlag;
         if (!isFlag)
             paths.push(programArgument);
     }
     return paths;
+}
+
+// checkJob.ts reads the items as JSON: the group of an item is safer than its text.
+function formatOutputLines(batch: CheckItem[], waitingCount: number, isJson: boolean): string[] {
+    if (isJson)
+        return [JSON.stringify(batch)];
+    return formatBatch(batch, waitingCount);
 }
 
 async function printCheck(programArguments: string[]): Promise<number> {
@@ -108,7 +117,8 @@ async function printCheck(programArguments: string[]): Promise<number> {
     // undefined keeps the limit of one batch
     const messageLimit = programArguments.includes("--all") ? Number.POSITIVE_INFINITY : undefined;
     const { batch, waitingCount } = selectBatch(items, messageLimit);
-    for (const line of formatBatch(batch, waitingCount))
+    // for (const line of formatBatch(batch, waitingCount))
+    for (const line of formatOutputLines(batch, waitingCount, programArguments.includes("--json")))
         console.log(line);
     return batch.length > 0 ? 1 : 0;
 }

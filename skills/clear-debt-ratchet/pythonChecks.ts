@@ -1,4 +1,5 @@
 // Runs the type check of the Python files that the debt ratchet scans.
+import { existsSync } from "node:fs";
 import { relative } from "node:path";
 import { getPythonCommand } from "../../debt-ratchet/debtPython.ts";
 // import { getPythonCommand, listUnparsedPythonPaths } from "../../debt-ratchet/debtPython.ts";
@@ -42,8 +43,18 @@ export function parsePyrightErrors(repoRoot: string, output: string): TypeCheckE
     return typeErrors;
 }
 
+// Without this, pyright reads the packages of the python on PATH, not of the project.
+function listEnvironmentArguments(repoRoot: string): string[] {
+    const projectPython = `${repoRoot}/.venv/bin/python`;
+    const hasNoEnvironment = !existsSync(projectPython);
+    if (hasNoEnvironment)
+        return [];
+    return ["--pythonpath", projectPython];
+}
+
 export async function executePyrightCheck(repoRoot: string, pythonPaths: string[]): Promise<TypeCheckError[]> {
-    const command = ["pyright", "--outputjson", ...pythonPaths];
+    // const command = ["pyright", "--outputjson", ...pythonPaths];
+    const command = ["pyright", "--outputjson", ...listEnvironmentArguments(repoRoot), ...pythonPaths];
     const child = Bun.spawn(command, { cwd: repoRoot, stdout: "pipe", stderr: "pipe" });
     const readings = [new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited] as const;
     const [output, errorOutput, exitCode] = await Promise.all(readings);

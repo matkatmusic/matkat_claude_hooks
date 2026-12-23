@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import { buildSingleChatName } from "../../claude-tmux/individualSession/singleChat.ts";
+import { wrapShellWord } from "../../claude-tmux/shared/chatSwap.ts";
 import { formatShellWord } from "../../diagramWalker/formatShellWord.ts";
 import { createRealDebtSessionSteps, type DebtSessionSteps } from "./debtSessionSteps.ts";
 
@@ -53,6 +54,25 @@ export function buildOverseerPrompt(sessionName: string, gitRoot: string, helper
     ].join("\n");
 }
 
+// The start words of a debt pool run. Not in use yet: the diagram of getMainDiagramPath needs SendMessage and ListAgents.
+export function buildRunChatEnvironmentWords(): string[] {
+    const settingsPath = join(import.meta.dirname, "runChatSettings.json");
+    return [
+        "env",
+        `CLAUDE_TMUX_CHAT_FLAGS=--strict-mcp-config --tools Bash,Read,Edit,Write,Skill --settings ${wrapShellWord(settingsPath)}`,
+        "CLAUDE_TMUX_REPORTS=off",
+        "CLAUDE_HOOKS_WALKER_INLINE_LIMIT=25000",
+        "CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
+        "CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1",
+    ];
+}
+
+// The log pane opens before the first walker call, because it empties the log.
+function launchSessionWithLogPane(steps: DebtSessionSteps, sessionName: string, helperCount: number, gitRoot: string): void {
+    steps.launchClaudeTmux(buildClaudeTmuxCommand(sessionName, helperCount), gitRoot);
+    steps.openWalkerLogPane(sessionName, gitRoot);
+}
+
 export function launchDebtSession(helperCountInput: number | string, steps: DebtSessionSteps): string {
     const helperCount = validateHelperCount(helperCountInput);
     const gitRoot = steps.findGitRoot();
@@ -60,7 +80,7 @@ export function launchDebtSession(helperCountInput: number | string, steps: Debt
     const isSessionTaken = steps.isSessionTaken(sessionName);
     if (isSessionTaken)
         throw new Error(`The tmux session ${sessionName} already exists`);
-    steps.launchClaudeTmux(buildClaudeTmuxCommand(sessionName, helperCount), gitRoot);
+    launchSessionWithLogPane(steps, sessionName, helperCount, gitRoot);
     const overseerPane = steps.findOverseerPane(sessionName);
     const overseerChatName = buildSingleChatName(sessionName, 1);
     steps.waitForChatReady(overseerPane, overseerChatName);

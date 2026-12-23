@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 // Renames files of a file name debt log, fixes old names in text, prints leftover live lines.
+import { isUtf8 } from "node:buffer";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, relative } from "node:path";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 // import { addPutBackGroups, removePutBackUnits } from "./failedRenames.ts";
-import { formatImportText } from "./importText.ts";
+// import { formatImportText } from "./importText.ts";
+import { formatCodeText, isCodeFile, listStemMaps, type StemMaps } from "./wholeWordRename.ts";
 // import { readLapState } from "./lapState.ts";
 import { listLeftoverLines } from "./leftoverLines.ts";
 import { readDebtPaths, type DebtLog } from "./orderDebtFixes.ts";
@@ -18,7 +20,14 @@ import { splitUnitsByNameClash } from "./splitUnitsByNameClash.ts";
 import { listRepoFiles, readGitLines, readRepoRoot } from "./repoFiles.ts";
 
 // function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>): string {
-function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>, ambiguousBaseNames: Set<string>): string {
+// Writing such a file back would change its bytes, so its names stay and the file is listed.
+function addUnreadFile(changes: RepoChanges, filePath: string, text: string, stems: StemMaps): void {
+    const holdsOldName = formatCodeText(filePath, text, stems) !== text;
+    if (holdsOldName)
+        changes.leftovers.push(`leftover: ${filePath} is not UTF-8 text. Its names were not changed.`);
+}
+
+function formatNewText(filePath: string, repoRoot: string, text: string, renames: Map<string, string>, newBaseNames: Map<string, string>, repoRoots: Map<string, string>, ambiguousBaseNames: Set<string>, stems: StemMaps): string {
     // const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
     // const isScript = scriptPattern.test(filePath);
     // const importedText = isScript ? formatImportText(filePath, text, renames) : text;
@@ -34,15 +43,21 @@ function formatNewText(filePath: string, repoRoot: string, text: string, renames
     // return formatPathText(filePath, repoRoot, holderRootText, renames, newBaseNames);
     // const isBinary = text.includes("\u0000");
     // A byte that is not valid text reads as U+FFFD, so writing the text back would change the file.
+    // User ruling: a code file gets one whole word replace, strings and comments included.
+    // A code file here is valid UTF-8, so its U+FFFD is a real letter.
+    const isCode = isCodeFile(filePath);
+    if (isCode && !text.includes("\u0000"))
+        return formatCodeText(filePath, text, stems);
     const isBinary = text.includes("\u0000") || text.includes("\uFFFD");
     if (isBinary)
         return text;
     const holderRoot = readRepoRoot(dirname(filePath), repoRoots);
-    // One pass over the written names first: the import step then reads the new names, which it does not know as old names.
-    const pathedText = formatPathText(filePath, repoRoot, text, renames, newBaseNames, ambiguousBaseNames, holderRoot);
-    const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
-    const isScript = scriptPattern.test(filePath);
-    return isScript ? formatImportText(filePath, pathedText, renames) : pathedText;
+    // // One pass over the written names first: the import step then reads the new names, which it does not know as old names.
+    // const pathedText = formatPathText(filePath, repoRoot, text, renames, newBaseNames, ambiguousBaseNames, holderRoot);
+    // const scriptPattern = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+    // const isScript = scriptPattern.test(filePath);
+    // return isScript ? formatImportText(filePath, pathedText, renames) : pathedText;
+    return formatPathText(filePath, repoRoot, text, renames, newBaseNames, ambiguousBaseNames, holderRoot);
 }
 
 export interface RepoChanges {
@@ -109,6 +124,7 @@ function addLeftoverLinesToChanges(changes: RepoChanges, filePath: string, repoR
 function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pythonSources: Map<string, string>): RepoChanges {
     const oldStems = listOldStems(renames);
     const newBaseNames = listNewBaseNames(renames);
+    const stems = listStemMaps(renames);
     const changes: RepoChanges = { newTexts: new Map(), leftovers: [], commentLineCount: 0 };
     const repoRoots = new Map<string, string>();
     const repoFiles = listRepoFiles(repoRoot);
@@ -120,13 +136,18 @@ function collectRepoChanges(repoRoot: string, renames: Map<string, string>, pyth
     for (const filePath of repoFiles) {
         // const isInDependencyFolder = dependencyFolderPattern.test(relative(repoRoot, filePath));
         // if (isInDependencyFolder)
-        //     continue;
+        // continue;
         const isLockFile = lockFilePattern.test(filePath);
         if (isLockFile)
             continue;
         const text = readFileSync(filePath, "utf8");
+        const isUnreadCode = isCodeFile(filePath) && !isUtf8(readFileSync(filePath));
+        if (isUnreadCode) {
+            addUnreadFile(changes, filePath, text, stems);
+            continue;
+        }
         // const newText = formatNewText(filePath, repoRoot, text, renames, newBaseNames, repoRoots);
-        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots, ambiguousBaseNames);
+        const newText = formatNewText(filePath, repoRoot, pythonSources.get(filePath) ?? text, renames, newBaseNames, repoRoots, ambiguousBaseNames, stems);
         const isChanged = newText !== text;
         if (isChanged)
             changes.newTexts.set(filePath, newText);
@@ -155,15 +176,40 @@ function readFileNameLog(logPath: string): DebtLog {
     return log;
 }
 
+// A Python import of a case only rename is bare code, so only the structure reading code can find its uses.
+function listCaseOnlyPythonRenames(renames: Map<string, string>): Map<string, string> {
+    const caseRenames = new Map<string, string>();
+    for (const [oldPath, newPath] of renames) {
+        const isCaseOnly = oldPath.toLowerCase() === newPath.toLowerCase();
+        const isCasePython = isCaseOnly && isPythonFile(oldPath);
+        if (isCasePython)
+            caseRenames.set(oldPath, newPath);
+    }
+    return caseRenames;
+}
+
+// stderr goes to walker.log, so stdout and the chat text stay as they are.
+function reportChangedLines(shownPath: string, oldText: string, newText: string): void {
+    const oldLines = oldText.split("\n");
+    for (const [index, line] of newText.split("\n").entries()) {
+        if (line !== oldLines[index])
+            console.error(`renamed: ${shownPath}:${index + 1}: ${line.trim().slice(0, 160)}`);
+    }
+}
+
 export function applyRenames(repoRoot: string, renames: Map<string, string>): RepoChanges {
     validateNewNames(renames);
     // const changes = collectRepoChanges(repoRoot, renames);
-    const python = collectPythonChanges(repoRoot, renames);
+    // const python = collectPythonChanges(repoRoot, renames);
+    const python = collectPythonChanges(repoRoot, listCaseOnlyPythonRenames(renames));
     const changes = collectRepoChanges(repoRoot, renames, python.newSources);
     changes.leftovers.push(...python.unresolvedLines);
     // Import text first: if a rename fails, a second run still renames the rest.
-    for (const [filePath, newText] of changes.newTexts)
+    for (const [filePath, newText] of changes.newTexts) {
+        const shownPath = relative(repoRoot, renames.get(filePath) ?? filePath);
+        reportChangedLines(shownPath, readFileSync(filePath, "utf8"), newText);
         writeFileSync(filePath, newText);
+    }
     for (const [oldPath, newPath] of renames)
         renameFile(oldPath, newPath);
     return changes;

@@ -3,7 +3,7 @@ import { getDispatcherDirectory, getValues, readSettings } from "../../shared/se
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { buildHandoffFilePath, fillTemplate, removeHandoffDoneMarker, removeHandoffPathMarker, sendExitToChat, sendHandoffCommandAndWaitForFile, launchChatInNewWindow, writeHandoffDoneMarker, writeHandoffPathMarker } from "../shared/chatSwap.ts";
 import { getForegroundProcessIdOfPane, isWindowOfPaneActive, selectWindowOfPane, waitForChatReady, waitForIdleChat, waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
-import { buildSavedChatValuesPath, buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
+import { applySavedRunValues, buildSavedChatValuesPath,buildSingleChatEnvironmentFlags, buildSingleChatName, buildSingleChatPaneCommand, buildSwapRecordPath, writeSwapRecord } from "./singleChat.ts";
 import { openTrackerOfPane, updateTrackerWithNextChatNumber } from "./singleChatTracker.ts";
 
 type SettingsValues = ReturnType<typeof getValues>;
@@ -94,6 +94,7 @@ function main(): void {
     const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
     const swapPlan = createSwapPlan(swapArguments, values);
     const handoffFilePath = createHandoffOfOldChat(swapPlan, values);
+    applySavedRunValues(buildSavedChatValuesPath(getDispatcherDirectory(), swapPlan.oldSessionId), process.env);
     launchNewChat(swapPlan, values, handoffFilePath);
     closeOldChat(swapPlan, values);
 }

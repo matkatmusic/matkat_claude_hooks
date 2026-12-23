@@ -31,11 +31,15 @@ export function buildTeamRuleContext(claudeTmuxName: string | undefined, mainRul
 
 function main(): void {
     const values = getValues(readSettings(getDispatcherDirectory()), "claude-tmux");
-    const teamRuleContext = buildTeamRuleContext(process.env.CLAUDE_TMUX_NAME, values["CLAUDE_HOOKS_CLAUDE_TMUX_MAIN_TEAM_RULE"], values["CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE"]);
+    const helperRuleKey = process.env.CLAUDE_TMUX_REPORTS === "off" ? "CLAUDE_HOOKS_CLAUDE_TMUX_RUN_HELPER_RULE" : "CLAUDE_HOOKS_CLAUDE_TMUX_HELPER_TEAM_RULE";
+    const teamRuleContext = buildTeamRuleContext(process.env.CLAUDE_TMUX_NAME, values["CLAUDE_HOOKS_CLAUDE_TMUX_MAIN_TEAM_RULE"], values[helperRuleKey]);
     if (teamRuleContext !== undefined) {
         const { session_id: sessionId } = JSON.parse(readFileSync(0, "utf8"));
         writeSavedChatValues(buildSavedChatValuesPath(getDispatcherDirectory(), sessionId), process.env);
-        console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: teamRuleContext } }));
+        // The overseer of a run has no SendMessage and no ListAgents, which the main rule orders.
+        const isRunOverseer = process.env.CLAUDE_TMUX_REPORTS === "off" && getTeamRole(process.env.CLAUDE_TMUX_NAME)?.role === TeamRole.Main;
+        if (!isRunOverseer)
+            console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: teamRuleContext } }));
     }
 }
 

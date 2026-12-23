@@ -8,7 +8,9 @@ import { buildHandle } from "./teamText.ts";
 import type { Team, TeamChat } from "./teamFile.ts";
 import { fillTemplate, removeHandoffDoneMarker, wrapShellWord } from "../shared/chatSwap.ts";
 import { waitForIdleChatAndClearInputBox } from "../shared/chatPane.ts";
-import { sendExitToChat, sendTextToChat } from "../shared/chatSend.ts";
+// import { sendExitToChat, sendTextToChat } from "../shared/chatSend.ts";
+import { sendExitToChat } from "../shared/chatSend.ts";
+import { sendTextThroughModOrTyping } from "../shared/chatModSend.ts";
 
 type OldChat = TeamChat & { sessionId: string };
 
@@ -81,7 +83,7 @@ function listLiveSessionNames(): string[] {
     return sessionListResult.stdout.split("\n");
 }
 
-function sendReplacedNoticesToChats(team: Team, oldChat: OldChat, job: string, values: Record<string, string>): void {
+export function sendReplacedNoticesToChats(team: Team, oldChat: OldChat, job: string, values: Record<string, string>): void {
     const newChat = findChatWithStatus(team, job, "active");
     if (newChat === undefined)
         throw new Error(`job ${job} has no active chat`);
@@ -92,7 +94,8 @@ function sendReplacedNoticesToChats(team: Team, oldChat: OldChat, job: string, v
     const liveSessionNames = listLiveSessionNames();
     const noticeChats = listReplacedNoticeChats(team, oldChat, newChat.chatName, parentTeam, childTeams, liveSessionNames, values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIRECTOR_JOB"], values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_READ_FIND_JOB"]);
     for (const noticeChat of noticeChats)
-        sendTextToChat(noticeChat.pane, noticeChat.chatName, replacedNotice, Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]));
+        // sendTextToChat(noticeChat.pane, noticeChat.chatName, replacedNotice, Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]));
+        sendTextThroughModOrTyping(getDispatcherDirectory(), noticeChat.sessionId, noticeChat.pane, noticeChat.chatName, replacedNotice, Number(values["CLAUDE_HOOKS_CLAUDE_TMUX_TEAM_DIALOG_WAIT_SECONDS"]));
 }
 
 function closeOldChat(oldChat: OldChat, values: Record<string, string>): void {
