@@ -1,0 +1,93 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_ENTER","enabled":true,"note":"needs: repoFolder, walkName"}
+  B_ENTER["helper work loop<br/>one helper chat walks this file"]
+  %% ==props==: {"blockId":"B_GET_WORK","enabled":true,"width":394,"height":56,"note":"run: bun ../../pool/takeWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>saves: workItem<br/>limit: 120"}
+  B_GET_WORK["get work for the helper from the various work queues"]
+  %% ==props==: {"blockId":"B_MARK_NO_WORK","enabled":true,"note":"run: bun ../../listAbsence.ts<br/>arg: {workItem}<br/>saves: noWork<br/>limit: 30"}
+  B_MARK_NO_WORK["Mark an empty work item"]
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true,"note":"check: noWork is empty"}
+  Q_NEW_1{{"is there any work"}}
+  Q_CHOICE_NEW_1_Y["Yes"]
+  Q_CHOICE_NEW_1_N["No"]
+  %% ==props==: {"blockId":"B_NEW_38","enabled":true,"width":218,"height":56,"note":"run: bun ../../pool/printWorkInstructions.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>saves: workInstructions<br/>limit: 120"}
+  B_NEW_38["get instructions for the work"]
+  %% ==props==: {"blockId":"B_NEW_35","enabled":true,"note":"do: Do these instructions in {repoFolder}:<br/>{workInstructions}<br/>Hand back the list of file picks as one text in the value fileNamePicks. Hand back the list of function picks as one text in the value functionNamePicks.<br/>The program reads each path in {repoFolder}. An empty list is normal for each value. Then hand back the text [].<br/>Do not ask the user. When you cannot decide, or cannot do the job, end the job: hand back the reason in one line in the value `jobFailureReason`. When you did the job, hand back the text \"none\" in `jobFailureReason`.<br/>saves: fileNamePicks, functionNamePicks, jobFailureReason"}
+  B_NEW_35["helper follows the instructions and performs the work"]
+  %% ==props==: {"blockId":"B_NEW_36","enabled":true,"note":"run: bun ../../pool/releaseWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>arg: {functionNamePicks}<br/>arg: {fileNamePicks}<br/>arg: {jobFailureReason}<br/>limit: 600"}
+  B_NEW_36["helper finishes work, writes result, and returns to helper pool"]
+  %% ==props==: {"blockId":"B_NEW_3","enabled":true,"note":"run: bun ../../pool/releaseWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>limit: 120"}
+  B_NEW_3["release helper back into pool"]
+  %% ==props==: {"blockId":"B_NEW_1","enabled":true,"note":"result: all done"}
+  B_NEW_1["all done"]
+  B_ENTER --> B_GET_WORK
+  B_GET_WORK --> B_MARK_NO_WORK
+  B_MARK_NO_WORK --> Q_NEW_1
+  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
+  Q_NEW_1 --> Q_CHOICE_NEW_1_N
+  Q_CHOICE_NEW_1_Y --> B_NEW_38
+  B_NEW_38 --> B_NEW_35
+  B_NEW_35 --> B_CHECK_JOB
+  %% ==props==: {"blockId":"B_CHECK_JOB","enabled":true,"note":"run: bun ../../pool/checkJob.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>arg: {jobFailureReason}<br/>arg: {functionNamePicks}<br/>arg: {fileNamePicks}<br/>saves: jobFailures<br/>limit: 600"}
+  B_CHECK_JOB["check the debt and the tests of the job"]
+  B_CHECK_JOB --> Q_CHECK_PASSED
+  %% ==props==: {"blockId":"Q_CHECK_PASSED","enabled":true,"note":"check: jobFailures is empty"}
+  Q_CHECK_PASSED{{"Did the job pass the check?"}}
+  Q_CHOICE_CHECK_PASSED_Y["Yes"]
+  Q_CHOICE_CHECK_PASSED_N["No"]
+  Q_CHECK_PASSED --> Q_CHOICE_CHECK_PASSED_Y
+  Q_CHECK_PASSED --> Q_CHOICE_CHECK_PASSED_N
+  Q_CHOICE_CHECK_PASSED_Y --> B_NEW_36
+  Q_CHOICE_CHECK_PASSED_N --> Q_JOB_TRIES
+  %% ==props==: {"blockId":"Q_JOB_TRIES","enabled":true,"note":"check: visits to Q_JOB_TRIES reach 3"}
+  Q_JOB_TRIES{{"Did the job fail the check 3 times?"}}
+  Q_CHOICE_JOB_TRIES_Y["Yes"]
+  Q_CHOICE_JOB_TRIES_N["No"]
+  Q_JOB_TRIES --> Q_CHOICE_JOB_TRIES_Y
+  Q_JOB_TRIES --> Q_CHOICE_JOB_TRIES_N
+  Q_CHOICE_JOB_TRIES_N --> B_REPAIR_JOB
+  %% ==props==: {"blockId":"B_REPAIR_JOB","enabled":true,"note":"do: Repair these failures in {repoFolder}:<br/>{jobFailures}<br/>Do not run tests and do not run the debt check: the program does that.<br/>When you did the repair, hand back the text \"none\" in `jobFailureReason`. When you cannot, hand back the reason in one line.<br/>saves: jobFailureReason"}
+  B_REPAIR_JOB["helper repairs the failures"]
+  B_REPAIR_JOB --> B_CHECK_JOB
+  Q_CHOICE_JOB_TRIES_Y --> B_GIVE_UP
+  %% ==props==: {"blockId":"B_GIVE_UP","enabled":true,"note":"run: bun ../../pool/releaseWork.ts<br/>arg: {repoFolder}<br/>arg: {walkName}<br/>arg: {functionNamePicks}<br/>arg: {fileNamePicks}<br/>arg: {jobFailures}<br/>limit: 600"}
+  B_GIVE_UP["end the job with its failures"]
+  B_GIVE_UP --> B_NEW_1
+  B_NEW_36 --> B_NEW_1
+  Q_CHOICE_NEW_1_N --> B_NEW_3
+  B_NEW_3 --> B_NEW_1
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_NEW_1,Q_CHECK_PASSED,Q_JOB_TRIES Decision
+class Q_CHOICE_NEW_1_Y,Q_CHOICE_CHECK_PASSED_Y,Q_CHOICE_JOB_TRIES_Y Yes-path
+class Q_CHOICE_NEW_1_N,Q_CHOICE_CHECK_PASSED_N,Q_CHOICE_JOB_TRIES_N No-path
+class B_GET_WORK,B_MARK_NO_WORK,B_NEW_38,B_NEW_36,B_NEW_3,B_CHECK_JOB,B_GIVE_UP Command
+class B_NEW_35,B_REPAIR_JOB Agent-task
+class B_NEW_1 Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_1","outputScrollLeft":387,"outputScrollTop":641.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

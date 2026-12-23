@@ -1,14 +1,14 @@
 flowchart TD
   B_ENTER[Enter]
   %% ==props==: {"blockId":"Q_FILE_RENAME_TYPE","enabled":true}
-  Q_FILE_RENAME_TYPE{{"Is the work type 'file rename'?"}}
+  Q_FILE_RENAME_TYPE{{"Is the work type 'file name debt'?"}}
   Q_CHOICE_FILE_RENAME_TYPE_Y["Yes"]
   Q_CHOICE_FILE_RENAME_TYPE_N["No"]
   B_ENTER --> Q_FILE_RENAME_TYPE
   Q_FILE_RENAME_TYPE --> Q_CHOICE_FILE_RENAME_TYPE_Y
   Q_FILE_RENAME_TYPE --> Q_CHOICE_FILE_RENAME_TYPE_N
   %% ==props==: {"blockId":"Q_WORK_TYPE_FILE_LENGTH","enabled":true}
-  Q_WORK_TYPE_FILE_LENGTH{{"is the work type 'file length'?"}}
+  Q_WORK_TYPE_FILE_LENGTH{{"is the work type 'file length debt'?"}}
   Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y["Yes"]
   %% ==props==: {"blockId":"Q_CHOICE_WORK_TYPE_FILE_LENGTH_N","width":218,"height":56}
   Q_CHOICE_WORK_TYPE_FILE_LENGTH_N["No"]
@@ -16,28 +16,28 @@ flowchart TD
   Q_WORK_TYPE_FILE_LENGTH --> Q_CHOICE_WORK_TYPE_FILE_LENGTH_Y
   Q_WORK_TYPE_FILE_LENGTH --> Q_CHOICE_WORK_TYPE_FILE_LENGTH_N
   %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
-  Q_NEW_1{{"is the work type 'function name'?"}}
+  Q_NEW_1{{"is the work type 'function name debt'?"}}
   Q_CHOICE_NEW_1_Y["Yes"]
   Q_CHOICE_NEW_1_N["No"]
   Q_CHOICE_WORK_TYPE_FILE_LENGTH_N --> Q_NEW_1
   Q_NEW_1 --> Q_CHOICE_NEW_1_Y
   Q_NEW_1 --> Q_CHOICE_NEW_1_N
   %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
-  Q_NEW_2{{"is the work type 'function length'?"}}
+  Q_NEW_2{{"is the work type 'function length debt'?"}}
   Q_CHOICE_NEW_2_Y["Yes"]
   Q_CHOICE_NEW_2_N["No"]
   Q_CHOICE_NEW_1_N --> Q_NEW_2
   Q_NEW_2 --> Q_CHOICE_NEW_2_Y
   Q_NEW_2 --> Q_CHOICE_NEW_2_N
   %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
-  Q_NEW_3{{"is the work type 'test name'?"}}
+  Q_NEW_3{{"is the work type 'test name debt'?"}}
   Q_CHOICE_NEW_3_Y["Yes"]
   Q_CHOICE_NEW_3_N["No"]
   Q_CHOICE_NEW_2_N --> Q_NEW_3
   Q_NEW_3 --> Q_CHOICE_NEW_3_Y
   Q_NEW_3 --> Q_CHOICE_NEW_3_N
   %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
-  Q_NEW_4{{"is the work type 'missing test'?"}}
+  Q_NEW_4{{"is the work type 'missing test debt'?"}}
   Q_CHOICE_NEW_4_Y["Yes"]
   Q_CHOICE_NEW_4_N["No"]
   Q_CHOICE_NEW_3_N --> Q_NEW_4

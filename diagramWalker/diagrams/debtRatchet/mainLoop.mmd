@@ -1,46 +1,51 @@
 flowchart TD
-  B_ENTER[Enter]
-  %% ==props==: {"blockId":"Q_NEW_3","enabled":true}
+  %% ==props==: {"blockId":"B_ENTER","enabled":true,"note":"needs: repoFolder, helperCount, sessionName"}
+  B_ENTER["Start"]
+  %% ==props==: {"blockId":"Q_NEW_3","enabled":true,"note":"check: failingTests is empty"}
   Q_NEW_3{{"all tests pass?"}}
   Q_CHOICE_NEW_3_Y["Yes"]
   Q_CHOICE_NEW_3_N["No"]
   B_NEW_8 --> Q_NEW_3
   Q_NEW_3 --> Q_CHOICE_NEW_3_Y
   Q_NEW_3 --> Q_CHOICE_NEW_3_N
-  Q_CHOICE_NEW_3_N --> B_NEW_10
-  %% ==props==: {"blockId":"B_NEW_12","enabled":true}
-  B_NEW_12["make debt-ratchet log"]
-  %% ==props==: {"blockId":"Q_NEW_4","enabled":true}
-  Q_NEW_4{{"any debt?"}}
-  Q_CHOICE_NEW_4_Y["Yes"]
-  Q_CHOICE_NEW_4_N["No"]
-  B_NEW_12 --> Q_NEW_4
-  Q_NEW_4 --> Q_CHOICE_NEW_4_Y
-  Q_NEW_4 --> Q_CHOICE_NEW_4_N
-  Q_CHOICE_NEW_4_N --> B_NEW_9
-  B_ENTER --> B_NEW_5
-  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
+  %% ==props==: {"blockId":"Q_SAME_TESTS_FAIL","enabled":true,"note":"check: failingTests was seen before"}
+  Q_SAME_TESTS_FAIL{{"do the same tests fail as in the previous round?"}}
+  Q_CHOICE_SAME_TESTS_FAIL_Y["Yes"]
+  Q_CHOICE_SAME_TESTS_FAIL_N["No"]
+  %% ==props==: {"blockId":"B_PRINT_STOPPED","enabled":true,"note":"run: bun ../../pool/attentionList.ts<br/>arg: print<br/>arg: {repoFolder}<br/>saves: needsAttention<br/>limit: 60"}
+  B_PRINT_STOPPED["Print out the tests that still fail and the 'needs attention' list. <br/>print out results (token count, duration, number of agents used)"]
+  %% ==props==: {"blockId":"B_EXIT_TESTS_STILL_FAIL","enabled":true,"note":"result: The run stopped: tests still fail. The same tests failed two times, or the limit of 20 tries is reached.<br/>Tests: {failingTests}<br/>Needs attention: {needsAttention}<br/>Rounds:<br/>{roundSummary}<br/>Do not ask a question. Do not offer a next step."}
+  B_EXIT_TESTS_STILL_FAIL["stopped: tests still fail"]
+  Q_CHOICE_NEW_3_N --> Q_TRIES_LIMIT
+  %% ==props==: {"blockId":"Q_TRIES_LIMIT","enabled":true,"note":"check: visits to Q_TRIES_LIMIT reach 20"}
+  Q_TRIES_LIMIT{{"Did the run use all 20 tries to fix tests?"}}
+  Q_CHOICE_TRIES_LIMIT_Y["Yes"]
+  Q_CHOICE_TRIES_LIMIT_N["No"]
+  Q_TRIES_LIMIT --> Q_CHOICE_TRIES_LIMIT_Y
+  Q_TRIES_LIMIT --> Q_CHOICE_TRIES_LIMIT_N
+  Q_CHOICE_TRIES_LIMIT_Y --> B_CLOSE_HELPERS_STOPPED
+  Q_CHOICE_TRIES_LIMIT_N --> Q_SAME_TESTS_FAIL
+  Q_SAME_TESTS_FAIL --> Q_CHOICE_SAME_TESTS_FAIL_Y
+  Q_SAME_TESTS_FAIL --> Q_CHOICE_SAME_TESTS_FAIL_N
+  Q_CHOICE_SAME_TESTS_FAIL_N --> B_NEW_10
+  Q_CHOICE_SAME_TESTS_FAIL_Y --> B_CLOSE_HELPERS_STOPPED
+  %% ==props==: {"blockId":"B_CLOSE_HELPERS_STOPPED","enabled":true,"note":"run: bun ../../pool/closeHelperPanes.ts<br/>arg: {sessionName}<br/>limit: 120"}
+  B_CLOSE_HELPERS_STOPPED["close the helpers"]
+  B_CLOSE_HELPERS_STOPPED --> B_SUMMARIZE_STOPPED
+  %% ==props==: {"blockId":"B_SUMMARIZE_STOPPED","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_STOPPED["summarize the jobs"]
+  B_SUMMARIZE_STOPPED --> B_PRINT_STOPPED
+  B_PRINT_STOPPED --> B_EXIT_TESTS_STILL_FAIL
+  %% ==props==: {"blockId":"Q_NEW_1","enabled":true,"note":"check: noDebt is empty"}
   Q_NEW_1{{"any debt?"}}
   Q_CHOICE_NEW_1_Y["Yes"]
   Q_CHOICE_NEW_1_N["No"]
-  B_NEW_5 --> Q_NEW_1
   Q_NEW_1 --> Q_CHOICE_NEW_1_Y
   Q_NEW_1 --> Q_CHOICE_NEW_1_N
   Q_CHOICE_NEW_1_N --> B_NEW_8
-  B_NEW_7 --> B_NEW_5
-  %% ==props==: {"blockId":"Q_NEW_2","enabled":true}
-  Q_NEW_2{{"did a previous round change the code?"}}
-  Q_CHOICE_NEW_2_Y["Yes"]
-  Q_CHOICE_NEW_2_N["No"]
-  Q_CHOICE_NEW_3_Y --> Q_NEW_2
-  Q_NEW_2 --> Q_CHOICE_NEW_2_Y
-  Q_NEW_2 --> Q_CHOICE_NEW_2_N
-  Q_CHOICE_NEW_2_Y --> B_NEW_12
-  Q_CHOICE_NEW_2_N --> B_NEW_9
-  B_NEW_10 --> B_NEW_1
-  Q_CHOICE_NEW_4_Y --> B_NEW_2
-  Q_CHOICE_NEW_1_Y --> B_NEW_3
-  %% ==props==: {"blockId":"Q_NEW_5","enabled":true}
+  Q_CHOICE_NEW_3_Y --> B_NEW_11
+  Q_CHOICE_NEW_1_Y --> B_NEW_2
+  %% ==props==: {"blockId":"Q_NEW_5","enabled":true,"note":"check: debtList was seen before"}
   Q_NEW_5{{"Is the debt the same as previously seen debt?"}}
   Q_CHOICE_NEW_5_Y["Yes"]
   Q_CHOICE_NEW_5_N["No"]
@@ -49,7 +54,7 @@ flowchart TD
   Q_NEW_5 --> Q_CHOICE_NEW_5_N
   Q_CHOICE_NEW_5_N --> B_NEW_3
   Q_CHOICE_NEW_5_Y --> B_NEW_4
-  %% ==props==: {"blockId":"Q_NEW_6","enabled":true}
+  %% ==props==: {"blockId":"Q_NEW_6","enabled":true,"note":"check: visits to Q_NEW_6 reach 2"}
   Q_NEW_6{{"has an attempt to fix this debt already occurred in a previous round?"}}
   Q_CHOICE_NEW_6_Y["Yes"]
   Q_CHOICE_NEW_6_N["No"]
@@ -57,9 +62,88 @@ flowchart TD
   Q_NEW_6 --> Q_CHOICE_NEW_6_Y
   Q_NEW_6 --> Q_CHOICE_NEW_6_N
   Q_CHOICE_NEW_6_Y --> B_NEW_6
-  B_NEW_9 --> B_NEW_11
+  B_NEW_11 --> B_CLOSE_HELPERS
+  %% ==props==: {"blockId":"B_CLOSE_HELPERS","enabled":true,"note":"run: bun ../../pool/closeHelperPanes.ts<br/>arg: {sessionName}<br/>limit: 120"}
+  B_CLOSE_HELPERS["close the helpers"]
+  B_CLOSE_HELPERS --> B_SUMMARIZE_DONE
+  %% ==props==: {"blockId":"B_SUMMARIZE_DONE","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_DONE["summarize the jobs"]
+  B_SUMMARIZE_DONE --> B_NEW_9
   Q_CHOICE_NEW_6_N --> B_NEW_3
-  B_NEW_6 --> B_NEW_7
+  B_ENTER --> B_START_ATTENTION
+  B_START_ATTENTION --> Q_ROUND_LIMIT
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_Y
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_N
+  Q_CHOICE_ROUND_LIMIT_Y --> B_CLOSE_HELPERS_ROUND_LIMIT
+  %% ==props==: {"blockId":"B_CLOSE_HELPERS_ROUND_LIMIT","enabled":true,"note":"run: bun ../../pool/closeHelperPanes.ts<br/>arg: {sessionName}<br/>limit: 120"}
+  B_CLOSE_HELPERS_ROUND_LIMIT["close the helpers"]
+  B_CLOSE_HELPERS_ROUND_LIMIT --> B_SUMMARIZE_ROUND_LIMIT
+  %% ==props==: {"blockId":"B_SUMMARIZE_ROUND_LIMIT","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_ROUND_LIMIT["summarize the jobs"]
+  B_SUMMARIZE_ROUND_LIMIT --> B_EXIT_ROUND_LIMIT
+  Q_CHOICE_ROUND_LIMIT_N --> B_NEW_5
+  B_NEW_5 --> B_LIST_DEBT
+  B_LIST_DEBT --> B_LEAVE_OUT
+  B_LEAVE_OUT --> B_MARK_NO_DEBT
+  B_MARK_NO_DEBT --> Q_NEW_1
+  B_NEW_6 --> B_LIST_SPLIT_FILES
+  B_NEW_3 --> B_LIST_SPLIT_FILES
+  B_LIST_SPLIT_FILES --> B_SPLIT_FILES
+  B_SPLIT_FILES --> B_FIND_DEBT_LOG_AFTER_SPLIT
+  B_FIND_DEBT_LOG_AFTER_SPLIT --> B_WRITE_PROMPTS
+  B_WRITE_PROMPTS --> B_NEW_7
+  B_NEW_7 --> Q_CLEAR_COMPLETE
+  Q_CLEAR_COMPLETE --> Q_CHOICE_CLEAR_COMPLETE_Y
+  Q_CLEAR_COMPLETE --> Q_CHOICE_CLEAR_COMPLETE_N
+  Q_CHOICE_CLEAR_COMPLETE_Y --> B_SUMMARIZE_ROUND
+  %% ==props==: {"blockId":"B_SUMMARIZE_ROUND","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_ROUND["summarize the jobs of the round"]
+  B_SUMMARIZE_ROUND --> Q_FILE_WORK_RAN
+  %% ==props==: {"blockId":"Q_FILE_WORK_RAN","enabled":true,"note":"check: noFileWork is empty"}
+  Q_FILE_WORK_RAN{{"Did a file-level step run?"}}
+  Q_CHOICE_FILE_WORK_RAN_Y["Yes"]
+  Q_CHOICE_FILE_WORK_RAN_N["No"]
+  Q_FILE_WORK_RAN --> Q_CHOICE_FILE_WORK_RAN_Y
+  Q_FILE_WORK_RAN --> Q_CHOICE_FILE_WORK_RAN_N
+  Q_CHOICE_FILE_WORK_RAN_Y --> B_RUN_TESTS_AFTER_FILE_WORK
+  Q_CHOICE_FILE_WORK_RAN_N --> Q_ROUND_LIMIT
+  %% ==props==: {"blockId":"B_RUN_TESTS_AFTER_FILE_WORK","enabled":true,"note":"run: bun ../../listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
+  B_RUN_TESTS_AFTER_FILE_WORK["run the tests after the file work"]
+  B_RUN_TESTS_AFTER_FILE_WORK --> Q_FILE_WORK_TESTS
+  %% ==props==: {"blockId":"Q_FILE_WORK_TESTS","enabled":true,"note":"check: failingTests is empty"}
+  Q_FILE_WORK_TESTS{{"Do the tests pass after the file work?"}}
+  Q_CHOICE_FILE_WORK_TESTS_Y["Yes"]
+  Q_CHOICE_FILE_WORK_TESTS_N["No"]
+  Q_FILE_WORK_TESTS --> Q_CHOICE_FILE_WORK_TESTS_Y
+  Q_FILE_WORK_TESTS --> Q_CHOICE_FILE_WORK_TESTS_N
+  Q_CHOICE_FILE_WORK_TESTS_Y --> Q_ROUND_LIMIT
+  Q_CHOICE_FILE_WORK_TESTS_N --> Q_TRIES_LIMIT
+  Q_CHOICE_CLEAR_COMPLETE_N --> B_CLOSE_HELPERS_CLEAR_FAILED
+  %% ==props==: {"blockId":"B_CLOSE_HELPERS_CLEAR_FAILED","enabled":true,"note":"run: bun ../../pool/closeHelperPanes.ts<br/>arg: {sessionName}<br/>limit: 120"}
+  B_CLOSE_HELPERS_CLEAR_FAILED["close the helpers"]
+  B_CLOSE_HELPERS_CLEAR_FAILED --> B_SUMMARIZE_CLEAR_FAILED
+  %% ==props==: {"blockId":"B_SUMMARIZE_CLEAR_FAILED","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_CLEAR_FAILED["summarize the jobs"]
+  B_SUMMARIZE_CLEAR_FAILED --> B_EXIT_CLEAR_FAILED
+  B_NEW_10 --> Q_FIX_TESTS_COMPLETE
+  Q_FIX_TESTS_COMPLETE --> Q_CHOICE_FIX_TESTS_COMPLETE_Y
+  Q_FIX_TESTS_COMPLETE --> Q_CHOICE_FIX_TESTS_COMPLETE_N
+  Q_CHOICE_FIX_TESTS_COMPLETE_Y --> Q_TESTS_PASS_AFTER_FIX
+  %% ==props==: {"blockId":"Q_TESTS_PASS_AFTER_FIX","enabled":true,"note":"check: failingTests is empty"}
+  Q_TESTS_PASS_AFTER_FIX{{"Do the failing tests now pass?"}}
+  Q_CHOICE_TESTS_PASS_AFTER_FIX_Y["Yes"]
+  Q_CHOICE_TESTS_PASS_AFTER_FIX_N["No"]
+  Q_TESTS_PASS_AFTER_FIX --> Q_CHOICE_TESTS_PASS_AFTER_FIX_Y
+  Q_TESTS_PASS_AFTER_FIX --> Q_CHOICE_TESTS_PASS_AFTER_FIX_N
+  Q_CHOICE_TESTS_PASS_AFTER_FIX_Y --> Q_ROUND_LIMIT
+  Q_CHOICE_TESTS_PASS_AFTER_FIX_N --> Q_TRIES_LIMIT
+  Q_CHOICE_FIX_TESTS_COMPLETE_N --> B_CLOSE_HELPERS_NO_REPAIR
+  %% ==props==: {"blockId":"B_CLOSE_HELPERS_NO_REPAIR","enabled":true,"note":"run: bun ../../pool/closeHelperPanes.ts<br/>arg: {sessionName}<br/>limit: 120"}
+  B_CLOSE_HELPERS_NO_REPAIR["close the helpers"]
+  B_CLOSE_HELPERS_NO_REPAIR --> B_SUMMARIZE_NO_REPAIR
+  %% ==props==: {"blockId":"B_SUMMARIZE_NO_REPAIR","enabled":true,"note":"run: bun ../../pool/summarizeRound.ts<br/>arg: {repoFolder}<br/>arg: {repoFolder}/.claude_hooks/debtRatchet/summary.md<br/>saves: roundSummary<br/>limit: 60"}
+  B_SUMMARIZE_NO_REPAIR["summarize the jobs"]
+  B_SUMMARIZE_NO_REPAIR --> B_EXIT_NO_TEST_REPAIRED
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -71,20 +155,26 @@ classDef None-fit-path fill:#c0c0c0,stroke:#000000
 classDef Exit-complete fill:#5df9b5,stroke:#000000
 classDef Exit-stopped fill:#ff8000,stroke:#000000
 class B_ENTER Enter
-class Q_NEW_3,Q_NEW_4,Q_NEW_1,Q_NEW_2,Q_NEW_5,Q_NEW_6 Decision
-class Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_4_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_2_Y,Q_CHOICE_NEW_5_Y,Q_CHOICE_NEW_6_Y Yes-path
-class Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_4_N,Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_2_N,Q_CHOICE_NEW_5_N,Q_CHOICE_NEW_6_N No-path
+class Q_NEW_3,Q_NEW_1,Q_NEW_5,Q_NEW_6,Q_SAME_TESTS_FAIL,Q_ROUND_LIMIT,Q_CLEAR_COMPLETE,Q_FIX_TESTS_COMPLETE Decision
+class Q_CHOICE_NEW_3_Y,Q_CHOICE_NEW_1_Y,Q_CHOICE_NEW_5_Y,Q_CHOICE_NEW_6_Y,Q_CHOICE_SAME_TESTS_FAIL_Y,Q_CHOICE_ROUND_LIMIT_Y,Q_CHOICE_CLEAR_COMPLETE_Y,Q_CHOICE_FIX_TESTS_COMPLETE_Y Yes-path
+class Q_CHOICE_NEW_3_N,Q_CHOICE_NEW_1_N,Q_CHOICE_NEW_5_N,Q_CHOICE_NEW_6_N,Q_CHOICE_SAME_TESTS_FAIL_N,Q_CHOICE_ROUND_LIMIT_N,Q_CHOICE_CLEAR_COMPLETE_N,Q_CHOICE_FIX_TESTS_COMPLETE_N No-path
 class B_NEW_10,B_NEW_7 Call
-class B_NEW_5,B_NEW_8,B_NEW_12,B_NEW_1,B_NEW_3,B_NEW_2,B_NEW_11,B_NEW_6 Command
+class B_NEW_5,B_NEW_8,B_NEW_3,B_NEW_2,B_NEW_11,B_NEW_6,B_NEW_4,B_PRINT_STOPPED,B_START_ATTENTION,B_LIST_DEBT,B_LEAVE_OUT,B_MARK_NO_DEBT,B_LIST_SPLIT_FILES,B_SPLIT_FILES,B_FIND_DEBT_LOG_AFTER_SPLIT,B_WRITE_PROMPTS Command
+class Q_TRIES_LIMIT,Q_FILE_WORK_RAN,Q_FILE_WORK_TESTS,Q_TESTS_PASS_AFTER_FIX Decision
+class Q_CHOICE_TRIES_LIMIT_Y,Q_CHOICE_FILE_WORK_RAN_Y,Q_CHOICE_FILE_WORK_TESTS_Y,Q_CHOICE_TESTS_PASS_AFTER_FIX_Y Yes-path
+class Q_CHOICE_TRIES_LIMIT_N,Q_CHOICE_FILE_WORK_RAN_N,Q_CHOICE_FILE_WORK_TESTS_N,Q_CHOICE_TESTS_PASS_AFTER_FIX_N No-path
+class B_SUMMARIZE_ROUND,B_SUMMARIZE_DONE,B_SUMMARIZE_STOPPED,B_SUMMARIZE_ROUND_LIMIT,B_SUMMARIZE_CLEAR_FAILED,B_SUMMARIZE_NO_REPAIR,B_CLOSE_HELPERS,B_CLOSE_HELPERS_STOPPED,B_CLOSE_HELPERS_ROUND_LIMIT,B_CLOSE_HELPERS_CLEAR_FAILED,B_CLOSE_HELPERS_NO_REPAIR,B_RUN_TESTS_AFTER_FILE_WORK Command
 class B_NEW_9 Exit-complete
-  %% ==props==: {"blockId":"B_NEW_5","enabled":true}
-  B_NEW_5["make debt-ratchet log"]
-  %% ==props==: {"blockId":"B_NEW_7","enabled":true,"note":"call: clearDebtUsingAgents.mmd"}
+class B_EXIT_TESTS_STILL_FAIL,B_EXIT_ROUND_LIMIT,B_EXIT_CLEAR_FAILED,B_EXIT_NO_TEST_REPAIRED Exit-stopped
+  %% ==props==: {"blockId":"B_NEW_5","enabled":true,"note":"run: bun ../../findDebtLog.ts<br/>arg: {repoFolder}<br/>saves: debtLogPath<br/>forgets: failingTests<br/>limit: 600"}
+  B_NEW_5["make debt-ratchet log<br/>leave out the debt that is on the 'needs attention' list"]
+  %% ==props==: {"blockId":"B_NEW_7","enabled":true,"note":"call: clearDebtUsingAgents.mmd<br/>passes: repoFolder, helperCount, sessionName, debtLogPath"}
   B_NEW_7["clear debt using agents"]
-  %% ==props==: {"blockId":"B_NEW_8","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_8","enabled":true,"note":"run: bun ../../listFailingTests.ts<br/>arg: {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_NEW_8["run suite"]
-  %% ==props==: {"blockId":"B_NEW_10","enabled":true,"note":"call: ~/Programming/dotfiles/claude/claude_hooks/diagramWalker/diagrams/clearDebtRatchetFixTests.mmd<br/>passes: repoFolder, failingTests"}
+  %% ==props==: {"blockId":"B_NEW_10","enabled":true,"note":"call: fixFailingTests.mmd<br/>passes: repoFolder, failingTests, helperCount, sessionName"}
   B_NEW_10["fix code used by tests"]
+  %% ==props==: {"blockId":"B_NEW_9","enabled":true,"note":"result: No debt is left except the debt that needs attention, and the full test suite passes. Needs attention: {needsAttention}<br/>Rounds:<br/>{roundSummary}<br/>The walk is over. The list above is for the user. Report this result, then stop. Change no file, run no command and send no job to another chat.<br/>Do not ask a question. Do not offer a next step."}
   B_NEW_9["all done"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
@@ -101,20 +191,51 @@ class B_NEW_9 Exit-complete
 %% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
 %% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
 %% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
-  %% ==props==: {"blockId":"B_NEW_1","enabled":true}
-  B_NEW_1["note that the previous round changed code"]
-  B_NEW_1 --> B_NEW_5
-  %% ==props==: {"blockId":"B_NEW_2","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_2","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: {debtList}<br/>saves: notedDebt<br/>limit: 30"}
   B_NEW_2["Note if the debt is the same debt as an earlier round"]
-  %% ==props==: {"blockId":"B_NEW_3","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_3","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: {debtList}<br/>saves: debtQueue<br/>limit: 30"}
   B_NEW_3["add debt to debt-queue"]
-  B_NEW_3 --> B_NEW_7
+  %% ==props==: {"blockId":"B_NEW_4","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: {debtList}<br/>saves: retryDebt<br/>limit: 30"}
   B_NEW_4["Try to fix it one more time, otherwise bail"]
-  %% ==props==: {"blockId":"B_NEW_6","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_6","enabled":true,"note":"run: bun ../../pool/attentionList.ts<br/>arg: addTried<br/>arg: {repoFolder}<br/>arg: {debtList}<br/>limit: 60"}
   B_NEW_6["remove previously-attempted-debt from queue, add it to 'needs attention' list."]
-  %% ==props==: {"blockId":"B_NEW_11","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_11","enabled":true,"note":"run: bun ../../pool/attentionList.ts<br/>arg: print<br/>arg: {repoFolder}<br/>saves: needsAttention<br/>limit: 60"}
   B_NEW_11["Print out 'needs attention' list. <br/>print out results (token count, duration, number of agents used)"]
+  %% ==props==: {"blockId":"B_START_ATTENTION","enabled":true,"note":"run: bun ../../pool/attentionList.ts<br/>arg: start<br/>arg: {repoFolder}<br/>limit: 60"}
+  B_START_ATTENTION["The 'needs attention' list starts empty"]
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT","enabled":true,"note":"check: visits to Q_ROUND_LIMIT reach 20"}
+  Q_ROUND_LIMIT{{"Did this run reach this question 20 times?"}}
+  Q_CHOICE_ROUND_LIMIT_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_LIST_DEBT","enabled":true,"note":"run: bun ../../listDebtItems.ts<br/>arg: {debtLogPath}<br/>saves: debtList<br/>limit: 120"}
+  B_LIST_DEBT["List the style debt of the debt log"]
+  %% ==props==: {"blockId":"B_LEAVE_OUT","enabled":true,"note":"run: bun ../../pool/attentionList.ts<br/>arg: leaveOut<br/>arg: {repoFolder}<br/>arg: {debtList}<br/>saves: debtList<br/>limit: 60"}
+  B_LEAVE_OUT["Leave out the debt on the 'needs attention' list"]
+  %% ==props==: {"blockId":"B_MARK_NO_DEBT","enabled":true,"note":"run: bun ../../listAbsence.ts<br/>arg: {debtList}<br/>saves: noDebt<br/>limit: 30"}
+  B_MARK_NO_DEBT["Mark an empty debt list"]
+  %% ==props==: {"blockId":"B_LIST_SPLIT_FILES","enabled":false,"note":"run: bun ../../listSplitFiles.ts<br/>arg: {debtLogPath}<br/>saves: splitFiles<br/>limit: 120"}
+  B_LIST_SPLIT_FILES["List the files that are longer than the line limit"]
+  %% ==props==: {"blockId":"B_SPLIT_FILES","enabled":false,"note":"run: bun ../../applyFileSplit.ts<br/>arg: {repoFolder}<br/>arg: {splitFiles}<br/>saves: splitResult<br/>limit: 600"}
+  B_SPLIT_FILES["Split the long files"]
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG_AFTER_SPLIT","enabled":false,"note":"run: bun ../../findDebtLog.ts<br/>arg: {repoFolder}<br/>limit: 600"}
+  B_FIND_DEBT_LOG_AFTER_SPLIT["Run the debt report again after the split and find the debt log"]
+  %% ==props==: {"blockId":"B_WRITE_PROMPTS","enabled":true,"note":"run: bun ../../writeDebtPrompts.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>arg: picks<br/>saves: promptFiles<br/>limit: 600"}
+  B_WRITE_PROMPTS["Write a prompt file for each file to fix"]
+  %% ==props==: {"blockId":"Q_CLEAR_COMPLETE","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_CLEAR_COMPLETE{{"Did the debt clearing end in the normal way?"}}
+  Q_CHOICE_CLEAR_COMPLETE_Y["Yes"]
+  Q_CHOICE_CLEAR_COMPLETE_N["No"]
+  %% ==props==: {"blockId":"Q_FIX_TESTS_COMPLETE","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_FIX_TESTS_COMPLETE{{"Did the test loop repair the tests?"}}
+  Q_CHOICE_FIX_TESTS_COMPLETE_Y["Yes"]
+  Q_CHOICE_FIX_TESTS_COMPLETE_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_ROUND_LIMIT","enabled":true,"note":"result: The run went around 20 times and did not end.<br/>Rounds:<br/>{roundSummary}<br/>The walk is over. Report this result, then stop. Change no file and run no command.<br/>Do not ask a question. Do not offer a next step."}
+  B_EXIT_ROUND_LIMIT["Exit: too many rounds"]
+  %% ==props==: {"blockId":"B_EXIT_CLEAR_FAILED","enabled":true,"note":"result: The debt clearing did not end in the normal way: {lastCallResult}<br/>Rounds:<br/>{roundSummary}<br/>The walk is over. Report this result, then stop. Change no file and run no command.<br/>Do not ask a question. Do not offer a next step."}
+  B_EXIT_CLEAR_FAILED["Exit: the debt clearing failed"]
+  %% ==props==: {"blockId":"B_EXIT_NO_TEST_REPAIRED","enabled":true,"note":"result: The test loop did not repair these tests: {failingTests}<br/>The test loop said: {lastCallResult}<br/>Rounds:<br/>{roundSummary}<br/>The walk is over. Report this result, then stop. Change no file and run no command.<br/>Do not ask a question. Do not offer a next step."}
+  B_EXIT_NO_TEST_REPAIRED["Exit: no test repaired"]
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_10","outputScrollLeft":1141.5,"outputScrollTop":861,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_7","outputScrollLeft":448.5,"outputScrollTop":1587,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

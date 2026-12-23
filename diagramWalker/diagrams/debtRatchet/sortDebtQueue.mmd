@@ -13,6 +13,8 @@ flowchart TD
   Q_CHOICE_NEW_6_NEW3["function name debt"]
   Q_CHOICE_NEW_6_NEW4["any other debt"]
   Q_CHOICE_NEW_6_NEW5["function length debt"]
+  Q_CHOICE_NEW_6_NEW6["test name debt"]
+  Q_CHOICE_NEW_6_NEW7["missing test debt"]
   B_NEW_15["return #quot;sorted#quot;"]
   %% ==props==: {"blockId":"B_NEW_16","enabled":true}
   B_NEW_16["Separate debt queue items into types"]
@@ -25,7 +27,11 @@ flowchart TD
   %% ==props==: {"blockId":"B_NEW_21","enabled":true}
   B_NEW_21["add to function-length-debt queue"]
   %% ==props==: {"blockId":"B_NEW_22","enabled":true}
-  B_NEW_22["add to any-remaining-debt queue"]
+  B_NEW_22["add to any-other-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_23","enabled":true}
+  B_NEW_23["add to test-name-debt queue"]
+  %% ==props==: {"blockId":"B_NEW_24","enabled":true}
+  B_NEW_24["add to missing-test-debt queue"]
   Q_NEW_5 --> Q_CHOICE_NEW_5_Y
   Q_NEW_5 --> Q_CHOICE_NEW_5_N
   Q_CHOICE_NEW_5_Y --> B_NEW_15
@@ -35,11 +41,15 @@ flowchart TD
   Q_NEW_6 --> Q_CHOICE_NEW_6_NEW3
   Q_NEW_6 --> Q_CHOICE_NEW_6_NEW4
   Q_NEW_6 --> Q_CHOICE_NEW_6_NEW5
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW6
+  Q_NEW_6 --> Q_CHOICE_NEW_6_NEW7
   Q_CHOICE_NEW_6_NEW --> B_NEW_18
   Q_CHOICE_NEW_6_NEW2 --> B_NEW_19
   Q_CHOICE_NEW_6_NEW3 --> B_NEW_20
   Q_CHOICE_NEW_6_NEW5 --> B_NEW_21
   Q_CHOICE_NEW_6_NEW4 --> B_NEW_22
+  Q_CHOICE_NEW_6_NEW6 --> B_NEW_23
+  Q_CHOICE_NEW_6_NEW7 --> B_NEW_24
 
   %% ==props==: {"blockId":"B_NEW_1","enabled":true,"width":224,"height":56}
   B_NEW_1["begin debt-queue sorting loop<br/>#96;#96;#96;<br/>while(true) {<br/>#96;#96;#96;"]
@@ -49,13 +59,15 @@ flowchart TD
   B_NEW_20 --> B_NEW_1
   B_NEW_21 --> B_NEW_1
   B_NEW_22 --> B_NEW_1
+  B_NEW_23 --> B_NEW_1
+  B_NEW_24 --> B_NEW_1
   B_NEW_1 --> Q_NEW_5
   B_ENTER --> B_NEW_1
 class Q_NEW_5,Q_NEW_6 Decision
 class Q_CHOICE_NEW_5_Y Yes-path
 class Q_CHOICE_NEW_5_N No-path
 class B_NEW_15 Exit-complete
-class B_NEW_16,B_NEW_18,B_NEW_19,B_NEW_20,B_NEW_21,B_NEW_22,B_NEW_1,B_NEW_2 Command
+class B_NEW_16,B_NEW_18,B_NEW_19,B_NEW_20,B_NEW_21,B_NEW_22,B_NEW_23,B_NEW_24,B_NEW_1,B_NEW_2 Command
 class B_ENTER Enter
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000

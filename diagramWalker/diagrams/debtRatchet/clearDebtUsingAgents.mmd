@@ -1,10 +1,388 @@
 flowchart TD
-  B_ENTER[Enter]
-  B_ENTER --> B_SORT_THE_DEBT
-  %% ==props==: {"blockId":"B_NEW_1","enabled":true}
-  B_NEW_1["start helper agent pool"]
-  B_SORT_THE_DEBT --> B_NEW_1
-  B_NEW_1 --> B_NEW_2
+  %% ==props==: {"blockId":"B_ENTER","enabled":true,"note":"needs: repoFolder, helperCount, sessionName, debtLogPath"}
+  B_ENTER["Start"]
+  B_ENTER --> B_MARK_NO_FILE_WORK
+  %% ==props==: {"blockId":"B_MARK_NO_FILE_WORK","enabled":true,"note":"run: bun ../../listAbsence.ts<br/>saves: noFileWork<br/>limit: 30"}
+  B_MARK_NO_FILE_WORK["mark that no file-level step ran"]
+  B_MARK_NO_FILE_WORK --> B_SORT_THE_DEBT
+  %% ==props==: {"blockId":"B_SORT_THE_DEBT","enabled":true,"width":218,"height":56,"note":"run: bun ../../pool/sortDebt.ts<br/>arg: {repoFolder}<br/>saves: queueCounts<br/>limit: 120"}
+  B_SORT_THE_DEBT["Sort the debt into one queue for each #96;type#96;"]
+  B_SORT_THE_DEBT --> B_MARK_PARSE
+  %% ==props==: {"blockId":"B_NEW_2","enabled":false,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_NEW_2["add and use helpers to clear debt"]
+  B_NEW_2 --> Q_POOL_COMPLETE
+  %% ==props==: {"blockId":"Q_POOL_COMPLETE","enabled":false,"routeWhenDisabled":"Q_CHOICE_POOL_COMPLETE_Y","note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_COMPLETE{{"Did the helper pool end in the normal way?"}}
+  Q_CHOICE_POOL_COMPLETE_Y["Yes"]
+  Q_CHOICE_POOL_COMPLETE_N["No"]
+  Q_POOL_COMPLETE --> Q_CHOICE_POOL_COMPLETE_Y
+  Q_POOL_COMPLETE --> Q_CHOICE_POOL_COMPLETE_N
+  Q_CHOICE_POOL_COMPLETE_Y --> B_POOL_PARSE
+  Q_CHOICE_POOL_COMPLETE_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_DEBT_CLEARED_RESULT","note":"result: debt cleared<br/>returns: noFileWork"}
+  B_DEBT_CLEARED_RESULT["debt cleared"]
+  %% ==props==: {"blockId":"B_EXIT_POOL_FAILED","enabled":true,"note":"result: The helper pool did not end in the normal way: {lastCallResult}<br/>returns: noFileWork"}
+  B_EXIT_POOL_FAILED["Exit: the helper pool failed"]
+  %% ==props==: {"blockId":"B_MARK_FILE_WORK","enabled":true,"note":"run: bun ../../listJoin.ts<br/>saves: noFileWork<br/>limit: 30"}
+  B_MARK_FILE_WORK["mark that a file-level step ran"]
+  B_MARK_FILE_WORK --> B_DEBT_CLEARED_RESULT
+  %% ==props==: {"blockId":"B_MARK_PARSE","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: fileDoesNotParse<br/>saves: noParseDebt<br/>limit: 30"}
+  B_MARK_PARSE["look in the #96;type == fileDoesNotParse#96; queue"]
+  B_MARK_PARSE --> Q_PARSE
+  %% ==props==: {"blockId":"Q_PARSE","enabled":true,"note":"check: noParseDebt is empty"}
+  Q_PARSE{{"Is there a file that does not parse?"}}
+  Q_CHOICE_PARSE_Y["Yes"]
+  Q_CHOICE_PARSE_N["No"]
+  Q_PARSE --> Q_CHOICE_PARSE_Y
+  Q_PARSE --> Q_CHOICE_PARSE_N
+  Q_CHOICE_PARSE_Y --> B_TYPE_PARSE
+  Q_CHOICE_PARSE_N --> B_MARK_FILE_DEBT
+  %% ==props==: {"blockId":"B_TYPE_PARSE","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: fileDoesNotParse<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_PARSE["take #96;type == fileDoesNotParse#96;"]
+  B_TYPE_PARSE --> B_NEW_2
+  %% ==props==: {"blockId":"B_POOL_PARSE","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_PARSE["helpers repair each file that does not parse"]
+  B_POOL_PARSE --> Q_POOL_PARSE
+  %% ==props==: {"blockId":"Q_POOL_PARSE","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_PARSE{{"Did the parse repair end in the normal way?"}}
+  Q_CHOICE_POOL_PARSE_Y["Yes"]
+  Q_CHOICE_POOL_PARSE_N["No"]
+  Q_POOL_PARSE --> Q_CHOICE_POOL_PARSE_Y
+  Q_POOL_PARSE --> Q_CHOICE_POOL_PARSE_N
+  Q_CHOICE_POOL_PARSE_Y --> B_DEBT_CLEARED_RESULT
+  Q_CHOICE_POOL_PARSE_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_FILE_DEBT","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: fileName<br/>arg: longFile<br/>arg: topLevelFileDebt<br/>saves: noFileDebt<br/>limit: 30"}
+  B_MARK_FILE_DEBT["look in the file-level queues"]
+  B_MARK_FILE_DEBT --> Q_FILE_DEBT
+  %% ==props==: {"blockId":"Q_FILE_DEBT","enabled":true,"note":"check: noFileDebt is empty"}
+  Q_FILE_DEBT{{"Is there file-level debt?"}}
+  Q_CHOICE_FILE_DEBT_Y["Yes"]
+  Q_CHOICE_FILE_DEBT_N["No"]
+  Q_FILE_DEBT --> Q_CHOICE_FILE_DEBT_Y
+  Q_FILE_DEBT --> Q_CHOICE_FILE_DEBT_N
+  Q_CHOICE_FILE_DEBT_Y --> B_MARK_FILE_NAME
+  Q_CHOICE_FILE_DEBT_N --> B_MARK_FUNCTION_DEBT
+  %% ==props==: {"blockId":"B_MARK_FILE_NAME","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: fileName<br/>saves: noFileNameDebt<br/>limit: 30"}
+  B_MARK_FILE_NAME["look in the #96;type == fileName#96; queue"]
+  B_MARK_FILE_NAME --> Q_FILE_NAME
+  %% ==props==: {"blockId":"Q_FILE_NAME","enabled":true,"note":"check: noFileNameDebt is empty"}
+  Q_FILE_NAME{{"Is there file-rename debt?"}}
+  Q_CHOICE_FILE_NAME_Y["Yes"]
+  Q_CHOICE_FILE_NAME_N["No"]
+  Q_FILE_NAME --> Q_CHOICE_FILE_NAME_Y
+  Q_FILE_NAME --> Q_CHOICE_FILE_NAME_N
+  Q_CHOICE_FILE_NAME_Y --> B_TYPE_FILE_NAME
+  Q_CHOICE_FILE_NAME_N --> B_MARK_SPLIT
+  %% ==props==: {"blockId":"B_TYPE_FILE_NAME","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: fileName<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_FILE_NAME["take #96;type == fileName#96;"]
+  B_TYPE_FILE_NAME --> B_POOL_FILE_NAME
+  %% ==props==: {"blockId":"B_POOL_FILE_NAME","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_FILE_NAME["helpers pick file names<br/>one script applies all picks after the last job"]
+  B_POOL_FILE_NAME --> Q_POOL_FILE_NAME
+  %% ==props==: {"blockId":"Q_POOL_FILE_NAME","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_FILE_NAME{{"Did the file renames end in the normal way?"}}
+  Q_CHOICE_POOL_FILE_NAME_Y["Yes"]
+  Q_CHOICE_POOL_FILE_NAME_N["No"]
+  Q_POOL_FILE_NAME --> Q_CHOICE_POOL_FILE_NAME_Y
+  Q_POOL_FILE_NAME --> Q_CHOICE_POOL_FILE_NAME_N
+  Q_CHOICE_POOL_FILE_NAME_Y --> B_MARK_NAME_BY_HAND
+  Q_CHOICE_POOL_FILE_NAME_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_NAME_BY_HAND","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: fileNameByHand<br/>saves: noNameByHandDebt<br/>limit: 30"}
+  B_MARK_NAME_BY_HAND["look in the #96;type == fileNameByHand#96; queue"]
+  B_MARK_NAME_BY_HAND --> Q_NAME_BY_HAND
+  %% ==props==: {"blockId":"Q_NAME_BY_HAND","enabled":true,"note":"check: noNameByHandDebt is empty"}
+  Q_NAME_BY_HAND{{"Did the script refuse a file rename?"}}
+  Q_CHOICE_NAME_BY_HAND_Y["Yes"]
+  Q_CHOICE_NAME_BY_HAND_N["No"]
+  Q_NAME_BY_HAND --> Q_CHOICE_NAME_BY_HAND_Y
+  Q_NAME_BY_HAND --> Q_CHOICE_NAME_BY_HAND_N
+  Q_CHOICE_NAME_BY_HAND_Y --> B_TYPE_NAME_BY_HAND
+  Q_CHOICE_NAME_BY_HAND_N --> B_MARK_FILE_WORK
+  %% ==props==: {"blockId":"B_TYPE_NAME_BY_HAND","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: fileNameByHand<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_NAME_BY_HAND["take #96;type == fileNameByHand#96;"]
+  B_TYPE_NAME_BY_HAND --> B_POOL_NAME_BY_HAND
+  %% ==props==: {"blockId":"B_POOL_NAME_BY_HAND","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_NAME_BY_HAND["a helper renames the file by hand"]
+  B_POOL_NAME_BY_HAND --> Q_POOL_NAME_BY_HAND
+  %% ==props==: {"blockId":"Q_POOL_NAME_BY_HAND","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_NAME_BY_HAND{{"Did the renames by hand end in the normal way?"}}
+  Q_CHOICE_POOL_NAME_BY_HAND_Y["Yes"]
+  Q_CHOICE_POOL_NAME_BY_HAND_N["No"]
+  Q_POOL_NAME_BY_HAND --> Q_CHOICE_POOL_NAME_BY_HAND_Y
+  Q_POOL_NAME_BY_HAND --> Q_CHOICE_POOL_NAME_BY_HAND_N
+  Q_CHOICE_POOL_NAME_BY_HAND_Y --> B_MARK_FILE_WORK
+  Q_CHOICE_POOL_NAME_BY_HAND_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_SPLIT","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: longFile<br/>saves: noSplitDebt<br/>limit: 30"}
+  B_MARK_SPLIT["look in the #96;type == longFile#96; queue"]
+  B_MARK_SPLIT --> Q_SPLIT
+  %% ==props==: {"blockId":"Q_SPLIT","enabled":true,"note":"check: noSplitDebt is empty"}
+  Q_SPLIT{{"Is there file length debt?"}}
+  Q_CHOICE_SPLIT_Y["Yes"]
+  Q_CHOICE_SPLIT_N["No"]
+  Q_SPLIT --> Q_CHOICE_SPLIT_Y
+  Q_SPLIT --> Q_CHOICE_SPLIT_N
+  Q_CHOICE_SPLIT_Y --> B_LIST_SPLIT_FILES
+  Q_CHOICE_SPLIT_N --> B_MARK_TOP_LEVEL
+  %% ==props==: {"blockId":"B_LIST_SPLIT_FILES","enabled":true,"note":"run: bun ../../listSplitFiles.ts<br/>arg: {debtLogPath}<br/>saves: splitFiles<br/>limit: 120"}
+  B_LIST_SPLIT_FILES["List the files that are longer than the line limit"]
+  B_LIST_SPLIT_FILES --> B_SPLIT_FILES
+  %% ==props==: {"blockId":"B_SPLIT_FILES","enabled":true,"note":"run: bun ../../applyFileSplit.ts<br/>arg: {repoFolder}<br/>arg: {splitFiles}<br/>saves: splitResult<br/>limit: 600"}
+  B_SPLIT_FILES["Split the long files"]
+  B_SPLIT_FILES --> B_FIND_DEBT_LOG_AFTER_SPLIT
+  %% ==props==: {"blockId":"B_FIND_DEBT_LOG_AFTER_SPLIT","enabled":true,"note":"run: bun ../../findDebtLog.ts<br/>arg: {repoFolder}<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FIND_DEBT_LOG_AFTER_SPLIT["Run the debt report again after the split and find the debt log"]
+  B_FIND_DEBT_LOG_AFTER_SPLIT --> B_SORT_AFTER_SPLIT
+  %% ==props==: {"blockId":"B_SORT_AFTER_SPLIT","enabled":true,"note":"run: bun ../../pool/sortDebt.ts<br/>arg: {repoFolder}<br/>saves: queueCounts<br/>limit: 120"}
+  B_SORT_AFTER_SPLIT["Sort the debt again"]
+  B_SORT_AFTER_SPLIT --> B_WRITE_PROMPTS_AFTER_SPLIT
+  %% ==props==: {"blockId":"B_WRITE_PROMPTS_AFTER_SPLIT","enabled":true,"note":"run: bun ../../writeDebtPrompts.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>arg: picks<br/>saves: promptFiles<br/>limit: 600"}
+  B_WRITE_PROMPTS_AFTER_SPLIT["Write a prompt file for each file to fix"]
+  B_WRITE_PROMPTS_AFTER_SPLIT --> B_MARK_LONG_FILE
+  %% ==props==: {"blockId":"B_MARK_LONG_FILE","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: longFile<br/>saves: noLongFileDebt<br/>limit: 30"}
+  B_MARK_LONG_FILE["look in the #96;type == longFile#96; queue again"]
+  B_MARK_LONG_FILE --> Q_LONG_FILE
+  %% ==props==: {"blockId":"Q_LONG_FILE","enabled":true,"note":"check: noLongFileDebt is empty"}
+  Q_LONG_FILE{{"Did the script leave a long file?"}}
+  Q_CHOICE_LONG_FILE_Y["Yes"]
+  Q_CHOICE_LONG_FILE_N["No"]
+  Q_LONG_FILE --> Q_CHOICE_LONG_FILE_Y
+  Q_LONG_FILE --> Q_CHOICE_LONG_FILE_N
+  Q_CHOICE_LONG_FILE_Y --> B_TYPE_LONG_FILE
+  Q_CHOICE_LONG_FILE_N --> B_MARK_FILE_WORK
+  %% ==props==: {"blockId":"B_TYPE_LONG_FILE","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: longFile<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_LONG_FILE["take #96;type == longFile#96;"]
+  B_TYPE_LONG_FILE --> B_POOL_LONG_FILE
+  %% ==props==: {"blockId":"B_POOL_LONG_FILE","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_LONG_FILE["a helper splits the file by hand"]
+  B_POOL_LONG_FILE --> Q_POOL_LONG_FILE
+  %% ==props==: {"blockId":"Q_POOL_LONG_FILE","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_LONG_FILE{{"Did the splits by hand end in the normal way?"}}
+  Q_CHOICE_POOL_LONG_FILE_Y["Yes"]
+  Q_CHOICE_POOL_LONG_FILE_N["No"]
+  Q_POOL_LONG_FILE --> Q_CHOICE_POOL_LONG_FILE_Y
+  Q_POOL_LONG_FILE --> Q_CHOICE_POOL_LONG_FILE_N
+  Q_CHOICE_POOL_LONG_FILE_Y --> B_MARK_FILE_WORK
+  Q_CHOICE_POOL_LONG_FILE_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_TOP_LEVEL","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: topLevelFileDebt<br/>saves: noTopLevelDebt<br/>limit: 30"}
+  B_MARK_TOP_LEVEL["look in the #96;type == topLevelFileDebt#96; queue"]
+  B_MARK_TOP_LEVEL --> Q_TOP_LEVEL
+  %% ==props==: {"blockId":"Q_TOP_LEVEL","enabled":true,"note":"check: noTopLevelDebt is empty"}
+  Q_TOP_LEVEL{{"Is there top-level file debt?"}}
+  Q_CHOICE_TOP_LEVEL_Y["Yes"]
+  Q_CHOICE_TOP_LEVEL_N["No"]
+  Q_TOP_LEVEL --> Q_CHOICE_TOP_LEVEL_Y
+  Q_TOP_LEVEL --> Q_CHOICE_TOP_LEVEL_N
+  Q_CHOICE_TOP_LEVEL_Y --> B_TYPE_TOP_LEVEL
+  Q_CHOICE_TOP_LEVEL_N --> B_MARK_FUNCTION_DEBT
+  %% ==props==: {"blockId":"B_TYPE_TOP_LEVEL","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: topLevelFileDebt<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_TOP_LEVEL["take #96;type == topLevelFileDebt#96;"]
+  B_TYPE_TOP_LEVEL --> B_POOL_TOP_LEVEL
+  %% ==props==: {"blockId":"B_POOL_TOP_LEVEL","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_TOP_LEVEL["helpers clear the top-level file debt"]
+  B_POOL_TOP_LEVEL --> Q_POOL_TOP_LEVEL
+  %% ==props==: {"blockId":"Q_POOL_TOP_LEVEL","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_TOP_LEVEL{{"Did the top-level file work end in the normal way?"}}
+  Q_CHOICE_POOL_TOP_LEVEL_Y["Yes"]
+  Q_CHOICE_POOL_TOP_LEVEL_N["No"]
+  Q_POOL_TOP_LEVEL --> Q_CHOICE_POOL_TOP_LEVEL_Y
+  Q_POOL_TOP_LEVEL --> Q_CHOICE_POOL_TOP_LEVEL_N
+  Q_CHOICE_POOL_TOP_LEVEL_Y --> B_MARK_FILE_WORK
+  Q_CHOICE_POOL_TOP_LEVEL_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_FUNCTION_DEBT","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: functionName<br/>arg: longFunction<br/>arg: codeShape<br/>arg: typeScriptOnly<br/>arg: pythonOnly<br/>arg: testDebt<br/>arg: other<br/>saves: noFunctionDebt<br/>limit: 30"}
+  B_MARK_FUNCTION_DEBT["look in the function-level queues"]
+  B_MARK_FUNCTION_DEBT --> Q_FUNCTION_DEBT
+  %% ==props==: {"blockId":"Q_FUNCTION_DEBT","enabled":true,"note":"check: noFunctionDebt is empty"}
+  Q_FUNCTION_DEBT{{"Is there function-level debt?"}}
+  Q_CHOICE_FUNCTION_DEBT_Y["Yes"]
+  Q_CHOICE_FUNCTION_DEBT_N["No"]
+  Q_FUNCTION_DEBT --> Q_CHOICE_FUNCTION_DEBT_Y
+  Q_FUNCTION_DEBT --> Q_CHOICE_FUNCTION_DEBT_N
+  Q_CHOICE_FUNCTION_DEBT_Y --> B_FORMAT
+  Q_CHOICE_FUNCTION_DEBT_N --> B_DEBT_CLEARED_RESULT
+  %% ==props==: {"blockId":"B_FORMAT","enabled":true,"note":"run: bun ../../findDebtLog.ts<br/>arg: {repoFolder}<br/>arg: fix<br/>saves: debtLogPath<br/>limit: 600"}
+  B_FORMAT["a script repairs the format debt and makes a new debt log"]
+  B_FORMAT --> B_SORT_AFTER_FORMAT
+  %% ==props==: {"blockId":"B_SORT_AFTER_FORMAT","enabled":true,"note":"run: bun ../../pool/sortDebt.ts<br/>arg: {repoFolder}<br/>saves: queueCounts<br/>limit: 120"}
+  B_SORT_AFTER_FORMAT["Sort the debt again"]
+  B_SORT_AFTER_FORMAT --> B_WRITE_PROMPTS_AFTER_FORMAT
+  %% ==props==: {"blockId":"B_WRITE_PROMPTS_AFTER_FORMAT","enabled":true,"note":"run: bun ../../writeDebtPrompts.ts<br/>arg: {repoFolder}<br/>arg: {debtLogPath}<br/>arg: picks<br/>saves: promptFiles<br/>limit: 600"}
+  B_WRITE_PROMPTS_AFTER_FORMAT["Write a prompt file for each file to fix"]
+  B_WRITE_PROMPTS_AFTER_FORMAT --> B_MARK_FUNCTION_NAME
+  %% ==props==: {"blockId":"B_MARK_FUNCTION_NAME","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: functionName<br/>saves: noFunctionNameDebt<br/>limit: 30"}
+  B_MARK_FUNCTION_NAME["look in the #96;type == functionName#96; queue"]
+  B_MARK_FUNCTION_NAME --> Q_FUNCTION_NAME
+  %% ==props==: {"blockId":"Q_FUNCTION_NAME","enabled":true,"note":"check: noFunctionNameDebt is empty"}
+  Q_FUNCTION_NAME{{"Is there function name debt?"}}
+  Q_CHOICE_FUNCTION_NAME_Y["Yes"]
+  Q_CHOICE_FUNCTION_NAME_N["No"]
+  Q_FUNCTION_NAME --> Q_CHOICE_FUNCTION_NAME_Y
+  Q_FUNCTION_NAME --> Q_CHOICE_FUNCTION_NAME_N
+  Q_CHOICE_FUNCTION_NAME_Y --> B_TYPE_FUNCTION_NAME
+  Q_CHOICE_FUNCTION_NAME_N --> B_MARK_LONG_FUNCTION
+  %% ==props==: {"blockId":"B_TYPE_FUNCTION_NAME","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: functionName<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_FUNCTION_NAME["take #96;type == functionName#96;"]
+  B_TYPE_FUNCTION_NAME --> B_POOL_FUNCTION_NAME
+  %% ==props==: {"blockId":"B_POOL_FUNCTION_NAME","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_FUNCTION_NAME["helpers pick function names<br/>one script applies all picks after the last job"]
+  B_POOL_FUNCTION_NAME --> Q_POOL_FUNCTION_NAME
+  %% ==props==: {"blockId":"Q_POOL_FUNCTION_NAME","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_FUNCTION_NAME{{"Did the function renames end in the normal way?"}}
+  Q_CHOICE_POOL_FUNCTION_NAME_Y["Yes"]
+  Q_CHOICE_POOL_FUNCTION_NAME_N["No"]
+  Q_POOL_FUNCTION_NAME --> Q_CHOICE_POOL_FUNCTION_NAME_Y
+  Q_POOL_FUNCTION_NAME --> Q_CHOICE_POOL_FUNCTION_NAME_N
+  Q_CHOICE_POOL_FUNCTION_NAME_Y --> B_DEBT_CLEARED_RESULT
+  Q_CHOICE_POOL_FUNCTION_NAME_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_LONG_FUNCTION","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: longFunction<br/>saves: noLongFunctionDebt<br/>limit: 30"}
+  B_MARK_LONG_FUNCTION["look in the #96;type == longFunction#96; queue"]
+  B_MARK_LONG_FUNCTION --> Q_LONG_FUNCTION
+  %% ==props==: {"blockId":"Q_LONG_FUNCTION","enabled":true,"note":"check: noLongFunctionDebt is empty"}
+  Q_LONG_FUNCTION{{"Is there function length debt?"}}
+  Q_CHOICE_LONG_FUNCTION_Y["Yes"]
+  Q_CHOICE_LONG_FUNCTION_N["No"]
+  Q_LONG_FUNCTION --> Q_CHOICE_LONG_FUNCTION_Y
+  Q_LONG_FUNCTION --> Q_CHOICE_LONG_FUNCTION_N
+  Q_CHOICE_LONG_FUNCTION_Y --> B_TYPE_LONG_FUNCTION
+  Q_CHOICE_LONG_FUNCTION_N --> B_MARK_CODE_SHAPE
+  %% ==props==: {"blockId":"B_TYPE_LONG_FUNCTION","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: longFunction<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_LONG_FUNCTION["take #96;type == longFunction#96;"]
+  B_TYPE_LONG_FUNCTION --> B_POOL_LONG_FUNCTION
+  %% ==props==: {"blockId":"B_POOL_LONG_FUNCTION","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_LONG_FUNCTION["helpers clear the function length debt"]
+  B_POOL_LONG_FUNCTION --> Q_POOL_LONG_FUNCTION
+  %% ==props==: {"blockId":"Q_POOL_LONG_FUNCTION","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_LONG_FUNCTION{{"Did the function length work end in the normal way?"}}
+  Q_CHOICE_POOL_LONG_FUNCTION_Y["Yes"]
+  Q_CHOICE_POOL_LONG_FUNCTION_N["No"]
+  Q_POOL_LONG_FUNCTION --> Q_CHOICE_POOL_LONG_FUNCTION_Y
+  Q_POOL_LONG_FUNCTION --> Q_CHOICE_POOL_LONG_FUNCTION_N
+  Q_CHOICE_POOL_LONG_FUNCTION_Y --> B_MARK_CODE_SHAPE
+  Q_CHOICE_POOL_LONG_FUNCTION_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_CODE_SHAPE","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: codeShape<br/>saves: noCodeShapeDebt<br/>limit: 30"}
+  B_MARK_CODE_SHAPE["look in the #96;type == codeShape#96; queue"]
+  B_MARK_CODE_SHAPE --> Q_CODE_SHAPE
+  %% ==props==: {"blockId":"Q_CODE_SHAPE","enabled":true,"note":"check: noCodeShapeDebt is empty"}
+  Q_CODE_SHAPE{{"Is there code shape debt?"}}
+  Q_CHOICE_CODE_SHAPE_Y["Yes"]
+  Q_CHOICE_CODE_SHAPE_N["No"]
+  Q_CODE_SHAPE --> Q_CHOICE_CODE_SHAPE_Y
+  Q_CODE_SHAPE --> Q_CHOICE_CODE_SHAPE_N
+  Q_CHOICE_CODE_SHAPE_Y --> B_TYPE_CODE_SHAPE
+  Q_CHOICE_CODE_SHAPE_N --> B_MARK_TYPESCRIPT_ONLY
+  %% ==props==: {"blockId":"B_TYPE_CODE_SHAPE","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: codeShape<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_CODE_SHAPE["take #96;type == codeShape#96;"]
+  B_TYPE_CODE_SHAPE --> B_POOL_CODE_SHAPE
+  %% ==props==: {"blockId":"B_POOL_CODE_SHAPE","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_CODE_SHAPE["helpers clear the code shape debt"]
+  B_POOL_CODE_SHAPE --> Q_POOL_CODE_SHAPE
+  %% ==props==: {"blockId":"Q_POOL_CODE_SHAPE","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_CODE_SHAPE{{"Did the code shape work end in the normal way?"}}
+  Q_CHOICE_POOL_CODE_SHAPE_Y["Yes"]
+  Q_CHOICE_POOL_CODE_SHAPE_N["No"]
+  Q_POOL_CODE_SHAPE --> Q_CHOICE_POOL_CODE_SHAPE_Y
+  Q_POOL_CODE_SHAPE --> Q_CHOICE_POOL_CODE_SHAPE_N
+  Q_CHOICE_POOL_CODE_SHAPE_Y --> B_MARK_TYPESCRIPT_ONLY
+  Q_CHOICE_POOL_CODE_SHAPE_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_TYPESCRIPT_ONLY","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: typeScriptOnly<br/>saves: noTypeScriptDebt<br/>limit: 30"}
+  B_MARK_TYPESCRIPT_ONLY["look in the #96;type == typeScriptOnly#96; queue"]
+  B_MARK_TYPESCRIPT_ONLY --> Q_TYPESCRIPT_ONLY
+  %% ==props==: {"blockId":"Q_TYPESCRIPT_ONLY","enabled":true,"note":"check: noTypeScriptDebt is empty"}
+  Q_TYPESCRIPT_ONLY{{"Is there TypeScript-only debt?"}}
+  Q_CHOICE_TYPESCRIPT_ONLY_Y["Yes"]
+  Q_CHOICE_TYPESCRIPT_ONLY_N["No"]
+  Q_TYPESCRIPT_ONLY --> Q_CHOICE_TYPESCRIPT_ONLY_Y
+  Q_TYPESCRIPT_ONLY --> Q_CHOICE_TYPESCRIPT_ONLY_N
+  Q_CHOICE_TYPESCRIPT_ONLY_Y --> B_TYPE_TYPESCRIPT_ONLY
+  Q_CHOICE_TYPESCRIPT_ONLY_N --> B_MARK_PYTHON_ONLY
+  %% ==props==: {"blockId":"B_TYPE_TYPESCRIPT_ONLY","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: typeScriptOnly<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_TYPESCRIPT_ONLY["take #96;type == typeScriptOnly#96;"]
+  B_TYPE_TYPESCRIPT_ONLY --> B_POOL_TYPESCRIPT_ONLY
+  %% ==props==: {"blockId":"B_POOL_TYPESCRIPT_ONLY","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_TYPESCRIPT_ONLY["helpers clear the TypeScript-only debt"]
+  B_POOL_TYPESCRIPT_ONLY --> Q_POOL_TYPESCRIPT_ONLY
+  %% ==props==: {"blockId":"Q_POOL_TYPESCRIPT_ONLY","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_TYPESCRIPT_ONLY{{"Did the TypeScript-only work end in the normal way?"}}
+  Q_CHOICE_POOL_TYPESCRIPT_ONLY_Y["Yes"]
+  Q_CHOICE_POOL_TYPESCRIPT_ONLY_N["No"]
+  Q_POOL_TYPESCRIPT_ONLY --> Q_CHOICE_POOL_TYPESCRIPT_ONLY_Y
+  Q_POOL_TYPESCRIPT_ONLY --> Q_CHOICE_POOL_TYPESCRIPT_ONLY_N
+  Q_CHOICE_POOL_TYPESCRIPT_ONLY_Y --> B_MARK_PYTHON_ONLY
+  Q_CHOICE_POOL_TYPESCRIPT_ONLY_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_PYTHON_ONLY","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: pythonOnly<br/>saves: noPythonDebt<br/>limit: 30"}
+  B_MARK_PYTHON_ONLY["look in the #96;type == pythonOnly#96; queue"]
+  B_MARK_PYTHON_ONLY --> Q_PYTHON_ONLY
+  %% ==props==: {"blockId":"Q_PYTHON_ONLY","enabled":true,"note":"check: noPythonDebt is empty"}
+  Q_PYTHON_ONLY{{"Is there Python-only debt?"}}
+  Q_CHOICE_PYTHON_ONLY_Y["Yes"]
+  Q_CHOICE_PYTHON_ONLY_N["No"]
+  Q_PYTHON_ONLY --> Q_CHOICE_PYTHON_ONLY_Y
+  Q_PYTHON_ONLY --> Q_CHOICE_PYTHON_ONLY_N
+  Q_CHOICE_PYTHON_ONLY_Y --> B_TYPE_PYTHON_ONLY
+  Q_CHOICE_PYTHON_ONLY_N --> B_MARK_TEST_DEBT
+  %% ==props==: {"blockId":"B_TYPE_PYTHON_ONLY","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: pythonOnly<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_PYTHON_ONLY["take #96;type == pythonOnly#96;"]
+  B_TYPE_PYTHON_ONLY --> B_POOL_PYTHON_ONLY
+  %% ==props==: {"blockId":"B_POOL_PYTHON_ONLY","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_PYTHON_ONLY["helpers clear the Python-only debt"]
+  B_POOL_PYTHON_ONLY --> Q_POOL_PYTHON_ONLY
+  %% ==props==: {"blockId":"Q_POOL_PYTHON_ONLY","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_PYTHON_ONLY{{"Did the Python-only work end in the normal way?"}}
+  Q_CHOICE_POOL_PYTHON_ONLY_Y["Yes"]
+  Q_CHOICE_POOL_PYTHON_ONLY_N["No"]
+  Q_POOL_PYTHON_ONLY --> Q_CHOICE_POOL_PYTHON_ONLY_Y
+  Q_POOL_PYTHON_ONLY --> Q_CHOICE_POOL_PYTHON_ONLY_N
+  Q_CHOICE_POOL_PYTHON_ONLY_Y --> B_MARK_TEST_DEBT
+  Q_CHOICE_POOL_PYTHON_ONLY_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_TEST_DEBT","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: testDebt<br/>saves: noTestDebt<br/>limit: 30"}
+  B_MARK_TEST_DEBT["look in the #96;type == testDebt#96; queue"]
+  B_MARK_TEST_DEBT --> Q_TEST_DEBT
+  %% ==props==: {"blockId":"Q_TEST_DEBT","enabled":true,"note":"check: noTestDebt is empty"}
+  Q_TEST_DEBT{{"Is there test debt?"}}
+  Q_CHOICE_TEST_DEBT_Y["Yes"]
+  Q_CHOICE_TEST_DEBT_N["No"]
+  Q_TEST_DEBT --> Q_CHOICE_TEST_DEBT_Y
+  Q_TEST_DEBT --> Q_CHOICE_TEST_DEBT_N
+  Q_CHOICE_TEST_DEBT_Y --> B_TYPE_TEST_DEBT
+  Q_CHOICE_TEST_DEBT_N --> B_MARK_OTHER
+  %% ==props==: {"blockId":"B_TYPE_TEST_DEBT","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: testDebt<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_TEST_DEBT["take #96;type == testDebt#96;"]
+  B_TYPE_TEST_DEBT --> B_POOL_TEST_DEBT
+  %% ==props==: {"blockId":"B_POOL_TEST_DEBT","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_TEST_DEBT["helpers clear the test debt"]
+  B_POOL_TEST_DEBT --> Q_POOL_TEST_DEBT
+  %% ==props==: {"blockId":"Q_POOL_TEST_DEBT","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_TEST_DEBT{{"Did the test debt work end in the normal way?"}}
+  Q_CHOICE_POOL_TEST_DEBT_Y["Yes"]
+  Q_CHOICE_POOL_TEST_DEBT_N["No"]
+  Q_POOL_TEST_DEBT --> Q_CHOICE_POOL_TEST_DEBT_Y
+  Q_POOL_TEST_DEBT --> Q_CHOICE_POOL_TEST_DEBT_N
+  Q_CHOICE_POOL_TEST_DEBT_Y --> B_MARK_OTHER
+  Q_CHOICE_POOL_TEST_DEBT_N --> B_EXIT_POOL_FAILED
+  %% ==props==: {"blockId":"B_MARK_OTHER","enabled":true,"note":"run: bun ../../pool/markQueuedType.ts<br/>arg: {repoFolder}<br/>arg: other<br/>saves: noOtherDebt<br/>limit: 30"}
+  B_MARK_OTHER["look in the #96;type == other#96; queue"]
+  B_MARK_OTHER --> Q_OTHER
+  %% ==props==: {"blockId":"Q_OTHER","enabled":true,"note":"check: noOtherDebt is empty"}
+  Q_OTHER{{"Is there other logged debt that no step handled?"}}
+  Q_CHOICE_OTHER_Y["Yes"]
+  Q_CHOICE_OTHER_N["No"]
+  Q_OTHER --> Q_CHOICE_OTHER_Y
+  Q_OTHER --> Q_CHOICE_OTHER_N
+  Q_CHOICE_OTHER_Y --> B_TYPE_OTHER
+  Q_CHOICE_OTHER_N --> B_DEBT_CLEARED_RESULT
+  %% ==props==: {"blockId":"B_TYPE_OTHER","enabled":true,"note":"run: bun ../../listJoin.ts<br/>arg: other<br/>saves: workType<br/>limit: 30"}
+  B_TYPE_OTHER["take #96;type == other#96;"]
+  B_TYPE_OTHER --> B_POOL_OTHER
+  %% ==props==: {"blockId":"B_POOL_OTHER","enabled":true,"note":"call: helperPoolLoop.mmd<br/>passes: repoFolder, helperCount, sessionName, workType"}
+  B_POOL_OTHER["helpers clear the other debt"]
+  B_POOL_OTHER --> Q_POOL_OTHER
+  %% ==props==: {"blockId":"Q_POOL_OTHER","enabled":true,"note":"check: last 'call:' exited through its Exit-complete block"}
+  Q_POOL_OTHER{{"Did the other debt work end in the normal way?"}}
+  Q_CHOICE_POOL_OTHER_Y["Yes"]
+  Q_CHOICE_POOL_OTHER_N["No"]
+  Q_POOL_OTHER --> Q_CHOICE_POOL_OTHER_Y
+  Q_POOL_OTHER --> Q_CHOICE_POOL_OTHER_N
+  Q_CHOICE_POOL_OTHER_Y --> B_DEBT_CLEARED_RESULT
+  Q_CHOICE_POOL_OTHER_N --> B_EXIT_POOL_FAILED
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -17,12 +395,12 @@ classDef Exit-complete fill:#5df9b5,stroke:#000000
 classDef Exit-stopped fill:#ff8000,stroke:#000000
 class B_ENTER Enter
 class B_DEBT_CLEARED_RESULT Exit-complete
-class B_SORT_THE_DEBT,B_NEW_2 Call
-class B_NEW_1 Command
-  %% ==props==: {"blockId":"B_DEBT_CLEARED_RESULT","note":"result:"}
-  B_DEBT_CLEARED_RESULT["debt cleared"]
-  %% ==props==: {"blockId":"B_SORT_THE_DEBT","enabled":true,"width":218,"height":56,"note":"call: sortDebtQueue.mmd"}
-  B_SORT_THE_DEBT["Sort the debt"]
+class B_EXIT_POOL_FAILED Exit-stopped
+class B_MARK_NO_FILE_WORK,B_SORT_THE_DEBT,B_MARK_FILE_WORK,B_MARK_PARSE,B_TYPE_PARSE,B_MARK_FILE_DEBT,B_MARK_FILE_NAME,B_TYPE_FILE_NAME,B_MARK_NAME_BY_HAND,B_TYPE_NAME_BY_HAND,B_MARK_SPLIT,B_LIST_SPLIT_FILES,B_SPLIT_FILES,B_FIND_DEBT_LOG_AFTER_SPLIT,B_SORT_AFTER_SPLIT,B_WRITE_PROMPTS_AFTER_SPLIT,B_MARK_LONG_FILE,B_TYPE_LONG_FILE,B_MARK_TOP_LEVEL,B_TYPE_TOP_LEVEL,B_MARK_FUNCTION_DEBT,B_FORMAT,B_SORT_AFTER_FORMAT,B_WRITE_PROMPTS_AFTER_FORMAT,B_MARK_FUNCTION_NAME,B_TYPE_FUNCTION_NAME,B_MARK_LONG_FUNCTION,B_TYPE_LONG_FUNCTION,B_MARK_CODE_SHAPE,B_TYPE_CODE_SHAPE,B_MARK_TYPESCRIPT_ONLY,B_TYPE_TYPESCRIPT_ONLY,B_MARK_PYTHON_ONLY,B_TYPE_PYTHON_ONLY,B_MARK_TEST_DEBT,B_TYPE_TEST_DEBT,B_MARK_OTHER,B_TYPE_OTHER Command
+class B_NEW_2,B_POOL_PARSE,B_POOL_FILE_NAME,B_POOL_NAME_BY_HAND,B_POOL_LONG_FILE,B_POOL_TOP_LEVEL,B_POOL_FUNCTION_NAME,B_POOL_LONG_FUNCTION,B_POOL_CODE_SHAPE,B_POOL_TYPESCRIPT_ONLY,B_POOL_PYTHON_ONLY,B_POOL_TEST_DEBT,B_POOL_OTHER Call
+class Q_POOL_COMPLETE,Q_PARSE,Q_POOL_PARSE,Q_FILE_DEBT,Q_FILE_NAME,Q_POOL_FILE_NAME,Q_NAME_BY_HAND,Q_POOL_NAME_BY_HAND,Q_SPLIT,Q_LONG_FILE,Q_POOL_LONG_FILE,Q_TOP_LEVEL,Q_POOL_TOP_LEVEL,Q_FUNCTION_DEBT,Q_FUNCTION_NAME,Q_POOL_FUNCTION_NAME,Q_LONG_FUNCTION,Q_POOL_LONG_FUNCTION,Q_CODE_SHAPE,Q_POOL_CODE_SHAPE,Q_TYPESCRIPT_ONLY,Q_POOL_TYPESCRIPT_ONLY,Q_PYTHON_ONLY,Q_POOL_PYTHON_ONLY,Q_TEST_DEBT,Q_POOL_TEST_DEBT,Q_OTHER,Q_POOL_OTHER Decision
+class Q_CHOICE_POOL_COMPLETE_Y,Q_CHOICE_PARSE_Y,Q_CHOICE_POOL_PARSE_Y,Q_CHOICE_FILE_DEBT_Y,Q_CHOICE_FILE_NAME_Y,Q_CHOICE_POOL_FILE_NAME_Y,Q_CHOICE_NAME_BY_HAND_Y,Q_CHOICE_POOL_NAME_BY_HAND_Y,Q_CHOICE_SPLIT_Y,Q_CHOICE_LONG_FILE_Y,Q_CHOICE_POOL_LONG_FILE_Y,Q_CHOICE_TOP_LEVEL_Y,Q_CHOICE_POOL_TOP_LEVEL_Y,Q_CHOICE_FUNCTION_DEBT_Y,Q_CHOICE_FUNCTION_NAME_Y,Q_CHOICE_POOL_FUNCTION_NAME_Y,Q_CHOICE_LONG_FUNCTION_Y,Q_CHOICE_POOL_LONG_FUNCTION_Y,Q_CHOICE_CODE_SHAPE_Y,Q_CHOICE_POOL_CODE_SHAPE_Y,Q_CHOICE_TYPESCRIPT_ONLY_Y,Q_CHOICE_POOL_TYPESCRIPT_ONLY_Y,Q_CHOICE_PYTHON_ONLY_Y,Q_CHOICE_POOL_PYTHON_ONLY_Y,Q_CHOICE_TEST_DEBT_Y,Q_CHOICE_POOL_TEST_DEBT_Y,Q_CHOICE_OTHER_Y,Q_CHOICE_POOL_OTHER_Y Yes-path
+class Q_CHOICE_POOL_COMPLETE_N,Q_CHOICE_PARSE_N,Q_CHOICE_POOL_PARSE_N,Q_CHOICE_FILE_DEBT_N,Q_CHOICE_FILE_NAME_N,Q_CHOICE_POOL_FILE_NAME_N,Q_CHOICE_NAME_BY_HAND_N,Q_CHOICE_POOL_NAME_BY_HAND_N,Q_CHOICE_SPLIT_N,Q_CHOICE_LONG_FILE_N,Q_CHOICE_POOL_LONG_FILE_N,Q_CHOICE_TOP_LEVEL_N,Q_CHOICE_POOL_TOP_LEVEL_N,Q_CHOICE_FUNCTION_DEBT_N,Q_CHOICE_FUNCTION_NAME_N,Q_CHOICE_POOL_FUNCTION_NAME_N,Q_CHOICE_LONG_FUNCTION_N,Q_CHOICE_POOL_LONG_FUNCTION_N,Q_CHOICE_CODE_SHAPE_N,Q_CHOICE_POOL_CODE_SHAPE_N,Q_CHOICE_TYPESCRIPT_ONLY_N,Q_CHOICE_POOL_TYPESCRIPT_ONLY_N,Q_CHOICE_PYTHON_ONLY_N,Q_CHOICE_POOL_PYTHON_ONLY_N,Q_CHOICE_TEST_DEBT_N,Q_CHOICE_POOL_TEST_DEBT_N,Q_CHOICE_OTHER_N,Q_CHOICE_POOL_OTHER_N No-path
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
 %% ==DecoratorGroup==: {"id":3,"name":"Class"}
@@ -38,10 +416,7 @@ class B_NEW_1 Command
 %% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
 %% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
 %% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
-  %% ==props==: {"blockId":"B_NEW_2","enabled":true,"note":"call: helperPoolLoop.mmd"}
-  B_NEW_2["add and use helpers to clear debt"]
-  B_NEW_2 --> B_DEBT_CLEARED_RESULT
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":69,"outputScrollTop":422,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_2","outputScrollLeft":99.5,"outputScrollTop":387.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

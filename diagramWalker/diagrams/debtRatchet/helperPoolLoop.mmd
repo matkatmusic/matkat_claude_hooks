@@ -1,32 +1,56 @@
 flowchart TD
-  %% ==props==: {"blockId":"Q_IDLE_HELPER_IN_HELPER_POOL_CHECK","enabled":true}
+  %% ==props==: {"blockId":"Q_IDLE_HELPER_IN_HELPER_POOL_CHECK","enabled":true,"note":"check: noIdleHelper is empty"}
   Q_IDLE_HELPER_IN_HELPER_POOL_CHECK{{"is there an idle helper in the helper pool?"}}
   Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y["Yes"]
   Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_N["No"]
   Q_IDLE_HELPER_IN_HELPER_POOL_CHECK --> Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y
   Q_IDLE_HELPER_IN_HELPER_POOL_CHECK --> Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_N
   Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_N --> B_NEW_32
-  B_NEW_33["helper pool loop<br/>CLI arg: N helpers"]
-  B_NEW_32 --> Q_IDLE_HELPER_IN_HELPER_POOL_CHECK
+  %% ==props==: {"blockId":"B_NEW_33","enabled":true,"note":"needs: repoFolder, helperCount, sessionName, workType"}
+  B_NEW_33["helper pool loop<br/>CLI arg: N helpers<br/>clears the debt of one #96;type#96;"]
+  B_NEW_32 --> Q_POOL_LIMIT
   B_NEW_33 --> B_ADD_HELPER_TO_POOL
-  B_NEW_36 --> B_ADD_HELPER_TO_POOL
-  B_NEW_38 --> B_NEW_35
-  %% ==props==: {"blockId":"Q_NEW_1","enabled":true}
-  Q_NEW_1{{"is there any work"}}
-  Q_CHOICE_NEW_1_Y["Yes"]
-  Q_CHOICE_NEW_1_N["No"]
-  B_GET_WORK --> Q_NEW_1
-  Q_NEW_1 --> Q_CHOICE_NEW_1_Y
-  Q_NEW_1 --> Q_CHOICE_NEW_1_N
-  Q_CHOICE_NEW_1_Y --> B_NEW_38
-  %% ==props==: {"blockId":"B_NEW_2","enabled":true}
-  B_NEW_2["get helper from pool, mark helper as assigned to a job"]
-  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y --> B_NEW_2
-  B_NEW_2 --> B_GET_WORK
-  %% ==props==: {"blockId":"B_NEW_3","enabled":true}
-  B_NEW_3["release helper back into pool"]
-  Q_CHOICE_NEW_1_N --> B_NEW_3
-  B_NEW_3 --> B_NEW_1
+  %% ==props==: {"blockId":"Q_POOL_LIMIT","enabled":true,"note":"check: visits to Q_POOL_LIMIT reach 1000"}
+  Q_POOL_LIMIT{{"Did the pool reach this question 1000 times?"}}
+  Q_CHOICE_POOL_LIMIT_Y["Yes"]
+  Q_CHOICE_POOL_LIMIT_N["No"]
+  Q_POOL_LIMIT --> Q_CHOICE_POOL_LIMIT_Y
+  Q_POOL_LIMIT --> Q_CHOICE_POOL_LIMIT_N
+  %% ==props==: {"blockId":"B_EXIT_POOL_LIMIT","enabled":true,"note":"result: The helper pool passed 1000 times and did not end."}
+  B_EXIT_POOL_LIMIT["Exit: too many passes"]
+  Q_CHOICE_POOL_LIMIT_Y --> B_EXIT_POOL_LIMIT
+  %% ==props==: {"blockId":"B_LIST_IDLE","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: idle<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>saves: noIdleHelper<br/>limit: 120"}
+  B_LIST_IDLE["Look for an idle helper"]
+  Q_CHOICE_POOL_LIMIT_N --> B_LIST_IDLE
+  B_LIST_IDLE --> Q_IDLE_HELPER_IN_HELPER_POOL_CHECK
+  %% ==props==: {"blockId":"B_LIST_WORK","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: work<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: {workType}<br/>saves: noWork<br/>limit: 120"}
+  B_LIST_WORK["Look for work"]
+  Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y --> B_LIST_WORK
+  B_LIST_WORK --> Q_ANY_WORK_LEFT
+  %% ==props==: {"blockId":"Q_ANY_WORK_LEFT","enabled":true,"note":"check: noWork is empty"}
+  Q_ANY_WORK_LEFT{{"is there any work in the work queues?"}}
+  Q_CHOICE_ANY_WORK_LEFT_Y["Yes"]
+  Q_CHOICE_ANY_WORK_LEFT_N["No"]
+  Q_ANY_WORK_LEFT --> Q_CHOICE_ANY_WORK_LEFT_Y
+  Q_ANY_WORK_LEFT --> Q_CHOICE_ANY_WORK_LEFT_N
+  %% ==props==: {"blockId":"B_START_HELPER_WORK_LOOP","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: start<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: helperWorkLoop.mmd<br/>arg: {workType}<br/>saves: startedJob<br/>limit: 1500"}
+  B_START_HELPER_WORK_LOOP["start the idle helper on helperWorkLoop.mmd<br/>do not wait for the helper"]
+  Q_CHOICE_ANY_WORK_LEFT_Y --> B_START_HELPER_WORK_LOOP
+  B_START_HELPER_WORK_LOOP --> Q_POOL_LIMIT
+  %% ==props==: {"blockId":"B_LIST_BUSY","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: busy<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>saves: noBusyHelper<br/>limit: 120"}
+  B_LIST_BUSY["Look for a busy helper"]
+  Q_CHOICE_ANY_WORK_LEFT_N --> B_LIST_BUSY
+  B_LIST_BUSY --> Q_HELPER_STILL_BUSY
+  %% ==props==: {"blockId":"Q_HELPER_STILL_BUSY","enabled":true,"note":"check: noBusyHelper is empty"}
+  Q_HELPER_STILL_BUSY{{"is a helper still busy?"}}
+  Q_CHOICE_HELPER_STILL_BUSY_Y["Yes"]
+  Q_CHOICE_HELPER_STILL_BUSY_N["No"]
+  Q_HELPER_STILL_BUSY --> Q_CHOICE_HELPER_STILL_BUSY_Y
+  Q_HELPER_STILL_BUSY --> Q_CHOICE_HELPER_STILL_BUSY_N
+  Q_CHOICE_HELPER_STILL_BUSY_Y --> B_NEW_32
+  %% ==props==: {"blockId":"B_HELPER_POOL_DONE","enabled":true,"note":"result: helper pool done"}
+  B_HELPER_POOL_DONE["helper pool done"]
+  Q_CHOICE_HELPER_STILL_BUSY_N --> B_HELPER_POOL_DONE
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -38,29 +62,19 @@ classDef None-fit-path fill:#c0c0c0,stroke:#000000
 classDef Exit-complete fill:#5df9b5,stroke:#000000
 classDef Exit-stopped fill:#ff8000,stroke:#000000
 %% class Q_IDLE_HELPER_IN_HELPER_POOL_CHECK Decision
-class Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y,Q_CHOICE_NEW_1_Y Yes-path
-class Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_N,Q_CHOICE_NEW_1_N No-path
-class B_ADD_HELPER_TO_POOL,B_NEW_36,B_NEW_32,B_NEW_2,B_NEW_3 Command
-class B_NEW_35 Agent-task
-class B_GET_WORK,B_NEW_38 Call
+class Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_Y,Q_CHOICE_ANY_WORK_LEFT_Y,Q_CHOICE_HELPER_STILL_BUSY_Y,Q_CHOICE_POOL_LIMIT_Y Yes-path
+class Q_CHOICE_IDLE_HELPER_IN_HELPER_POOL_CHECK_N,Q_CHOICE_ANY_WORK_LEFT_N,Q_CHOICE_HELPER_STILL_BUSY_N,Q_CHOICE_POOL_LIMIT_N No-path
+class B_ADD_HELPER_TO_POOL,B_NEW_32,B_START_HELPER_WORK_LOOP,B_LIST_IDLE,B_LIST_WORK,B_LIST_BUSY Command
 class B_NEW_33 Enter
-class Q_IDLE_HELPER_IN_HELPER_POOL_CHECK,Q_NEW_1 Decision
-class B_NEW_1 Exit-complete
+class Q_IDLE_HELPER_IN_HELPER_POOL_CHECK,Q_ANY_WORK_LEFT,Q_HELPER_STILL_BUSY,Q_POOL_LIMIT Decision
+class B_HELPER_POOL_DONE Exit-complete
+class B_EXIT_POOL_LIMIT Exit-stopped
 %% class Q_IDLE_HELPER_IN_HELPER_POOL_CHECK Decision
-  %% ==props==: {"blockId":"B_NEW_32","enabled":true}
+  %% ==props==: {"blockId":"B_NEW_32","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: wait<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: 3600<br/>arg: {workType}<br/>saves: waitResult<br/>limit: 3700"}
   B_NEW_32["wait for a helper to become idle"]
-  %% ==props==: {"blockId":"B_GET_WORK","enabled":true,"width":394,"height":56,"note":"call: workQueueRetrieval.mmd"}
-  B_GET_WORK["get work for the helper from the various work queues"]
-  %% ==props==: {"blockId":"B_NEW_35","enabled":true}
-  B_NEW_35["helper follows the instructions and performs the work"]
-  %% ==props==: {"blockId":"B_NEW_36","enabled":true}
-  B_NEW_36["helper finishes work, writes result, and returns to helper pool"]
-  %% ==props==: {"blockId":"B_ADD_HELPER_TO_POOL","enabled":true}
-  B_ADD_HELPER_TO_POOL["add helper to pool"]
-  B_ADD_HELPER_TO_POOL --> Q_IDLE_HELPER_IN_HELPER_POOL_CHECK
-  %% ==props==: {"blockId":"B_NEW_38","enabled":true,"width":218,"height":56,"note":"call: workTypeInstructions.mmd"}
-  B_NEW_38["get instructions for the work"]
-  B_NEW_35 --> B_NEW_36
+  %% ==props==: {"blockId":"B_ADD_HELPER_TO_POOL","enabled":true,"note":"run: bun ../../pool/helperPool.ts<br/>arg: assert<br/>arg: {repoFolder}<br/>arg: {sessionName}<br/>arg: {helperCount}<br/>saves: helpers<br/>limit: 120"}
+  B_ADD_HELPER_TO_POOL["add helper to pool<br/>all N helpers exist from the start: check that they are live<br/>jobs that share a file wait, others run together"]
+  B_ADD_HELPER_TO_POOL --> Q_POOL_LIMIT
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
 %% ==DecoratorGroup==: {"id":3,"name":"Class"}
@@ -76,8 +90,7 @@ class B_NEW_1 Exit-complete
 %% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
 %% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
 %% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
-  B_NEW_1["all done"]
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":493.5,"outputScrollTop":723.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"Q_ANY_WORK_LEFT","outputScrollLeft":501,"outputScrollTop":872.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====
