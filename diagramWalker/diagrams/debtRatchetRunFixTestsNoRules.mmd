@@ -11,7 +11,7 @@ flowchart TD
   Q_REPAIR_LIMIT{{"Did this loop reach this question 20 times?"}}
   Q_CHOICE_REPAIR_LIMIT_Y["Yes"]
   Q_CHOICE_REPAIR_LIMIT_N["No"]
-  %% ==props==: {"blockId":"B_FIX_CODE","note":"do: Repair the code that makes these tests fail in {repoFolder}: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>When a test fails, repair the code, not the test.<br/>Do not turn off a rule.<br/>Do not rename a function by hand. A program renames the functions that you pick. It also changes each place that uses them.<br/>Hand back the list of picks as one text in the value functionNamePicks. Write the list in JSON. Write each pick in this form: {\"path\":\"<file>\",\"oldName\":\"<name>\",\"newName\":\"<name>\"}<br/>The program reads each path in {repoFolder}.<br/>An empty list is normal. Then hand back the text [].<br/>The rename program printed this after your last lap: {functionNameResult}<br/>The list leftoverLines holds each place that the program could not change. Update each of these places by hand. The list refused holds each pick that the program did not apply. Read its refusal line, and pick again.<br/>saves: functionNamePicks"}
+  %% ==props==: {"blockId":"B_FIX_CODE","note":"prompt: debtRatchetRunFixTestsNoRules/B_FIX_CODE.md<br/>saves: functionNamePicks"}
   B_FIX_CODE["Repair the code of the failing tests"]
   %% ==props==: {"blockId":"B_APPLY_FUNCTION_NAME_PICKS","note":"run: bun ../../skills/clear-debt-ratchet/applyFunctionNamePicks.ts<br/>arg: {repoFolder}<br/>arg: {functionNamePicks}<br/>saves: functionNameResult<br/>limit: 600"}
   B_APPLY_FUNCTION_NAME_PICKS["Rename the picked functions"]

@@ -11,7 +11,7 @@ flowchart TD
   Q_BAD_NAMES_SEEN_CHECK{{"Did this run see the same list of bad names before?"}}
   Q_CHOICE_BAD_NAMES_SEEN_CHECK_Y["Yes"]
   Q_CHOICE_BAD_NAMES_SEEN_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_RENAME_BAD_NAMES","note":"do: Give each of these names in {repoFolder} a name that follows the naming rule: {badNames}<br/>Change each place that uses an old name."}
+  %% ==props==: {"blockId":"B_RENAME_BAD_NAMES","note":"prompt: sampleRenaming/B_RENAME_BAD_NAMES.md"}
   B_RENAME_BAD_NAMES["Rename the bad names"]
   %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: Each name follows the naming rule.<br/>returns: badNames"}
   B_EXIT_COMPLETE["Exit: complete"]

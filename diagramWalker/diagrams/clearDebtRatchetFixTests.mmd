@@ -9,7 +9,7 @@ flowchart TD
   Q_REPAIR_LIMIT{{"Did this loop reach this question 20 times?"}}
   Q_CHOICE_REPAIR_LIMIT_Y["Yes"]
   Q_CHOICE_REPAIR_LIMIT_N["No"]
-  %% ==props==: {"blockId":"B_FIX_CODE","note":"do: Repair the code that makes these tests fail in {repoFolder}: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>When a test fails, repair the code, not the test.<br/>Do not turn off a rule."}
+  %% ==props==: {"blockId":"B_FIX_CODE","note":"prompt: clearDebtRatchetFixTests/B_FIX_CODE.md"}
   B_FIX_CODE["Repair the code of the failing tests"]
   %% ==props==: {"blockId":"B_RERUN_FAILING","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests<br/>limit: 3600"}
   B_RERUN_FAILING["Run the tests again"]

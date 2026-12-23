@@ -13,7 +13,7 @@ flowchart TD
   Q_DEBT_LIST_SEEN_CHECK{{"Did this run see the same debt list before?"}}
   Q_CHOICE_DEBT_LIST_SEEN_CHECK_Y["Yes"]
   Q_CHOICE_DEBT_LIST_SEEN_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_FIX_DEBT","note":"do: Fix each item of this list in {repoFolder}: {debtList}<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>A file with a missing test file needs a test file beside it, with the name <file>.test.ts. The tests check the behavior of the file. Name each test test_<behavior>.<br/>When a test fails, repair the code, not the test. Do not remove a test and do not make a test weaker.<br/>Do not turn off a rule."}
+  %% ==props==: {"blockId":"B_FIX_DEBT","note":"prompt: measureDebtLoop/B_FIX_DEBT.md"}
   B_FIX_DEBT["Fix the style debt"]
   %% ==props==: {"blockId":"B_RUN_FULL_SUITE","note":"run: bun ../listFailingTests.ts {repoFolder}<br/>saves: failingTests"}
   B_RUN_FULL_SUITE["Run the full test suite"]
@@ -29,7 +29,7 @@ flowchart TD
   Q_FAULT_IN_CODE_CHECK{{"Is the fault in the code of this repo?"}}
   Q_CHOICE_FAULT_IN_CODE_CHECK_Y["Yes"]
   Q_CHOICE_FAULT_IN_CODE_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_FIX_CODE_OF_FAILING_TESTS","note":"do: Repair the code that makes these tests fail: {failingTests}<br/>Do not remove a test. Do not make a test weaker.<br/>A function name starts with a verb that says what the function does. When you rename an exported function, change every place that uses it.<br/>A file with a missing test file needs a test file beside it, with the name <file>.test.ts. The tests check the behavior of the file. Name each test test_<behavior>.<br/>When a test fails, repair the code, not the test. Do not remove a test and do not make a test weaker.<br/>Do not turn off a rule."}
+  %% ==props==: {"blockId":"B_FIX_CODE_OF_FAILING_TESTS","note":"prompt: measureDebtLoop/B_FIX_CODE_OF_FAILING_TESTS.md"}
   B_FIX_CODE_OF_FAILING_TESTS["Repair the code of the failing tests"]
   %% ==props==: {"blockId":"B_EXIT_COMPLETE","note":"result: No debt is left and all tests pass."}
   B_EXIT_COMPLETE["Exit: complete"]
