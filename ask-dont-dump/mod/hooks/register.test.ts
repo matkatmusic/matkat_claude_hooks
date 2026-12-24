@@ -50,6 +50,40 @@ test('test_reply_that_answers_the_nudge_is_skipped', async ($: Engine, on: On) =
     expect(submittedTexts).toEqual(['nudge']);
 });
 
+test("test_typed_handoff_turn_with_a_question_submits_no_prompt", async ($: Engine, on: On) => {
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ["yes\nPick A or B?"]);
+    await $.prompt.submit({ text: "/handoff-state", wait: false, origin: { kind: "composer" } });
+    await executeTurnAndWait($, "Pick A or B?");
+    expect(modelCalls.count).toBe(0);
+    expect(submittedTexts).toEqual(["/handoff-state"]);
+});
+
+test("test_plugin_sent_handoff_turn_with_a_question_submits_no_prompt", async ($: Engine, on: On) => {
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ["yes\nPick A or B?"]);
+    await $.prompt.submit({ text: "/matkat-hooks:handoff-state", wait: false, origin: { kind: "plugin", name: "context-exit" } });
+    await executeTurnAndWait($, "Pick A or B?");
+    expect(modelCalls.count).toBe(0);
+    expect(submittedTexts).toEqual(["/matkat-hooks:handoff-state"]);
+});
+
+test("test_idle_state_turn_with_a_question_submits_no_prompt", async ($: Engine, on: On) => {
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ["yes\nPick A or B?"]);
+    await $.prompt.submit({ text: "state", wait: false, origin: { kind: "plugin", name: "idle-state" } });
+    await executeTurnAndWait($, "Pick A or B?");
+    expect(modelCalls.count).toBe(0);
+    expect(submittedTexts).toEqual(["state"]);
+});
+
+test("test_turn_after_a_handoff_turn_is_checked_again", async ($: Engine, on: On) => {
+    const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ["yes\nPick A or B?"]);
+    await $.prompt.submit({ text: "/handoff-state", wait: false, origin: { kind: "composer" } });
+    await executeTurnAndWait($, "Pick A or B?");
+    await $.prompt.submit({ text: "next", wait: false, origin: { kind: "composer" } });
+    await executeTurnAndWait($, "Pick A or B?");
+    expect(modelCalls.count).toBe(1);
+    expect(submittedTexts).toHaveLength(3);
+});
+
 test('test_reply_with_a_question_submits_one_prompt_from_one_model_call', async ($: Engine, on: On) => {
     const { submittedTexts, modelCalls } = setUpCheckerStubs(on, ['yes\nDo you want the blue one?']);
     await executeTurnAndWait($, 'Do you want the blue one?');

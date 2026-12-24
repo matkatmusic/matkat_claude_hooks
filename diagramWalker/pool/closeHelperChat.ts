@@ -1,7 +1,11 @@
 #!/usr/bin/env bun
 // Usage: bun closeHelperChat.ts <send|sendFailed> <repoFolder> <walkName> <pane> <chatName> [waitSeconds]
-// The pool runs this in the background. It types /exit: the idle-state hook writes the handoff file, then the chat ends.
-import { listPaneLines, waitForIdleChatAndClearInputBox } from "../../claude-tmux/shared/chatPane.ts";
+// The pool runs this in the background. It sends /exit: the idle-state hook writes the handoff file, then the chat ends.
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { isChatWithMod, sendTextToModInbox } from "../../claude-tmux/shared/chatModSend.ts";
+import { findSessionIdOfPane, listPaneLines, waitForIdleChatAndClearInputBox } from "../../claude-tmux/shared/chatPane.ts";
+import { getDispatcherDirectory } from "../../shared/settings.ts";
 import { isBackgroundWorkDialogOpen, isMessageInInputBox } from "../../claude-tmux/shared/chatScreen.ts";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { appendPastedTextToWalkerLog, PasteKind } from "../walkerLog.ts";
@@ -61,11 +65,43 @@ function isPaneClosedInTime(pane: string, waitSeconds: number): boolean {
     return false;
 }
 
-function sendExit(repoFolder: string, walkName: string, pane: string, chatName: string, waitSeconds: number): void {
+// The mod runs /exit when its chat is idle, so a busy chat can get it at once. false: the mod did not take it.
+function sendExitThroughMod(repoFolder: string, walkName: string, chatName: string, sessionId: string): boolean {
+    appendPastedTextToWalkerLog(repoFolder, walkName, PasteKind.Exit, chatName, "/exit");
+    return sendTextToModInbox(getDispatcherDirectory(), sessionId, "/exit");
+}
+
+function sendExitByTyping(repoFolder: string, walkName: string, pane: string, chatName: string, waitSeconds: number): void {
     // a try that failed can leave its text in the input box
     waitForIdleChatAndClearInputBox(pane, chatName, waitSeconds);
     appendPastedTextToWalkerLog(repoFolder, walkName, PasteKind.Exit, chatName, "/exit");
     sendExitText(pane, chatName);
+}
+
+function sendExit(repoFolder: string, walkName: string, pane: string, chatName: string, waitSeconds: number): void {
+    const sessionId = findSessionIdOfPane(join(homedir(), ".claude", "sessions"), pane, chatName);
+    const hasMod = isChatWithMod(getDispatcherDirectory(), sessionId);
+    if (!hasMod) {
+        sendExitByTyping(repoFolder, walkName, pane, chatName, waitSeconds);
+        waitForSentChatToClose(pane, chatName, waitSeconds);
+        return;
+    }
+    const isTaken = sendExitThroughMod(repoFolder, walkName, chatName, sessionId!);
+    if (isTaken)
+        waitForSentChatToClose(pane, chatName, waitSeconds);
+    else
+        reportUntakenExit(pane, chatName);
+}
+
+function reportUntakenExit(pane: string, chatName: string): void {
+    // the chat ended on its own before the take
+    if (isPaneGone(pane))
+        return;
+    setExitState(pane, ExitState.Sent);
+    console.log(`the mod of "${chatName}" did not take /exit. Its pane ${pane} stays open and holds no helper place.`);
+}
+
+function waitForSentChatToClose(pane: string, chatName: string, waitSeconds: number): void {
     if (isPaneGone(pane))
         return;
     setExitState(pane, ExitState.Sent);

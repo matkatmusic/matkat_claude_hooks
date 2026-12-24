@@ -4,6 +4,15 @@ export function getHandoffCommand(): string {
     return "/matkat-hooks:handoff-state Write the handoff file to exactly this path: /Users/examplepersona/Programming/dotfiles/.idleState/2026-12-22-1153-379e552d.json";
 }
 
+// Real chat lines: the reset code of the dim suggestion is on the border line.
+export function getPromptLineWithSuggestion(): string {
+    return "\x1b[39m❯\xa0\x1b[2mSet getCodeFolder in transcribeDiarizeTestHelpers.py and rerun the two faili…";
+}
+
+export function getBorderLineAfterSuggestion(): string {
+    return "\x1b[0m\x1b[36m───────────────────────────────────────────────────────────────────────────────";
+}
+
 // Captured from a live chat. The user name is changed to another name of the same length.
 export function getScrolledScreenLines(): string[] {
     return [...getChatTextLines(), ...getScrolledBoxLines()];

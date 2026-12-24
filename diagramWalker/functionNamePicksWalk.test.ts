@@ -23,7 +23,8 @@ test("test_a_pick_renames_the_function_in_its_file_and_in_the_file_that_uses_it"
     // Scenario: the agent hands back one pick, and B_APPLY_FUNCTION_NAME_PICKS renames getValue in a.ts and b.ts.
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksRenameWalk", repo);
-    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue" }]);
+    // const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue" }]);
+    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue", line: 1 }]);
     const lastStop = executeFixCodeNext("picksRenameWalk", firstStop.walkFolder, picksText);
     assert.equal(lastStop.status, 0, lastStop.stderr);
     assert.equal(readRepoFileText(repo, "a.ts").includes("export function readValue()"), true);
@@ -35,8 +36,9 @@ test("test_the_leftover_lines_of_a_pick_reach_the_agent_in_the_next_lap", { time
     // Scenario: the tests still fail after the pick, so the walk stops at B_FIX_CODE again and prints the program output.
     const repo = createFailingTestsRepo();
     const firstStop = executeFixTestsWalkStart("picksLeftoverWalk", repo);
-    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue" }]);
-    const secondStop = executeFixCodeNext("picksLeftoverWalk", firstStop.walkFolder, picksText);
+    // const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue" }]);
+    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: "readValue", line: 1 }]);
+    const secondStop = executeFixCodeNext("picksLeftoverWalk",firstStop.walkFolder, picksText);
     assert.match(secondStop.stdout, /block: B_FIX_CODE/);
     assert.match(secondStop.stdout, /"changedFiles":2/);
     assert.match(secondStop.stdout, /leftover: b\.ts:6:/);
@@ -46,7 +48,8 @@ test("test_a_refused_pick_reaches_the_agent_in_the_next_lap_with_its_refusal_lin
     // Scenario: a new name with a quote and a line break is refused, and the refusal is in the next stop.
     const repo = createFailingTestsRepo();
     const firstStop = executeFixTestsWalkStart("picksRefusedWalk", repo);
-    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: 'read"V\nalue' }]);
+    // const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: 'read"V\nalue' }]);
+    const picksText = formatPicksText([{ path: join(repo, "a.ts"), oldName: "getValue", newName: 'read"V\nalue', line: 1 }]);
     const secondStop = executeFixCodeNext("picksRefusedWalk", firstStop.walkFolder, picksText);
     assert.match(secondStop.stdout, /block: B_FIX_CODE/);
     assert.match(secondStop.stdout, /does not start with a verb/);
@@ -57,7 +60,8 @@ test("test_a_relative_path_in_a_pick_is_read_in_the_repo_folder", { timeout: 300
     // Scenario: the pick names a.ts with no folder, and the program reads it in the repo of the walk, not in the diagrams folder.
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksRelativeWalk", repo);
-    const picksText = formatPicksText([{ path: "a.ts", oldName: "getValue", newName: "readValue" }]);
+    // const picksText = formatPicksText([{ path: "a.ts", oldName: "getValue", newName: "readValue" }]);
+    const picksText = formatPicksText([{ path: "a.ts", oldName: "getValue", newName: "readValue", line: 1 }]);
     const lastStop = executeFixCodeNext("picksRelativeWalk", firstStop.walkFolder, picksText);
     assert.equal(lastStop.status, 0, lastStop.stderr);
     assert.equal(readRepoFileText(repo, "a.ts").includes("export function readValue()"), true);
@@ -89,7 +93,8 @@ test("test_a_real_list_with_one_pick_object_is_refused_by_the_walker_and_changes
     // Scenario: the walker takes only a text or a list of texts, so a pick object in the list stops the walk before the program runs.
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksOneObjectWalk", repo);
-    const lastStop = executeFixCodeNext("picksOneObjectWalk", firstStop.walkFolder, [{ path: "a.ts", oldName: "getValue", newName: "readValue" }]);
+    // const lastStop = executeFixCodeNext("picksOneObjectWalk", firstStop.walkFolder, [{ path: "a.ts", oldName: "getValue", newName: "readValue" }]);
+    const lastStop = executeFixCodeNext("picksOneObjectWalk", firstStop.walkFolder, [{ path: "a.ts", oldName: "getValue", newName: "readValue", line: 1 }]);
     assert.notEqual(lastStop.status, 0);
     assert.match(lastStop.stderr, /must be a text or a list of texts/);
     assert.equal(readRepoFileText(repo, "a.ts"), getFunctionPicksFiles()["a.ts"]);
@@ -98,7 +103,8 @@ test("test_a_real_list_with_one_pick_object_is_refused_by_the_walker_and_changes
 test("test_a_real_list_with_two_pick_objects_is_refused_by_the_walker_and_changes_no_file", { timeout: 300000 }, () => {
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksTwoObjectsWalk", repo);
-    const picks = [{ path: "a.ts", oldName: "getValue", newName: "readValue" }, { path: "a.ts", oldName: "getOther", newName: "readOther" }];
+    // const picks = [{ path: "a.ts", oldName: "getValue", newName: "readValue" }, { path: "a.ts", oldName: "getOther", newName: "readOther" }];
+    const picks = [{ path: "a.ts", oldName: "getValue", newName: "readValue", line: 1 }, { path: "a.ts", oldName: "getOther", newName: "readOther", line: 4 }];
     const lastStop = executeFixCodeNext("picksTwoObjectsWalk", firstStop.walkFolder, picks);
     assert.notEqual(lastStop.status, 0);
     assert.match(lastStop.stderr, /must be a text or a list of texts/);
@@ -109,7 +115,8 @@ test("test_a_list_of_texts_with_one_pick_in_json_on_each_text_renames_both_funct
     // Scenario: the walker joins the texts with line breaks, so the program gets one pick on each line.
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksTextListWalk", repo);
-    const pickTexts = [JSON.stringify({ path: "a.ts", oldName: "getValue", newName: "readValue" }), JSON.stringify({ path: "a.ts", oldName: "getOther", newName: "readOther" })];
+    // const pickTexts = [JSON.stringify({ path: "a.ts", oldName: "getValue", newName: "readValue" }), JSON.stringify({ path: "a.ts", oldName: "getOther", newName: "readOther" })];
+    const pickTexts = [JSON.stringify({ path: "a.ts", oldName: "getValue", newName: "readValue", line: 1 }), JSON.stringify({ path: "a.ts", oldName: "getOther", newName: "readOther", line: 4 })];
     const lastStop = executeFixCodeNext("picksTextListWalk", firstStop.walkFolder, pickTexts);
     assert.equal(lastStop.status, 0, lastStop.stderr);
     assert.equal(readRepoFileText(repo, "a.ts").includes("export function readValue()"), true);
@@ -121,7 +128,8 @@ test("test_a_list_of_texts_that_split_one_json_list_over_lines_renames_the_funct
     // Scenario: the lines of a pretty JSON list are the texts of the list.
     const repo = createFunctionPicksRepo();
     const firstStop = executeFixTestsWalkStart("picksSplitListWalk", repo);
-    const prettyLines = JSON.stringify([{ path: "a.ts", oldName: "getValue", newName: "readValue" }], null, 2).split("\n");
+    // const prettyLines = JSON.stringify([{ path: "a.ts", oldName: "getValue", newName: "readValue" }], null, 2).split("\n");
+    const prettyLines = JSON.stringify([{ path: "a.ts", oldName: "getValue", newName: "readValue", line: 1 }], null, 2).split("\n");
     const lastStop = executeFixCodeNext("picksSplitListWalk", firstStop.walkFolder, prettyLines);
     assert.equal(lastStop.status, 0, lastStop.stderr);
     assert.equal(readRepoFileText(repo, "b.ts").includes("return readValue();"), true);

@@ -1,7 +1,7 @@
 import { test, expect } from 'claude-code/testing';
 import type { Hook } from 'claude-code';
 import { getAnswer, registerContextWatch } from './contextTestHelpers';
-import { getSessionIdResult, registerStopHooksOffMarkerHandlers, sendPrompt } from './registerTestHelpers';
+import { getSessionIdResult, registerPaneHandlers, registerStopHooksOffMarkerHandlers, sendPrompt } from "./registerTestHelpers";
 
 test('a /handoff-state prompt writes the stop-hooks-off marker and turn.complete removes it', async ($, on) => {
     registerContextWatch($, on, 10);
@@ -30,6 +30,15 @@ test('a normal prompt writes no marker and its turn.complete removes none', asyn
     await $.turn.complete(getAnswer());
     expect(markerWrites).toEqual([]);
     expect(removeCommands).toEqual([]);
+});
+
+test("turn.complete writes the context percent on the pane of the chat", async ($, on) => {
+    const { context } = registerContextWatch($, on, 10);
+    context.tmuxPane = "%7";
+    const tmuxCommands: string[][] = [];
+    registerPaneHandlers(on, tmuxCommands);
+    await $.turn.complete(getAnswer());
+    expect(tmuxCommands).toEqual([["tmux", "set-option", "-p", "-t", "%7", "@context_percent", "10"]]);
 });
 
 test('a context-exit hook that throws is logged under .claude_hooks/logs and the failure still stands', async ($, on) => {

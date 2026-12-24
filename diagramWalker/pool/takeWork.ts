@@ -39,7 +39,7 @@ print(json.dumps([str(path) for path, _, _ in importers]))
 
 // The program renames files and uses after the last pick, so no other type may edit then.
 function isNameType(workType: WorkType): boolean {
-    return workType === WorkType.FileName || workType === WorkType.FunctionName;
+    return [WorkType.FileName, WorkType.SameFunctionName, WorkType.FunctionName].includes(workType);
 }
 
 function isAllowedBesideJob(workType: WorkType, openJob: Job): boolean {
@@ -165,7 +165,10 @@ function listHeldPaths(repoFolder: string, workType: WorkType, filePath: string,
     // A long file job has no prompt file.
     // if (workType === WorkType.LongFile)
     //     return [filePath];
-    if (workType === WorkType.FailingTest)
+    // if (workType === WorkType.FailingTest)
+    //     return [filePath];
+    const changesOnlyItsFile = [WorkType.FailingTest, WorkType.RenameLeftover].includes(workType);
+    if (changesOnlyItsFile)
         return [filePath];
     // if (workType === WorkType.LongFile)
     // A moved global and a rename by hand also change the files that import the file.

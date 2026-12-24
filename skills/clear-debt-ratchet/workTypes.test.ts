@@ -86,7 +86,9 @@ test("test_getWorkTypeOfLine_gives_other_for_css_and_html_files", () => {
 
 test("test_WorkType_lists_the_types_in_priority_order", () => {
     // Step 1: the queue order is the order of the members.
-    const expected = ["fileDoesNotParse", "fileName", "longFile", "topLevelFileDebt", "functionName", "longFunction", "codeShape", "testDebt", "typeScriptOnly", "pythonOnly", "other", "fileNameByHand", "failingTest"];
+    // const expected = ["fileDoesNotParse", "fileName", "longFile", "topLevelFileDebt", "functionName", "longFunction", "codeShape", "testDebt", "typeScriptOnly", "pythonOnly", "other", "fileNameByHand", "failingTest"];
+    // const expected = ["fileDoesNotParse", "fileName", "longFile", "topLevelFileDebt", "functionName", "renameLeftover", "longFunction", "codeShape", "testDebt", "typeScriptOnly", "pythonOnly", "other", "fileNameByHand", "failingTest"];
+    const expected = ["fileDoesNotParse", "fileName", "longFile", "topLevelFileDebt", "sameFunctionName", "functionName", "renameLeftover","longFunction", "codeShape", "testDebt", "typeScriptOnly", "pythonOnly", "other", "fileNameByHand", "failingTest"];
     assert.deepEqual(Object.values(WorkType), expected);
 });
 

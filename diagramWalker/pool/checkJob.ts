@@ -15,7 +15,7 @@ import { getProjectPython, PythonRunner } from "../../skills/clear-debt-ratchet/
 import { listSubmodules } from "../../skills/clear-debt-ratchet/submoduleTests.ts";
 import { getWorkTypeOfLine, WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { listFailingTestLines, listPythonFailingTestLines } from "../listFailingTests.ts";
-import { listHandRenameLines } from "./listNameFacts.ts";
+// import { listHandRenameLines } from "./listNameFacts.ts";
 import { trimFailureOutput } from "./printWorkInstructions.ts";
 import { readJobs, type Job } from "./workFiles.ts";
 
@@ -77,7 +77,7 @@ function listChangedPaths(paths: string[], seconds: number): string[] {
     const changedPaths: string[] = [];
     for (const path of paths) {
         // if (!existsSync(path))
-        //     continue;
+        // continue;
         if (isChangedSince(path, seconds))
             changedPaths.push(path);
     }
@@ -149,7 +149,7 @@ function listJobFiles(job: Job, heldByOthers: Set<string>): string[] {
     const jobFiles = new Set<string>();
     for (const path of listCandidatePaths(job)) {
         // if (!existsSync(path))
-        //     continue;
+        // continue;
         // const realPath = realpathSync.native(path);
         const realPath = readRealPathIfPresent(path);
         if (realPath === undefined)
@@ -177,7 +177,7 @@ function listDebtItems(repoFolder: string, files: string[]): CheckItem[] {
 }
 
 function isNameJob(workType: WorkType): boolean {
-    return workType === WorkType.FileName || workType === WorkType.FunctionName;
+    return [WorkType.FileName, WorkType.SameFunctionName, WorkType.FunctionName].includes(workType);
 }
 
 // Debt of a later step stays for that step. The picks of a name job apply later.
@@ -195,43 +195,42 @@ function isFailureOfJob(item: CheckItem, workType: WorkType): boolean {
     return getWorkTypeOfLine(`${item.path}: ${item.rule}`) === workType;
 }
 
-// A function inside a function has no pick, so the pick programs never repair its name.
-function isHandRenameFailure(item: CheckItem, job: Job, handRenameLines: number[]): boolean {
-    const isNameOfJobFile = job.workType === WorkType.FunctionName && item.path === readRealPathIfPresent(job.filePath);
-    if (!isNameOfJobFile)
-        return false;
-    const itemWorkType = getWorkTypeOfLine(`${item.path}: ${item.rule}`);
-    if (itemWorkType !== WorkType.FunctionName)
-        return false;
-    return handRenameLines.includes(item.line);
-}
+// // A function inside a function has no pick, so the pick programs never repair its name.
+// function isHandRenameFailure(item: CheckItem, job: Job, handRenameLines: number[]): boolean {
+//     const isNameOfJobFile = job.workType === WorkType.FunctionName && item.path === readRealPathIfPresent(job.filePath);
+//     if (!isNameOfJobFile)
+//         return false;
+//     const itemWorkType = getWorkTypeOfLine(`${item.path}: ${item.rule}`);
+//     if (itemWorkType !== WorkType.FunctionName)
+//         return false;
+//     return handRenameLines.includes(item.line);
+// }
 
-// A file that does not parse has no function places.
-function listJobHandRenameLines(job: Job, items: CheckItem[]): number[] {
-    if (job.workType !== WorkType.FunctionName)
-        return [];
-    for (const item of items) {
-        if (item.group === RuleGroup.Unparsed)
-            return [];
-    }
-    // return listHandRenameLines(realpathSync.native(job.filePath));
-    const realPath = readRealPathIfPresent(job.filePath);
-    if (realPath === undefined)
-        return [];
-    return listHandRenameLines(realPath);
-}
+// // A file that does not parse has no function places.
+// function listJobHandRenameLines(job: Job, items: CheckItem[]): number[] {
+//     if (job.workType !== WorkType.FunctionName)
+//         return [];
+//     for (const item of items) {
+//         if (item.group === RuleGroup.Unparsed)
+//             return [];
+//     }
+//     // return listHandRenameLines(realpathSync.native(job.filePath));
+//     const realPath = readRealPathIfPresent(job.filePath);
+//     if (realPath === undefined)
+//         return [];
+//     return listHandRenameLines(realPath);
+// }
 
 // function listDebtFailures(repoFolder: string, files: string[], workType: WorkType): DebtFailures {
 function listDebtFailures(repoFolder: string, files: string[], job: Job): DebtFailures {
     const failures: DebtFailures = { lines: [], hasParseError: false };
     const items = listDebtItems(repoFolder, files);
-    const handRenameLines = listJobHandRenameLines(job, items);
+    // const handRenameLines = listJobHandRenameLines(job, items);
     for (const item of items) {
         if (item.group === RuleGroup.Unparsed)
             failures.hasParseError = true;
-        // if (isFailureOfJob(item, workType))
-        const isFailure = isFailureOfJob(item, job.workType) || isHandRenameFailure(item, job, handRenameLines);
-        if (isFailure)
+        // const isFailure = isFailureOfJob(item, job.workType) || isHandRenameFailure(item, job, handRenameLines);
+        if (isFailureOfJob(item, job.workType))
             failures.lines.push(`${relative(repoFolder, item.path)}: ${item.rule} (${item.place})`);
     }
     return failures;
@@ -423,7 +422,24 @@ function listJobFailures(repoFolder: string, job: Job, jobRun: TestFileRun | und
     const testFiles = listTestFiles(repoFolder, testSources, heldByOthers);
     removeRunTestFile(testFiles, job, jobRun);
     const pythonFailures = listTestFailures(repoFolder, testFiles);
-    return [...debt.lines, ...pythonFailures, ...listJobTestFailures(repoFolder, job, jobRun)];
+    return [...debt.lines, ...listLeftoverFailures(repoFolder, job), ...pythonFailures, ...listJobTestFailures(repoFolder, job, jobRun)];
+}
+
+// A line can move, so the check looks for its text.
+function listLeftoverFailures(repoFolder: string, job: Job): string[] {
+    const isLeftoverJob = job.workType === WorkType.RenameLeftover && existsSync(job.filePath);
+    if (!isLeftoverJob)
+        return [];
+    const fileLines = new Set<string>();
+    for (const fileLine of readFileSync(job.filePath, "utf8").split("\n"))
+        fileLines.add(fileLine.trim());
+    const failures: string[] = [];
+    for (const line of job.lines) {
+        const [, oldName, lineText] = line.match(/: The old name `([^`]+)` is now `[^`]+`\. Line \d+: (.*)$/)!;
+        if (fileLines.has(lineText))
+            failures.push(`${relative(repoFolder, job.filePath)}: the old name \`${oldName}\` is still in this line: ${lineText}`);
+    }
+    return failures;
 }
 
 function removeRunTestFile(testFiles: string[], job: Job, jobRun: TestFileRun | undefined): void {

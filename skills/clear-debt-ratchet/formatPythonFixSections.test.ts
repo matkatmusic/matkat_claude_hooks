@@ -1,9 +1,57 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { formatEditedFileLines, formatLoopSection, formatNewTestSection } from "./formatFixPrompt.ts";
+// import { formatEditedFileLines, formatLoopSection, formatNewTestSection } from "./formatFixPrompt.ts";
+import { formatConditionSection, formatEditedFileLines, formatInlineFunctionSection, formatLoopSection, formatNewTestSection } from "./formatFixPrompt.ts";
 import { formatFixPrompt } from "./formatFixPromptPart2.ts";
 import { getPythonTestKeepLines, getPythonTestRuleLines, getPythonTopLevelRuleLines, listPythonTestHelperLines } from "./formatPythonFixSections.ts";
-import { createFixFacts } from "./formatPythonFixSectionsTestHelpers.ts";
+// import { createFixFacts } from "./formatPythonFixSectionsTestHelpers.ts";
+import { collectFactsOfMessage, createFixFacts } from "./formatPythonFixSectionsTestHelpers.ts";
+
+test("test_the_fix_prompt_holds_the_conditions_section_only_for_a_condition_debt", () => {
+    const prompt = formatFixPrompt(createFixFacts({ hasConditionMessage: true }));
+    assert.ok(prompt.includes("## Conditions"));
+    assert.ok(!prompt.includes("## Inline functions"));
+});
+
+test("test_the_fix_prompt_holds_the_inline_section_only_for_an_inline_function_debt", () => {
+    const prompt = formatFixPrompt(createFixFacts({ hasInlineFunctionMessage: true }));
+    assert.ok(prompt.includes("## Inline functions"));
+    assert.ok(!prompt.includes("## Conditions"));
+});
+
+test("test_the_fix_prompt_holds_both_sections_for_both_debts", () => {
+    const prompt = formatFixPrompt(createFixFacts({ hasConditionMessage: true, hasInlineFunctionMessage: true }));
+    assert.ok(prompt.includes("## Conditions"));
+    assert.ok(prompt.includes("## Inline functions"));
+});
+
+test("test_the_fix_prompt_holds_no_section_without_these_debts", () => {
+    const prompt = formatFixPrompt(createFixFacts({}));
+    assert.ok(!prompt.includes("## Conditions"));
+    assert.ok(!prompt.includes("## Inline functions"));
+});
+
+test("test_the_condition_section_is_the_same_for_python_and_typescript", () => {
+    const pythonSection = formatConditionSection(createFixFacts({ hasConditionMessage: true }));
+    const typescriptSection = formatConditionSection(createFixFacts({ sourcePath: "/repo/a.ts", hasConditionMessage: true }));
+    assert.deepEqual(pythonSection, typescriptSection);
+});
+
+test("test_the_inline_section_of_a_python_file_differs_from_the_typescript_one", () => {
+    const pythonSection = formatInlineFunctionSection(createFixFacts({ hasInlineFunctionMessage: true }));
+    const typescriptSection = formatInlineFunctionSection(createFixFacts({ sourcePath: "/repo/a.ts", hasInlineFunctionMessage: true }));
+    assert.notDeepEqual(pythonSection, typescriptSection);
+});
+
+test("test_the_check_messages_set_the_condition_fact", () => {
+    assert.ok(collectFactsOfMessage("a.py", "Put the condition in a named variable before the if.").hasConditionMessage);
+    assert.ok(collectFactsOfMessage("a.ts", "Put the condition in a named const before the if or while.").hasConditionMessage);
+});
+
+test("test_the_check_message_sets_the_inline_function_fact", () => {
+    assert.ok(collectFactsOfMessage("a.py", "Pass a named function, not an inline one.").hasInlineFunctionMessage);
+    assert.ok(collectFactsOfMessage("a.ts", "Pass a named function, not an inline one.").hasInlineFunctionMessage);
+});
 
 test("test_no_loop_lines_without_a_for_loop_message", () => {
     // facts with hasArrayCallMessage false give no loop section

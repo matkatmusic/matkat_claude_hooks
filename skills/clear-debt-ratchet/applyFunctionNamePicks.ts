@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Applies picked function names. Usage: bun applyFunctionNamePicks.ts <repo folder> '[{"path":"<file>","oldName":"<name>","newName":"<name>"}]'
+// Applies picked function names. Usage: bun applyFunctionNamePicks.ts <repo folder> '[{"path":"<file>","oldName":"<name>","newName":"<name>","line":<line>}]'
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { RefusedRenameError } from "./refusedRenameError.ts";
@@ -10,6 +10,8 @@ export interface FunctionNamePick {
     path: string;
     oldName: string;
     newName: string;
+    // the line of the definition; a pick without it is refused
+    line?: number;
 }
 
 export interface RefusedFunctionNamePick extends FunctionNamePick {
@@ -22,7 +24,7 @@ export interface FunctionNamePicksResult {
     refused: RefusedFunctionNamePick[];
 }
 
-// The walker gives an empty argument for an empty list, a JSON list for one text, and one line for each text of a list of texts.
+// Reads an empty text, a JSON list, or one JSON pick on each line.
 export function readPicksFromText(picksText: string): unknown[] {
     const trimmedText = picksText.trim();
     if (trimmedText === "")
@@ -37,6 +39,15 @@ export function readPicksFromText(picksText: string): unknown[] {
     return picks;
 }
 
+function validatePickLine(pickRecord: Record<string, unknown>): void {
+    // a pick with no line goes to the refused list, so it does not stop the other picks
+    const isLineGiven = pickRecord.line !== undefined;
+    if (!isLineGiven)
+        return;
+    if (!Number.isInteger(pickRecord.line))
+        throw new Error(`The pick key line must be a number: ${JSON.stringify(pickRecord)}`);
+}
+
 export function validatePick(pick: unknown): FunctionNamePick {
     const isPickObject = typeof pick === "object" && pick !== null && !Array.isArray(pick);
     if (!isPickObject)
@@ -47,16 +58,15 @@ export function validatePick(pick: unknown): FunctionNamePick {
         if (isMissing)
             throw new Error(`A pick needs the key ${keyName}: ${JSON.stringify(pick)}`);
     }
+    validatePickLine(pickRecord);
     return pick as FunctionNamePick;
 }
 
-// A pick for a path that does not exist throws: the walker command lists it as refused before it calls this.
+// A path that does not exist throws: the caller refuses it first.
 export function applyFunctionNamePicks(repoFolder: string, picks: FunctionNamePick[]): FunctionNamePicksResult {
     // const repoRoot = readGitLines(process.cwd(), ["rev-parse", "--show-toplevel"])[0];
     const repoRoot = readGitLines(repoFolder, ["rev-parse", "--show-toplevel"])[0];
-    let changedFiles = 0;
-    const leftoverLines: string[] = [];
-    const refused: RefusedFunctionNamePick[] = [];
+    const result: FunctionNamePicksResult = { changedFiles: 0, leftoverLines: [], refused: [] };
     for (const pick of picks) {
         // for (const keyName of ["path", "oldName", "newName"] as const) {
         //     const isMissing = typeof pick[keyName] !== "string";
@@ -64,18 +74,34 @@ export function applyFunctionNamePicks(repoFolder: string, picks: FunctionNamePi
         //         throw new Error(`A pick needs the key ${keyName}: ${JSON.stringify(pick)}`);
         // }
         const filePath = realpathSync.native(resolve(repoFolder, pick.path));
-        try {
-            const report = renameExportedFunction(repoRoot, filePath, pick.oldName, pick.newName);
-            changedFiles += report.changedFiles;
-            leftoverLines.push(...report.leftoverLines);
-        } catch (error) {
-            const isRefusal = error instanceof RefusedRenameError;
-            if (!isRefusal)
-                throw error;
-            refused.push({ ...pick, refusal: error.message });
-        }
+        applyOnePick(repoRoot, filePath, pick, result);
     }
-    return { changedFiles, leftoverLines, refused };
+    return result;
+}
+
+function addRefusalForMissingLine(pick: FunctionNamePick, result: FunctionNamePicksResult): void {
+    result.refused.push({ ...pick, refusal: `give the line of ${pick.oldName} in ${pick.path}` });
+}
+
+function applyOnePick(repoRoot: string, filePath: string, pick: FunctionNamePick, result: FunctionNamePicksResult): void {
+    if (pick.line === undefined)
+        addRefusalForMissingLine(pick, result);
+    else
+        renamePickedFunction(repoRoot, filePath, pick, result);
+}
+
+function renamePickedFunction(repoRoot: string, filePath: string, pick: FunctionNamePick, result: FunctionNamePicksResult): void {
+    try {
+        const report = renameExportedFunction(repoRoot, filePath, pick.oldName, pick.newName, pick.line);
+        result.changedFiles += report.changedFiles;
+        result.leftoverLines.push(...report.leftoverLines);
+    }
+    catch (error) {
+        const isRefusal = error instanceof RefusedRenameError;
+        if (!isRefusal)
+            throw error;
+        result.refused.push({ ...pick, refusal: error.message });
+    }
 }
 
 function main(): void {

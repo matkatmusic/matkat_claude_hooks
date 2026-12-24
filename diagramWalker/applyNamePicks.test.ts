@@ -2,21 +2,21 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
 import { createRepo } from "../skills/clear-debt-ratchet/renameDebtTestHelper.ts";
-import { executeCommandFromDiagramsFolder, executeNamePicks, getPythonPickFiles, getTypeScriptPickFiles, listRepoFileNames, readCommandOutput, readRepoFileText, type NamePicksOutput } from "./applyCommandsTestHelpers.ts";
+import { buildFilePick, buildFunctionPick, executeCommandFromDiagramsFolder, executeNamePicks, getPythonPickFiles, getTypeScriptPickFiles, listRepoFileNames, readCommandOutput, readRepoFileText, type NamePicksOutput } from "./applyCommandsTestHelpers.ts";
 
-function buildFunctionPick(repo: string, fileName: string): Record<string, string> {
-    return { path: join(repo, fileName), oldName: "get_user_name", newName: "getUserName" };
-}
+// function buildFunctionPick(repo: string, fileName: string): Record<string, string | number> {
+//     return { path: join(repo, fileName), oldName: "get_user_name", newName: "getUserName", line: 1 };
+// }
 
-function buildFilePick(repo: string, fileName: string, newStem: string): Record<string, string> {
-    return { path: join(repo, fileName), newStem };
-}
+// function buildFilePick(repo: string, fileName: string, newStem: string): Record<string, string> {
+//     return { path: join(repo, fileName), newStem };
+// }
 
 test("test_a_function_pick_renames_the_function_and_a_use_of_it", { timeout: 120000 }, () => {
     // Make a repo with the function get_user_name in a_b.ts and a use of it in importer.ts.
     const repo = createRepo(getTypeScriptPickFiles());
     // Run the pick command with one function pick and no file pick.
-    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [buildFunctionPick(repo, "a_b.ts")], []));
+    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [buildFunctionPick(repo, "a_b.ts", "getUserName")], []));
     // The function is renamed in its file and in the file that uses it.
     assert.equal(readRepoFileText(repo, "a_b.ts").includes("export function getUserName()"), true);
     assert.equal(readRepoFileText(repo, "importer.ts").includes("return getUserName();"), true);
@@ -38,7 +38,7 @@ test("test_both_picks_in_one_run_apply_when_the_file_pick_renames_the_file_of_th
     // Make a repo with a_b.ts, a_b.test.ts and importer.ts.
     const repo = createRepo(getTypeScriptPickFiles());
     // Run the pick command with a function pick for a_b.ts and a file pick for a_b.ts.
-    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [buildFunctionPick(repo, "a_b.ts")], [buildFilePick(repo, "a_b.ts", "userName")]));
+    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [buildFunctionPick(repo, "a_b.ts", "getUserName")], [buildFilePick(repo, "a_b.ts", "userName")]));
     // The function pick applies first, then the file pick: the new file holds the new function name.
     assert.equal(readRepoFileText(repo, "userName.ts").includes("export function getUserName()"), true);
     assert.equal(readRepoFileText(repo, "importer.ts").includes("return getUserName();"), true);
@@ -53,7 +53,8 @@ test("test_empty_lists_for_both_picks_change_nothing", { timeout: 120000 }, () =
     // The files are as they were, and nothing is refused.
     assert.deepEqual(listRepoFileNames(repo), ["a_b.test.ts", "a_b.ts", "importer.ts"]);
     assert.equal(readRepoFileText(repo, "a_b.ts"), getTypeScriptPickFiles()["a_b.ts"]);
-    assert.deepEqual(output, { functionChangedFiles: 0, renamedFiles: 0, leftoverLines: [], oldPythonStems: [], refusedFunctionPicks: [], refusedFileNamePicks: [] });
+    // assert.deepEqual(output, { functionChangedFiles: 0, renamedFiles: 0, leftoverLines: [], oldPythonStems: [], refusedFunctionPicks: [], refusedFileNamePicks: [] });
+    assert.deepEqual(output, { functionChangedFiles: 0, renamedFiles: 0, leftoverLines: [], functionLeftoverLines: [], oldPythonStems: [], refusedFunctionPicks: [], refusedFileNamePicks: [] });
 });
 
 test("test_empty_text_for_both_picks_changes_nothing", { timeout: 120000 }, () => {
@@ -80,7 +81,7 @@ test("test_a_relative_path_is_read_against_the_repo_folder_for_both_kinds", { ti
     // Make a repo with the three files.
     const repo = createRepo(getTypeScriptPickFiles());
     // Run the pick command from the diagrams folder with relative paths.
-    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [{ path: "a_b.ts", oldName: "get_user_name", newName: "getUserName" }], [{ path: "a_b.ts", newStem: "userName" }]));
+    const output = readCommandOutput<NamePicksOutput>(executeNamePicks(repo, [{ path: "a_b.ts", oldName: "get_user_name", newName: "getUserName", line: 1 }], [{ path: "a_b.ts", newStem: "userName" }]));
     // Both picks apply, and nothing is refused.
     assert.equal(readRepoFileText(repo, "userName.ts").includes("export function getUserName()"), true);
     assert.deepEqual([output.refusedFunctionPicks, output.refusedFileNamePicks], [[], []]);

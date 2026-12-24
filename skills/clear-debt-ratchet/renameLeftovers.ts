@@ -14,7 +14,8 @@ function addOldNameLines(oldNameLines: string[], shownPath: string, text: string
 }
 
 // export function listOldNameLines(repoRoot: string, oldName: string): string[] {
-export function listOldNameLines(repoRoot: string, oldName: string, textFilePattern: RegExp = /\.(ts|js|mjs|sh|json|md)$/): string[] {
+// export function listOldNameLines(repoRoot: string, oldName: string, textFilePattern: RegExp = /\.(ts|js|mjs|sh|json|md)$/): string[] {
+export function listOldNameLines(repoRoot: string, oldName: string, textFilePattern: RegExp = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/): string[] {
     const wholeWord = new RegExp(`(?<![\\w$])${oldName.replaceAll("$", "\\$")}(?![\\w$])`);
     const oldNameLines: string[] = [];
     for (const filePath of listRepoFiles(repoRoot)) {

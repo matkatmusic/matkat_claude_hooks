@@ -1,0 +1,74 @@
+[
+    {"functionName": "readTextOrEmpty", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 4},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 4},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 4},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 4},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 4},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 4}
+    ]},
+    {"functionName": "logAndRethrowHookFailure", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 38},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 38},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 38},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 38},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 38},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 38}
+    ]},
+    {"functionName": "appendDebugLine", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 63},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 63},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 63},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 63},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 63},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 63}
+    ]},
+    {"functionName": "wrapNextToCollectCalls", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 75},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 75},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 75},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 75},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 75},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 75}
+    ]},
+    {"functionName": "wrapNextForDebugLog", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 87},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 87},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 87},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 87},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 87},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 87}
+    ]},
+    {"functionName": "finish", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 90},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 90},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 90},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 90},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 90},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 90}
+    ]},
+    {"functionName": "logHookOutput", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 93},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 93},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 93},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 93},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 93},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 93}
+    ]},
+    {"functionName": "getModelReplyWithDebugLog", "locations": [
+        {"file": "anything-for-me/mod/hooks/logHookFailure.ts", "line": 99},
+        {"file": "ask-dont-dump/mod/hooks/logHookFailure.ts", "line": 99},
+        {"file": "context-exit/mod/hooks/logHookFailure.ts", "line": 99},
+        {"file": "idle-state/mod/hooks/logHookFailure.ts", "line": 99},
+        {"file": "prompt-intent/mod/hooks/logHookFailure.ts", "line": 99},
+        {"file": "tmux-helper/mod/hooks/logHookFailure.ts", "line": 99}
+    ]},
+    {"functionName": "loadFactsOfSource", "locations": [
+        {"file": "skills/clear-debt-ratchet/textOriginsTestHelpers.ts", "line": 7},
+        {"file": "skills/clear-debt-ratchet/tracedCalleesTestHelpers.ts", "line": 7}
+    ]},
+    {"functionName": "getChildImportText", "locations": [
+        {"file": "skills/clear-debt-ratchet/textOriginsTestHelpers.ts", "line": 25},
+        {"file": "skills/clear-debt-ratchet/tracedCalleesTestHelpers.ts", "line": 25}
+    ]}
+]

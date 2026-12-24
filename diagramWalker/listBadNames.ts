@@ -20,14 +20,15 @@ function readFunctionName(sourceText: string, message: EslintMessage): string {
 function listBadNameLinesOfFile(path: string, messages: EslintMessage[], repoFolder: string): string[] {
     const sourceText = readFileSync(resolve(repoFolder, path), "utf8");
     const lines: string[] = [];
-    const counts: Record<string, number> = {};
+    // const counts: Record<string, number> = {};
     for (const message of messages) {
         const isFunctionNameMessage = message.message.startsWith("Function names need a verb");
         if (!isFunctionNameMessage)
             continue;
-        const line = `${path}: Function names need a verb: ${readFunctionName(sourceText, message)}`;
-        counts[line] = (counts[line] ?? 0) + 1;
-        lines.push(counts[line] === 1 ? line : `${line} (${counts[line]})`);
+        // const line = `${path}: Function names need a verb: ${readFunctionName(sourceText, message)}`;
+        // counts[line] = (counts[line] ?? 0) + 1;
+        // lines.push(counts[line] === 1 ? line : `${line} (${counts[line]})`);
+        lines.push(`${path}:${message.line}: Function names need a verb: ${readFunctionName(sourceText, message)}`);
     }
     return lines;
 }

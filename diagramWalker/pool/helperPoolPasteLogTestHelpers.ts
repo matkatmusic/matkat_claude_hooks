@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { createGitFolder } from "../walkDiagramTestHelpers.ts";
 import { appendPastedTextToWalkerLog, getWalkerLogPath, PasteKind } from "../walkerLog.ts";
-import { addHelper, addOpenJob, addQueuedWork, createPoolBed, executePool, type PoolBed } from "./helperPoolTestHelpers.ts";
+import { addHelper, addOpenJob, addOverseerPane, addQueuedWork, createPoolBed, executePool, setHighestHelperNumber, type PoolBed } from "./helperPoolTestHelpers.ts";
 
 // The start text has four lines. Each logged line names the walk and the chat.
 function assertStartTextIsLogged(bed: PoolBed, pasteKind: string, walkName: string, helperNumber: number): void {
@@ -35,7 +35,9 @@ export function assertPasteGoesToTheProjectRootLog(): void {
 
 export function assertStartPasteIsLogged(t: TestContext): void {
     const bed = createPoolBed(t);
+    addOverseerPane(bed);
     addHelper(bed, 1);
+    setHighestHelperNumber(bed, 1);
     addQueuedWork(bed, bed.queuedRepo.aPath);
     const result = executePool(bed, "start", "helperWorkLoop.mmd");
     assert.equal(result.status, 0, result.stderr);

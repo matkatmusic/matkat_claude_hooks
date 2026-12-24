@@ -1,7 +1,9 @@
-// test-helpers Runs the file split command and the pick command of the walker from the diagrams folder, as the walker does.
+// test-helpers
+// Runs the file split command and the pick command of the walker from the diagrams folder, as the walker does.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createRepo } from "../skills/clear-debt-ratchet/renameDebtTestHelper.ts";
 import { listRepoFiles } from "../skills/clear-debt-ratchet/repoFiles.ts";
 import { formatFunctions } from "../skills/clear-debt-ratchet/splitTestHelper.ts";
 
@@ -52,6 +54,20 @@ export function listRefusedPaths(refusedPicks: RefusedPick[]): string[] {
     for (const refusedPick of refusedPicks)
         paths.push(refusedPick.path);
     return paths;
+}
+
+export function buildFunctionPick(repo: string, fileName: string, newName: string): Record<string, string | number> {
+    return { path: join(repo, fileName), oldName: "get_user_name", newName, line: 1 };
+}
+
+export function buildFilePick(repo: string, fileName: string, newStem: string): Record<string, string> {
+    return { path: join(repo, fileName), newStem };
+}
+
+export function createRepoAfterSplit(): string {
+    const repo = createRepo({ "a.ts": buildLongTypeScriptFileText() });
+    readCommandOutput<SplitCommandOutput>(executeCommandFromDiagramsFolder("applyFileSplit.ts", [repo, join(repo, "a.ts")]));
+    return repo;
 }
 
 // A list of picks is one JSON text, as the walker passes it. A text is passed as it is.

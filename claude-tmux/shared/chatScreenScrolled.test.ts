@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { isDialogOpen, isInputBoxEmpty, isMessageInInputBox, removeDimText } from "./chatScreen.ts";
-import { buildBoxScreen, getHandoffCommand, getScrolledScreenLines } from "./chatScreenScrolledTestHelpers.ts";
+import { buildBoxScreen, getBorderLineAfterSuggestion, getHandoffCommand, getPromptLineWithSuggestion, getScrolledScreenLines } from "./chatScreenScrolledTestHelpers.ts";
 
 test("test_isMessageInInputBox_finds_a_long_command_when_the_prompt_mark_is_scrolled_out", () => {
     const screen = getScrolledScreenLines().join("\n");
@@ -25,6 +25,28 @@ test("test_a_box_with_a_dim_suggestion_is_empty", () => {
     const screen = removeDimText(buildBoxScreen("❯ \x1b[2mTry \"fix the tests\"\x1b[0m"));
     assert.equal(isMessageInInputBox(screen, getHandoffCommand()), false);
     assert.equal(isInputBoxEmpty(screen), true);
+});
+
+test("test_a_dim_suggestion_that_ends_on_the_border_line_leaves_an_empty_box", () => {
+    const screen = removeDimText(`${getPromptLineWithSuggestion()}\n${getBorderLineAfterSuggestion()}`);
+    assert.equal(isInputBoxEmpty(screen), true);
+    assert.equal(screen.split("\n").length, 2);
+});
+
+test("test_a_dim_suggestion_of_two_lines_leaves_an_empty_box", () => {
+    const screen = removeDimText(`${getPromptLineWithSuggestion()}\n  the second line\n${getBorderLineAfterSuggestion()}`);
+    assert.equal(isInputBoxEmpty(screen), true);
+    assert.equal(screen.split("\n").length, 3);
+});
+
+test("test_typed_text_after_dim_text_keeps_the_box_full", () => {
+    const screen = removeDimText(`❯ \x1b[2mhint\x1b[0m hello\n${getBorderLineAfterSuggestion()}`);
+    assert.equal(isInputBoxEmpty(screen), false);
+});
+
+test("test_typed_text_with_no_dim_text_keeps_the_box_full", () => {
+    const screen = removeDimText(`❯ hello\n${getBorderLineAfterSuggestion()}`);
+    assert.equal(isInputBoxEmpty(screen), false);
 });
 
 test("test_a_box_with_short_text_holds_only_that_text", () => {

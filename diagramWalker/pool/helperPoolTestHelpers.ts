@@ -138,6 +138,37 @@ export function addOverseerPane(bed: PoolBed): void {
     bed.environment.TMUX_PANE = executeTmux(bed, ["list-panes", "-t", `=${getPoolSessionName()}:`, "-F", "#{pane_id}"]);
 }
 
+function findHelperPaneOf(bed: PoolBed, helperNumber: number): string {
+    const listing = executeTmux(bed, ["list-panes", "-a", "-F", "#{pane_id} #{pane_start_command}"]);
+    const namePattern = new RegExp(`${getPoolSessionName()} helper ${helperNumber}(?!\\d)`);
+    for (const line of listing.split("\n")) {
+        const isPaneOfHelper = namePattern.test(line);
+        if (isPaneOfHelper)
+            return line.split(" ")[0];
+    }
+    throw new Error(`No pane of helper ${helperNumber} in: ${listing}`);
+}
+
+// the value that the context-exit mod of a chat writes at the end of a turn
+export function setContextPercent(bed: PoolBed, helperNumber: number, percent: number): void {
+    executeTmux(bed, ["set-option", "-p", "-t", findHelperPaneOf(bed, helperNumber), "@context_percent", String(percent)]);
+}
+
+export function setPaneOption(bed: PoolBed, helperNumber: number, option: string, value: string): void {
+    executeTmux(bed, ["set-option", "-p", "-t", findHelperPaneOf(bed, helperNumber), option, value]);
+}
+
+export function readPaneOption(bed: PoolBed, helperNumber: number, option: string): string {
+    return executeTmux(bed, ["display-message", "-p", "-t", findHelperPaneOf(bed, helperNumber), `#{${option}}`]);
+}
+
+// a chat that the pool opens then gets a number above the fake helpers
+export function setHighestHelperNumber(bed: PoolBed, highestNumber: number): void {
+    const trackerPath = join(bed.folder, "tracker.json");
+    writeFileSync(trackerPath, JSON.stringify({ [`${getPoolSessionName()} helper`]: highestNumber }));
+    executeTmux(bed, ["set-option", "-t", getPoolSessionName(), "@claude_tmux_tracker", trackerPath]);
+}
+
 export function addBusyHelper(bed: PoolBed, helperNumber: number): void {
     const busyScreen = "❯ \\n\\033[2mesc to interrupt\\033[0m\\n";
     addPane(bed, buildFakeChatCommand(`${getPoolSessionName()} helper ${helperNumber}`, "", busyScreen));
@@ -161,10 +192,16 @@ export function executePool(bed: PoolBed, subcommand: string, ...extraArguments:
     return spawnSync(process.execPath, programArguments, { encoding: "utf8", env: bed.environment, timeout: 25000 });
 }
 
+function addOverseerPaneAboveHelpers(bed: PoolBed, highestNumber: number): void {
+    addOverseerPane(bed);
+    setHighestHelperNumber(bed, highestNumber);
+}
+
 // Returns the output of each of the two starts.
 export function assertStartGivesOneJobToEachHelper(t: TestContext, helperCount: number): void {
     const bed = createPoolBed(t);
     const helperNumbers = [...Array(helperCount).keys()];
+    addOverseerPaneAboveHelpers(bed, helperCount);
     for (const number of helperNumbers) {
         addHelper(bed, number + 1);
         addQueuedWork(bed, `${bed.queuedRepo.repo}/file${number}.ts`);
@@ -180,8 +217,10 @@ export function assertStartGivesOneJobToEachHelper(t: TestContext, helperCount: 
 }
 
 export function launchTwoJobs(bed: PoolBed): string[] {
+    addOverseerPane(bed);
     addHelper(bed, 1);
     addHelper(bed, 2);
+    setHighestHelperNumber(bed, 2);
     addQueuedWork(bed, bed.queuedRepo.aPath);
     addQueuedWork(bed, bed.queuedRepo.bPath);
     const outputs: string[] = [];

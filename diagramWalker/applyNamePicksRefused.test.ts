@@ -2,15 +2,15 @@ import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { join } from "node:path";
 import { createRepo } from "../skills/clear-debt-ratchet/renameDebtTestHelper.ts";
-import { executeNamePicks, getPythonPickFiles, getTypeScriptPickFiles, listRefusedPaths, listRepoFileNames, readCommandOutput, readRepoFileText, type NamePicksOutput } from "./applyCommandsTestHelpers.ts";
+import { buildFilePick, buildFunctionPick, executeNamePicks, getPythonPickFiles, getTypeScriptPickFiles, listRefusedPaths, listRepoFileNames, readCommandOutput, readRepoFileText, type NamePicksOutput } from "./applyCommandsTestHelpers.ts";
 
-function buildFunctionPick(repo: string, fileName: string, newName: string): Record<string, string> {
-    return { path: join(repo, fileName), oldName: "get_user_name", newName };
-}
+// function buildFunctionPick(repo: string, fileName: string, newName: string): Record<string, string | number> {
+//     return { path: join(repo, fileName), oldName: "get_user_name", newName, line: 1 };
+// }
 
-function buildFilePick(repo: string, fileName: string, newStem: string): Record<string, string> {
-    return { path: join(repo, fileName), newStem };
-}
+// function buildFilePick(repo: string, fileName: string, newStem: string): Record<string, string> {
+//     return { path: join(repo, fileName), newStem };
+// }
 
 test("test_a_refused_function_pick_is_listed_and_the_file_pick_still_applies", { timeout: 120000 }, () => {
     // Make a repo with a_b.ts, a_b.test.ts and importer.ts.

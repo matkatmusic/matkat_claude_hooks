@@ -34,7 +34,7 @@ test("test_a_python_function_name_pick_renames_the_function_and_a_use", { timeou
     const repo = createRepoWithFiles(getBadPythonFunctionNameFiles());
     const firstStop = executeCommandsWalkStart("commandsPythonFunctionPickWalk", repo);
     assert.equal(readPromptTextOfWalk(firstStop.stdout).includes("get_user_name"), true);
-    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.py", "get_user_name", "getUserName") };
+    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.py", "get_user_name", "getUserName", 1) };
     const secondStop = executeFixDebtNext("commandsPythonFunctionPickWalk", firstStop.walkFolder, picks);
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.equal(readRepoFileText(repo, "functions.py").includes("def getUserName():"), true);

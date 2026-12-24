@@ -94,7 +94,17 @@ function getSdCommandPosition(): string {
 }
 
 function getSdOrSedInPlace(): string {
-    return matchAnyOf(getSdCommandPosition() + getWhitespaceStar() + "sd" + getWordBoundary(), getWordBoundary() + "sed" + getWhitespacePlus() + "-i");
+    // return matchAnyOf(getSdCommandPosition() + getWhitespaceStar() + "sd" + getWordBoundary(), getWordBoundary() + "sed" + getWhitespacePlus() + "-i");
+    const earlierFlags = "(?:" + getWhitespacePlus() + "-" + getNonWhitespace() + getOneOrMore() + ")" + getZeroOrMore();
+    const inPlaceFlag = getWhitespacePlus() + matchAnyOf("-[nErsuz]" + getZeroOrMore() + "i", "--in-place");
+    return matchAnyOf(getSdCommandPosition() + getWhitespaceStar() + "sd" + getWordBoundary(), getWordBoundary() + "sed" + earlierFlags + inPlaceFlag);
+}
+
+// `perl -i`, also bundled (`-0pi`) or after other flags; only switches that take no argument may stand before the `i`.
+function getPerlInPlace(): string {
+    const earlierFlags = "(?:" + getWhitespacePlus() + "-" + getNonWhitespace() + getOneOrMore() + ")" + getZeroOrMore();
+    const inPlaceFlag = getWhitespacePlus() + "-[0-9acflnpsStTuUvwWX]" + getZeroOrMore() + "i";
+    return getWordBoundary() + "perl" + earlierFlags + inPlaceFlag;
 }
 
 // `tee` writes its stdin to a file while piping it through. e.g. "echo hi | tee f.txt".
@@ -113,7 +123,8 @@ function getPythonInlineCode(): string {
 }
 
 function getBashContentWritePattern(): RegExp {
-    return new RegExp(matchAnyOf(getRedirectToFile(), getHeredoc(), getOutputFlag(), getSdOrSedInPlace(), getTeeCommand(), getFdRedirectToFile(), getPythonInlineCode()));
+    // return new RegExp(matchAnyOf(getRedirectToFile(), getHeredoc(), getOutputFlag(), getSdOrSedInPlace(), getTeeCommand(), getFdRedirectToFile(), getPythonInlineCode()));
+    return new RegExp(matchAnyOf(getRedirectToFile(), getHeredoc(), getOutputFlag(), getSdOrSedInPlace(), getPerlInPlace(), getTeeCommand(), getFdRedirectToFile(), getPythonInlineCode()));
 }
 
 export function isBashContentWrite(command: string): boolean {

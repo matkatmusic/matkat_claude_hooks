@@ -89,6 +89,18 @@ async function notifyWhenContextCrossesNewLevel($: EngineInterface, percent: num
     notifyContextWarning($, crossedPercent);
 }
 
+// the helper pool reads this pane option to reuse or close the chat
+async function storeContextPercentOnPane($: EngineInterface, e: TurnCompleteEvent, percent: number): Promise<void> {
+    if (e.agentId !== undefined)
+        return;
+    const tmuxPane = await $.env.get("TMUX_PANE");
+    if (tmuxPane === undefined)
+        return;
+    const stored = await $.process.run(["tmux", "set-option", "-p", "-t", tmuxPane, "@context_percent", String(percent)]);
+    if (stored.exitCode !== 0)
+        throw new Error(stored.stderr);
+}
+
 const reportContextUsageOnTurnComplete: Hook<'turn.complete'> = async ($, e, next) => {
     await removeStopHooksOffMarkerAfterHandoffTurn($, e);
     const enabled = await isEventEnabled($, getPluginName(), 'turn.complete');
@@ -98,6 +110,7 @@ const reportContextUsageOnTurnComplete: Hook<'turn.complete'> = async ($, e, nex
     const percent = usage.context.percent;
     if (percent === undefined)
         return next(e);
+    await storeContextPercentOnPane($, e, percent);
     await notifyWhenContextCrossesNewLevel($, percent);
     return next(e);
 };

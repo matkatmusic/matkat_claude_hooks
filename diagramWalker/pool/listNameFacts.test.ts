@@ -26,10 +26,10 @@ test("test_listNameFacts_gives_3_callers_and_counts_the_others", { timeout: 6000
     assert.ok(facts.includes("and 2 more"), facts);
 });
 
-test("test_listNameFacts_marks_a_function_inside_another_function", { timeout: 60000 }, () => {
+test("test_listNameFacts_gives_the_line_of_a_function_inside_another_function", { timeout: 60000 }, () => {
     const text = "export function getValue(): number {\n    function value_of(): number {\n        return 1;\n    }\n    return value_of();\n}\n";
     const { facts, filePath } = listFactsOfRepo({ "a.ts": text }, "a.ts");
-    assert.ok(facts.includes(`${filePath}:2 value_of (inside another function: rename it by hand)`), facts);
+    assert.ok(facts.includes(`${filePath}:2 value_of\n`), facts);
 });
 
 test("test_listNameFacts_gives_no_mark_to_a_const_function_at_the_top_level", { timeout: 60000 }, () => {
@@ -51,10 +51,10 @@ test("test_listNameFacts_gives_the_facts_of_a_python_function", { timeout: 60000
     assert.ok(facts.includes("b.py:1 from a import valueOf"), facts);
 });
 
-test("test_listNameFacts_marks_an_inner_python_function_and_not_a_decorated_one", { timeout: 60000 }, () => {
+test("test_listNameFacts_gives_the_line_of_an_inner_python_function_and_of_a_decorated_one", { timeout: 60000 }, () => {
     const text = "def getValue():\n    def valueOf():\n        return 1\n    return valueOf()\n\n\n@getValue\ndef sizeOf():\n    return 2\n";
     const { facts, filePath } = listFactsOfRepo({ "a.py": text }, "a.py");
-    assert.ok(facts.includes(`${filePath}:2 valueOf (inside another function: rename it by hand)`), facts);
+    assert.ok(facts.includes(`${filePath}:2 valueOf\n`), facts);
     assert.ok(facts.includes(`${filePath}:8 sizeOf\n`), facts);
 });
 

@@ -9,7 +9,7 @@ import { readDebtPaths } from "../../skills/clear-debt-ratchet/orderDebtFixes.ts
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { readRefusedPicks } from "./attentionList.ts";
 import { readTestFileOutput } from "./checkJob.ts";
-import { listNameFacts } from "./listNameFacts.ts";
+import { listNameFacts, listTwinPlaces } from "./listNameFacts.ts";
 import { readJobs, type Job } from "./workFiles.ts";
 
 // A file-name log writes no prompt for a long file. Then no folder exists.
@@ -49,7 +49,7 @@ function listRefusedLines(repoFolder: string, filePath: string): string[] {
 
 // A rename by hand has the refused lines in its own prompt file.
 function addRefusedPickText(repoFolder: string, job: Job, instructions: string): string {
-    const isPickJob = job.workType === WorkType.FileName || job.workType === WorkType.FunctionName;
+    const isPickJob = [WorkType.FileName, WorkType.SameFunctionName, WorkType.FunctionName].includes(job.workType);
     if (!isPickJob)
         return instructions;
     const refusedLines = listRefusedLines(repoFolder, job.filePath);
@@ -61,10 +61,13 @@ function addRefusedPickText(repoFolder: string, job: Job, instructions: string):
 
 // A function name job has all facts in its text, so the helper reads no other file.
 export function buildNameFields(repoFolder: string, job: Job): Record<string, string> {
-    if (job.workType !== WorkType.FunctionName)
+    const isFunctionJob = [WorkType.SameFunctionName, WorkType.FunctionName].includes(job.workType);
+    if (!isFunctionJob)
         return {};
     const rules: { FUNCTION_VERBS: string[] } = require("../../debt-ratchet/eslint.config.js");
-    const nameFacts = listNameFacts(repoFolder, job.filePath).join("\n");
+    // a one-file scan finds no twin, so the twin places come from the job lines
+    const places = job.workType === WorkType.SameFunctionName ? listTwinPlaces(job.filePath, job.lines) : undefined;
+    const nameFacts = listNameFacts(repoFolder, job.filePath, places).join("\n");
     const checkNameProgram = join(import.meta.dirname, "../../skills/clear-debt-ratchet/validateProposedName.ts");
     return { nameFacts, functionVerbs: rules.FUNCTION_VERBS.join(", "), checkNameProgram };
 }

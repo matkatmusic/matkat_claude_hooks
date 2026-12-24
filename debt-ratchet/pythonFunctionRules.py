@@ -97,6 +97,70 @@ def listLambdaNameMessages(source: SourceFile, node: ast.Assign, request: dict) 
     return [buildNodeMessage(source, target, DebtMessage.FunctionName)]
 
 
+def getBaseName(base: ast.expr) -> str:
+    if isinstance(base, ast.Subscript):
+        return getLastNamePart(base.value)
+    return getLastNamePart(base)
+
+
+def listBaseNames(classNode: ast.ClassDef) -> list[str]:
+    baseNames = []
+    for base in classNode.bases:
+        baseNames.append(getBaseName(base))
+    return baseNames
+
+
+def listClassBases(source: SourceFile) -> list[dict]:
+    classes = []
+    for node in ast.walk(source.tree):
+        if isinstance(node, ast.ClassDef):
+            classes.append({"name": node.name, "bases": listBaseNames(node)})
+    return classes
+
+
+def buildFunctionDefinition(source: SourceFile, node: ast.FunctionDef | ast.AsyncFunctionDef, className: str | None) -> dict:
+    nameToken = findNameToken(source, node)
+    return {"name": node.name, "line": node.lineno + nameToken.start[0] - 1, "className": className}
+
+
+def collectMethodClassNames(tree: ast.Module) -> dict[int, str]:
+    classNames = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for member in node.body:
+            classNames[id(member)] = node.name
+    return classNames
+
+
+# A setter, a deleter and an overload signature are parts of one function.
+def isFunctionPart(node: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    return containsPropertyDecorator(node, ["setter", "deleter", "overload"])
+
+
+def listSourceDefinitions(source: SourceFile) -> list[dict]:
+    classNames = collectMethodClassNames(source.tree)
+    definitions = []
+    for node in ast.walk(source.tree):
+        isFunction = isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        if isFunction:
+            if not isFunctionPart(node):
+                definitions.append(buildFunctionDefinition(source, node, classNames.get(id(node))))
+        if isinstance(node, ast.Assign):
+            definitions.extend(listLambdaDefinitions(node, classNames.get(id(node))))
+    return definitions
+
+
+def listLambdaDefinitions(node: ast.Assign, className: str | None) -> list[dict]:
+    if not isinstance(node.value, ast.Lambda):
+        return []
+    definitions = []
+    for target in node.targets:
+        if isinstance(target, ast.Name):
+            definitions.append({"name": target.id, "line": target.lineno, "className": className})
+    return definitions
+
+
 def listNameMessages(source: SourceFile, request: dict) -> list[dict]:
     messages = []
     for node in ast.walk(source.tree):

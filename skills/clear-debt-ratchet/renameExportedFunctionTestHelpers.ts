@@ -20,9 +20,9 @@ function getFixtureFiles(): Record<string, string> {
         "c.ts": getSourceText(),
         "d.ts": `import { getValue } from "./c.ts";\nexport const other = getValue();\n`,
         "e.ts": `import { getValue } from "./a.ts";\nexport const tools = { getValue };\nexport const used = tools.getValue();\n`,
-        "f.js": `// getValue\n`,
+        "f.js": "// getValue\n",
         "g.ts": getTakenNamesText(),
-        "h.ts": `function getOther(): number {\n    return 2;\n}\nexport { getOther };\n`,
+        "h.ts": "function getOther(): number {\n    return 2;\n}\nexport { getOther };\n",
         "i.ts": `export { getOther } from "./h.ts";\n`,
         "j.ts": `import { getOther } from "./i.ts";\nexport const sum = getOther();\n`,
     };
@@ -34,6 +34,14 @@ export function executeRenameProgram(repo: string, programArguments: string[]): 
 }
 
 // One repo and one program run for each test.
+export function listErrorLines(run: SpawnSyncReturns<string>): string[] {
+    return run.stderr.trim().split("\n");
+}
+
+export function containsSourceListingLine(run: SpawnSyncReturns<string>): boolean {
+    return /^\d+ \| /m.test(run.stderr);
+}
+
 export function createRenamedFixture(): RenamedFixture {
     const repo = createRepo(getFixtureFiles());
     const programPath = `${import.meta.dirname}/renameExportedFunction.ts`;

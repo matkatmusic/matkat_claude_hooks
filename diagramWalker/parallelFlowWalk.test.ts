@@ -1,28 +1,30 @@
 import { test, type TestContext } from "node:test";
 import { strict as assert } from "node:assert";
-import { createWalkBed, executeMainLoopWalk, writeSuiteScript } from "./parallelFlowWalkTestHelpers.ts";
+// import { createWalkBed, executeMainLoopWalk, writeSuiteScript } from "./parallelFlowWalkTestHelpers.ts";
+import { buildRepoTexts, createWalkBed, executeMainLoopWalk, getBadShapeText, getCleanText, writeSuiteScript } from "./parallelFlowWalkTestHelpers.ts";
 
-function buildTestText(testName: string): string {
-    return `import { test } from "node:test";\n\ntest("${testName}", () => {});\n`;
-}
-
-// One source file with its test file, in a repo whose suite passes.
-function buildRepoTexts(sourceName: string, sourceText: string): Record<string, string> {
-    return {
-        [`${sourceName}.ts`]: sourceText,
-        [`${sourceName}.test.ts`]: buildTestText(`test_${sourceName}`),
-        "package.json": '{"scripts":{"test":"true"}}\n',
-    };
-}
-
-function getCleanText(): string {
-    return "export function getValue(): number {\n    return 1;\n}\n";
-}
-
-function getBadShapeText(): string {
-    // Two assigns, so the only debt is the variable with no first value.
-    return "export function getValue(): number {\n    let value: number;\n    value = 1;\n    value = value + 1;\n    return value;\n}\n";
-}
+// buildTestText, buildRepoTexts, getCleanText and getBadShapeText are now in parallelFlowWalkTestHelpers.ts.
+// function buildTestText(testName: string): string {
+//     return `import { test } from "node:test";\n\ntest("${testName}", () => {});\n`;
+// }
+//
+// // One source file with its test file, in a repo whose suite passes.
+// function buildRepoTexts(sourceName: string, sourceText: string): Record<string, string> {
+//     return {
+//         [`${sourceName}.ts`]: sourceText,
+//         [`${sourceName}.test.ts`]: buildTestText(`test_${sourceName}`),
+//         "package.json": '{"scripts":{"test":"true"}}\n',
+//     };
+// }
+//
+// function getCleanText(): string {
+//     return "export function getValue(): number {\n    return 1;\n}\n";
+// }
+//
+// function getBadShapeText(): string {
+//     // Two assigns, so the only debt is the variable with no first value.
+//     return "export function getValue(): number {\n    let value: number;\n    value = 1;\n    value = value + 1;\n    return value;\n}\n";
+// }
 
 test("test_the_walk_of_a_repo_with_no_debt_ends_done_with_no_job", { timeout: 600000 }, (t: TestContext) => {
     const walkBed = createWalkBed(t, buildRepoTexts("alpha", getCleanText()), {});
@@ -49,7 +51,8 @@ test("test_the_walk_renames_a_file_before_it_gives_function_level_jobs", { timeo
 
 test("test_the_walk_applies_the_function_name_picks_before_the_next_log", { timeout: 600000 }, (t: TestContext) => {
     const sourceText = "export function value_of(): number {\n    return 1;\n}\n";
-    const fixes = { "functionName alpha.ts": { functionPicks: [{ oldName: "value_of", newName: "getValue" }] } };
+    // const fixes = { "functionName alpha.ts": { functionPicks: [{ oldName: "value_of", newName: "getValue" }] } };
+    const fixes = { "functionName alpha.ts": { functionPicks: [{ oldName: "value_of", newName: "getValue", line: 1 }] } };
     const walkBed = createWalkBed(t, buildRepoTexts("alpha", sourceText), fixes);
     const outcome = executeMainLoopWalk(walkBed);
     assert.equal(outcome.endBlock, "B_NEW_9", outcome.output);

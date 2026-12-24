@@ -12,13 +12,36 @@ def getDefinition() -> str:
     return "def userCheck():\n    return 1\n"
 
 
-def executeRename(folder: Path, names: list[str]) -> subprocess.CompletedProcess:
+def getTwoOwners() -> str:
+    first = "def first():\n    def userCheck():\n        return 1\n"
+    second = "def second():\n    def userCheck():\n        return 2\n"
+    return first + "    return userCheck()\n" + second + "    return userCheck\n"
+
+
+def getBox() -> str:
+    define = "class Box:\n    def userCheck(self):\n        return 1\n"
+    use = "        return self.userCheck() + Box.userCheck(self)\n"
+    return define + "    def openBox(self):\n" + use
+
+
+def renameShortName(
+    sources: dict[str, str],
+) -> tuple[subprocess.CompletedProcess, dict[str, str]]:
+    # renames a to validateUser
+    return renameUserCheck(sources, None, "a")
+
+
+def executeRename(
+    folder: Path, names: list[str], line: int | None = None, oldName: str = "userCheck"
+) -> subprocess.CompletedProcess:
     # renames userCheck of mod.py to validateUser
     filePaths = []
     for name in names:
         filePaths.append(str(folder / name))
     request = {"repoRoot": str(folder), "file": str(folder / "mod.py")}
-    request.update(oldName="userCheck", newName="validateUser", files=filePaths)
+    request.update(oldName=oldName, newName="validateUser", files=filePaths)
+    if line is not None:
+        request["line"] = line
     scriptPath = Path(__file__).with_name("renamePythonFunction.py")
     command = [sys.executable, "-B", str(scriptPath)]
     inputText = json.dumps(request)
@@ -27,11 +50,13 @@ def executeRename(folder: Path, names: list[str]) -> subprocess.CompletedProcess
 
 def renameUserCheck(
     sources: dict[str, str],
+    line: int | None = None,
+    oldName: str = "userCheck",
 ) -> tuple[subprocess.CompletedProcess, dict[str, str]]:
     with tempfile.TemporaryDirectory() as folderText:
         folder = Path(folderText)
         writeRepo(folder, sources)
-        run = executeRename(folder, list(sources))
+        run = executeRename(folder, list(sources), line, oldName)
         newSources = {}
         for name in sources:
             newSources[name] = (folder / name).read_text(encoding="utf-8")

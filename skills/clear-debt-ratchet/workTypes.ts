@@ -1,5 +1,6 @@
 // The work type of a debt line.
 // import { DebtKind, getDebtKindOfMessage } from "./debtKinds.ts";
+import { SameNameMessage } from "../../debt-ratchet/debtSameFunctionName.ts";
 import { getDebtFile } from "./stuckItems.ts";
 
 // The order of the members is the priority order.
@@ -8,7 +9,11 @@ export enum WorkType {
     FileName = "fileName",
     LongFile = "longFile",
     TopLevelFileDebt = "topLevelFileDebt",
+    // Its round ends before the function name round starts.
+    SameFunctionName = "sameFunctionName",
     FunctionName = "functionName",
+    // No debt line gives this one: the function renames write its queue.
+    RenameLeftover = "renameLeftover",
     LongFunction = "longFunction",
     CodeShape = "codeShape",
     // TestName = "testName",
@@ -40,6 +45,7 @@ function listMessagePatterns(): [RegExp, WorkType][] {
         [/^(bad file name$|The filename ")/, WorkType.FileName],
         [/^(\d+ lines, the limit is \d+|longer than the limit, \d+ lines)$/, WorkType.LongFile],
         [/^(No global variables|Write code inside functions\.|A file with a #! first line needs)/, WorkType.TopLevelFileDebt],
+        [new RegExp(`^${SameNameMessage.Start}`), WorkType.SameFunctionName],
         [/^Function names need a verb/, WorkType.FunctionName],
         [/ has too many lines \(\d+\)\. Maximum allowed is \d+\.$/, WorkType.LongFunction],
         [/^(Use a for loop that |Name the regex as a const|One named boolean per side|Assign the call result to a named )/, WorkType.CodeShape],

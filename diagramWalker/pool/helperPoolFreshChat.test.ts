@@ -1,6 +1,20 @@
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { assertLimitIsSavedWithoutPanes, assertNewChatStartsWhenNoChatIsFree, assertNoChatOpensAboveLimit, assertReleasedJobChatGetsExitAndCloses, assertOpenJobChatGetsNoExit, assertStuckChatsHoldNoPlaceAndGetNoJob, assertStuckChatIsLoggedAndStaysOpen, assertClosedChatIsNotReported, assertUnreachedChatHoldsItsPlace, assertWaitEndsWhenAllPlacesAreStuckAndNoJobWaits, assertWaitFailsWhenAllPlacesAreStuckAndJobWaits, assertPoolWalkCanEndWhenAllPlacesAreStuck, assertStartNamesChatsWhenAllPlacesAreStuck, assertReleaseRecordsReleasingChat } from "./helperPoolFreshChatTestHelpers.ts";
+import { assertLimitIsSavedWithoutPanes, assertNewChatStartsWhenNoChatIsFree, assertNoChatOpensAboveLimit, assertReleasedJobChatGetsExitAndCloses, assertOpenJobChatGetsNoExit, assertStuckChatsHoldNoPlaceAndGetNoJob, assertStuckChatIsLoggedAndStaysOpen, assertClosedChatIsNotReported, assertUnreachedChatHoldsItsPlace, assertWaitEndsWhenAllPlacesAreStuckAndNoJobWaits, assertWaitFailsWhenAllPlacesAreStuckAndJobWaits, assertPoolWalkCanEndWhenAllPlacesAreStuck, assertStartNamesChatsWhenAllPlacesAreStuck, assertReleaseRecordsReleasingChat, assertBusyChatWithModGetsExitOneTime, assertOldCloseStateHoldsNoPlace, assertNewCloseStateKeepsItsPlace } from "./helperPoolFreshChatTestHelpers.ts";
+
+test("test_a_chat_in_sending_for_over_300_s_holds_no_place", { timeout: 90000 }, (t: TestContext) => {
+    assertOldCloseStateHoldsNoPlace(t, "sending");
+});
+test("test_a_chat_in_sendFailed_for_over_300_s_holds_no_place", { timeout: 90000 }, (t: TestContext) => {
+    assertOldCloseStateHoldsNoPlace(t, "sendFailed");
+});
+test("test_a_chat_in_sending_for_less_than_300_s_keeps_its_state", { timeout: 90000 }, (t: TestContext) => {
+    assertNewCloseStateKeepsItsPlace(t);
+});
+
+test("test_a_done_busy_chat_with_a_mod_gets_exit_one_time", { timeout: 90000 }, (t: TestContext) => {
+    assertBusyChatWithModGetsExitOneTime(t);
+});
 
 test("test_assert_saves_the_helper_limit_without_panes", { timeout: 90000 }, (t: TestContext) => {
     assertLimitIsSavedWithoutPanes(t);

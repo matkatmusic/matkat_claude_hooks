@@ -4,9 +4,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
 import { getDebtFile } from "../../skills/clear-debt-ratchet/stuckItems.ts";
-import { getWorkTypeOfLine, type WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
+import { getWorkTypeOfLine, WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { readListLines } from "../readListLines.ts";
-import { getPoolFolder, readJobs, readLines, writeLines } from "./workFiles.ts";
+import { getPoolFolder, getQueuePath, readJobs, readLines, writeLines } from "./workFiles.ts";
 
 function getUsageText(): string {
     return "Usage: bun attentionList.ts <start|add|addTried|leaveOut|print> <repoFolder> [<debtList>]";
@@ -54,6 +54,7 @@ function createAttentionList(repoFolder: string): void {
     mkdirSync(getPoolFolder(repoFolder), { recursive: true });
     writeLines(getAttentionPath(repoFolder), []);
     writeRefusedPicks(repoFolder, {});
+    writeLines(getQueuePath(repoFolder, WorkType.RenameLeftover), []);
     // The round summary of an older run must not count in this run.
     rmSync(join(getPoolFolder(repoFolder), "results"), { recursive: true, force: true });
     rmSync(join(getPoolFolder(repoFolder), "summary.md"), { force: true });
@@ -74,6 +75,73 @@ export function addAttentionLines(repoFolder: string, debtLines: string[], reaso
     }
     writeLines(getAttentionPath(repoFolder), entries);
     removeTeamFileLock(lockedPath);
+}
+
+export function readAttentionEntries(repoFolder: string): string[] {
+    return readLines(getAttentionPath(repoFolder));
+}
+
+// Takes the pool lock: a caller must not hold it.
+export function removeAttentionEntries(repoFolder: string, removed: string[]): void {
+    const lockedPath = join(getPoolFolder(repoFolder), "jobs.json");
+    createTeamFileLock(lockedPath);
+    const keptEntries: string[] = [];
+    for (const entry of readAttentionEntries(repoFolder)) {
+        if (!removed.includes(entry))
+            keptEntries.push(entry);
+    }
+    writeLines(getAttentionPath(repoFolder), keptEntries);
+    removeTeamFileLock(lockedPath);
+}
+
+// A by-hand entry comes from a bad file name line.
+function getLineTypeOfEntry(entryType: string): string {
+    if (entryType === WorkType.FileNameByHand)
+        return WorkType.FileName;
+    return entryType;
+}
+
+// A file name scan lists only bad file names.
+function isFileNameScan(debtLines: string[]): boolean {
+    for (const debtLine of debtLines) {
+        if (getWorkTypeOfLine(debtLine) !== WorkType.FileName)
+            return false;
+    }
+    return debtLines.length > 0;
+}
+
+function isGoneEntry(entry: string, lineKeys: Set<string>, isNameScan: boolean): boolean {
+    const [filePath, entryType] = entry.split("\t");
+    // no debt line gives these two types
+    const isWithoutDebtLine = entryType === WorkType.RenameLeftover || entryType === WorkType.FailingTest;
+    if (isWithoutDebtLine)
+        return false;
+    const lineType = getLineTypeOfEntry(entryType);
+    if (lineKeys.has(`${filePath}\t${lineType}`))
+        return false;
+    // Only a file name scan can prove that a bad name is gone: other scans can skip file names.
+    if (lineType === WorkType.FileName)
+        return isNameScan || !existsSync(filePath);
+    return !isNameScan;
+}
+
+// Takes the pool lock: a caller must not hold it. debtLines is the whole fresh debt list.
+export function removeGoneEntries(repoFolder: string, debtLines: string[]): void {
+    const lineKeys = new Set<string>();
+    for (const debtLine of debtLines)
+        lineKeys.add(getAttentionKey(debtLine));
+    const isNameScan = isFileNameScan(debtLines);
+    const goneEntries: string[] = [];
+    for (const entry of readAttentionEntries(repoFolder)) {
+        if (isGoneEntry(entry, lineKeys, isNameScan))
+            goneEntries.push(entry);
+    }
+    removeAttentionEntries(repoFolder, goneEntries);
+}
+
+function printUnlistedLines(repoFolder: string, debtLines: string[]): void {
+    removeGoneEntries(repoFolder, debtLines);
+    printLines(filterAttentionLines(repoFolder, debtLines));
 }
 
 export function filterAttentionLines(repoFolder: string, debtLines: string[]): string[] {
@@ -126,7 +194,8 @@ function executeCommand(command: string, repoFolder: string, debtList: string): 
     else if (command === "addTried")
         addTriedLines(repoFolder, readListLines(debtList));
     else if (command === "leaveOut")
-        printLines(filterAttentionLines(repoFolder, readListLines(debtList)));
+        // printLines(filterAttentionLines(repoFolder, readListLines(debtList)));
+        printUnlistedLines(repoFolder,readListLines(debtList));
     else if (command === "print")
         printLines(readLines(getAttentionPath(repoFolder)));
     else

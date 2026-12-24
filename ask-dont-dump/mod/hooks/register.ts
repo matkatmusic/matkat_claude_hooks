@@ -12,7 +12,8 @@ function getPluginName(): string {
 
 class CheckerReasonState {
     private static readonly instance = new CheckerReasonState();
-    public isAnsweringCheckerReason = false;
+    // public isAnsweringCheckerReason = false;
+    public isCheckSkippedThisTurn = false;
     private constructor() {}
     public static getInstance(): CheckerReasonState {
         return CheckerReasonState.instance;
@@ -23,12 +24,23 @@ const setCheckerReasonFlagOnPrompt: Hook<'prompt.submit'> = async ($, e, next) =
     const enabled = await isEventEnabled($, getPluginName(), 'prompt.submit');
     if (!enabled)
         return next(e);
-    const isPluginOrigin = e.origin.kind === 'plugin';
-    if (!isPluginOrigin) {
-        CheckerReasonState.getInstance().isAnsweringCheckerReason = false;
+    const isShortHandoffPrompt = e.text.startsWith("/handoff-state");
+    const isLongHandoffPrompt = e.text.startsWith("/matkat-hooks:handoff-state");
+    const isHandoffPrompt = isShortHandoffPrompt || isLongHandoffPrompt;
+    if (isHandoffPrompt) {
+        CheckerReasonState.getInstance().isCheckSkippedThisTurn = true;
         return next(e);
     }
-    CheckerReasonState.getInstance().isAnsweringCheckerReason = e.origin.name === getPluginName();
+    const isPluginOrigin = e.origin.kind === 'plugin';
+    if (!isPluginOrigin) {
+        CheckerReasonState.getInstance().isCheckSkippedThisTurn = false;
+        return next(e);
+    }
+    // CheckerReasonState.getInstance().isAnsweringCheckerReason = false;
+    // CheckerReasonState.getInstance().isAnsweringCheckerReason = e.origin.name === getPluginName();
+    const isAskDontDumpPrompt = e.origin.name === getPluginName();
+    const isIdleStatePrompt = e.origin.name === "idle-state";
+    CheckerReasonState.getInstance().isCheckSkippedThisTurn = isAskDontDumpPrompt || isIdleStatePrompt;
     return next(e);
 };
 
@@ -41,7 +53,8 @@ async function isReplyCheckable($: EngineInterface, e: TurnCompleteEvent): Promi
     if (e.reason !== 'answer')
         return false;
     const checkerReasonState = CheckerReasonState.getInstance();
-    if (checkerReasonState.isAnsweringCheckerReason)
+    // if (checkerReasonState.isAnsweringCheckerReason)
+    if (checkerReasonState.isCheckSkippedThisTurn)
         return false;
     return true;
 }

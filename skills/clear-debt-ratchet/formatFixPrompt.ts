@@ -22,6 +22,40 @@ export function getKeptNamesRuleLine(): string {
     return "Rename only a function that the check command flags. Do not rename any other exported name.";
 }
 
+// export function formatRenameSection(facts: FixFacts): string[] {
+//     const hasVerbs = facts.verbs.length > 0;
+//     if (!hasVerbs)
+//         return [];
+//     const lines = ["", "## Function names", `A function name starts with one of these verbs: ${facts.verbs.join(", ")}`];
+//     const hasExportedNames = facts.exportedNames.length > 0;
+//     if (hasExportedNames)
+//         // lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
+//         lines.push(getKeptNamesRuleLine());
+//     const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
+//     if (hasNamesToPick && facts.asksForPicks) {
+//         for (const functionName of facts.exportedFunctionsToName)
+//             lines.push(`Pick a new name for this function. Path: ${facts.sourcePath} Old name: ${functionName}`);
+//         return lines;
+//     }
+//     if (hasNamesToPick)
+//         lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
+//     // lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.  Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);
+//     return lines;
+// }
+
+function formatNamesToPickLines(facts: FixFacts): string[] {
+    const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
+    if (!hasNamesToPick)
+        return [];
+    if (facts.asksForPicks) {
+        const lines: string[] = [];
+        for (const functionName of facts.exportedFunctionsToName)
+            lines.push(`Pick a new name for this function. Path: ${facts.sourcePath} Old name: ${functionName}`);
+        return lines;
+    }
+    return [`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`];
+}
+
 export function formatRenameSection(facts: FixFacts): string[] {
     const hasVerbs = facts.verbs.length > 0;
     if (!hasVerbs)
@@ -31,15 +65,7 @@ export function formatRenameSection(facts: FixFacts): string[] {
     if (hasExportedNames)
         // lines.push(`These functions are exported. Do not rename them: ${facts.exportedNames.join(", ")}`);
         lines.push(getKeptNamesRuleLine());
-    const hasNamesToPick = facts.exportedFunctionsToName.length > 0;
-    if (hasNamesToPick && facts.asksForPicks) {
-        for (const functionName of facts.exportedFunctionsToName)
-            lines.push(`Pick a new name for this function. Path: ${facts.sourcePath} Old name: ${functionName}`);
-        return lines;
-    }
-    if (hasNamesToPick)
-        lines.push(`The debt flags these exported functions. Rename each one with a verb above, and update every use of the old name: ${facts.exportedFunctionsToName.join(", ")}`);
-    // lines.push(`Pick a new name for each of these exported functions: ${facts.exportedFunctionsToName.join(", ")}.  Do not change the name in any file. Put one line for each in your report, in this exact form:`, `rename: ${facts.sourcePath} <old name> -> <new name>`);
+    lines.push(...formatNamesToPickLines(facts));
     return lines;
 }
 
@@ -50,6 +76,21 @@ export function formatLoopSection(facts: FixFacts): string[] {
     if (isPython)
         return ["", "## Loops", "Rewrite each comprehension, generator expression, map(), filter(), reduce() and lambda as a `for` loop that appends to a named list, and pass a named function."];
     return ["", "## Loops", "Rewrite array calls as a `for()` loop with named booleans."];
+}
+
+export function formatConditionSection(facts: FixFacts): string[] {
+    if (!facts.hasConditionMessage)
+        return [];
+    return ["", "## Conditions", "The check flags an `if` or `while` condition over 50 characters, or with two or more `and` or `or`. Put that condition in a named variable first."];
+}
+
+export function formatInlineFunctionSection(facts: FixFacts): string[] {
+    if (!facts.hasInlineFunctionMessage)
+        return [];
+    const isPython = facts.sourcePath.endsWith(".py");
+    if (isPython)
+        return ["", "## Inline functions", "The check flags every `lambda`, also one that you assign to a name. Write a `def` with a name, and use that name."];
+    return ["", "## Inline functions", "The check flags a function that you write inside the brackets of a call. Declare a named function, and pass its name."];
 }
 
 // The check command prints the long comment lines.

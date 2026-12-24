@@ -36,7 +36,7 @@ test("test_the_walk_ends_complete_with_no_debt_on_a_repo_with_one_item_of_each_k
     // The agent writes the test files that the split needs, and picks the function name.
     writeRepoTestFile(repo, "longFilePart2.test.ts", "test_part_two", "getValue3", "./longFilePart2.ts");
     writeRepoTestFile(repo, "longFilePart3.test.ts", "test_part_three", "getValue4", "./longFilePart3.ts");
-    const lastStop = executeFixDebtNext("commandsCompleteWalk", firstStop.walkFolder, { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.ts", "get_user_name", "getUserName") });
+    const lastStop = executeFixDebtNext("commandsCompleteWalk", firstStop.walkFolder, { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.ts", "get_user_name", "getUserName", 1) });
     assert.equal(lastStop.status, 0, lastStop.stderr);
     assert.match(lastStop.stdout, /end: complete/);
     assert.match(lastStop.stdout, /block: B_EXIT_COMPLETE/);

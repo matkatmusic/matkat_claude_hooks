@@ -7,6 +7,11 @@ node_modules
 __pycache__/
 typesafe_paths/
 .claude_hooks/
+!/.claude_hooks/
+/.claude_hooks/*
+!/.claude_hooks/debt-ratchet/
+/.claude_hooks/debt-ratchet/*
+!/.claude_hooks/debt-ratchet/twinExceptions.json
 ask-dont-dump/auditor/marks/
 undefined/
 dispatcher/claude-tmux-team-swap.log

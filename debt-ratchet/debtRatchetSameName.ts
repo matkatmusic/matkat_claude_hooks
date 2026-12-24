@@ -44,7 +44,7 @@ function collectFirstFiles(tests: NamedTest[]): Map<string, string> {
     return firstFiles;
 }
 
-function addDebtEntry(debt: FileDebt, line: number, message: string): void {
+export function addDebtEntry(debt: FileDebt, line: number, message: string): void {
     debt.lines.push(line);
     debt.eslintMessages!.push({ line, column: 1, message });
     debt.current += 1;

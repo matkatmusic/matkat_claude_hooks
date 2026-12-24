@@ -1,4 +1,5 @@
-// test-helpers Walks debtRatchetRunFixTestsNoRules.mmd on a small repo whose test script always passes.
+// test-helpers
+// Walks debtRatchetRunFixTestsNoRules.mmd on a small repo whose test script always passes.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRepoWithFiles } from "./debtCommandsTestHelpers.ts";
@@ -14,6 +15,7 @@ export interface FunctionNamePickText {
     path: string;
     oldName: string;
     newName: string;
+    line: number;
 }
 
 // a.ts exports getValue and getOther, b.ts uses getValue and has the name in a string.

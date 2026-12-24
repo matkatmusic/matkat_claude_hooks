@@ -82,7 +82,9 @@ test("test_printWorkInstructions_fills_every_placeholder_of_each_of_the_7_files"
     const poolRepo = createPoolRepo({ "a.ts": "export const one = 1;\n" });
     const promptPath = writePromptFile(poolRepo, "1-a.ts.md", poolRepo.filePath);
     // assert.equal(Object.values(WorkType).length, 7);
-    assert.equal(Object.values(WorkType).length, 13);
+    // assert.equal(Object.values(WorkType).length, 13);
+    // assert.equal(Object.values(WorkType).length, 14);
+    assert.equal(Object.values(WorkType).length, 15);
     for (const workType of Object.values(WorkType)) {
         // The job of the walk has this work type.
         writeJobOfType(poolRepo, workType);
@@ -94,11 +96,13 @@ test("test_printWorkInstructions_fills_every_placeholder_of_each_of_the_7_files"
         assert.ok(run.stdout.includes(poolRepo.repo));
         // A functionName job gets the facts of its functions in place of the debt lines.
         const hasDebtLines = run.stdout.includes(`${poolRepo.filePath}: first debt\n${poolRepo.filePath}: second debt`);
-        assert.equal(hasDebtLines, workType !== WorkType.FunctionName, workType);
+        // assert.equal(hasDebtLines, workType !== WorkType.FunctionName, workType);
+        assert.equal(hasDebtLines, ![WorkType.SameFunctionName, WorkType.FunctionName].includes(workType), workType);
         // // Each work type but the long file names the prompt file.
         // assert.equal(run.stdout.includes(promptPath), workType !== WorkType.LongFile, workType);
         // These types have their own full instructions, so they name no prompt file.
-        assert.equal(run.stdout.includes(promptPath), ![WorkType.LongFile, WorkType.FileNameByHand, WorkType.FailingTest, WorkType.FunctionName].includes(workType), workType);
+        // assert.equal(run.stdout.includes(promptPath), ![WorkType.LongFile, WorkType.FileNameByHand, WorkType.FailingTest, WorkType.FunctionName].includes(workType), workType);
+        assert.equal(run.stdout.includes(promptPath), ![WorkType.LongFile, WorkType.FileNameByHand, WorkType.FailingTest, WorkType.SameFunctionName, WorkType.FunctionName, WorkType.RenameLeftover].includes(workType), workType);
     }
 });
 
@@ -119,7 +123,8 @@ test("test_printWorkInstructions_gives_a_functionName_job_the_command_that_check
     const run = printInstructions(poolRepo);
     assert.equal(run.status, 0, run.stderr);
     const checkNameProgram = join(import.meta.dirname, "../../skills/clear-debt-ratchet/validateProposedName.ts");
-    assert.ok(run.stdout.includes(`run bun ${checkNameProgram} ${poolRepo.repo} <file> <oldName> <newName> .`), run.stdout);
+    // assert.ok(run.stdout.includes(`run bun ${checkNameProgram} ${poolRepo.repo} <file> <oldName> <newName> .`), run.stdout);
+    assert.ok(run.stdout.includes(`run bun ${checkNameProgram} ${poolRepo.repo} <file> <oldName> <newName> <line>.`), run.stdout);
     assert.doesNotMatch(run.stdout, /\{checkNameProgram\}/);
 });
 

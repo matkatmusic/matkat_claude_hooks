@@ -4,6 +4,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { getTypeScriptPickFiles } from "../applyCommandsTestHelpers.ts";
+import { executeDebtCommand } from "../debtCommandsTestHelpers.ts";
 import { addOpenJob, buildFilePicksText, buildFunctionPicksText, createNamedFunctionFiles, createReleaseRepo, executeRelease, existsResultFile, isEveryJobReleased,readAttentionEntries, readJobByName, readOtherQueue, readPickFileText, readRefusedPicksFile, readReleasedJob, readResult, readResultOfWalk, setHeldPaths, setJobSentAfterFileChanges, writeRefusedPicksFile } from "./releaseWorkTestHelpers.ts";
 import { storeNamePicks } from "./releaseWork.ts";
 import { sortDebtIntoQueues } from "./sortDebt.ts";
@@ -97,13 +98,51 @@ test("test_releaseWork_of_a_longFile_job_drops_queued_lines_of_files_it_changed"
     assert.deepEqual(readOtherQueue(repo), [`${join(repo, "a_b.ts")}: queued debt`, `${join(repo, "a_b.test.ts")}: queued debt`]);
 });
 
-test("test_releaseWork_of_picks_from_a_longFunction_job_is_a_failure", { timeout: 120000 }, () => {
-    // Release a longFunction job with a function pick and the reason none.
+// Picks from a job that takes none were a failure. Now they are left out.
+// test("test_releaseWork_of_picks_from_a_longFunction_job_is_a_failure", { timeout: 120000 }, () => {
+//     // Release a longFunction job with a function pick and the reason none.
+//     const repo = createReleaseRepo(WorkType.LongFunction);
+//     executeRelease(repo, [buildFunctionPicksText(repo), "[]", "none"]);
+//     // No pick is applied and the result holds a reason that names the work type.
+//     assert.equal(readPickFileText(repo), getTypeScriptPickFiles()["a_b.ts"]);
+//     assert.equal(String(readResult(repo).failureReason).includes("longFunction"), true);
+// });
+
+test("test_releaseWork_applies_no_pick_of_a_longFunction_job", { timeout: 120000 }, () => {
+    const repo = createReleaseRepo(WorkType.LongFunction);
+    executeRelease(repo, [buildFunctionPicksText(repo), buildFilePicksText(repo), "none"]);
+    assert.equal(readPickFileText(repo), getTypeScriptPickFiles()["a_b.ts"]);
+});
+
+test("test_releaseWork_of_picks_from_a_longFunction_job_is_no_failure", { timeout: 120000 }, () => {
     const repo = createReleaseRepo(WorkType.LongFunction);
     executeRelease(repo, [buildFunctionPicksText(repo), "[]", "none"]);
-    // No pick is applied and the result holds a reason that names the work type.
-    assert.equal(readPickFileText(repo), getTypeScriptPickFiles()["a_b.ts"]);
-    assert.equal(String(readResult(repo).failureReason).includes("longFunction"), true);
+    assert.equal(readResult(repo).failureReason, undefined);
+    assert.deepEqual(readAttentionEntries(repo), []);
+});
+
+test("test_releaseWork_prints_the_picks_it_left_out", { timeout: 120000 }, () => {
+    const repo = createReleaseRepo(WorkType.LongFunction);
+    const run = executeDebtCommand("pool/releaseWork.ts", [repo, "walk1", buildFunctionPicksText(repo), "[]", "none"]);
+    assert.equal(run.stdout.includes("get_user_name"), true);
+});
+
+test("test_releaseWork_prints_nothing_for_a_job_with_no_picks", { timeout: 120000 }, () => {
+    const repo = createReleaseRepo(WorkType.LongFunction);
+    const run = executeDebtCommand("pool/releaseWork.ts", [repo, "walk1", "[]", "", "none"]);
+    assert.equal(run.stdout, "");
+});
+
+test("test_releaseWork_keeps_the_real_reason_of_a_job_that_takes_no_picks", { timeout: 120000 }, () => {
+    const repo = createReleaseRepo(WorkType.LongFunction);
+    executeRelease(repo, [buildFunctionPicksText(repo), "[]", "cannot split"]);
+    assert.equal(readResult(repo).failureReason, "cannot split");
+});
+
+test("test_releaseWork_ignores_a_bad_pick_text_of_a_job_that_takes_no_picks", { timeout: 120000 }, () => {
+    const repo = createReleaseRepo(WorkType.LongFunction);
+    executeRelease(repo, ["[not json", "[]", "none"]);
+    assert.equal(readResult(repo).failureReason, undefined);
 });
 
 test("test_releaseWork_of_a_name_job_with_another_open_job_applies_no_pick", { timeout: 120000 }, () => {
@@ -122,7 +161,7 @@ test("test_releaseWork_of_the_last_of_four_jobs_applies_every_stored_pick", { ti
     const repo = createReleaseRepo(WorkType.FunctionName, createNamedFunctionFiles(names));
     for (const [index, name] of names.entries())
         addOpenJob(repo, `walk${index + 2}`, `${name}.ts`);
-    const buildPicks = (name: string) => JSON.stringify([{ path: join(repo, `${name}.ts`), oldName: `get_${name}`, newName: `getNew${name[0]}` }]);
+    const buildPicks = (name: string) => JSON.stringify([{ path: join(repo, `${name}.ts`), oldName: `get_${name}`, newName: `getNew${name[0]}`, line: 1 }]);
     // Release them in the order 3, 1, 4, 2.
     executeRelease(repo, [buildPicks("c_two"), "[]", "none"], "walk3");
     executeRelease(repo, [buildFunctionPicksText(repo), "[]", "none"], "walk1");
@@ -204,7 +243,7 @@ test("test_releaseWork_stores_the_refusal_of_a_function_pick", { timeout: 120000
     // Release a functionName job with a pick of a file that does not exist.
     const repo = createReleaseRepo(WorkType.FunctionName);
     const missingPath = join(repo, "gone.ts");
-    executeRelease(repo, [JSON.stringify([{ path: missingPath, oldName: "get_a", newName: "getA" }]), "[]", "none"]);
+    executeRelease(repo, [JSON.stringify([{ path: missingPath, oldName: "get_a", newName: "getA", line: 1 }]), "[]", "none"]);
     // The refused picks file holds the refusal under the path of the pick.
     assert.deepEqual(readRefusedPicksFile(repo)[missingPath], [`get_a -> getA: The file ${missingPath} does not exist.`]);
 });

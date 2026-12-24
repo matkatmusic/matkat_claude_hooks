@@ -24,3 +24,10 @@ test("test_the_log_pane_shows_new_lines_only_and_is_not_a_helper_pane", { timeou
     executeScript(bed, "../../diagramWalker/pool/closeHelperPanes.ts", ["pool"]);
     assert.equal(executeTmux(bed, ["list-windows", "-t", "=pool", "-F", "#{window_name}"]), "walker-log");
 });
+
+test("test_openWalkerLogPane_marks_the_session", { timeout: 60000 }, (t: TestContext) => {
+    const bed = createPoolBed(t);
+    createRunSession(bed);
+    executeScript(bed, "openWalkerLogPane.ts", ["pool", bed.queuedRepo.repo]);
+    assert.equal(executeTmux(bed, ["show-options", "-v", "-t", "=pool:", "@debt_run"]).trim(), "1");
+});

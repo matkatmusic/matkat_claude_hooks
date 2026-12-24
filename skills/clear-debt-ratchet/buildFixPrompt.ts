@@ -24,6 +24,8 @@ export interface FixFacts {
     verbs: string[];
     exportedNames: string[];
     hasArrayCallMessage: boolean;
+    hasConditionMessage: boolean;
+    hasInlineFunctionMessage: boolean;
     longLines: LongLine[];
     hasImportWork: boolean;
     functionsToTest: string[];
@@ -134,7 +136,8 @@ function isTestFileMissing(sourcePath: string, projectTop: string, detail: DebtL
     return true;
 }
 
-function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[], kind: FixFacts["kind"]): Pick<FixFacts,"sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+// function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[], kind: FixFacts["kind"]): Pick<FixFacts,"sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "longLines"> {
+function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["details"][string], eslintMessages: EslintMessage[], kind: FixFacts["kind"]): Pick<FixFacts,"sourcePath" | "testPath" | "checkCommand" | "isNewTestFile" | "eslintMessages" | "hasArrayCallMessage" | "hasConditionMessage" | "hasInlineFunctionMessage" | "longLines"> {
     const isNewTestFile = isTestFileMissing(sourcePath, projectTop, detail);
     // const testPath = detail.missingTest ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath);
     const testPath = isNewTestFile ? getNewTestPath(sourcePath, projectTop) : findExistingTestPath(sourcePath);
@@ -147,6 +150,8 @@ function getFileFacts(sourcePath: string, projectTop: string, detail: DebtLog["d
         isNewTestFile,
         eslintMessages: readEslintLines(sourcePath, eslintMessages),
         hasArrayCallMessage: containsMessage(eslintMessages, "Use a for loop"),
+        hasConditionMessage: containsMessage(eslintMessages, "Put the condition in a named"),
+        hasInlineFunctionMessage: containsMessage(eslintMessages, "Pass a named function"),
         longLines: readLongLines(sourcePath, detail.longCommentLines),
     };
 }

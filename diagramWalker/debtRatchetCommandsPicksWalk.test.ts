@@ -23,7 +23,7 @@ test("test_a_function_name_pick_renames_the_function_and_a_use", { timeout: 3000
     // Scenario: the agent hands back one function pick, and the walker renames the function in functions.ts and its use in useFunctions.ts.
     const repo = createRepoWithFiles(getBadFunctionNameFiles());
     const firstStop = executeCommandsWalkStart("commandsFunctionPickWalk", repo);
-    const secondStop = executeFixDebtNext("commandsFunctionPickWalk", firstStop.walkFolder, { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.ts", "get_user_name", "getUserName") });
+    const secondStop = executeFixDebtNext("commandsFunctionPickWalk", firstStop.walkFolder, { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("functions.ts", "get_user_name", "getUserName", 1) });
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.equal(readRepoFileText(repo, "functions.ts").includes("export function getUserName()"), true);
     assert.equal(readRepoFileText(repo, "useFunctions.ts").includes("return getUserName();"), true);
@@ -33,7 +33,7 @@ test("test_both_picks_in_one_lap_rename_the_file_and_the_function_of_the_old_pat
     // Scenario: the function pick names the old path of a file that the file pick renames. The function pick applies first.
     const repo = createRepoWithFiles(getBadFileAndFunctionNameFiles());
     const firstStop = executeCommandsWalkStart("commandsBothPicksWalk", repo);
-    const picks = { fileNamePicks: formatFileNamePicks("bad_name.ts", "badName"), functionNamePicks: formatFunctionNamePicks("bad_name.ts", "get_user_name", "getUserName") };
+    const picks = { fileNamePicks: formatFileNamePicks("bad_name.ts", "badName"), functionNamePicks: formatFunctionNamePicks("bad_name.ts", "get_user_name", "getUserName", 1) };
     const secondStop = executeFixDebtNext("commandsBothPicksWalk", firstStop.walkFolder, picks);
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.equal(readRepoFileText(repo, "badName.ts").includes("export function getUserName()"), true);

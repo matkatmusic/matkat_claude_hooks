@@ -9,7 +9,7 @@ test("test_a_refused_function_pick_reaches_the_agent_in_the_next_lap", { timeout
     // Scenario: the file pick renames other_name.ts, so the lap makes progress. The function pick has no verb in its new name.
     const repo = createRepoWithFiles(getTwoBadFileNameFiles());
     const firstStop = executeCommandsWalkStart("commandsRefusedFunctionWalk", repo);
-    const picks = { fileNamePicks: formatFileNamePicks("other_name.ts", "otherName"), functionNamePicks: formatFunctionNamePicks("bad_name.ts", "getThing", "thing") };
+    const picks = { fileNamePicks: formatFileNamePicks("other_name.ts", "otherName"), functionNamePicks: formatFunctionNamePicks("bad_name.ts", "getThing", "thing", 1) };
     const secondStop = executeFixDebtNext("commandsRefusedFunctionWalk", firstStop.walkFolder, picks);
     // The next stop is B_FIX_DEBT, and it shows the refused pick with its reason.
     assert.match(secondStop.stdout, /block: B_FIX_DEBT/);
@@ -45,7 +45,7 @@ test("test_a_function_pick_for_the_new_path_of_a_renamed_file_reaches_the_agent_
     // Scenario: the function pick names badName.ts, but the function picks apply before the file picks, so the path does not exist yet.
     const repo = createRepoWithFiles(getBadFileAndFunctionNameFiles());
     const firstStop = executeCommandsWalkStart("commandsNewPathWalk", repo);
-    const picks = { fileNamePicks: formatFileNamePicks("bad_name.ts", "badName"), functionNamePicks: formatFunctionNamePicks("badName.ts", "get_user_name", "getUserName") };
+    const picks = { fileNamePicks: formatFileNamePicks("bad_name.ts", "badName"), functionNamePicks: formatFunctionNamePicks("badName.ts", "get_user_name", "getUserName", 1) };
     const secondStop = executeFixDebtNext("commandsNewPathWalk", firstStop.walkFolder, picks);
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.match(secondStop.stdout, /"refusedFunctionPicks":\[\{[^\]]*does not exist/);
@@ -56,7 +56,7 @@ test("test_a_function_pick_for_the_old_file_of_a_moved_function_reaches_the_agen
     // Scenario: the walker split longFile.ts before the stop, and getValue4 now lives in longFilePart3.ts.
     const repo = createRepoWithFiles({ "longFile.ts": buildLongTypeScriptFileText() });
     const firstStop = executeCommandsWalkStart("commandsMovedFunctionWalk", repo);
-    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("longFile.ts", "getValue4", "getFourthValue") };
+    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("longFile.ts", "getValue4", "getFourthValue", 184) };
     const secondStop = executeFixDebtNext("commandsMovedFunctionWalk", firstStop.walkFolder, picks);
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.match(secondStop.stdout, /"refusedFunctionPicks":\[\{/);
@@ -67,7 +67,7 @@ test("test_a_function_pick_for_the_new_file_of_a_split_renames_the_function", { 
     // Scenario: the same function pick names longFilePart3.ts, the new file of the split.
     const repo = createRepoWithFiles({ "longFile.ts": buildLongTypeScriptFileText() });
     const firstStop = executeCommandsWalkStart("commandsMovedNewPathWalk", repo);
-    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("longFilePart3.ts", "getValue4", "getFourthValue") };
+    const picks = { fileNamePicks: "[]", functionNamePicks: formatFunctionNamePicks("longFilePart3.ts", "getValue4", "getFourthValue", 62) };
     const secondStop = executeFixDebtNext("commandsMovedNewPathWalk", firstStop.walkFolder, picks);
     assert.equal(secondStop.status, 0, secondStop.stderr);
     assert.equal(readRepoFileText(repo, "longFilePart3.ts").includes("export function getFourthValue()"), true);

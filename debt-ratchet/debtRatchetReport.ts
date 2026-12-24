@@ -5,6 +5,8 @@ import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
 import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
 import { addSameNameDebts } from "./debtRatchetSameName.ts";
+import { addSameFunctionNameDebts, listStaleTwinEntries } from "./debtSameFunctionName.ts";
+import type { EslintMessage } from "./debtEslint.ts";
 import { listFilesToScan, executeGit } from "./debtRatchetReportScan.ts";
 import { isPythonFile } from "./debtPython.ts";
 import { listParsedFiles, listTopLevelPythonNames } from "./listParsedFiles.ts";
@@ -88,6 +90,7 @@ function computeRepoDebts(repoRoot: string, files: string[], shouldFix: boolean)
         applyReflowToFile(files[i], shouldFix);
     const debts = computeDebtForFiles(files, shouldFix);
     addSameNameDebts(repoRoot, files, debts);
+    addSameFunctionNameDebts(files, debts);
     return debts;
 }
 
@@ -109,12 +112,43 @@ function collectRepoDebt(repoRoot: string, files: string[], maxFileLines: number
         // addFileDebt(report, files[i], debt, maxFileLines, shouldFix);
         addFileDebt(report, parsedFiles[i], debt, maxFileLines, shouldFix);
     }
+    addScanProblemDebts(report, files, parsedFiles);
+    return report;
+}
+
+// every stale entry of one exceptions file goes into that file's one debt line
+function addStaleTwinDebts(report: RepoDebtReport, files: string[]): void {
+    const messagesByPath = new Map<string, EslintMessage[]>();
+    for (const { exceptionsPath, message } of listStaleTwinEntries(files)) {
+        const messages = messagesByPath.get(exceptionsPath) ?? [];
+        messages.push({ line: 1, column: 1, message });
+        messagesByPath.set(exceptionsPath, messages);
+    }
+    for (const [exceptionsPath, messages] of messagesByPath)
+        addExceptionsFileDebt(report, exceptionsPath, messages);
+}
+
+function addExceptionsFileDebt(report: RepoDebtReport, exceptionsPath: string, messages: EslintMessage[]): void {
+    const lines: number[] = [];
+    for (const message of messages)
+        lines.push(message.line);
+    report.fileDebtCounts[exceptionsPath] = messages.length;
+    report.details[exceptionsPath] = { eslintLines: lines, eslintMessages: messages, longCommentLines: [], lineCount: 0, missingTest: false };
+    report.debtLines.push(buildDebtLine(exceptionsPath, lines));
+}
+
+// the problems that no single file check finds
+function addScanProblemDebts(report: RepoDebtReport, files: string[], parsedFiles: string[]): void {
+    addUnparsedDebts(report, files, parsedFiles);
+    addStaleTwinDebts(report, parsedFiles);
+}
+
+function addUnparsedDebts(report: RepoDebtReport, files: string[], parsedFiles: string[]): void {
     for (const filePath of files) {
         const isParsed = parsedFiles.includes(filePath);
         if (!isParsed)
             addParseDebt(report, filePath);
     }
-    return report;
 }
 
 function writeDebtLog(repoRoot: string, ledger: ReturnType<typeof buildLedger>, report: RepoDebtReport): string {

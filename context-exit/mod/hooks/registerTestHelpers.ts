@@ -6,9 +6,9 @@ export function getSessionIdResult() {
     return { value: 'sess-9' };
 }
 
-function getUndefinedValueResult() {
-    return { value: undefined };
-}
+// function getUndefinedValueResult() {
+//     return { value: undefined };
+// }
 
 function getPromptTextResult(_$: unknown, e: { text: string }) {
     return { text: e.text };
@@ -30,11 +30,16 @@ function createRemoveCommandHandler(removeCommands: string[][]): Hook<'process.r
     return storeRemoveCommand;
 }
 
+export function registerPaneHandlers(on: On, commands: string[][]) {
+    on("process.run", createRemoveCommandHandler(commands));
+}
+
 export function registerStopHooksOffMarkerHandlers(on: On) {
     const markerWrites: string[] = [];
     const removeCommands: string[][] = [];
     on('session.id', getSessionIdResult);
-    on('env.get', getUndefinedValueResult);
+    // registerContextWatch answers env.get
+    // on('env.get', getUndefinedValueResult);
     on('prompt.submit', getPromptTextResult);
     on('fs.write', createMarkerWriteHandler(markerWrites));
     on('process.run', createRemoveCommandHandler(removeCommands));

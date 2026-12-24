@@ -78,7 +78,7 @@ export function readResultOfWalk(repo: string, walkName: string): Record<string,
 }
 
 export function buildFunctionPicksText(repo: string): string {
-    return JSON.stringify([{ path: join(repo, "a_b.ts"), oldName: "get_user_name", newName: "getUserName" }]);
+    return JSON.stringify([{ path: join(repo, "a_b.ts"), oldName: "get_user_name", newName: "getUserName", line: 1 }]);
 }
 
 export function buildFilePicksText(repo: string): string {

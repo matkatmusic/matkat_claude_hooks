@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { buildMinimalSourceText, createRepoWithFiles, executeDebtCommand } from "../debtCommandsTestHelpers.ts";
 import { addAttentionLines } from "./attentionList.ts";
 import { sortDebtIntoQueues } from "./sortDebt.ts";
-import { buildEmptyQueues, buildLogOfFile, createStartedRepo, readQueues } from "./sortDebtTestHelpers.ts";
-import { readJobs } from "./workFiles.ts";
+import { buildEmptyQueues, buildLogOfFile, buildTwinLog, createStartedRepo, readQueues } from "./sortDebtTestHelpers.ts";
+import { getPoolFolder, readJobs, readLines } from "./workFiles.ts";
 
 // test("test_sortDebt_writes_all_7_queues_for_an_empty_log", () => {
 test("test_sortDebt_writes_the_queue_of_each_work_type_for_an_empty_log", () => {
@@ -13,6 +13,24 @@ test("test_sortDebt_writes_the_queue_of_each_work_type_for_an_empty_log", () => 
     // Each queue is there and empty. The job list has no job.
     expect(readQueues(repoFolder)).toEqual(buildEmptyQueues());
     expect(readJobs(repoFolder)).toEqual([]);
+});
+
+test("test_sortDebt_sends_the_exception_list_lines_to_needsAttention_and_no_queue", () => {
+    const repoFolder = createStartedRepo();
+    const exceptionsPath = "/repo/.claude_hooks/debt-ratchet/twinExceptions.json";
+    const messages = ["Stale twinExceptions.json entry: first", "Stale twinExceptions.json entry: second"];
+    sortDebtIntoQueues(repoFolder, buildLogOfFile(exceptionsPath, messages, 5, false), 10);
+    expect(readQueues(repoFolder)).toEqual(buildEmptyQueues());
+    expect(readLines(`${getPoolFolder(repoFolder)}/needsAttention.txt`)).toContain(`${exceptionsPath}\tother\t${messages[0]}; ${messages[1]}`);
+});
+
+test("test_sortDebt_stops_adding_twin_files_at_150_lines", () => {
+    const repoFolder = createStartedRepo();
+    sortDebtIntoQueues(repoFolder, buildTwinLog(101), 10);
+    const queued = readQueues(repoFolder).sameFunctionName;
+    // two lines of each file, and a job takes all lines of its file
+    expect(queued.length).toBe(150);
+    expect(queued.join("\n")).not.toContain("/f075.ts");
 });
 
 test("test_sortDebt_puts_each_line_in_the_queue_of_its_type", () => {

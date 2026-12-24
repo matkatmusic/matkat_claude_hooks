@@ -11,7 +11,7 @@ test("test_typescript_function_with_no_verb_gives_one_line_with_path_and_old_nam
     // The list holds one line with the path and the old name.
     const lines = listRenameItemLines(log, repo);
     assert.equal(lines.length, 1);
-    assert.match(lines[0], /a\.ts.*priceTotal/);
+    assert.match(lines[0], /a\.ts:1: .*priceTotal/);
 });
 
 test("test_python_function_with_no_verb_gives_one_line_with_path_and_old_name", () => {
@@ -21,7 +21,7 @@ test("test_python_function_with_no_verb_gives_one_line_with_path_and_old_name", 
     // The list holds one line with the path and the old name.
     const lines = listRenameItemLines(log, repo);
     assert.equal(lines.length, 1);
-    assert.match(lines[0], /a\.py.*price_total/);
+    assert.match(lines[0], /a\.py:1: .*price_total/);
 });
 
 test("test_file_name_layer_log_gives_one_line_with_the_path", () => {

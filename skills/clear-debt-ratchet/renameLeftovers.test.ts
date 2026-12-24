@@ -78,24 +78,27 @@ test("test_listOldNameLines_matches_an_old_name_between_punctuation", () => {
 
 test("test_listOldNameLines_reads_a_file_in_a_folder_with_a_relative_path", () => {
     // A repo has a file in a sub folder.
-    const repo = createRepo({ "sub/a.md": "use getValue here\n" });
+    // const repo = createRepo({ "sub/a.md": "use getValue here\n" });
+    const repo = createRepo({ "sub/a.ts": "use getValue here\n" });
     // The function runs on that repo.
     const lines = listOldNameLines(repo, "getValue");
     // The path in the result is relative to the repo top.
-    assert.deepEqual(lines, ["leftover: sub/a.md:1: use getValue here"]);
+    // assert.deepEqual(lines, ["leftover: sub/a.md:1: use getValue here"]);
+    assert.deepEqual(lines, ["leftover: sub/a.ts:1: use getValue here"]);
 });
 
-test("test_listOldNameLines_reads_each_listed_file_type", () => {
-    // A repo has one file of each type: ts, js, mjs, sh, json and md.
-    const repo = createRepo({ "a.ts": "getValue\n", "a.js": "getValue\n", "a.mjs": "getValue\n", "a.sh": "getValue\n", "a.json": "getValue\n", "a.md": "getValue\n" });
-    // The function runs on that repo.
-    const lines = listOldNameLines(repo, "getValue");
-    // The result names all six files.
-    const expectedLines: string[] = [];
-    for (const name of ["a.js", "a.json", "a.md", "a.mjs", "a.sh", "a.ts"])
-        expectedLines.push(`leftover: ${name}:1: getValue`);
-    assert.deepEqual(lines.sort(), expectedLines);
-});
+// renameLeftoversSource.test.ts holds the file types now: only script files.
+// test("test_listOldNameLines_reads_each_listed_file_type", () => {
+//     // A repo has one file of each type: ts, js, mjs, sh, json and md.
+//     const repo = createRepo({ "a.ts": "getValue\n", "a.js": "getValue\n", "a.mjs": "getValue\n", "a.sh": "getValue\n", "a.json": "getValue\n", "a.md": "getValue\n" });
+//     // The function runs on that repo.
+//     const lines = listOldNameLines(repo, "getValue");
+//     // The result names all six files.
+//     const expectedLines: string[] = [];
+//     for (const name of ["a.js", "a.json", "a.md", "a.mjs", "a.sh", "a.ts"])
+//         expectedLines.push(`leftover: ${name}:1: getValue`);
+//     assert.deepEqual(lines.sort(), expectedLines);
+// });
 
 test("test_listOldNameLines_skips_a_file_of_another_type", () => {
     // A repo has a css file that holds the old name.

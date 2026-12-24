@@ -5,8 +5,9 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getWalkerLogPath } from "../walkerLog.ts";
-import { addBusyHelper, addHelper, addOpenJob, addOverseerPane, addQueuedWork, createPoolBed, executePool, readReceived, writeEndedRunFile, type PoolBed } from "./helperPoolTestHelpers.ts";
+import { addBusyHelper, addHelper, addOpenJob, addOverseerPane, addQueuedWork, createPoolBed, executePool, readReceived, setContextPercent,writeEndedRunFile, type PoolBed } from "./helperPoolTestHelpers.ts";
 import { readJobs } from "./workFiles.ts";
+import { launchFakeModThatCountsTakes, writeSessionRecord } from "./closeHelperChatTestHelpers.ts";
 
 // "<exit state> <start command>" for each pane
 function listPaneStates(bed: PoolBed): string[] {
@@ -96,6 +97,8 @@ export function assertNewChatStartsWhenNoChatIsFree(t: TestContext): void {
 export function assertNoChatOpensAboveLimit(t: TestContext): void {
     const bed = createPoolBed(t);
     addBusyHelper(bed, 1);
+    // a chat with no job is the ready chat and holds no place
+    addOpenJob(bed, "walk1", 1);
     assertPool(bed, "assert", "1");
     assert.equal(assertPool(bed, "idle"), "none\n");
 }
@@ -106,11 +109,67 @@ export function assertReleasedJobChatGetsExitAndCloses(t: TestContext): void {
     addHelper(bed, 1);
     addOpenJob(bed, "walk1", 1);
     writeEndedRunFile(bed, "walk1");
+    setContextPercent(bed, 1, 15);
     assertPool(bed, "busy");
     waitForNoHelperPane(bed);
     assert.ok(readReceived(bed, 1).includes("/exit"));
     assert.ok(readWalkerLogText(bed).includes("exit to pool helper 1: /exit"));
     assert.equal(assertPool(bed, "busy"), "none\n");
+}
+
+// a busy chat whose job ended; returns its pane
+function addDoneBusyHelper(bed: PoolBed): string {
+    addBusyHelper(bed, 1);
+    addOpenJob(bed, "walk1", 1);
+    writeEndedRunFile(bed, "walk1");
+    return spawnSync("tmux", ["list-panes", "-a", "-F", "#{pane_id}"], { encoding: "utf8", env: bed.environment }).stdout.trim();
+}
+
+export function assertBusyChatWithModGetsExitOneTime(t: TestContext): void {
+    const bed = createPoolBed(t);
+    // the tmux server keeps this HOME for the close program
+    bed.environment.HOME = bed.folder;
+    const pane = addDoneBusyHelper(bed);
+    setContextPercent(bed, 1, 15);
+    const sessionId = `pool-mod-test-${process.pid}-${Date.now()}`;
+    writeSessionRecord(`${bed.folder}/.claude/sessions`, "1.json", { name: "pool helper 1", tmux: `pool:@0.${pane}`, sessionId });
+    const takes = launchFakeModThatCountsTakes(t, sessionId, `${bed.folder}/takes.txt`);
+    assertPool(bed, "busy");
+    assertPool(bed, "busy");
+    waitForSentExits(bed, 1);
+    spawnSync("sleep", ["2"]);
+    assert.equal(readFileSync(takes, "utf8"), "/exit\n");
+}
+
+// a pane whose exit state is secondsAgo old, as a dead close program leaves it
+function setOldExitState(bed: PoolBed, exitState: string, secondsAgo: number): void {
+    const pane = spawnSync("tmux", ["list-panes", "-a", "-F", "#{pane_id}"], { encoding: "utf8", env: bed.environment }).stdout.trim();
+    const exitAtSeconds = String(Math.floor(Date.now() / 1000) - secondsAgo);
+    spawnSync("tmux", ["set-option", "-p", "-t", pane, "@pool_exit_state", exitState], { env: bed.environment });
+    spawnSync("tmux", ["set-option", "-p", "-t", pane, "@pool_exit_at", exitAtSeconds], { env: bed.environment });
+}
+
+export function assertOldCloseStateHoldsNoPlace(t: TestContext, exitState: string): void {
+    const bed = createPoolBed(t);
+    addHelper(bed, 1);
+    addOpenJob(bed, "walk1", 1);
+    writeEndedRunFile(bed, "walk1");
+    setOldExitState(bed, exitState, 301);
+    assertPool(bed, "busy");
+    assertPool(bed, "busy");
+    assert.ok(listHelperStates(bed)[0].startsWith("sent "), formatPaneStates(bed));
+    const logLines = readWalkerLogText(bed).split(`stayed "${exitState}" for 300 s`);
+    assert.equal(logLines.length, 2);
+}
+
+export function assertNewCloseStateKeepsItsPlace(t: TestContext): void {
+    const bed = createPoolBed(t);
+    addHelper(bed, 1);
+    addOpenJob(bed, "walk1", 1);
+    writeEndedRunFile(bed, "walk1");
+    setOldExitState(bed, "sending", 100);
+    assertPool(bed, "busy");
+    assert.ok(listHelperStates(bed)[0].startsWith("sending "), formatPaneStates(bed));
 }
 
 export function assertOpenJobChatGetsNoExit(t: TestContext): void {
@@ -142,6 +201,12 @@ function listChatNamesOfNewJobs(bed: PoolBed): string[] {
     return chatNames;
 }
 
+// chats 1 and 2 are too large to reuse, so they get /exit
+function setTwoChatsLarge(bed: PoolBed): void {
+    setContextPercent(bed, 1, 15);
+    setContextPercent(bed, 2, 15);
+}
+
 export function assertStuckChatsHoldNoPlaceAndGetNoJob(t: TestContext): void {
     // two places, two chats that ignore /exit, and two jobs: the pool opens two new chats
     const bed = createPoolBed(t);
@@ -150,6 +215,7 @@ export function assertStuckChatsHoldNoPlaceAndGetNoJob(t: TestContext): void {
     assertPool(bed, "assert", "2");
     launchTwoQueuedJobs(bed);
     markAllJobsEnded(bed);
+    setTwoChatsLarge(bed);
     assertPool(bed, "busy");
     waitForSentExits(bed, 2);
     launchTwoQueuedJobs(bed);
@@ -158,7 +224,9 @@ export function assertStuckChatsHoldNoPlaceAndGetNoJob(t: TestContext): void {
     assert.deepEqual(listChatNamesOfNewJobs(bed), ["pool helper 3", "pool helper 4"]);
     // the two places are full again, and the two stuck panes are still open
     assert.equal(assertPool(bed, "idle"), "none\n");
-    assert.equal(listHelperStates(bed).length, 4);
+    // assert.equal(listHelperStates(bed).length, 4);
+    // the fifth pane is the ready chat
+    assert.equal(listHelperStates(bed).length, 5);
 }
 
 export function assertStuckChatIsLoggedAndStaysOpen(t: TestContext): void {

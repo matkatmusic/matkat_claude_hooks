@@ -2,7 +2,7 @@
 import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getPromptsFolder } from "../../skills/clear-debt-ratchet/fixWorkflowFolder.ts";
-import type { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
+import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { createRepoWithFiles, executeDebtCommand } from "../debtCommandsTestHelpers.ts";
 import { getPoolFolder, writeJobs, type Job } from "./workFiles.ts";
 
@@ -18,7 +18,10 @@ export function createPoolRepo(fileTexts: Record<string, string> = {}): PoolRepo
 
 export function writeJobOfType(poolRepo: PoolRepo, workType: WorkType): void {
     mkdirSync(getPoolFolder(poolRepo.repo), { recursive: true });
-    const lines = [`${poolRepo.filePath}: first debt`, `${poolRepo.filePath}: second debt`];
+    // a twin job reads the name from its debt line
+    const twinLines = [`${poolRepo.filePath}: Two functions have the name \`one\`. The other is at b.ts:1.`];
+    const plainLines = [`${poolRepo.filePath}: first debt`, `${poolRepo.filePath}: second debt`];
+    const lines = workType === WorkType.SameFunctionName ? twinLines : plainLines;
     writeJobs(poolRepo.repo, [{ walkName: "walk1", chatName: "chat1", workType, filePath: poolRepo.filePath, lines, heldPaths: [], sentAtSeconds: 0, isReleased: false }]);
 }
 

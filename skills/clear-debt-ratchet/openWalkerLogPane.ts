@@ -14,6 +14,8 @@ export function openWalkerLogPane(sessionName: string, repoFolder: string): void
     writeFileSync(logPath, "");
     const newWindowCommand = ["tmux", "new-window", "-d", "-t", `=${sessionName}:`, "-n", "walker-log", `tail -F ${wrapShellWord(logPath)}`];
     tmux_lib.run(newWindowCommand, { capture_output: true, text: true, check: true });
+    // closeRunSession.ts closes only a session with this mark
+    tmux_lib.run(["tmux", "set-option", "-t", `=${sessionName}:`, "@debt_run", "1"], { capture_output: true, text: true, check: true });
 }
 
 function main(): void {

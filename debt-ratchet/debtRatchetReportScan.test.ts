@@ -30,7 +30,7 @@ test("test_report_scans_untracked_file_inside_submodule", () => {
     // Steps: a main repo has a submodule with a clean file and an untracked flagged file.
     const repo = setUpRepo("export function getValue(): number {\n  return 1;\n}\n");
     addSubmoduleToRepo(repo);
-    writeFileSync(`${repo}/sub/untracked.ts`, "export function getValue(input: any): number {\n  return 1;\n}\n");
+    writeFileSync(`${repo}/sub/untracked.ts`, "export function getOther(input: any): number {\n  return 1;\n}\n");
     // The report names the untracked file inside the submodule.
     const output = executeReport(repo);
     assert.match(output, /sub\/untracked\.ts: lines 1 /);

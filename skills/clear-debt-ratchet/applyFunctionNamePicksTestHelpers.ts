@@ -7,6 +7,7 @@ export interface FunctionNamePick {
     path: string;
     oldName: string;
     newName: string;
+    line?: number;
 }
 
 export interface RefusedFunctionNamePick extends FunctionNamePick {

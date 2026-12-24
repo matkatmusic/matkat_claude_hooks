@@ -12,6 +12,7 @@ from pythonNameChecks import (
     validateOldNameIsNotShadowed,
 )
 from pythonReferenceEdits import listReferenceEdits
+from pythonScopeRename import findDefinedName, findScopeEdits
 from renamePythonImporters import buildImporterSources
 
 
@@ -31,10 +32,13 @@ def findTopLevelFunctions(tree: ast.Module, oldName: str) -> list[ast.stmt]:
     workList = list(tree.body)
     while workList:
         node = workList.pop(0)
-        isFunction = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-        if isFunction:
-            if node.name == oldName:
-                functions.append(node)
+        # isFunction = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        # if isFunction:
+        #     if node.name == oldName:
+        #         functions.append(node)
+        # a top-level "name = lambda" is a function too
+        if findDefinedName(node) == oldName:
+            functions.append(node)
         workList.extend(listBlockStatements(node))
     return functions
 
@@ -44,6 +48,9 @@ def listDefinitionEdits(sourceBytes: bytes, functions: list[ast.stmt], oldName: 
     pattern = re.compile(rb"def\s+" + re.escape(oldName.encode()))
     edits = []
     for function in functions:
+        # the target of a lambda is a name use, so listReferenceEdits renames it
+        if isinstance(function, ast.Assign):
+            continue
         start, _, _ = formatEdit(lineStarts, function, "")
         match = pattern.search(sourceBytes, start)
         assert match is not None
@@ -55,6 +62,8 @@ def listDefinitionEdits(sourceBytes: bytes, functions: list[ast.stmt], oldName: 
 def listDecoratorNotes(functions: list[ast.stmt], shownPath: str, oldName: str) -> list[str]:
     notes = []
     for function in functions:
+        if isinstance(function, ast.Assign):
+            continue
         assert isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef))
         if function.decorator_list:
             place = f"{shownPath}:{function.lineno}"
@@ -69,9 +78,22 @@ def validateDefiningFile(request: dict, source: str, tree: ast.Module, path: Pat
     if not functions:
         raise RefusedRenameError(f"{request['file']} exports no function {oldName}")
     validateNewName(request["newName"], tree, path)
-    validateOldNameIsNotShadowed(tree, oldName, functions, path)
-    validateDecorators(source, functions, oldName)
+    validateFoundFunctions(source, tree, path, functions, oldName)
     return functions
+
+
+def validateFoundFunctions(
+    source: str, tree: ast.Module, path: Path, functions: list, oldName: str
+) -> None:
+    definitions = []
+    skipped = []
+    for function in functions:
+        if isinstance(function, ast.Assign):
+            skipped.extend(function.targets)
+        else:
+            definitions.append(function)
+    validateOldNameIsNotShadowed(tree, oldName, definitions + skipped, path)
+    validateDecorators(source, definitions, oldName)
 
 
 def formatDefiningFile(request: dict, path: Path) -> tuple[bytes, list[str]]:
@@ -87,8 +109,20 @@ def formatDefiningFile(request: dict, path: Path) -> tuple[bytes, list[str]]:
     return applyEdits(sourceBytes, edits), notes
 
 
+def findPickedScopeEdits(request: dict) -> tuple[bytes, list | None]:
+    sourceBytes = Path(request["file"]).read_bytes()
+    tree = ast.parse(sourceBytes.decode("utf-8"))
+    topLevel = findTopLevelFunctions(tree, request["oldName"])
+    return sourceBytes, findScopeEdits(request, tree, sourceBytes, topLevel)
+
+
 def renameFunction(request: dict) -> dict:
     definingPath = Path(request["file"]).resolve()
+    sourceBytes, scopeEdits = findPickedScopeEdits(request)
+    if scopeEdits is not None:
+        if not request.get("isCheckOnly", False):
+            definingPath.write_bytes(applyEdits(sourceBytes, scopeEdits))
+        return {"changedFiles": 1, "notes": []}
     definingBytes, notes = formatDefiningFile(request, definingPath)
     newSources, importerNotes = buildImporterSources(request, definingPath)
     newSources[definingPath] = definingBytes
@@ -102,6 +136,9 @@ def renameFunction(request: dict) -> dict:
 def validateRequestedName(request: dict) -> dict:
     # the checks of the defining file only: no file changes
     definingPath = Path(request["file"]).resolve()
+    _, scopeEdits = findPickedScopeEdits(request)
+    if scopeEdits is not None:
+        return {"changedFiles": 0, "notes": []}
     source = definingPath.read_bytes().decode("utf-8")
     validateDefiningFile(request, source, ast.parse(source), definingPath)
     return {"changedFiles": 0, "notes": []}

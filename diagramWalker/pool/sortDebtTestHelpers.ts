@@ -21,6 +21,18 @@ export function buildLogOfFile(filePath: string, messages: string[], lineCount: 
     return { files: { [filePath]: 1 }, total: 1, details: { [filePath]: detail } };
 }
 
+// two twin lines in each file /f000.ts, /f001.ts, ...
+export function buildTwinLog(fileCount: number): DebtLog {
+    const log: DebtLog = { files: {}, total: fileCount, details: {} };
+    for (let index = 0; index < fileCount; index++) {
+        const filePath = `/f${String(index).padStart(3, "0")}.ts`;
+        const fileLog = buildLogOfFile(filePath, ["Two functions have the name `a`.", "Two functions have the name `b`."], 5, false);
+        log.files[filePath] = 1;
+        log.details[filePath] = fileLog.details![filePath];
+    }
+    return log;
+}
+
 export function readQueues(repoFolder: string): Record<string, string[]> {
     const queues: Record<string, string[]> = {};
     for (const workType of Object.values(WorkType))

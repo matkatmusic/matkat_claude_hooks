@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { tmux_lib } from "../../tests/external/tmux_lib/tmuxLib.ts";
 import { CalledProcessError } from "../../tests/external/tmux_lib/tmuxLibInternalErrors.ts";
 import { isBackgroundWorkDialogOpen, isChatBusy, isInputBoxEmpty, removeDimText } from "./chatScreen.ts";
@@ -6,6 +7,29 @@ export function waitForChatReady(pane: string, chatName: string): void {
     const readinessCode = tmux_lib.tmux_waitForClaudeReadiness(pane);
     if (readinessCode !== 0)
         throw new Error(`${chatName} did not become ready in pane ${pane}`);
+}
+
+// Claude keeps one <pid>.json for each open chat. Its tmux value ends with the pane id.
+export function findSessionIdOfPane(sessionsFolder: string, pane: string, chatName: string): string | undefined {
+    if (!existsSync(sessionsFolder))
+        return undefined;
+    for (const fileName of readdirSync(sessionsFolder)) {
+        if (!fileName.endsWith(".json"))
+            continue;
+        const record = readSessionRecord(`${sessionsFolder}/${fileName}`);
+        const isSameName = record.name === chatName;
+        const isSamePane = record.tmux?.endsWith(`.${pane}`);
+        if (isSameName && isSamePane)
+            return record.sessionId;
+    }
+    return undefined;
+}
+
+// a chat can close and remove its file after the folder is listed
+function readSessionRecord(recordPath: string): { name?: string; tmux?: string; sessionId?: string } {
+    if (!existsSync(recordPath))
+        return {};
+    return JSON.parse(readFileSync(recordPath, "utf8"));
 }
 
 export function isChatIdle(screen: string): boolean {

@@ -30,11 +30,14 @@ def test_a_name_the_file_does_not_define_is_rejected():
 
 def test_a_refusal_prints_one_line_and_exits_with_3():
     # a method is not a top-level function, so the tool refuses it
-    source = "class Box:\n    def userCheck(self):\n        return 1\n"
+    # source = "class Box:\n    def userCheck(self):\n        return 1\n"
+    # the tool renames a method now, so a method of a class with a base is the refusal
+    source = "class Box(Base):\n    def userCheck(self):\n        return 1\n"
     run, _ = renameUserCheck({"mod.py": source})
     assert run.returncode == 3
     assert len(run.stderr.strip().splitlines()) == 1, run.stderr
-    assert "exports no function userCheck" in run.stderr
+    # assert "exports no function userCheck" in run.stderr
+    assert "has a base class that can use userCheck" in run.stderr
 
 
 def test_an_error_that_is_not_a_refusal_keeps_its_traceback():

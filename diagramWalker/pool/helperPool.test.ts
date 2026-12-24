@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { strict as assert } from "node:assert";
-import { addBusyHelper, addHelper, addOverseerPane,addOpenJob, addQueuedWork, assertStartCommandReceived, assertStartGivesOneJobToEachHelper, createPoolBed, executePool, launchTwoJobs, readReceived, writeEndedRunFile, writeEndedRunFileLater, writeHelperSwapRecord } from "./helperPoolTestHelpers.ts";
+import { addBusyHelper, addHelper, addOverseerPane,addOpenJob, addQueuedWork, assertStartCommandReceived, assertStartGivesOneJobToEachHelper, createPoolBed, executePool, launchTwoJobs, readReceived, setContextPercent, setHighestHelperNumber, writeEndedRunFile, writeEndedRunFileLater, writeHelperSwapRecord } from "./helperPoolTestHelpers.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { addDebtLine } from "./takeWorkTestHelpers.ts";
 import { readJobs } from "./workFiles.ts";
@@ -41,6 +41,8 @@ test("test_idle_prints_none_when_all_helpers_hold_jobs", { timeout: 30000 }, (t:
 test("test_work_prints_none_when_only_held_files_are_queued", { timeout: 30000 }, (t: TestContext) => {
     // Step 1: a queued file that no job holds is work.
     const bed = createPoolBed(t);
+    // the pool reads the panes of its session while jobs.json is empty
+    addOverseerPane(bed);
     addQueuedWork(bed, bed.queuedRepo.aPath);
     const free = executePool(bed, "work");
     assert.equal(free.status, 0, free.stderr);
@@ -81,7 +83,9 @@ test("test_start_stores_the_job_and_sends_the_start_command_to_a_free_pane", { t
 test("test_start_sends_only_the_start_text", { timeout: 30000 }, (t: TestContext) => {
     // Step 1: one helper and one queued file.
     const bed = createPoolBed(t);
+    addOverseerPane(bed);
     addHelper(bed, 1);
+    setHighestHelperNumber(bed, 1);
     addQueuedWork(bed, bed.queuedRepo.aPath);
     // Step 2: start sends the job to the helper.
     const result = executePool(bed, "start", "helperWorkLoop.mmd");
@@ -95,7 +99,9 @@ test("test_start_sends_only_the_start_text", { timeout: 30000 }, (t: TestContext
 test("test_start_does_not_wait_for_the_job",{ timeout: 30000 }, (t: TestContext) => {
     // Step 1: one helper and one queued file. No walk ever runs.
     const bed = createPoolBed(t);
+    addOverseerPane(bed);
     addHelper(bed, 1);
+    setHighestHelperNumber(bed, 1);
     addQueuedWork(bed, bed.queuedRepo.aPath);
     // Step 2: start ends while the job is open.
     assert.equal(executePool(bed, "start", "helperWorkLoop.mmd").status, 0);
@@ -125,6 +131,8 @@ test("test_wait_returns_when_one_open_job_ends", { timeout: 30000 }, (t: TestCon
     addOpenJob(bed, "walk1", 1);
     addOpenJob(bed, "walk2", 2);
     writeEndedRunFile(bed, "walk1");
+    // a large context: helper 1 closes and frees its place
+    setContextPercent(bed, 1, 15);
     // The pool returns only when it has work to start, so b.ts waits in a queue.
     addQueuedWork(bed, bed.queuedRepo.bPath);
     // Step 2: wait returns while the second job is open.
@@ -224,6 +232,7 @@ test("test_wait_does_not_return_while_a_name_job_blocks_the_queued_type", { time
 test("test_work_prints_none_when_only_another_type_is_queued", { timeout: 30000 }, (t: TestContext) => {
     // Step 1: the queued line has another type than the step asks for.
     const bed = createPoolBed(t);
+    addOverseerPane(bed);
     addDebtLine(bed.queuedRepo, WorkType.Other, bed.queuedRepo.aPath);
     assert.equal(executePool(bed, "work").stdout, "none\n");
 });
@@ -236,9 +245,10 @@ test("test_wait_returns_when_no_job_is_open_and_no_work_is_queued",{ timeout: 30
 });
 
 test("test_wait_does_not_return_while_no_pane_is_free",{ timeout: 30000 }, (t: TestContext) => {
-    // Step 1: no job is open, but the only helper is busy.
+    // Step 1: the only helper is busy with an open job. A chat with no job holds no place.
     const bed = createPoolBed(t);
     addBusyHelper(bed, 1);
+    addOpenJob(bed, "walk1", 1);
     // Step 2: wait runs to its time limit.
     const startedAt = Date.now();
     assert.notEqual(executePool(bed, "wait", "1").status, 0);

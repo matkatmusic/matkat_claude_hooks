@@ -1,4 +1,5 @@
-// test-helpers Walks debtRatchetRunCommands.mmd on small repos and hands back the picks of the agent.
+// test-helpers
+// Walks debtRatchetRunCommands.mmd on small repos and hands back the picks of the agent.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildLongTypeScriptFileText } from "./applyCommandsTestHelpers.ts";
@@ -36,8 +37,8 @@ export function formatFileNamePicks(path: string, newStem: string): string {
     return JSON.stringify([{ path, newStem }]);
 }
 
-export function formatFunctionNamePicks(path: string, oldName: string, newName: string): string {
-    return JSON.stringify([{ path, oldName, newName }]);
+export function formatFunctionNamePicks(path: string, oldName: string, newName: string, line: number): string {
+    return JSON.stringify([{ path, oldName, newName, line }]);
 }
 
 // A test file with one test that imports and calls one function. Each test name is unique in a repo.

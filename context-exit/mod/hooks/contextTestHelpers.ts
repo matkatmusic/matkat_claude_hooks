@@ -1,7 +1,7 @@
 // test-helpers
 type OnRegistrar = (eventName: string, handler: (...handlerArguments: never[]) => unknown) => void;
 interface Toast { text: string; timeoutMs?: number }
-interface ContextState { percent: number }
+interface ContextState { percent: number; tmuxPane?: string }
 
 export function getAnswer() {
     return { answer: 'done', durationMs: 1, isAborted: false, turnId: 't1', reason: 'answer' } as const;
@@ -31,6 +31,11 @@ function pushToast(toasts: Toast[], _$: unknown, e: Toast) {
     return { value: undefined };
 }
 
+// no pane value: the chat is outside tmux
+function getEnvironmentValue(context: ContextState) {
+    return { value: context.tmuxPane };
+}
+
 function getAnswerText(_$: unknown, e: { answer: string }) {
     return { text: e.answer };
 }
@@ -43,6 +48,7 @@ export function registerContextWatch($: unknown, on: OnRegistrar, startPercent: 
     on('session.usage', getSessionUsage.bind(null, context));
     on('ui.toast', pushToast.bind(null, toasts));
     on('turn.complete', getAnswerText);
+    on("env.get", getEnvironmentValue.bind(null, context));
     return { toasts, context };
 }
 

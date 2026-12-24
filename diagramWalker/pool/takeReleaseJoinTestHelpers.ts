@@ -1,6 +1,10 @@
-// test-helpers Four function name jobs that are open at once, then released one at a time.
+// test-helpers
+
+// Four function name jobs that are open at once, then released one at a time.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { getPoolFolder, writeLines } from "./workFiles.ts";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { executeRelease } from "./releaseWorkTestHelpers.ts";
 import { popNextWork } from "./takeWork.ts";
@@ -30,7 +34,7 @@ function executeEachNameRelease(queued: QueuedRepo, paths: string[]): void {
     for (const walk of [0, 1, 2, 3]) {
         assert.equal(countRenamedFiles(paths), 0);
         assert.equal(popNextWork(queued.repo, "walk4", "chat4", WorkType.LongFunction), undefined);
-        const pick = { path: paths[walk], oldName: `get_value${walk}`, newName: `getValue${walk}` };
+        const pick = { path: paths[walk], oldName: `get_value${walk}`, newName: `getValue${walk}`, line: 1 };
         executeRelease(queued.repo, [JSON.stringify([pick]), "[]", "none"], `walk${walk}`);
     }
 }
@@ -41,6 +45,8 @@ export function assertNamePicksApplyAfterLastRelease(): void {
     const paths = addFourNameFiles(queued);
     const longPath = addRepoFile(queued, "long.ts", "export const one = 1;\n");
     addDebtLine(queued, WorkType.LongFunction, longPath);
+    // every real run starts the attention list before its first job
+    writeLines(join(getPoolFolder(queued.repo), "needsAttention.txt"), []);
     // Step 1: four name jobs are open at once.
     for (const walk of [0, 1, 2, 3])
         assert.equal(popNextWork(queued.repo, `walk${walk}`, `chat${walk}`, WorkType.FunctionName)?.filePath, paths[walk]);

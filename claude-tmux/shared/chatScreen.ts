@@ -53,7 +53,9 @@ export function isInputBoxEmpty(screen: string): boolean {
 }
 
 export function removeDimText(screenWithEscapeCodes: string): string {
-    const screenWithoutDimRuns = screenWithEscapeCodes.replace(/\x1b\[2m[^\x1b]*/g, "");
+    // const screenWithoutDimRuns = screenWithEscapeCodes.replace(/\x1b\[2m[^\x1b]*/g, "");
+    // a dim run's reset code can be on the next line: stop at the line break
+    const screenWithoutDimRuns = screenWithEscapeCodes.replace(/\x1b\[2m[^\x1b\n]*/g, "");
     const plainScreen = screenWithoutDimRuns.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "");
     return plainScreen;
 }
