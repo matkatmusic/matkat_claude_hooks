@@ -1,0 +1,46 @@
+flowchart TD
+  %% ==props==: {"blockId":"Q_JOB_SUBAGENTS_CHECK","enabled":true}
+  Q_JOB_SUBAGENTS_CHECK{{"Is the workers value #96;jobSubagents#96;?"}}
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_JOB_SUBAGENTS_YES","enabled":true}
+  B_JOB_SUBAGENTS_YES["use one subagent per job"]
+  %% ==props==: {"blockId":"B_JOB_SUBAGENTS_NO","enabled":true}
+  B_JOB_SUBAGENTS_NO["use #96;batchSubagents#96;, one subagent per batch"]
+  Q_JOB_SUBAGENTS_CHECK --> Q_CHOICE_JOB_SUBAGENTS_CHECK_Y
+  Q_JOB_SUBAGENTS_CHECK --> Q_CHOICE_JOB_SUBAGENTS_CHECK_N
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_Y --> B_JOB_SUBAGENTS_YES
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_N --> B_JOB_SUBAGENTS_NO
+  B_ENTER["Enter"]
+  B_ENTER --> Q_JOB_SUBAGENTS_CHECK
+  B_JOB_SUBAGENTS_YES --> B_EXIT
+  B_JOB_SUBAGENTS_NO --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class Q_JOB_SUBAGENTS_CHECK Decision
+class Q_CHOICE_JOB_SUBAGENTS_CHECK_Y Yes-path
+class Q_CHOICE_JOB_SUBAGENTS_CHECK_N No-path
+class B_JOB_SUBAGENTS_YES,B_JOB_SUBAGENTS_NO Command
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====
