@@ -1,0 +1,94 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_ALL_TESTS_CHECK","enabled":true,"note":"call: ../../library/allTestsCheck.mmd"}
+  B_CALL_ALL_TESTS_CHECK["all tests check"]
+  %% ==props==: {"blockId":"Q_ALL_TESTS_CHECK","enabled":true}
+  Q_ALL_TESTS_CHECK{{"Do all tests pass?"}}
+  Q_CHOICE_ALL_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_ALL_TESTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_TEST_TRY_LIMIT_CHECK","enabled":true,"note":"call: ../../library/testTryLimitCheck.mmd"}
+  B_CALL_TEST_TRY_LIMIT_CHECK["test try limit check"]
+  %% ==props==: {"blockId":"Q_TEST_TRY_LIMIT_CHECK","enabled":true}
+  Q_TEST_TRY_LIMIT_CHECK{{"Did the run use all 20 tries to repair tests?"}}
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TEST_TRY_LIMIT_CHECK_STOP","enabled":true}
+  B_TEST_TRY_LIMIT_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SAME_FAILURES_CHECK","enabled":true,"note":"call: ../../library/sameFailuresCheck.mmd"}
+  B_CALL_SAME_FAILURES_CHECK["same failures check"]
+  %% ==props==: {"blockId":"Q_SAME_FAILURES_CHECK","enabled":true}
+  Q_SAME_FAILURES_CHECK{{"Do the same tests fail as in an earlier round?"}}
+  Q_CHOICE_SAME_FAILURES_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FAILURES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SAME_FAILURES_CHECK_STOP","enabled":true}
+  B_SAME_FAILURES_CHECK_STOP["stop, tests are stuck"]
+  %% ==props==: {"blockId":"B_CALL_TEST_REPAIR_CHECK","enabled":true,"note":"call: ../../library/testRepairCheck.mmd"}
+  B_CALL_TEST_REPAIR_CHECK["test repair check"]
+  %% ==props==: {"blockId":"Q_TEST_REPAIR_CHECK","enabled":true}
+  Q_TEST_REPAIR_CHECK{{"Did the test repair end in the normal way?"}}
+  Q_CHOICE_TEST_REPAIR_CHECK_Y["Yes"]
+  Q_CHOICE_TEST_REPAIR_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TEST_REPAIR_CHECK_STOP","enabled":true}
+  B_TEST_REPAIR_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FAILING_TESTS_CHECK","enabled":true,"note":"call: ../../library/failingTestsCheck.mmd"}
+  B_CALL_FAILING_TESTS_CHECK["failing tests check"]
+  %% ==props==: {"blockId":"Q_FAILING_TESTS_CHECK","enabled":true}
+  Q_FAILING_TESTS_CHECK{{"Do the failing tests pass now?"}}
+  Q_CHOICE_FAILING_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_FAILING_TESTS_CHECK_N["No"]
+  B_CALL_ALL_TESTS_CHECK --> Q_ALL_TESTS_CHECK
+  Q_ALL_TESTS_CHECK --> Q_CHOICE_ALL_TESTS_CHECK_Y
+  Q_ALL_TESTS_CHECK --> Q_CHOICE_ALL_TESTS_CHECK_N
+  Q_CHOICE_ALL_TESTS_CHECK_Y --> B_EXIT
+  Q_CHOICE_ALL_TESTS_CHECK_N --> B_CALL_TEST_TRY_LIMIT_CHECK
+  B_CALL_TEST_TRY_LIMIT_CHECK --> Q_TEST_TRY_LIMIT_CHECK
+  Q_TEST_TRY_LIMIT_CHECK --> Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y
+  Q_TEST_TRY_LIMIT_CHECK --> Q_CHOICE_TEST_TRY_LIMIT_CHECK_N
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y --> B_TEST_TRY_LIMIT_CHECK_STOP
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_N --> B_CALL_SAME_FAILURES_CHECK
+  B_CALL_SAME_FAILURES_CHECK --> Q_SAME_FAILURES_CHECK
+  Q_SAME_FAILURES_CHECK --> Q_CHOICE_SAME_FAILURES_CHECK_Y
+  Q_SAME_FAILURES_CHECK --> Q_CHOICE_SAME_FAILURES_CHECK_N
+  Q_CHOICE_SAME_FAILURES_CHECK_Y --> B_SAME_FAILURES_CHECK_STOP
+  Q_CHOICE_SAME_FAILURES_CHECK_N --> B_CALL_TEST_REPAIR_CHECK
+  B_CALL_TEST_REPAIR_CHECK --> Q_TEST_REPAIR_CHECK
+  Q_TEST_REPAIR_CHECK --> Q_CHOICE_TEST_REPAIR_CHECK_Y
+  Q_TEST_REPAIR_CHECK --> Q_CHOICE_TEST_REPAIR_CHECK_N
+  Q_CHOICE_TEST_REPAIR_CHECK_Y --> B_CALL_FAILING_TESTS_CHECK
+  Q_CHOICE_TEST_REPAIR_CHECK_N --> B_TEST_REPAIR_CHECK_STOP
+  B_CALL_FAILING_TESTS_CHECK --> Q_FAILING_TESTS_CHECK
+  Q_FAILING_TESTS_CHECK --> Q_CHOICE_FAILING_TESTS_CHECK_Y
+  Q_FAILING_TESTS_CHECK --> Q_CHOICE_FAILING_TESTS_CHECK_N
+  Q_CHOICE_FAILING_TESTS_CHECK_Y --> B_EXIT
+  Q_CHOICE_FAILING_TESTS_CHECK_N --> B_CALL_TEST_TRY_LIMIT_CHECK
+  B_ENTER["Enter"]
+  B_ENTER --> B_CALL_ALL_TESTS_CHECK
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_ALL_TESTS_CHECK,B_CALL_TEST_TRY_LIMIT_CHECK,B_CALL_SAME_FAILURES_CHECK,B_CALL_TEST_REPAIR_CHECK,B_CALL_FAILING_TESTS_CHECK Call
+class Q_ALL_TESTS_CHECK,Q_TEST_TRY_LIMIT_CHECK,Q_SAME_FAILURES_CHECK,Q_TEST_REPAIR_CHECK,Q_FAILING_TESTS_CHECK Decision
+class Q_CHOICE_ALL_TESTS_CHECK_Y,Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y,Q_CHOICE_SAME_FAILURES_CHECK_Y,Q_CHOICE_TEST_REPAIR_CHECK_Y,Q_CHOICE_FAILING_TESTS_CHECK_Y Yes-path
+class Q_CHOICE_ALL_TESTS_CHECK_N,Q_CHOICE_TEST_TRY_LIMIT_CHECK_N,Q_CHOICE_SAME_FAILURES_CHECK_N,Q_CHOICE_TEST_REPAIR_CHECK_N,Q_CHOICE_FAILING_TESTS_CHECK_N No-path
+class B_TEST_TRY_LIMIT_CHECK_STOP,B_SAME_FAILURES_CHECK_STOP,B_TEST_REPAIR_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

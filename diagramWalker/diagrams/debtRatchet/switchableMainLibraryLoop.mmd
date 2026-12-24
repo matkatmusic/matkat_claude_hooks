@@ -1,0 +1,179 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_START_CHECKS","enabled":true,"note":"call: switchableMainLibraryLoop/startChecks.mmd"}
+  B_CALL_START_CHECKS["start checks"]
+  %% ==props==: {"blockId":"Q_START_CHECKS","enabled":true}
+  Q_START_CHECKS{{"did startChecks end in the normal way?"}}
+  Q_CHOICE_START_CHECKS_Y["Yes"]
+  Q_CHOICE_START_CHECKS_N["No"]
+  %% ==props==: {"blockId":"B_START_CHECKS_STOP","enabled":true}
+  B_START_CHECKS_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_WORKTREE","enabled":true,"note":"call: switchableMainLibraryLoop/worktree.mmd"}
+  B_CALL_WORKTREE["worktree"]
+  %% ==props==: {"blockId":"Q_WORKTREE","enabled":true}
+  Q_WORKTREE{{"did worktree end in the normal way?"}}
+  Q_CHOICE_WORKTREE_Y["Yes"]
+  Q_CHOICE_WORKTREE_N["No"]
+  %% ==props==: {"blockId":"B_WORKTREE_STOP","enabled":true}
+  B_WORKTREE_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_RUN_SETTINGS","enabled":true,"note":"call: switchableMainLibraryLoop/runSettings.mmd"}
+  B_CALL_RUN_SETTINGS["run settings"]
+  %% ==props==: {"blockId":"Q_RUN_SETTINGS","enabled":true}
+  Q_RUN_SETTINGS{{"did runSettings end in the normal way?"}}
+  Q_CHOICE_RUN_SETTINGS_Y["Yes"]
+  Q_CHOICE_RUN_SETTINGS_N["No"]
+  %% ==props==: {"blockId":"B_RUN_SETTINGS_STOP","enabled":true}
+  B_RUN_SETTINGS_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_PARSE_REPAIR","enabled":true,"width":218,"height":56,"note":"call: switchableMainLibraryLoop/parseRepair.mmd"}
+  B_CALL_PARSE_REPAIR["parse repair"]
+  %% ==props==: {"blockId":"Q_PARSE_REPAIR","enabled":true}
+  Q_PARSE_REPAIR{{"did parseRepair end in the normal way?"}}
+  Q_CHOICE_PARSE_REPAIR_Y["Yes"]
+  Q_CHOICE_PARSE_REPAIR_N["No"]
+  %% ==props==: {"blockId":"B_PARSE_REPAIR_STOP","enabled":true}
+  B_PARSE_REPAIR_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_ROUND_LIMIT_CHECK","enabled":true,"note":"call: ../library/roundLimitCheck.mmd"}
+  B_CALL_ROUND_LIMIT_CHECK["round limit check"]
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT_CHECK","enabled":true}
+  Q_ROUND_LIMIT_CHECK{{"Did the run reach the round limit (20 rounds)?"}}
+  Q_CHOICE_ROUND_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_ROUND_LIMIT_CHECK_STOP","enabled":true}
+  B_ROUND_LIMIT_CHECK_STOP["stop: round limit"]
+  %% ==props==: {"blockId":"B_CALL_ROUND_CONTROL","enabled":true,"note":"call: switchableMainLibraryLoop/roundControl.mmd"}
+  B_CALL_ROUND_CONTROL["round control"]
+  %% ==props==: {"blockId":"Q_ROUND_CONTROL","enabled":true}
+  Q_ROUND_CONTROL{{"did roundControl end in the normal way?"}}
+  Q_CHOICE_ROUND_CONTROL_Y["Yes"]
+  Q_CHOICE_ROUND_CONTROL_N["No"]
+  %% ==props==: {"blockId":"B_ROUND_CONTROL_STOP","enabled":true}
+  B_ROUND_CONTROL_STOP["stop"]
+  %% ==props==: {"blockId":"Q_DEBT_THIS_ROUND","enabled":true}
+  Q_DEBT_THIS_ROUND{{"Is there debt in the log?"}}
+  Q_CHOICE_DEBT_THIS_ROUND_Y["Yes"]
+  Q_CHOICE_DEBT_THIS_ROUND_N["No"]
+  %% ==props==: {"blockId":"B_CALL_CLEAR_DEBT","enabled":true,"note":"call: switchableMainLibraryLoop/clearDebt.mmd"}
+  B_CALL_CLEAR_DEBT["clear debt"]
+  %% ==props==: {"blockId":"Q_CLEAR_DEBT","enabled":true}
+  Q_CLEAR_DEBT{{"did clearDebt end in the normal way?"}}
+  Q_CHOICE_CLEAR_DEBT_Y["Yes"]
+  Q_CHOICE_CLEAR_DEBT_N["No"]
+  %% ==props==: {"blockId":"B_CLEAR_DEBT_STOP","enabled":true}
+  B_CLEAR_DEBT_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_TESTS","enabled":true,"note":"call: switchableMainLibraryLoop/tests.mmd"}
+  B_CALL_TESTS["tests"]
+  %% ==props==: {"blockId":"Q_TESTS","enabled":true}
+  Q_TESTS{{"did tests end in the normal way?"}}
+  Q_CHOICE_TESTS_Y["Yes"]
+  Q_CHOICE_TESTS_N["No"]
+  %% ==props==: {"blockId":"B_TESTS_STOP","enabled":true}
+  B_TESTS_STOP["stop"]
+  %% ==props==: {"blockId":"Q_MORE_ROUNDS","enabled":true}
+  Q_MORE_ROUNDS{{"Was there debt in this round?"}}
+  Q_CHOICE_MORE_ROUNDS_Y["Yes"]
+  Q_CHOICE_MORE_ROUNDS_N["No"]
+  %% ==props==: {"blockId":"B_CALL_END_OF_RUN","enabled":true,"note":"call: switchableMainLibraryLoop/endOfRun.mmd"}
+  B_CALL_END_OF_RUN["end of run"]
+  %% ==props==: {"blockId":"Q_END_OF_RUN","enabled":true}
+  Q_END_OF_RUN{{"did endOfRun end in the normal way?"}}
+  Q_CHOICE_END_OF_RUN_Y["Yes"]
+  Q_CHOICE_END_OF_RUN_N["No"]
+  %% ==props==: {"blockId":"B_END_OF_RUN_STOP","enabled":true}
+  B_END_OF_RUN_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_MERGE","enabled":true,"note":"call: switchableMainLibraryLoop/merge.mmd"}
+  B_CALL_MERGE["merge"]
+  %% ==props==: {"blockId":"Q_MERGE","enabled":true}
+  Q_MERGE{{"did merge end in the normal way?"}}
+  Q_CHOICE_MERGE_Y["Yes"]
+  Q_CHOICE_MERGE_N["No"]
+  %% ==props==: {"blockId":"B_MERGE_STOP","enabled":true}
+  B_MERGE_STOP["stop"]
+  B_CALL_START_CHECKS --> Q_START_CHECKS
+  Q_START_CHECKS --> Q_CHOICE_START_CHECKS_Y
+  Q_START_CHECKS --> Q_CHOICE_START_CHECKS_N
+  Q_CHOICE_START_CHECKS_Y --> B_CALL_WORKTREE
+  Q_CHOICE_START_CHECKS_N --> B_START_CHECKS_STOP
+  B_CALL_WORKTREE --> Q_WORKTREE
+  Q_WORKTREE --> Q_CHOICE_WORKTREE_Y
+  Q_WORKTREE --> Q_CHOICE_WORKTREE_N
+  Q_CHOICE_WORKTREE_Y --> B_CALL_RUN_SETTINGS
+  Q_CHOICE_WORKTREE_N --> B_WORKTREE_STOP
+  B_CALL_RUN_SETTINGS --> Q_RUN_SETTINGS
+  Q_RUN_SETTINGS --> Q_CHOICE_RUN_SETTINGS_Y
+  Q_RUN_SETTINGS --> Q_CHOICE_RUN_SETTINGS_N
+  Q_CHOICE_RUN_SETTINGS_Y --> B_CALL_PARSE_REPAIR
+  Q_CHOICE_RUN_SETTINGS_N --> B_RUN_SETTINGS_STOP
+  B_CALL_PARSE_REPAIR --> Q_PARSE_REPAIR
+  Q_PARSE_REPAIR --> Q_CHOICE_PARSE_REPAIR_Y
+  Q_PARSE_REPAIR --> Q_CHOICE_PARSE_REPAIR_N
+  Q_CHOICE_PARSE_REPAIR_Y --> B_CALL_ROUND_LIMIT_CHECK
+  Q_CHOICE_PARSE_REPAIR_N --> B_PARSE_REPAIR_STOP
+  B_CALL_ROUND_LIMIT_CHECK --> Q_ROUND_LIMIT_CHECK
+  Q_ROUND_LIMIT_CHECK --> Q_CHOICE_ROUND_LIMIT_CHECK_Y
+  Q_ROUND_LIMIT_CHECK --> Q_CHOICE_ROUND_LIMIT_CHECK_N
+  Q_CHOICE_ROUND_LIMIT_CHECK_Y --> B_ROUND_LIMIT_CHECK_STOP
+  Q_CHOICE_ROUND_LIMIT_CHECK_N --> B_CALL_ROUND_CONTROL
+  B_CALL_ROUND_CONTROL --> Q_ROUND_CONTROL
+  Q_ROUND_CONTROL --> Q_CHOICE_ROUND_CONTROL_Y
+  Q_ROUND_CONTROL --> Q_CHOICE_ROUND_CONTROL_N
+  Q_CHOICE_ROUND_CONTROL_Y --> Q_DEBT_THIS_ROUND
+  Q_CHOICE_ROUND_CONTROL_N --> B_ROUND_CONTROL_STOP
+  Q_DEBT_THIS_ROUND --> Q_CHOICE_DEBT_THIS_ROUND_Y
+  Q_DEBT_THIS_ROUND --> Q_CHOICE_DEBT_THIS_ROUND_N
+  Q_CHOICE_DEBT_THIS_ROUND_Y --> B_CALL_CLEAR_DEBT
+  Q_CHOICE_DEBT_THIS_ROUND_N --> B_CALL_TESTS
+  B_CALL_CLEAR_DEBT --> Q_CLEAR_DEBT
+  Q_CLEAR_DEBT --> Q_CHOICE_CLEAR_DEBT_Y
+  Q_CLEAR_DEBT --> Q_CHOICE_CLEAR_DEBT_N
+  Q_CHOICE_CLEAR_DEBT_Y --> B_CALL_TESTS
+  Q_CHOICE_CLEAR_DEBT_N --> B_CLEAR_DEBT_STOP
+  B_CALL_TESTS --> Q_TESTS
+  Q_TESTS --> Q_CHOICE_TESTS_Y
+  Q_TESTS --> Q_CHOICE_TESTS_N
+  Q_CHOICE_TESTS_Y --> Q_MORE_ROUNDS
+  Q_CHOICE_TESTS_N --> B_TESTS_STOP
+  Q_MORE_ROUNDS --> Q_CHOICE_MORE_ROUNDS_Y
+  Q_MORE_ROUNDS --> Q_CHOICE_MORE_ROUNDS_N
+  Q_CHOICE_MORE_ROUNDS_Y --> B_CALL_ROUND_LIMIT_CHECK
+  Q_CHOICE_MORE_ROUNDS_N --> B_CALL_END_OF_RUN
+  B_CALL_END_OF_RUN --> Q_END_OF_RUN
+  Q_END_OF_RUN --> Q_CHOICE_END_OF_RUN_Y
+  Q_END_OF_RUN --> Q_CHOICE_END_OF_RUN_N
+  Q_CHOICE_END_OF_RUN_Y --> B_CALL_MERGE
+  Q_CHOICE_END_OF_RUN_N --> B_END_OF_RUN_STOP
+  B_CALL_MERGE --> Q_MERGE
+  Q_MERGE --> Q_CHOICE_MERGE_Y
+  Q_MERGE --> Q_CHOICE_MERGE_N
+  Q_CHOICE_MERGE_Y --> B_EXIT
+  Q_CHOICE_MERGE_N --> B_MERGE_STOP
+  B_ENTER["Enter"]
+  B_ENTER --> B_CALL_START_CHECKS
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_START_CHECKS,B_CALL_WORKTREE,B_CALL_RUN_SETTINGS,B_CALL_PARSE_REPAIR,B_CALL_ROUND_LIMIT_CHECK,B_CALL_ROUND_CONTROL,B_CALL_CLEAR_DEBT,B_CALL_TESTS,B_CALL_END_OF_RUN,B_CALL_MERGE Call
+class Q_START_CHECKS,Q_WORKTREE,Q_RUN_SETTINGS,Q_PARSE_REPAIR,Q_ROUND_LIMIT_CHECK,Q_ROUND_CONTROL,Q_DEBT_THIS_ROUND,Q_CLEAR_DEBT,Q_TESTS,Q_MORE_ROUNDS,Q_END_OF_RUN,Q_MERGE Decision
+class Q_CHOICE_START_CHECKS_Y,Q_CHOICE_WORKTREE_Y,Q_CHOICE_RUN_SETTINGS_Y,Q_CHOICE_PARSE_REPAIR_Y,Q_CHOICE_ROUND_LIMIT_CHECK_Y,Q_CHOICE_ROUND_CONTROL_Y,Q_CHOICE_DEBT_THIS_ROUND_Y,Q_CHOICE_CLEAR_DEBT_Y,Q_CHOICE_TESTS_Y,Q_CHOICE_MORE_ROUNDS_Y,Q_CHOICE_END_OF_RUN_Y,Q_CHOICE_MERGE_Y Yes-path
+class Q_CHOICE_START_CHECKS_N,Q_CHOICE_WORKTREE_N,Q_CHOICE_RUN_SETTINGS_N,Q_CHOICE_PARSE_REPAIR_N,Q_CHOICE_ROUND_LIMIT_CHECK_N,Q_CHOICE_ROUND_CONTROL_N,Q_CHOICE_DEBT_THIS_ROUND_N,Q_CHOICE_CLEAR_DEBT_N,Q_CHOICE_TESTS_N,Q_CHOICE_MORE_ROUNDS_N,Q_CHOICE_END_OF_RUN_N,Q_CHOICE_MERGE_N No-path
+class B_START_CHECKS_STOP,B_WORKTREE_STOP,B_RUN_SETTINGS_STOP,B_PARSE_REPAIR_STOP,B_ROUND_LIMIT_CHECK_STOP,B_ROUND_CONTROL_STOP,B_CLEAR_DEBT_STOP,B_TESTS_STOP,B_END_OF_RUN_STOP,B_MERGE_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_CALL_CLEAR_DEBT","outputScrollLeft":432.5,"outputScrollTop":2091,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

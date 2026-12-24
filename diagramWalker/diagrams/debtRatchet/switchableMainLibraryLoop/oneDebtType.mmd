@@ -1,0 +1,82 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_REFUSED_RENAME_CHECK","enabled":true,"note":"call: ../../library/refusedRenameCheck.mmd"}
+  B_CALL_REFUSED_RENAME_CHECK["refused rename check"]
+  %% ==props==: {"blockId":"Q_REFUSED_RENAME_CHECK","enabled":true}
+  Q_REFUSED_RENAME_CHECK{{"(fileName) Did the script refuse a file rename?"}}
+  Q_CHOICE_REFUSED_RENAME_CHECK_Y["Yes"]
+  Q_CHOICE_REFUSED_RENAME_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_LONG_FILE_LEFT_CHECK","enabled":true,"note":"call: ../../library/longFileLeftCheck.mmd"}
+  B_CALL_LONG_FILE_LEFT_CHECK["long file left check"]
+  %% ==props==: {"blockId":"Q_LONG_FILE_LEFT_CHECK","enabled":true}
+  Q_LONG_FILE_LEFT_CHECK{{"(longFile) Did the script leave a long file?"}}
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_Y["Yes"]
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_DEBT_OF_TYPE_CHECK","enabled":true,"note":"call: ../../library/debtOfTypeCheck.mmd"}
+  B_CALL_DEBT_OF_TYPE_CHECK["debt of type check"]
+  %% ==props==: {"blockId":"Q_DEBT_OF_TYPE_CHECK","enabled":true}
+  Q_DEBT_OF_TYPE_CHECK{{"Is there debt of this #96;type#96;?"}}
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_WORKER_LOOP","enabled":true,"note":"call: workerLoop.mmd"}
+  B_CALL_WORKER_LOOP["worker loop"]
+  %% ==props==: {"blockId":"B_CALL_WORKERS_END_CHECK","enabled":true,"note":"call: ../../library/workersEndCheck.mmd"}
+  B_CALL_WORKERS_END_CHECK["workers end check"]
+  %% ==props==: {"blockId":"Q_WORKERS_END_CHECK","enabled":true}
+  Q_WORKERS_END_CHECK{{"Did the workers end in the normal way?"}}
+  Q_CHOICE_WORKERS_END_CHECK_Y["Yes"]
+  Q_CHOICE_WORKERS_END_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_WORKERS_END_CHECK_STOP","enabled":true}
+  B_WORKERS_END_CHECK_STOP["exit stopped"]
+  B_CALL_REFUSED_RENAME_CHECK --> Q_REFUSED_RENAME_CHECK
+  Q_REFUSED_RENAME_CHECK --> Q_CHOICE_REFUSED_RENAME_CHECK_Y
+  Q_REFUSED_RENAME_CHECK --> Q_CHOICE_REFUSED_RENAME_CHECK_N
+  Q_CHOICE_REFUSED_RENAME_CHECK_Y --> B_CALL_LONG_FILE_LEFT_CHECK
+  Q_CHOICE_REFUSED_RENAME_CHECK_N --> B_CALL_LONG_FILE_LEFT_CHECK
+  B_CALL_LONG_FILE_LEFT_CHECK --> Q_LONG_FILE_LEFT_CHECK
+  Q_LONG_FILE_LEFT_CHECK --> Q_CHOICE_LONG_FILE_LEFT_CHECK_Y
+  Q_LONG_FILE_LEFT_CHECK --> Q_CHOICE_LONG_FILE_LEFT_CHECK_N
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_Y --> B_CALL_DEBT_OF_TYPE_CHECK
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_N --> B_CALL_DEBT_OF_TYPE_CHECK
+  B_CALL_DEBT_OF_TYPE_CHECK --> Q_DEBT_OF_TYPE_CHECK
+  Q_DEBT_OF_TYPE_CHECK --> Q_CHOICE_DEBT_OF_TYPE_CHECK_Y
+  Q_DEBT_OF_TYPE_CHECK --> Q_CHOICE_DEBT_OF_TYPE_CHECK_N
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_Y --> B_CALL_WORKER_LOOP
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_N --> B_EXIT
+  B_CALL_WORKER_LOOP --> B_CALL_WORKERS_END_CHECK
+  B_CALL_WORKERS_END_CHECK --> Q_WORKERS_END_CHECK
+  Q_WORKERS_END_CHECK --> Q_CHOICE_WORKERS_END_CHECK_Y
+  Q_WORKERS_END_CHECK --> Q_CHOICE_WORKERS_END_CHECK_N
+  Q_CHOICE_WORKERS_END_CHECK_Y --> B_EXIT
+  Q_CHOICE_WORKERS_END_CHECK_N --> B_WORKERS_END_CHECK_STOP
+  B_ENTER["Enter"]
+  B_ENTER --> B_CALL_REFUSED_RENAME_CHECK
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_REFUSED_RENAME_CHECK,B_CALL_LONG_FILE_LEFT_CHECK,B_CALL_DEBT_OF_TYPE_CHECK,B_CALL_WORKER_LOOP,B_CALL_WORKERS_END_CHECK Call
+class Q_REFUSED_RENAME_CHECK,Q_LONG_FILE_LEFT_CHECK,Q_DEBT_OF_TYPE_CHECK,Q_WORKERS_END_CHECK Decision
+class Q_CHOICE_REFUSED_RENAME_CHECK_Y,Q_CHOICE_LONG_FILE_LEFT_CHECK_Y,Q_CHOICE_DEBT_OF_TYPE_CHECK_Y,Q_CHOICE_WORKERS_END_CHECK_Y Yes-path
+class Q_CHOICE_REFUSED_RENAME_CHECK_N,Q_CHOICE_LONG_FILE_LEFT_CHECK_N,Q_CHOICE_DEBT_OF_TYPE_CHECK_N,Q_CHOICE_WORKERS_END_CHECK_N No-path
+class B_WORKERS_END_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

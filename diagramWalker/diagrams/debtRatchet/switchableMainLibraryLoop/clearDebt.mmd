@@ -1,0 +1,175 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_START_GROUP_CHECK","enabled":true,"note":"call: ../../library/startGroupCheck.mmd"}
+  B_CALL_START_GROUP_CHECK["start group check"]
+  %% ==props==: {"blockId":"Q_START_GROUP_CHECK","enabled":true}
+  Q_START_GROUP_CHECK{{"Is the start group file-level?"}}
+  Q_CHOICE_START_GROUP_CHECK_Y["Yes"]
+  Q_CHOICE_START_GROUP_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_DEBT_CHECK_1","enabled":true,"note":"call: ../../library/fileDebtCheck.mmd"}
+  B_CALL_FILE_DEBT_CHECK_1["file debt check"]
+  %% ==props==: {"blockId":"Q_FILE_DEBT_CHECK_1","enabled":true}
+  Q_FILE_DEBT_CHECK_1{{"Is there file-level debt?"}}
+  Q_CHOICE_FILE_DEBT_CHECK_1_Y["Yes"]
+  Q_CHOICE_FILE_DEBT_CHECK_1_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_1","enabled":true,"note":"call: oneDebtType.mmd"}
+  B_CALL_FILE_1["run oneDebtType for each type: fileName, fileNameByHand, longFile, topLevelFileDebt, testDebt"]
+  %% ==props==: {"blockId":"Q_FILE_1","enabled":true}
+  Q_FILE_1{{"did oneDebtType end in the normal way?"}}
+  Q_CHOICE_FILE_1_Y["Yes"]
+  Q_CHOICE_FILE_1_N["No"]
+  %% ==props==: {"blockId":"B_FILE_1_STOP","enabled":true}
+  B_FILE_1_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_DEBT_CHECK_1","enabled":true,"note":"call: ../../library/functionDebtCheck.mmd"}
+  B_CALL_FUNCTION_DEBT_CHECK_1["function debt check"]
+  %% ==props==: {"blockId":"Q_FUNCTION_DEBT_CHECK_1","enabled":true}
+  Q_FUNCTION_DEBT_CHECK_1{{"Is there function-level debt?"}}
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y["Yes"]
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_1","enabled":true,"note":"call: oneDebtType.mmd"}
+  B_CALL_FUNCTION_1["run oneDebtType for each type: sameFunctionName, functionName, renameLeftover, longFunction, codeShape, typeScriptOnly, pythonOnly, other"]
+  %% ==props==: {"blockId":"Q_FUNCTION_1","enabled":true}
+  Q_FUNCTION_1{{"did oneDebtType end in the normal way?"}}
+  Q_CHOICE_FUNCTION_1_Y["Yes"]
+  Q_CHOICE_FUNCTION_1_N["No"]
+  %% ==props==: {"blockId":"B_FUNCTION_1_STOP","enabled":true}
+  B_FUNCTION_1_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_DEBT_CHECK_2","enabled":true,"note":"call: ../../library/functionDebtCheck.mmd"}
+  B_CALL_FUNCTION_DEBT_CHECK_2["function debt check"]
+  %% ==props==: {"blockId":"Q_FUNCTION_DEBT_CHECK_2","enabled":true}
+  Q_FUNCTION_DEBT_CHECK_2{{"Is there function-level debt?"}}
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y["Yes"]
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_2","enabled":true,"note":"call: oneDebtType.mmd"}
+  B_CALL_FUNCTION_2["run oneDebtType for each type: sameFunctionName, functionName, renameLeftover, longFunction, codeShape, typeScriptOnly, pythonOnly, other"]
+  %% ==props==: {"blockId":"Q_FUNCTION_2","enabled":true}
+  Q_FUNCTION_2{{"did oneDebtType end in the normal way?"}}
+  Q_CHOICE_FUNCTION_2_Y["Yes"]
+  Q_CHOICE_FUNCTION_2_N["No"]
+  %% ==props==: {"blockId":"B_FUNCTION_2_STOP","enabled":true}
+  B_FUNCTION_2_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FILE_DEBT_CHECK_2","enabled":true,"note":"call: ../../library/fileDebtCheck.mmd"}
+  B_CALL_FILE_DEBT_CHECK_2["file debt check"]
+  %% ==props==: {"blockId":"Q_FILE_DEBT_CHECK_2","enabled":true}
+  Q_FILE_DEBT_CHECK_2{{"Is there file-level debt?"}}
+  Q_CHOICE_FILE_DEBT_CHECK_2_Y["Yes"]
+  Q_CHOICE_FILE_DEBT_CHECK_2_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_2","enabled":true,"note":"call: oneDebtType.mmd"}
+  B_CALL_FILE_2["run oneDebtType for each type: fileName, fileNameByHand, longFile, topLevelFileDebt, testDebt"]
+  %% ==props==: {"blockId":"Q_FILE_2","enabled":true}
+  Q_FILE_2{{"did oneDebtType end in the normal way?"}}
+  Q_CHOICE_FILE_2_Y["Yes"]
+  Q_CHOICE_FILE_2_N["No"]
+  %% ==props==: {"blockId":"B_FILE_2_STOP","enabled":true}
+  B_FILE_2_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FILE_STEP_RAN_CHECK","enabled":true,"note":"call: ../../library/fileStepRanCheck.mmd"}
+  B_CALL_FILE_STEP_RAN_CHECK["file step ran check"]
+  %% ==props==: {"blockId":"Q_FILE_STEP_RAN_CHECK","enabled":true}
+  Q_FILE_STEP_RAN_CHECK{{"Did a file-level step run?"}}
+  Q_CHOICE_FILE_STEP_RAN_CHECK_Y["Yes"]
+  Q_CHOICE_FILE_STEP_RAN_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_TESTS_AFTER_FILE_WORK_CHECK","enabled":true,"note":"call: ../../library/testsAfterFileWorkCheck.mmd"}
+  B_CALL_TESTS_AFTER_FILE_WORK_CHECK["tests after file work check"]
+  %% ==props==: {"blockId":"Q_TESTS_AFTER_FILE_WORK_CHECK","enabled":true}
+  Q_TESTS_AFTER_FILE_WORK_CHECK{{"Do the tests pass after the file work?"}}
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y["Yes"]
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_DEBT_CLEARING_CHECK","enabled":true,"note":"call: ../../library/debtClearingCheck.mmd"}
+  B_CALL_DEBT_CLEARING_CHECK["debt clearing check"]
+  %% ==props==: {"blockId":"Q_DEBT_CLEARING_CHECK","enabled":true}
+  Q_DEBT_CLEARING_CHECK{{"Did the debt clearing end in the normal way?"}}
+  Q_CHOICE_DEBT_CLEARING_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_CLEARING_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_DEBT_CLEARING_CHECK_STOP","enabled":true}
+  B_DEBT_CLEARING_CHECK_STOP["stop"]
+  B_CALL_START_GROUP_CHECK --> Q_START_GROUP_CHECK
+  Q_START_GROUP_CHECK --> Q_CHOICE_START_GROUP_CHECK_Y
+  Q_START_GROUP_CHECK --> Q_CHOICE_START_GROUP_CHECK_N
+  Q_CHOICE_START_GROUP_CHECK_Y --> B_CALL_FILE_DEBT_CHECK_1
+  Q_CHOICE_START_GROUP_CHECK_N --> B_CALL_FUNCTION_DEBT_CHECK_2
+  B_CALL_FILE_DEBT_CHECK_1 --> Q_FILE_DEBT_CHECK_1
+  Q_FILE_DEBT_CHECK_1 --> Q_CHOICE_FILE_DEBT_CHECK_1_Y
+  Q_FILE_DEBT_CHECK_1 --> Q_CHOICE_FILE_DEBT_CHECK_1_N
+  Q_CHOICE_FILE_DEBT_CHECK_1_Y --> B_CALL_FILE_1
+  Q_CHOICE_FILE_DEBT_CHECK_1_N --> B_CALL_FUNCTION_DEBT_CHECK_1
+  B_CALL_FILE_1 --> Q_FILE_1
+  Q_FILE_1 --> Q_CHOICE_FILE_1_Y
+  Q_FILE_1 --> Q_CHOICE_FILE_1_N
+  Q_CHOICE_FILE_1_Y --> B_CALL_FUNCTION_DEBT_CHECK_1
+  Q_CHOICE_FILE_1_N --> B_FILE_1_STOP
+  B_CALL_FUNCTION_DEBT_CHECK_1 --> Q_FUNCTION_DEBT_CHECK_1
+  Q_FUNCTION_DEBT_CHECK_1 --> Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y
+  Q_FUNCTION_DEBT_CHECK_1 --> Q_CHOICE_FUNCTION_DEBT_CHECK_1_N
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y --> B_CALL_FUNCTION_1
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_N --> B_CALL_FILE_STEP_RAN_CHECK
+  B_CALL_FUNCTION_1 --> Q_FUNCTION_1
+  Q_FUNCTION_1 --> Q_CHOICE_FUNCTION_1_Y
+  Q_FUNCTION_1 --> Q_CHOICE_FUNCTION_1_N
+  Q_CHOICE_FUNCTION_1_Y --> B_CALL_FILE_STEP_RAN_CHECK
+  Q_CHOICE_FUNCTION_1_N --> B_FUNCTION_1_STOP
+  B_CALL_FUNCTION_DEBT_CHECK_2 --> Q_FUNCTION_DEBT_CHECK_2
+  Q_FUNCTION_DEBT_CHECK_2 --> Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y
+  Q_FUNCTION_DEBT_CHECK_2 --> Q_CHOICE_FUNCTION_DEBT_CHECK_2_N
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y --> B_CALL_FUNCTION_2
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_N --> B_CALL_FILE_DEBT_CHECK_2
+  B_CALL_FUNCTION_2 --> Q_FUNCTION_2
+  Q_FUNCTION_2 --> Q_CHOICE_FUNCTION_2_Y
+  Q_FUNCTION_2 --> Q_CHOICE_FUNCTION_2_N
+  Q_CHOICE_FUNCTION_2_Y --> B_CALL_FILE_DEBT_CHECK_2
+  Q_CHOICE_FUNCTION_2_N --> B_FUNCTION_2_STOP
+  B_CALL_FILE_DEBT_CHECK_2 --> Q_FILE_DEBT_CHECK_2
+  Q_FILE_DEBT_CHECK_2 --> Q_CHOICE_FILE_DEBT_CHECK_2_Y
+  Q_FILE_DEBT_CHECK_2 --> Q_CHOICE_FILE_DEBT_CHECK_2_N
+  Q_CHOICE_FILE_DEBT_CHECK_2_Y --> B_CALL_FILE_2
+  Q_CHOICE_FILE_DEBT_CHECK_2_N --> B_CALL_FILE_STEP_RAN_CHECK
+  B_CALL_FILE_2 --> Q_FILE_2
+  Q_FILE_2 --> Q_CHOICE_FILE_2_Y
+  Q_FILE_2 --> Q_CHOICE_FILE_2_N
+  Q_CHOICE_FILE_2_Y --> B_CALL_FILE_STEP_RAN_CHECK
+  Q_CHOICE_FILE_2_N --> B_FILE_2_STOP
+  B_CALL_FILE_STEP_RAN_CHECK --> Q_FILE_STEP_RAN_CHECK
+  Q_FILE_STEP_RAN_CHECK --> Q_CHOICE_FILE_STEP_RAN_CHECK_Y
+  Q_FILE_STEP_RAN_CHECK --> Q_CHOICE_FILE_STEP_RAN_CHECK_N
+  Q_CHOICE_FILE_STEP_RAN_CHECK_Y --> B_CALL_TESTS_AFTER_FILE_WORK_CHECK
+  Q_CHOICE_FILE_STEP_RAN_CHECK_N --> B_CALL_DEBT_CLEARING_CHECK
+  B_CALL_TESTS_AFTER_FILE_WORK_CHECK --> Q_TESTS_AFTER_FILE_WORK_CHECK
+  Q_TESTS_AFTER_FILE_WORK_CHECK --> Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y
+  Q_TESTS_AFTER_FILE_WORK_CHECK --> Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y --> B_CALL_DEBT_CLEARING_CHECK
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N --> B_CALL_DEBT_CLEARING_CHECK
+  B_CALL_DEBT_CLEARING_CHECK --> Q_DEBT_CLEARING_CHECK
+  Q_DEBT_CLEARING_CHECK --> Q_CHOICE_DEBT_CLEARING_CHECK_Y
+  Q_DEBT_CLEARING_CHECK --> Q_CHOICE_DEBT_CLEARING_CHECK_N
+  Q_CHOICE_DEBT_CLEARING_CHECK_Y --> B_EXIT
+  Q_CHOICE_DEBT_CLEARING_CHECK_N --> B_DEBT_CLEARING_CHECK_STOP
+  B_ENTER["Enter"]
+  B_ENTER --> B_CALL_START_GROUP_CHECK
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_START_GROUP_CHECK,B_CALL_FILE_DEBT_CHECK_1,B_CALL_FILE_1,B_CALL_FUNCTION_DEBT_CHECK_1,B_CALL_FUNCTION_1,B_CALL_FUNCTION_DEBT_CHECK_2,B_CALL_FUNCTION_2,B_CALL_FILE_DEBT_CHECK_2,B_CALL_FILE_2,B_CALL_FILE_STEP_RAN_CHECK,B_CALL_TESTS_AFTER_FILE_WORK_CHECK,B_CALL_DEBT_CLEARING_CHECK Call
+class Q_START_GROUP_CHECK,Q_FILE_DEBT_CHECK_1,Q_FILE_1,Q_FUNCTION_DEBT_CHECK_1,Q_FUNCTION_1,Q_FUNCTION_DEBT_CHECK_2,Q_FUNCTION_2,Q_FILE_DEBT_CHECK_2,Q_FILE_2,Q_FILE_STEP_RAN_CHECK,Q_TESTS_AFTER_FILE_WORK_CHECK,Q_DEBT_CLEARING_CHECK Decision
+class Q_CHOICE_START_GROUP_CHECK_Y,Q_CHOICE_FILE_DEBT_CHECK_1_Y,Q_CHOICE_FILE_1_Y,Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y,Q_CHOICE_FUNCTION_1_Y,Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y,Q_CHOICE_FUNCTION_2_Y,Q_CHOICE_FILE_DEBT_CHECK_2_Y,Q_CHOICE_FILE_2_Y,Q_CHOICE_FILE_STEP_RAN_CHECK_Y,Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y,Q_CHOICE_DEBT_CLEARING_CHECK_Y Yes-path
+class Q_CHOICE_START_GROUP_CHECK_N,Q_CHOICE_FILE_DEBT_CHECK_1_N,Q_CHOICE_FILE_1_N,Q_CHOICE_FUNCTION_DEBT_CHECK_1_N,Q_CHOICE_FUNCTION_1_N,Q_CHOICE_FUNCTION_DEBT_CHECK_2_N,Q_CHOICE_FUNCTION_2_N,Q_CHOICE_FILE_DEBT_CHECK_2_N,Q_CHOICE_FILE_2_N,Q_CHOICE_FILE_STEP_RAN_CHECK_N,Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N,Q_CHOICE_DEBT_CLEARING_CHECK_N No-path
+class B_FILE_1_STOP,B_FUNCTION_1_STOP,B_FUNCTION_2_STOP,B_FILE_2_STOP,B_DEBT_CLEARING_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_CALL_START_GROUP_CHECK","outputScrollLeft":932,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

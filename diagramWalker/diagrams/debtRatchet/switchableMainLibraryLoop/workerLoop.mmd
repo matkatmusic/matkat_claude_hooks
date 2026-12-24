@@ -1,0 +1,157 @@
+flowchart TD
+  %% ==props==: {"blockId":"Q_CHAT_POOL_VALUE","enabled":true}
+  Q_CHAT_POOL_VALUE{{"Is the workers value chatPool?"}}
+  Q_CHOICE_CHAT_POOL_VALUE_Y["Yes"]
+  Q_CHOICE_CHAT_POOL_VALUE_N["No"]
+  %% ==props==: {"blockId":"Q_JOB_SUBAGENTS_VALUE","enabled":true}
+  Q_JOB_SUBAGENTS_VALUE{{"Is the workers value jobSubagents?"}}
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_Y["Yes"]
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_N["No"]
+  %% ==props==: {"blockId":"B_JOB_SUBAGENTS_LOOP","enabled":true}
+  B_JOB_SUBAGENTS_LOOP["jobSubagents: not built"]
+  %% ==props==: {"blockId":"B_BATCH_SUBAGENTS_LOOP","enabled":true}
+  B_BATCH_SUBAGENTS_LOOP["batchSubagents: not built"]
+  %% ==props==: {"blockId":"B_CALL_POOL_PASS_LIMIT_CHECK","enabled":true,"note":"call: ../../library/poolPassLimitCheck.mmd"}
+  B_CALL_POOL_PASS_LIMIT_CHECK["pool pass limit check"]
+  %% ==props==: {"blockId":"Q_POOL_PASS_LIMIT_CHECK","enabled":true}
+  Q_POOL_PASS_LIMIT_CHECK{{"Did the pool reach this question 1000 times?"}}
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_POOL_PASS_LIMIT_CHECK_STOP","enabled":true}
+  B_POOL_PASS_LIMIT_CHECK_STOP["stop, too many passes"]
+  %% ==props==: {"blockId":"B_CALL_IDLE_HELPER_CHECK","enabled":true,"note":"call: ../../library/idleHelperCheck.mmd"}
+  B_CALL_IDLE_HELPER_CHECK["idle helper check"]
+  %% ==props==: {"blockId":"Q_IDLE_HELPER_CHECK","enabled":true}
+  Q_IDLE_HELPER_CHECK{{"Is there an idle helper place?"}}
+  Q_CHOICE_IDLE_HELPER_CHECK_Y["Yes"]
+  Q_CHOICE_IDLE_HELPER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_QUEUED_WORK_CHECK","enabled":true,"note":"call: ../../library/queuedWorkCheck.mmd"}
+  B_CALL_QUEUED_WORK_CHECK["queued work check"]
+  %% ==props==: {"blockId":"Q_QUEUED_WORK_CHECK","enabled":true}
+  Q_QUEUED_WORK_CHECK{{"Is there work in the queue that shares no file with an open job?"}}
+  Q_CHOICE_QUEUED_WORK_CHECK_Y["Yes"]
+  Q_CHOICE_QUEUED_WORK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_JOB_PASSED_CHECK","enabled":true,"note":"call: ../../library/jobPassedCheck.mmd"}
+  B_CALL_JOB_PASSED_CHECK["job passed check"]
+  %% ==props==: {"blockId":"Q_JOB_PASSED_CHECK","enabled":true}
+  Q_JOB_PASSED_CHECK{{"(in the helper chat) Did the job pass the check?"}}
+  Q_CHOICE_JOB_PASSED_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_PASSED_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_JOB_FAIL_LIMIT_CHECK","enabled":true,"note":"call: ../../library/jobFailLimitCheck.mmd"}
+  B_CALL_JOB_FAIL_LIMIT_CHECK["job fail limit check"]
+  %% ==props==: {"blockId":"Q_JOB_FAIL_LIMIT_CHECK","enabled":true}
+  Q_JOB_FAIL_LIMIT_CHECK{{"(in the helper chat) Did the job fail the check 3 times?"}}
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_BUSY_HELPER_CHECK","enabled":true,"note":"call: ../../library/busyHelperCheck.mmd"}
+  B_CALL_BUSY_HELPER_CHECK["busy helper check"]
+  %% ==props==: {"blockId":"Q_BUSY_HELPER_CHECK","enabled":true}
+  Q_BUSY_HELPER_CHECK{{"Is a helper still busy?"}}
+  Q_CHOICE_BUSY_HELPER_CHECK_Y["Yes"]
+  Q_CHOICE_BUSY_HELPER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_EXIT_STATE_CHECK","enabled":true,"note":"call: ../../library/exitStateCheck.mmd"}
+  B_CALL_EXIT_STATE_CHECK["exit state check"]
+  %% ==props==: {"blockId":"Q_EXIT_STATE_CHECK","enabled":true}
+  Q_EXIT_STATE_CHECK{{"Did a helper chat stay in its exit state for 300 s?"}}
+  Q_CHOICE_EXIT_STATE_CHECK_Y["Yes"]
+  Q_CHOICE_EXIT_STATE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_CONTEXT_VALUE_CHECK","enabled":true,"note":"call: ../../library/contextValueCheck.mmd"}
+  B_CALL_CONTEXT_VALUE_CHECK["context value check"]
+  %% ==props==: {"blockId":"Q_CONTEXT_VALUE_CHECK","enabled":true}
+  Q_CONTEXT_VALUE_CHECK{{"Did a helper chat send no context value for 300 s?"}}
+  Q_CHOICE_CONTEXT_VALUE_CHECK_Y["Yes"]
+  Q_CHOICE_CONTEXT_VALUE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_RUN_FILE_CHECK","enabled":true,"note":"call: ../../library/runFileCheck.mmd"}
+  B_CALL_RUN_FILE_CHECK["run file check"]
+  %% ==props==: {"blockId":"Q_RUN_FILE_CHECK","enabled":true}
+  Q_RUN_FILE_CHECK{{"Does a job have no run file 300 s after its send?"}}
+  Q_CHOICE_RUN_FILE_CHECK_Y["Yes"]
+  Q_CHOICE_RUN_FILE_CHECK_N["No"]
+  Q_CHAT_POOL_VALUE --> Q_CHOICE_CHAT_POOL_VALUE_Y
+  Q_CHAT_POOL_VALUE --> Q_CHOICE_CHAT_POOL_VALUE_N
+  Q_CHOICE_CHAT_POOL_VALUE_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_CHAT_POOL_VALUE_N --> Q_JOB_SUBAGENTS_VALUE
+  Q_JOB_SUBAGENTS_VALUE --> Q_CHOICE_JOB_SUBAGENTS_VALUE_Y
+  Q_JOB_SUBAGENTS_VALUE --> Q_CHOICE_JOB_SUBAGENTS_VALUE_N
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_Y --> B_JOB_SUBAGENTS_LOOP
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_N --> B_BATCH_SUBAGENTS_LOOP
+  B_JOB_SUBAGENTS_LOOP --> B_EXIT
+  B_BATCH_SUBAGENTS_LOOP --> B_EXIT
+  B_CALL_POOL_PASS_LIMIT_CHECK --> Q_POOL_PASS_LIMIT_CHECK
+  Q_POOL_PASS_LIMIT_CHECK --> Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y
+  Q_POOL_PASS_LIMIT_CHECK --> Q_CHOICE_POOL_PASS_LIMIT_CHECK_N
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y --> B_POOL_PASS_LIMIT_CHECK_STOP
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_N --> B_CALL_IDLE_HELPER_CHECK
+  B_CALL_IDLE_HELPER_CHECK --> Q_IDLE_HELPER_CHECK
+  Q_IDLE_HELPER_CHECK --> Q_CHOICE_IDLE_HELPER_CHECK_Y
+  Q_IDLE_HELPER_CHECK --> Q_CHOICE_IDLE_HELPER_CHECK_N
+  Q_CHOICE_IDLE_HELPER_CHECK_Y --> B_CALL_QUEUED_WORK_CHECK
+  Q_CHOICE_IDLE_HELPER_CHECK_N --> B_CALL_POOL_PASS_LIMIT_CHECK
+  B_CALL_QUEUED_WORK_CHECK --> Q_QUEUED_WORK_CHECK
+  Q_QUEUED_WORK_CHECK --> Q_CHOICE_QUEUED_WORK_CHECK_Y
+  Q_QUEUED_WORK_CHECK --> Q_CHOICE_QUEUED_WORK_CHECK_N
+  Q_CHOICE_QUEUED_WORK_CHECK_Y --> B_CALL_JOB_PASSED_CHECK
+  Q_CHOICE_QUEUED_WORK_CHECK_N --> B_CALL_BUSY_HELPER_CHECK
+  B_CALL_JOB_PASSED_CHECK --> Q_JOB_PASSED_CHECK
+  Q_JOB_PASSED_CHECK --> Q_CHOICE_JOB_PASSED_CHECK_Y
+  Q_JOB_PASSED_CHECK --> Q_CHOICE_JOB_PASSED_CHECK_N
+  Q_CHOICE_JOB_PASSED_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_JOB_PASSED_CHECK_N --> B_CALL_JOB_FAIL_LIMIT_CHECK
+  B_CALL_JOB_FAIL_LIMIT_CHECK --> Q_JOB_FAIL_LIMIT_CHECK
+  Q_JOB_FAIL_LIMIT_CHECK --> Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y
+  Q_JOB_FAIL_LIMIT_CHECK --> Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N --> B_CALL_JOB_PASSED_CHECK
+  B_CALL_BUSY_HELPER_CHECK --> Q_BUSY_HELPER_CHECK
+  Q_BUSY_HELPER_CHECK --> Q_CHOICE_BUSY_HELPER_CHECK_Y
+  Q_BUSY_HELPER_CHECK --> Q_CHOICE_BUSY_HELPER_CHECK_N
+  Q_CHOICE_BUSY_HELPER_CHECK_Y --> B_CALL_EXIT_STATE_CHECK
+  Q_CHOICE_BUSY_HELPER_CHECK_N --> B_EXIT
+  B_CALL_EXIT_STATE_CHECK --> Q_EXIT_STATE_CHECK
+  Q_EXIT_STATE_CHECK --> Q_CHOICE_EXIT_STATE_CHECK_Y
+  Q_EXIT_STATE_CHECK --> Q_CHOICE_EXIT_STATE_CHECK_N
+  Q_CHOICE_EXIT_STATE_CHECK_Y --> B_CALL_CONTEXT_VALUE_CHECK
+  Q_CHOICE_EXIT_STATE_CHECK_N --> B_CALL_CONTEXT_VALUE_CHECK
+  B_CALL_CONTEXT_VALUE_CHECK --> Q_CONTEXT_VALUE_CHECK
+  Q_CONTEXT_VALUE_CHECK --> Q_CHOICE_CONTEXT_VALUE_CHECK_Y
+  Q_CONTEXT_VALUE_CHECK --> Q_CHOICE_CONTEXT_VALUE_CHECK_N
+  Q_CHOICE_CONTEXT_VALUE_CHECK_Y --> B_CALL_RUN_FILE_CHECK
+  Q_CHOICE_CONTEXT_VALUE_CHECK_N --> B_CALL_RUN_FILE_CHECK
+  B_CALL_RUN_FILE_CHECK --> Q_RUN_FILE_CHECK
+  Q_RUN_FILE_CHECK --> Q_CHOICE_RUN_FILE_CHECK_Y
+  Q_RUN_FILE_CHECK --> Q_CHOICE_RUN_FILE_CHECK_N
+  Q_CHOICE_RUN_FILE_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_RUN_FILE_CHECK_N --> B_CALL_POOL_PASS_LIMIT_CHECK
+  B_ENTER["Enter"]
+  B_ENTER --> Q_CHAT_POOL_VALUE
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_JOB_SUBAGENTS_LOOP,B_BATCH_SUBAGENTS_LOOP Command
+class B_CALL_POOL_PASS_LIMIT_CHECK,B_CALL_IDLE_HELPER_CHECK,B_CALL_QUEUED_WORK_CHECK,B_CALL_JOB_PASSED_CHECK,B_CALL_JOB_FAIL_LIMIT_CHECK,B_CALL_BUSY_HELPER_CHECK,B_CALL_EXIT_STATE_CHECK,B_CALL_CONTEXT_VALUE_CHECK,B_CALL_RUN_FILE_CHECK Call
+class Q_CHAT_POOL_VALUE,Q_JOB_SUBAGENTS_VALUE,Q_POOL_PASS_LIMIT_CHECK,Q_IDLE_HELPER_CHECK,Q_QUEUED_WORK_CHECK,Q_JOB_PASSED_CHECK,Q_JOB_FAIL_LIMIT_CHECK,Q_BUSY_HELPER_CHECK,Q_EXIT_STATE_CHECK,Q_CONTEXT_VALUE_CHECK,Q_RUN_FILE_CHECK Decision
+class Q_CHOICE_CHAT_POOL_VALUE_Y,Q_CHOICE_JOB_SUBAGENTS_VALUE_Y,Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y,Q_CHOICE_IDLE_HELPER_CHECK_Y,Q_CHOICE_QUEUED_WORK_CHECK_Y,Q_CHOICE_JOB_PASSED_CHECK_Y,Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y,Q_CHOICE_BUSY_HELPER_CHECK_Y,Q_CHOICE_EXIT_STATE_CHECK_Y,Q_CHOICE_CONTEXT_VALUE_CHECK_Y,Q_CHOICE_RUN_FILE_CHECK_Y Yes-path
+class Q_CHOICE_CHAT_POOL_VALUE_N,Q_CHOICE_JOB_SUBAGENTS_VALUE_N,Q_CHOICE_POOL_PASS_LIMIT_CHECK_N,Q_CHOICE_IDLE_HELPER_CHECK_N,Q_CHOICE_QUEUED_WORK_CHECK_N,Q_CHOICE_JOB_PASSED_CHECK_N,Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N,Q_CHOICE_BUSY_HELPER_CHECK_N,Q_CHOICE_EXIT_STATE_CHECK_N,Q_CHOICE_CONTEXT_VALUE_CHECK_N,Q_CHOICE_RUN_FILE_CHECK_N No-path
+class B_POOL_PASS_LIMIT_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

@@ -1,0 +1,98 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_TOP_FOLDER_CHECK","enabled":true,"note":"call: ../../library/topFolderCheck.mmd"}
+  B_CALL_TOP_FOLDER_CHECK["top folder check"]
+  %% ==props==: {"blockId":"Q_TOP_FOLDER_CHECK","enabled":true}
+  Q_TOP_FOLDER_CHECK{{"Is #96;repoFolder#96; the top folder of a git repo?"}}
+  Q_CHOICE_TOP_FOLDER_CHECK_Y["Yes"]
+  Q_CHOICE_TOP_FOLDER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TOP_FOLDER_CHECK_STOP","enabled":true}
+  B_TOP_FOLDER_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_BRANCH_CHECK","enabled":true,"note":"call: ../../library/branchCheck.mmd"}
+  B_CALL_BRANCH_CHECK["branch check"]
+  %% ==props==: {"blockId":"Q_BRANCH_CHECK","enabled":true}
+  Q_BRANCH_CHECK{{"Is a branch checked out in the repo (no detached HEAD)?"}}
+  Q_CHOICE_BRANCH_CHECK_Y["Yes"]
+  Q_CHOICE_BRANCH_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_BRANCH_CHECK_STOP","enabled":true}
+  B_BRANCH_CHECK_STOP["stop, check out a branch first"]
+  %% ==props==: {"blockId":"B_CALL_CHANGED_FILES_CHECK","enabled":true,"note":"call: ../../library/changedFilesCheck.mmd"}
+  B_CALL_CHANGED_FILES_CHECK["changed files check"]
+  %% ==props==: {"blockId":"Q_CHANGED_FILES_CHECK","enabled":true}
+  Q_CHANGED_FILES_CHECK{{"Does the repo have changed tracked files?"}}
+  Q_CHOICE_CHANGED_FILES_CHECK_Y["Yes"]
+  Q_CHOICE_CHANGED_FILES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CHANGED_FILES_CHECK_STOP","enabled":true}
+  B_CHANGED_FILES_CHECK_STOP["stop, commit these files first"]
+  %% ==props==: {"blockId":"B_CALL_WALK_RUNNING_CHECK","enabled":true,"note":"call: ../../library/walkRunningCheck.mmd"}
+  B_CALL_WALK_RUNNING_CHECK["walk running check"]
+  %% ==props==: {"blockId":"Q_WALK_RUNNING_CHECK","enabled":true}
+  Q_WALK_RUNNING_CHECK{{"Does a walk with this name already run?"}}
+  Q_CHOICE_WALK_RUNNING_CHECK_Y["Yes"]
+  Q_CHOICE_WALK_RUNNING_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_WALK_RUNNING_CHECK_STOP","enabled":true}
+  B_WALK_RUNNING_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SESSION_EXISTS_CHECK","enabled":true,"note":"call: ../../library/sessionExistsCheck.mmd"}
+  B_CALL_SESSION_EXISTS_CHECK["session exists check"]
+  %% ==props==: {"blockId":"Q_SESSION_EXISTS_CHECK","enabled":true}
+  Q_SESSION_EXISTS_CHECK{{"Does the tmux session of this run already exist?"}}
+  Q_CHOICE_SESSION_EXISTS_CHECK_Y["Yes"]
+  Q_CHOICE_SESSION_EXISTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SESSION_EXISTS_CHECK_STOP","enabled":true}
+  B_SESSION_EXISTS_CHECK_STOP["stop"]
+  B_CALL_TOP_FOLDER_CHECK --> Q_TOP_FOLDER_CHECK
+  Q_TOP_FOLDER_CHECK --> Q_CHOICE_TOP_FOLDER_CHECK_Y
+  Q_TOP_FOLDER_CHECK --> Q_CHOICE_TOP_FOLDER_CHECK_N
+  Q_CHOICE_TOP_FOLDER_CHECK_Y --> B_CALL_BRANCH_CHECK
+  Q_CHOICE_TOP_FOLDER_CHECK_N --> B_TOP_FOLDER_CHECK_STOP
+  B_CALL_BRANCH_CHECK --> Q_BRANCH_CHECK
+  Q_BRANCH_CHECK --> Q_CHOICE_BRANCH_CHECK_Y
+  Q_BRANCH_CHECK --> Q_CHOICE_BRANCH_CHECK_N
+  Q_CHOICE_BRANCH_CHECK_Y --> B_CALL_CHANGED_FILES_CHECK
+  Q_CHOICE_BRANCH_CHECK_N --> B_BRANCH_CHECK_STOP
+  B_CALL_CHANGED_FILES_CHECK --> Q_CHANGED_FILES_CHECK
+  Q_CHANGED_FILES_CHECK --> Q_CHOICE_CHANGED_FILES_CHECK_Y
+  Q_CHANGED_FILES_CHECK --> Q_CHOICE_CHANGED_FILES_CHECK_N
+  Q_CHOICE_CHANGED_FILES_CHECK_Y --> B_CHANGED_FILES_CHECK_STOP
+  Q_CHOICE_CHANGED_FILES_CHECK_N --> B_CALL_WALK_RUNNING_CHECK
+  B_CALL_WALK_RUNNING_CHECK --> Q_WALK_RUNNING_CHECK
+  Q_WALK_RUNNING_CHECK --> Q_CHOICE_WALK_RUNNING_CHECK_Y
+  Q_WALK_RUNNING_CHECK --> Q_CHOICE_WALK_RUNNING_CHECK_N
+  Q_CHOICE_WALK_RUNNING_CHECK_Y --> B_WALK_RUNNING_CHECK_STOP
+  Q_CHOICE_WALK_RUNNING_CHECK_N --> B_CALL_SESSION_EXISTS_CHECK
+  B_CALL_SESSION_EXISTS_CHECK --> Q_SESSION_EXISTS_CHECK
+  Q_SESSION_EXISTS_CHECK --> Q_CHOICE_SESSION_EXISTS_CHECK_Y
+  Q_SESSION_EXISTS_CHECK --> Q_CHOICE_SESSION_EXISTS_CHECK_N
+  Q_CHOICE_SESSION_EXISTS_CHECK_Y --> B_SESSION_EXISTS_CHECK_STOP
+  Q_CHOICE_SESSION_EXISTS_CHECK_N --> B_EXIT
+  B_ENTER["Enter"]
+  B_ENTER --> B_CALL_TOP_FOLDER_CHECK
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_TOP_FOLDER_CHECK,B_CALL_BRANCH_CHECK,B_CALL_CHANGED_FILES_CHECK,B_CALL_WALK_RUNNING_CHECK,B_CALL_SESSION_EXISTS_CHECK Call
+class Q_TOP_FOLDER_CHECK,Q_BRANCH_CHECK,Q_CHANGED_FILES_CHECK,Q_WALK_RUNNING_CHECK,Q_SESSION_EXISTS_CHECK Decision
+class Q_CHOICE_TOP_FOLDER_CHECK_Y,Q_CHOICE_BRANCH_CHECK_Y,Q_CHOICE_CHANGED_FILES_CHECK_Y,Q_CHOICE_WALK_RUNNING_CHECK_Y,Q_CHOICE_SESSION_EXISTS_CHECK_Y Yes-path
+class Q_CHOICE_TOP_FOLDER_CHECK_N,Q_CHOICE_BRANCH_CHECK_N,Q_CHOICE_CHANGED_FILES_CHECK_N,Q_CHOICE_WALK_RUNNING_CHECK_N,Q_CHOICE_SESSION_EXISTS_CHECK_N No-path
+class B_TOP_FOLDER_CHECK_STOP,B_BRANCH_CHECK_STOP,B_CHANGED_FILES_CHECK_STOP,B_WALK_RUNNING_CHECK_STOP,B_SESSION_EXISTS_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+  B_EXIT["Exit"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====
