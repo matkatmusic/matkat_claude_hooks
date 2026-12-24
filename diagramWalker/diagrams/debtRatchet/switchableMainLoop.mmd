@@ -1,0 +1,114 @@
+flowchart TD
+  B_ENTER[Enter]
+  %% ==props==: {"blockId":"Q_TESTS_PASS_CHECK","enabled":true}
+  Q_TESTS_PASS_CHECK{{"tests pass?"}}
+  Q_CHOICE_TESTS_PASS_CHECK_Y["Yes"]
+  Q_CHOICE_TESTS_PASS_CHECK_N["No"]
+  B_RUN_SUITE_AFTER_DEBT_CLEARED --> Q_TESTS_PASS_CHECK
+  Q_TESTS_PASS_CHECK --> Q_CHOICE_TESTS_PASS_CHECK_Y
+  Q_TESTS_PASS_CHECK --> Q_CHOICE_TESTS_PASS_CHECK_N
+  Q_CHOICE_TESTS_PASS_CHECK_Y --> B_REPORT_RUN_RESULTS_TO_USER
+  %% ==props==: {"blockId":"Q_SAME_FAILED_TESTS_CHECK","enabled":true}
+  Q_SAME_FAILED_TESTS_CHECK{{"same failed tests as previous round?"}}
+  Q_CHOICE_SAME_FAILED_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FAILED_TESTS_CHECK_N["No"]
+  Q_SAME_FAILED_TESTS_CHECK --> Q_CHOICE_SAME_FAILED_TESTS_CHECK_Y
+  Q_SAME_FAILED_TESTS_CHECK --> Q_CHOICE_SAME_FAILED_TESTS_CHECK_N
+  %% ==props==: {"blockId":"Q_FIX_FAILED_TESTS_COUNT","enabled":true}
+  Q_FIX_FAILED_TESTS_COUNT{{"attempted to fix the code once already?"}}
+  Q_CHOICE_FIX_FAILED_TESTS_COUNT_Y["Yes"]
+  Q_CHOICE_FIX_FAILED_TESTS_COUNT_N["No"]
+  Q_FIX_FAILED_TESTS_COUNT --> Q_CHOICE_FIX_FAILED_TESTS_COUNT_Y
+  Q_FIX_FAILED_TESTS_COUNT --> Q_CHOICE_FIX_FAILED_TESTS_COUNT_N
+  Q_CHOICE_FIX_FAILED_TESTS_COUNT_Y --> B_REPORT_ALREADY_ATTEMPTED_TO_FIX_TESTS
+  %% ==props==: {"blockId":"Q_IS_THERE_ANY_DEBT","enabled":true}
+  Q_IS_THERE_ANY_DEBT{{"is there debt?"}}
+  Q_CHOICE_IS_THERE_ANY_DEBT_Y["Yes"]
+  Q_CHOICE_IS_THERE_ANY_DEBT_N["No"]
+  B_GENERATE_DEBT_LOG_1 --> Q_IS_THERE_ANY_DEBT
+  Q_IS_THERE_ANY_DEBT --> Q_CHOICE_IS_THERE_ANY_DEBT_Y
+  Q_IS_THERE_ANY_DEBT --> Q_CHOICE_IS_THERE_ANY_DEBT_N
+  %% ==props==: {"blockId":"Q_DEBT_CLEARED_CHECK","enabled":true}
+  Q_DEBT_CLEARED_CHECK{{"debt cleared?"}}
+  Q_CHOICE_DEBT_CLEARED_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_CLEARED_CHECK_N["No"]
+  B_CLEAR_THE_DEBT --> Q_DEBT_CLEARED_CHECK
+  Q_DEBT_CLEARED_CHECK --> Q_CHOICE_DEBT_CLEARED_CHECK_Y
+  Q_DEBT_CLEARED_CHECK --> Q_CHOICE_DEBT_CLEARED_CHECK_N
+  Q_CHOICE_DEBT_CLEARED_CHECK_N --> B_REPORT_STUCK_DEBT_AFTER_CLEARING
+  B_ENTER --> B_ENSURE_STABLE_WORKSPACE
+  %% ==props==: {"blockId":"Q_WORKSPACE_CHECK","enabled":true}
+  Q_WORKSPACE_CHECK{{"workspace ok?"}}
+  Q_CHOICE_WORKSPACE_CHECK_Y["Yes"]
+  Q_CHOICE_WORKSPACE_CHECK_N["No"]
+  B_ENSURE_STABLE_WORKSPACE --> Q_WORKSPACE_CHECK
+  Q_WORKSPACE_CHECK --> Q_CHOICE_WORKSPACE_CHECK_Y
+  Q_WORKSPACE_CHECK --> Q_CHOICE_WORKSPACE_CHECK_N
+  Q_CHOICE_WORKSPACE_CHECK_N --> B_WORKSPACE_NOT_READY
+  Q_CHOICE_WORKSPACE_CHECK_Y --> B_GENERATE_DEBT_LOG_1
+  Q_CHOICE_IS_THERE_ANY_DEBT_N --> B_RUN_SUITE_AFTER_DEBT_CLEARED
+  Q_CHOICE_DEBT_CLEARED_CHECK_Y --> B_RUN_SUITE_AFTER_DEBT_CLEARED
+  Q_CHOICE_TESTS_PASS_CHECK_N --> Q_SAME_FAILED_TESTS_CHECK
+  Q_CHOICE_SAME_FAILED_TESTS_CHECK_Y --> B_REPORT_STUCK_TESTS
+  %% ==props==: {"blockId":"B_SET_UP_WORKTREE_IF_NEEDED_1","enabled":true,"note":"call: switchableMainLoop/worktreeCheck.mmd"}
+  B_SET_UP_WORKTREE_IF_NEEDED_1["set up worktree if needed"]
+  Q_CHOICE_IS_THERE_ANY_DEBT_Y --> B_SET_UP_WORKTREE_IF_NEEDED_2
+  B_SET_UP_WORKTREE_IF_NEEDED_2 --> B_CLEAR_THE_DEBT
+  B_SET_UP_WORKTREE_IF_NEEDED_1 --> B_FIX_CODE_USED_BY_TESTS
+  Q_CHOICE_SAME_FAILED_TESTS_CHECK_N --> Q_FIX_FAILED_TESTS_COUNT
+  Q_CHOICE_FIX_FAILED_TESTS_COUNT_N --> B_SET_UP_WORKTREE_IF_NEEDED_1
+  B_FIX_CODE_USED_BY_TESTS --> B_GENERATE_DEBT_LOG_1
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class Q_TESTS_PASS_CHECK,Q_SAME_FAILED_TESTS_CHECK,Q_FIX_FAILED_TESTS_COUNT,Q_IS_THERE_ANY_DEBT,Q_DEBT_CLEARED_CHECK,Q_WORKSPACE_CHECK Decision
+class Q_CHOICE_TESTS_PASS_CHECK_Y,Q_CHOICE_SAME_FAILED_TESTS_CHECK_Y,Q_CHOICE_FIX_FAILED_TESTS_COUNT_Y,Q_CHOICE_IS_THERE_ANY_DEBT_Y,Q_CHOICE_DEBT_CLEARED_CHECK_Y,Q_CHOICE_WORKSPACE_CHECK_Y Yes-path
+class Q_CHOICE_TESTS_PASS_CHECK_N,Q_CHOICE_SAME_FAILED_TESTS_CHECK_N,Q_CHOICE_FIX_FAILED_TESTS_COUNT_N,Q_CHOICE_IS_THERE_ANY_DEBT_N,Q_CHOICE_DEBT_CLEARED_CHECK_N,Q_CHOICE_WORKSPACE_CHECK_N No-path
+class B_REPORT_RUN_RESULTS_TO_USER Exit-complete
+class B_FIX_CODE_USED_BY_TESTS,B_CLEAR_THE_DEBT,B_ENSURE_STABLE_WORKSPACE,B_SET_UP_WORKTREE_IF_NEEDED_1,B_SET_UP_WORKTREE_IF_NEEDED_2 Call
+class B_RUN_SUITE_AFTER_DEBT_CLEARED,B_GENERATE_DEBT_LOG_1 Command
+class B_REPORT_ALREADY_ATTEMPTED_TO_FIX_TESTS,B_REPORT_STUCK_DEBT_AFTER_CLEARING,B_WORKSPACE_NOT_READY,B_REPORT_STUCK_TESTS Exit-stopped
+  %% ==props==: {"blockId":"B_GENERATE_DEBT_LOG_1","enabled":true}
+  B_GENERATE_DEBT_LOG_1["generate full debt log"]
+  %% ==props==: {"blockId":"B_CLEAR_THE_DEBT","enabled":true,"note":"call: switchableMainLoop/clearDebt.mmd"}
+  B_CLEAR_THE_DEBT["clear debt"]
+  %% ==props==: {"blockId":"B_RUN_SUITE_AFTER_DEBT_CLEARED","enabled":true}
+  B_RUN_SUITE_AFTER_DEBT_CLEARED["run tests"]
+  %% ==props==: {"blockId":"B_FIX_CODE_USED_BY_TESTS","enabled":true}
+  B_FIX_CODE_USED_BY_TESTS["fix code used by tests"]
+  B_REPORT_RUN_RESULTS_TO_USER["report results of run to user.<br/>Ask user if they want to review or merge."]
+  B_REPORT_ALREADY_ATTEMPTED_TO_FIX_TESTS["report stuck tests to user"]
+  B_REPORT_STUCK_DEBT_AFTER_CLEARING["stuck debt.  <br/>exit and report needsAttention list (generated in #96;B_CLEAR_THE_DEBT#96;) to user"]
+  %% ==props==: {"blockId":"B_ENSURE_STABLE_WORKSPACE","enabled":true,"note":"call: switchableMainLoop/ensureStableWorkspace.mmd"}
+  B_ENSURE_STABLE_WORKSPACE["ensure stable workspace"]
+  B_WORKSPACE_NOT_READY["report to user the issue returned from #96;B_ENSURE_STABLE_WORKSPACE#96;"]
+  B_REPORT_STUCK_TESTS["report stuck tests to user"]
+  %% ==props==: {"blockId":"B_SET_UP_WORKTREE_IF_NEEDED_2","enabled":true,"note":"call: switchableMainLoop/worktreeCheck.mmd"}
+  B_SET_UP_WORKTREE_IF_NEEDED_2["set up worktree if needed"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%% ==badge==: {"id":1,"description":"being built","icon":"🛠️","decoratorGroup":2}
+%% ==badge==: {"id":2,"description":"blocked by","icon":"🛑","decoratorGroup":2,"asksForBlock":true}
+%% ==badge==: {"id":3,"description":"in testing","icon":"🧪","decoratorGroup":2}
+%% ==badge==: {"id":4,"description":"in production","icon":"✅","decoratorGroup":2}
+%% ==badge==: {"id":5,"description":"needs replacing","icon":"🚫","decoratorGroup":2}
+%% ==badge==: {"id":6,"description":"planned","icon":"📝","decoratorGroup":2,"asksForBlock":false}
+%% ==badge==: {"id":7,"description":"needs attention","icon":"⚠️","decoratorGroup":2,"asksForBlock":false}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_GENERATE_DEBT_LOG_1","outputScrollLeft":570.5,"outputScrollTop":474,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

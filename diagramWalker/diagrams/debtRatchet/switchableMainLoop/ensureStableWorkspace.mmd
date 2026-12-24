@@ -1,0 +1,53 @@
+flowchart TD
+  %% ==props==: {"blockId":"Q_FILE_FAILED_TO_PARSE_CHECK","enabled":true}
+  Q_FILE_FAILED_TO_PARSE_CHECK{{"any unparseable files?"}}
+  Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_Y["Yes"]
+  Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_FIX_FAILED_TO_PARSE_FILES","enabled":true}
+  B_FIX_FAILED_TO_PARSE_FILES["fix the files that fail to parse"]
+  Q_FILE_FAILED_TO_PARSE_CHECK --> Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_Y
+  Q_FILE_FAILED_TO_PARSE_CHECK --> Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_N
+  Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_Y --> B_FIX_FAILED_TO_PARSE_FILES
+  B_ENTER["Enter"]
+  B_ENTER --> Q_FILE_FAILED_TO_PARSE_CHECK
+  %% ==props==: {"blockId":"Q_COMMITED_CHECK","enabled":true}
+  Q_COMMITED_CHECK{{"Is everything committed?"}}
+  Q_CHOICE_COMMITED_CHECK_Y["Yes"]
+  Q_CHOICE_COMMITED_CHECK_N["No"]
+  B_FIX_FAILED_TO_PARSE_FILES --> Q_COMMITED_CHECK
+  Q_COMMITED_CHECK --> Q_CHOICE_COMMITED_CHECK_Y
+  Q_COMMITED_CHECK --> Q_CHOICE_COMMITED_CHECK_N
+  Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_N --> Q_COMMITED_CHECK
+  Q_CHOICE_COMMITED_CHECK_N --> B_FORCE_USER_TO_COMMIT
+  Q_CHOICE_COMMITED_CHECK_Y --> B_EXIT_OK
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class Q_FILE_FAILED_TO_PARSE_CHECK,Q_COMMITED_CHECK Decision
+class Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_Y,Q_CHOICE_COMMITED_CHECK_Y Yes-path
+class Q_CHOICE_FILE_FAILED_TO_PARSE_CHECK_N,Q_CHOICE_COMMITED_CHECK_N No-path
+class B_FIX_FAILED_TO_PARSE_FILES Call
+class B_ENTER Enter
+class B_FORCE_USER_TO_COMMIT Exit-stopped
+class B_EXIT_OK Exit-complete
+  B_FORCE_USER_TO_COMMIT["Worktree won't contain existing changes.  stop and report to user so the changes can be committed and incorporated into the worktree"]
+  B_EXIT_OK["workspace ready for debt check"]
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":394,"outputScrollTop":465.5,"mainZoomPercent":90,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====
