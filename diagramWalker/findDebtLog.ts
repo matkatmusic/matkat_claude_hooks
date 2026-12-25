@@ -17,12 +17,21 @@ function isLogOfStuckNamesOnly(repoFolder: string, logPath: string): boolean {
     return isEveryLineListed(repoFolder, listDebtItemLines(log, maxFileLines));
 }
 
-export function findDebtLogPath(repoFolder: string, isFixing = false): string {
-    executeDebtReport(repoFolder, isFixing);
+export function findDebtLogPath(repoFolder: string, isFixing = false, orderFlags: string[] = []): string {
+    executeDebtReport(repoFolder, isFixing, false, orderFlags);
     const logPath = readDebtPaths(repoFolder).logPath;
     if (isLogOfStuckNamesOnly(repoFolder, logPath))
-        executeDebtReport(repoFolder, isFixing, true);
+        executeDebtReport(repoFolder, isFixing, true, orderFlags);
     return logPath;
+}
+
+function listOrderFlags(programArguments: string[]): string[] {
+    const orderFlags: string[] = [];
+    for (const programArgument of programArguments) {
+        if (programArgument.startsWith("--debt-order"))
+            orderFlags.push(programArgument);
+    }
+    return orderFlags;
 }
 
 function main(): void {
@@ -31,7 +40,8 @@ function main(): void {
         // throw new Error("Usage: bun findDebtLog.ts <repoFolder>");
         throw new Error("Usage: bun findDebtLog.ts <repoFolder> [fix]");
     // console.log(findDebtLogPath(repoFolder));
-    console.log(findDebtLogPath(repoFolder, process.argv[3] === "fix"));
+    const optionWords = process.argv.slice(3);
+    console.log(findDebtLogPath(repoFolder, optionWords.includes("fix"), listOrderFlags(optionWords)));
 }
 
 if (import.meta.main)

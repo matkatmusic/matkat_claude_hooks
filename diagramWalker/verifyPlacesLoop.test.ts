@@ -4,7 +4,8 @@ import { assertPlaceListsMatchTextLists, assertProblemPlace, assertWarningPlace,
 
 test("place of a loop with no loop check is declaration of the first block of the loop", () => {
     const result = validatePlacedBlocks(createMiniLoopBlocks("items is empty"), createMiniLoopEdges());
-    assertProblemPlace(result, "the loop B_STEP > Q_LOOP > Q_LOOP_N has no loop check", { blockId: "B_STEP", part: "declaration", name: null });
+    // assertProblemPlace(result, "the loop B_STEP > Q_LOOP > Q_LOOP_N has no loop check", { blockId: "B_STEP", part: "declaration", name: null });
+    assertProblemPlace(result, "the arrow Q_LOOP_N --> B_STEP closes a loop that has no loop check", { blockId: "B_STEP", part: "declaration", name: null });
     assertPlaceListsMatchTextLists(result);
 });
 
@@ -27,8 +28,10 @@ test("place of each loop with no loop check is declaration of its own first bloc
     const blocks = createTwoLoopBlocks("items is empty");
     findTestBlock(blocks, "Q_LOOP").note = "check: items is empty";
     const result = validatePlacedBlocks(blocks, createTwoLoopEdges());
-    assertProblemPlace(result, "B_STEP: the loop B_STEP > ", { blockId: "B_STEP", part: "declaration", name: null });
-    assertProblemPlace(result, "B_STEP_TWO: the loop B_STEP_TWO > ", { blockId: "B_STEP_TWO", part: "declaration", name: null });
+    // assertProblemPlace(result, "B_STEP: the loop B_STEP > ", { blockId: "B_STEP", part: "declaration", name: null });
+    // assertProblemPlace(result, "B_STEP_TWO: the loop B_STEP_TWO > ", { blockId: "B_STEP_TWO", part: "declaration", name: null });
+    assertProblemPlace(result, "B_STEP: the arrow Q_LOOP_N --> B_STEP ", { blockId: "B_STEP", part: "declaration", name: null });
+    assertProblemPlace(result, "B_STEP_TWO: the arrow Q_LOOP_TWO_N --> B_STEP_TWO ", { blockId: "B_STEP_TWO", part: "declaration", name: null });
     assertPlaceListsMatchTextLists(result);
 });
 

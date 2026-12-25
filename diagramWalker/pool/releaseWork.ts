@@ -350,13 +350,17 @@ interface TwinEntry { filePath: string; oldName: string; newName: string }
 function isStillHeld(repoFolder: string, twin: TwinEntry): boolean {
     if (!existsSync(twin.filePath))
         return false;
+    // a file that lost the old name has nothing to wait for
+    const fileLines = listFreedLines(twin.filePath, twin.oldName, twin.newName);
+    if (fileLines.length === 0)
+        return false;
     return isOldNameStillDefined(repoFolder, { path: twin.filePath, oldName: twin.oldName });
 }
 
 function isMissingFromQueue(repoFolder: string, twin: TwinEntry): boolean {
     if (!existsSync(twin.filePath))
         return false;
-    return !isQueued(repoFolder, twin.filePath, twin.oldName);
+    return !isQueued(repoFolder, twin);
 }
 
 // The entry of a line that waits for a person because another function had the old name.
@@ -369,9 +373,10 @@ function parseTwinEntry(entry: string): TwinEntry | undefined {
     return { filePath, oldName: twin[1], newName: twin[2] };
 }
 
-function isQueued(repoFolder: string, filePath: string, oldName: string): boolean {
+// the new name is part of the match: two functions can have had the same old name
+function isQueued(repoFolder: string, twin: TwinEntry): boolean {
     for (const line of readLines(getQueuePath(repoFolder, WorkType.RenameLeftover))) {
-        const isSameName = line.startsWith(`${filePath}: The old name \`${oldName}\``);
+        const isSameName = line.startsWith(`${twin.filePath}: The old name \`${twin.oldName}\` is now \`${twin.newName}\``);
         if (isSameName)
             return true;
     }

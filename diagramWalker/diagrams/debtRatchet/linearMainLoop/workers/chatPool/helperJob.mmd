@@ -1,0 +1,78 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_GET_JOB","enabled":true}
+  B_GET_JOB["get the job of this walk"]
+  %% ==props==: {"blockId":"Q_HAS_JOB","enabled":true}
+  Q_HAS_JOB{{"is there a job?"}}
+  Q_CHOICE_HAS_JOB_Y["Yes"]
+  Q_CHOICE_HAS_JOB_N["No"]
+  %% ==props==: {"blockId":"B_END_JOB","enabled":true}
+  B_END_JOB["end the job"]
+  %% ==props==: {"blockId":"B_DO_JOB","enabled":true}
+  B_DO_JOB["do the job"]
+  %% ==props==: {"blockId":"B_CHECK_JOB","enabled":true}
+  B_CHECK_JOB["check the job's files for debt of the job's type,<br/>parse errors, type errors, and failing tests"]
+  %% ==props==: {"blockId":"Q_JOB_PASSED","enabled":true}
+  Q_JOB_PASSED{{"did the job pass its check?"}}
+  Q_CHOICE_JOB_PASSED_Y["Yes"]
+  Q_CHOICE_JOB_PASSED_N["No"]
+  %% ==props==: {"blockId":"B_FINISH_JOB","enabled":true}
+  B_FINISH_JOB["delete the prompt file of the job, end the job and free its files"]
+  %% ==props==: {"blockId":"Q_FAILED_THREE_TIMES","enabled":true}
+  Q_FAILED_THREE_TIMES{{"did the job fail the check 3 times?"}}
+  Q_CHOICE_FAILED_THREE_TIMES_Y["Yes"]
+  Q_CHOICE_FAILED_THREE_TIMES_N["No"]
+  %% ==props==: {"blockId":"B_REPAIR_FAILURES","enabled":true}
+  B_REPAIR_FAILURES["repair the failures"]
+  %% ==props==: {"blockId":"B_NEEDS_ATTENTION","enabled":true}
+  B_NEEDS_ATTENTION["write the job to the needsAttention list, delete the prompt file of the job and free its files"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_GET_JOB
+  B_GET_JOB --> Q_HAS_JOB
+  Q_HAS_JOB --> Q_CHOICE_HAS_JOB_Y
+  Q_HAS_JOB --> Q_CHOICE_HAS_JOB_N
+  Q_CHOICE_HAS_JOB_N --> B_END_JOB
+  B_END_JOB --> B_EXIT
+  Q_CHOICE_HAS_JOB_Y --> B_DO_JOB
+  B_DO_JOB --> B_CHECK_JOB
+  B_CHECK_JOB --> Q_JOB_PASSED
+  Q_JOB_PASSED --> Q_CHOICE_JOB_PASSED_Y
+  Q_JOB_PASSED --> Q_CHOICE_JOB_PASSED_N
+  Q_CHOICE_JOB_PASSED_Y --> B_FINISH_JOB
+  B_FINISH_JOB --> B_EXIT
+  Q_CHOICE_JOB_PASSED_N --> Q_FAILED_THREE_TIMES
+  Q_FAILED_THREE_TIMES --> Q_CHOICE_FAILED_THREE_TIMES_Y
+  Q_FAILED_THREE_TIMES --> Q_CHOICE_FAILED_THREE_TIMES_N
+  Q_CHOICE_FAILED_THREE_TIMES_N --> B_REPAIR_FAILURES
+  B_REPAIR_FAILURES --> B_CHECK_JOB
+  Q_CHOICE_FAILED_THREE_TIMES_Y --> B_NEEDS_ATTENTION
+  B_NEEDS_ATTENTION --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_GET_JOB,B_END_JOB,B_CHECK_JOB,B_FINISH_JOB,B_NEEDS_ATTENTION Command
+class B_DO_JOB,B_REPAIR_FAILURES Agent-task
+class Q_HAS_JOB,Q_JOB_PASSED,Q_FAILED_THREE_TIMES Decision
+class Q_CHOICE_HAS_JOB_Y,Q_CHOICE_JOB_PASSED_Y,Q_CHOICE_FAILED_THREE_TIMES_Y Yes-path
+class Q_CHOICE_HAS_JOB_N,Q_CHOICE_JOB_PASSED_N,Q_CHOICE_FAILED_THREE_TIMES_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_DO_JOB","outputScrollLeft":612,"outputScrollTop":638,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

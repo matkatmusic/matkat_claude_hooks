@@ -10,7 +10,7 @@ flowchart TD
   Q_CHOICE_BRANCH_CHECK_Y --> B_EXIT
   Q_CHOICE_BRANCH_CHECK_N --> B_BRANCH_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_BRANCH_CHECK
+  B_ENTER --> B_NEW_1
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,6 +27,7 @@ class Q_CHOICE_BRANCH_CHECK_N No-path
 class B_BRANCH_NO Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_NEW_1 Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
@@ -36,7 +37,10 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":3,"name":"3","decoratorGroup":1}
 %% ==level==: {"id":4,"name":"4","decoratorGroup":1}
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+  %% ==props==: {"blockId":"B_NEW_1","enabled":true}
+  B_NEW_1["check git branch status"]
+  B_NEW_1 --> Q_BRANCH_CHECK
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_1","outputScrollLeft":237,"outputScrollTop":253,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

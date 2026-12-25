@@ -8,7 +8,10 @@ flowchart TD
   Q_CHOICE_ALL_TESTS_CHECK_Y --> B_EXIT
   Q_CHOICE_ALL_TESTS_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_ALL_TESTS_CHECK
+  B_ENTER --> B_RUN_ALL_TESTS
+  %% ==props==: {"blockId":"B_RUN_ALL_TESTS","enabled":true}
+  B_RUN_ALL_TESTS["run all tests of the repo"]
+  B_RUN_ALL_TESTS --> Q_ALL_TESTS_CHECK
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -24,6 +27,7 @@ class Q_CHOICE_ALL_TESTS_CHECK_Y Yes-path
 class Q_CHOICE_ALL_TESTS_CHECK_N No-path
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_RUN_ALL_TESTS Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

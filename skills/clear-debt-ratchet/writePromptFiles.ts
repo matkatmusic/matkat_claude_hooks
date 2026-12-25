@@ -128,23 +128,30 @@ function writePromptFile(promptsFolder: string, jobNumber: number, facts: FixFac
     return [facts.sourcePath, promptPath];
 }
 
+function getPromptFacts(projectTop: string, log: DebtLog, logKey: string, factsByPath: Map<string, SourceFacts>, kind: DebtKind | undefined, asksForPicks: boolean, typesFlag: string): FixFacts {
+    const sourcePath = resolve(projectTop, logKey);
+    // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? []);
+    // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind);
+    const facts = { ...collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind), asksForPicks };
+    facts.checkCommand += typesFlag;
+    return facts;
+}
+
 // export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[]): [string, string][] {
 // export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = []): [string, string][] {
-export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = [], asksForPicks = false): [string, string][] {
+export function writePromptFiles(projectTop: string, log: DebtLog, fixFiles: string[], runnerLinesByPath = listRunnerLinesByPath(projectTop, fixFiles), kind?: DebtKind, lostTestFiles: string[] = [], asksForPicks = false, workTypes: string[] = []): [string, string][] {
+    const typesFlag = workTypes.length > 0 ? ` --types ${workTypes.join(",")}` : "";
     const promptsFolder = createEmptyPromptsFolder(projectTop);
     validateSourceFilesExist(projectTop, fixFiles);
     const factsByPath = collectSourceFacts(projectTop, log, fixFiles);
     const fixJobs: [string, string][] = [];
     for (const logKey of fixFiles) {
-        const sourcePath = resolve(projectTop, logKey);
-        // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? []);
-        // const facts = collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind);
-        const facts = { ...collectFixFacts(sourcePath, projectTop, log.details[logKey], factsByPath.get(sourcePath), log.exportedFunctionsToRename ?? [], kind), asksForPicks };
+        const facts = getPromptFacts(projectTop, log, logKey, factsByPath, kind, asksForPicks, typesFlag);
         const hasLocalWork = containsLocalWork(facts) || lostTestFiles.includes(logKey);
         if (!hasLocalWork)
             continue;
         // fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts));
-        fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts, runnerLinesByPath[sourcePath] ?? []));
+        fixJobs.push(writePromptFile(promptsFolder, fixJobs.length + 1, facts, runnerLinesByPath[facts.sourcePath] ?? []));
     }
     return fixJobs;
 }

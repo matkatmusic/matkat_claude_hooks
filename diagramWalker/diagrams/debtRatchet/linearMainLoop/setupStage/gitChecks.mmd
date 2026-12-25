@@ -1,0 +1,46 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_CHECK_CHANGED_FILES","enabled":true}
+  B_CHECK_CHANGED_FILES["check git for changed tracked files"]
+  %% ==props==: {"blockId":"Q_CHANGED_FILES","enabled":true}
+  Q_CHANGED_FILES{{"does the repo have changed tracked files?"}}
+  Q_CHOICE_CHANGED_FILES_Y["Yes"]
+  Q_CHOICE_CHANGED_FILES_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_COMMIT_FIRST","enabled":true}
+  B_EXIT_COMMIT_FIRST["Exit: commit these files first"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_CHECK_CHANGED_FILES
+  B_CHECK_CHANGED_FILES --> Q_CHANGED_FILES
+  Q_CHANGED_FILES --> Q_CHOICE_CHANGED_FILES_Y
+  Q_CHANGED_FILES --> Q_CHOICE_CHANGED_FILES_N
+  Q_CHOICE_CHANGED_FILES_Y --> B_EXIT_COMMIT_FIRST
+  Q_CHOICE_CHANGED_FILES_N --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_CHECK_CHANGED_FILES Command
+class Q_CHANGED_FILES Decision
+class Q_CHOICE_CHANGED_FILES_Y Yes-path
+class Q_CHOICE_CHANGED_FILES_N No-path
+class B_EXIT_COMMIT_FIRST Exit-stopped
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listIdsThatReachAnId, listPredecessorIds, listReachableIds, listSimpleLoops } from "./diagramGraph.ts";
+// import { listIdsThatReachAnId, listPredecessorIds, listReachableIds, listSimpleLoops } from "./diagramGraph.ts";
+import { listIdsThatReachAnId, listPredecessorIds, listReachableIds } from "./diagramGraph.ts";
 import { buildPlainRawDiagram } from "./verifyTestHelpers.ts";
 
 test("test_reachable_ids_follow_the_arrows_from_the_start_block", () => {
@@ -18,6 +19,7 @@ test("test_predecessor_ids_list_each_block_that_has_an_arrow_into_a_block", () =
     assert.deepEqual(listPredecessorIds(diagram).C, ["A", "B"]);
 });
 
+/* Off: listSimpleLoops is off. diagramGraphLoops.test.ts tests the loop rule.
 test("test_simple_loops_are_empty_for_a_diagram_with_no_cycle", () => {
     const diagram = buildPlainRawDiagram([["A", "B"], ["B", "C"]]);
     assert.deepEqual(listSimpleLoops(diagram), []);
@@ -42,3 +44,4 @@ test("test_simple_loops_list_both_ways_around_a_diamond_in_a_cycle", () => {
     const diagram = buildPlainRawDiagram([["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"], ["D", "A"]]);
     assert.deepEqual(listSimpleLoops(diagram), [["A", "B", "D"], ["A", "C", "D"]]);
 });
+*/

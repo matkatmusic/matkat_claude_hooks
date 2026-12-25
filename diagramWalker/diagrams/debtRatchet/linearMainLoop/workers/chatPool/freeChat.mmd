@@ -1,0 +1,64 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"Q_CHAT_IS_FREE","enabled":true}
+  Q_CHAT_IS_FREE{{"are there any idle helper chats?"}}
+  Q_CHOICE_CHAT_IS_FREE_Y["Yes"]
+  Q_CHOICE_CHAT_IS_FREE_N["No"]
+  %% ==props==: {"blockId":"Q_BELOW_LIMIT","enabled":true}
+  Q_BELOW_LIMIT{{"are fewer than N helper chats open?<br/>N comes from the launch arguments<br/>the spare chat does not count"}}
+  Q_CHOICE_BELOW_LIMIT_Y["Yes"]
+  Q_CHOICE_BELOW_LIMIT_N["No"]
+  %% ==props==: {"blockId":"B_WAIT_FREE_CHAT","enabled":true}
+  B_WAIT_FREE_CHAT["wait for a free helper chat"]
+  %% ==props==: {"blockId":"B_OPEN_CHAT","enabled":true}
+  B_OPEN_CHAT["open a new helper chat"]
+  %% ==props==: {"blockId":"Q_CHAT_STAYED_OPEN","enabled":true}
+  Q_CHAT_STAYED_OPEN{{"did the new helper chat stay open?"}}
+  Q_CHOICE_CHAT_STAYED_OPEN_Y["Yes"]
+  Q_CHOICE_CHAT_STAYED_OPEN_N["No"]
+  B_EXIT["Exit<br/>returns the free helperPane"]
+  B_EXIT_CHAT_CLOSED["Exit: the new helper chat closed at its start"]
+  B_ENTER --> Q_CHAT_IS_FREE
+  Q_CHAT_IS_FREE --> Q_CHOICE_CHAT_IS_FREE_Y
+  Q_CHAT_IS_FREE --> Q_CHOICE_CHAT_IS_FREE_N
+  Q_CHOICE_CHAT_IS_FREE_Y --> B_EXIT
+  Q_CHOICE_CHAT_IS_FREE_N --> Q_BELOW_LIMIT
+  Q_BELOW_LIMIT --> Q_CHOICE_BELOW_LIMIT_Y
+  Q_BELOW_LIMIT --> Q_CHOICE_BELOW_LIMIT_N
+  Q_CHOICE_BELOW_LIMIT_Y --> B_OPEN_CHAT
+  Q_CHOICE_BELOW_LIMIT_N --> B_WAIT_FREE_CHAT
+  B_WAIT_FREE_CHAT --> Q_CHAT_IS_FREE
+  B_OPEN_CHAT --> Q_CHAT_STAYED_OPEN
+  Q_CHAT_STAYED_OPEN --> Q_CHOICE_CHAT_STAYED_OPEN_Y
+  Q_CHAT_STAYED_OPEN --> Q_CHOICE_CHAT_STAYED_OPEN_N
+  Q_CHOICE_CHAT_STAYED_OPEN_Y --> B_EXIT
+  Q_CHOICE_CHAT_STAYED_OPEN_N --> B_EXIT_CHAT_CLOSED
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_OPEN_CHAT,B_WAIT_FREE_CHAT Command
+class Q_CHAT_IS_FREE,Q_BELOW_LIMIT,Q_CHAT_STAYED_OPEN Decision
+class Q_CHOICE_CHAT_IS_FREE_Y,Q_CHOICE_BELOW_LIMIT_Y,Q_CHOICE_CHAT_STAYED_OPEN_Y Yes-path
+class Q_CHOICE_CHAT_IS_FREE_N,Q_CHOICE_BELOW_LIMIT_N,Q_CHOICE_CHAT_STAYED_OPEN_N No-path
+class B_EXIT Exit-complete
+class B_EXIT_CHAT_CLOSED Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_OPEN_CHAT","outputScrollLeft":258,"outputScrollTop":474,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

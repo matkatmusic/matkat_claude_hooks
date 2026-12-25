@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_ATTENTION_LIST_CHECK_Y --> B_EXIT
   Q_CHOICE_ATTENTION_LIST_CHECK_N --> B_ATTENTION_LIST_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_ATTENTION_LIST_CHECK
+  B_ENTER --> B_READ_ATTENTION_LIST
+  %% ==props==: {"blockId":"B_READ_ATTENTION_LIST","enabled":true}
+  B_READ_ATTENTION_LIST["read the needsAttention list of this run"]
+  B_READ_ATTENTION_LIST --> Q_ATTENTION_LIST_CHECK
   B_ATTENTION_LIST_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_ATTENTION_LIST_CHECK_N No-path
 class B_ATTENTION_LIST_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_READ_ATTENTION_LIST Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

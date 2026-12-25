@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_LONG_FILE_LEFT_CHECK_Y --> B_LONG_FILE_LEFT_YES
   Q_CHOICE_LONG_FILE_LEFT_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_LONG_FILE_LEFT_CHECK
+  B_ENTER --> B_CHECK_LONG_FILES
+  %% ==props==: {"blockId":"B_CHECK_LONG_FILES","enabled":true}
+  B_CHECK_LONG_FILES["check the debt log for a long file"]
+  B_CHECK_LONG_FILES --> Q_LONG_FILE_LEFT_CHECK
   B_LONG_FILE_LEFT_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_LONG_FILE_LEFT_CHECK_N No-path
 class B_LONG_FILE_LEFT_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_LONG_FILES Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

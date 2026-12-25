@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_JOB_PASSED_CHECK_Y --> B_JOB_PASSED_YES
   Q_CHOICE_JOB_PASSED_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_JOB_PASSED_CHECK
+  B_ENTER --> B_CHECK_JOB_DEBT
+  %% ==props==: {"blockId":"B_CHECK_JOB_DEBT","enabled":true}
+  B_CHECK_JOB_DEBT["run the debt check on the files of this job"]
+  B_CHECK_JOB_DEBT --> Q_JOB_PASSED_CHECK
   B_JOB_PASSED_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_JOB_PASSED_CHECK_N No-path
 class B_JOB_PASSED_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_JOB_DEBT Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

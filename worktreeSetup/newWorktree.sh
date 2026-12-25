@@ -24,6 +24,10 @@ if [[ -f $repoDir/dispatcher/user-dispatch.json ]]; then
     cp $repoDir/dispatcher/user-dispatch.json $worktreeDir/dispatcher/
 fi
 
+if [[ -d $repoDir/.venv ]]; then
+    ln -s $repoDir/.venv $worktreeDir/.venv
+fi
+
 if [[ -f $worktreeDir/package.json ]]; then
     (cd $worktreeDir && bun install >&2)
 fi

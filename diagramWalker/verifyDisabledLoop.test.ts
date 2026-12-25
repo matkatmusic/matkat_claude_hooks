@@ -1,17 +1,10 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { listReachableIds, listSimpleLoops } from "./diagramGraph.ts";
-import { parseDiagramLoosely } from "./parseDiagram.ts";
-import { buildDiagramText } from "./walkDiagramTestHelpers.ts";
+// import { listReachableIds, listSimpleLoops } from "./diagramGraph.ts";
+import { listClosingArrows, listReachableIds } from "./diagramGraph.ts";
 import { assertHasLine } from "./verifyTestHelpers.ts";
 import { assertHasNoLine, createLoopBlocks, createLoopEdges, createNoExitLoopEdges, disablePassingDecision, validateLoopDiagram, validatePassingDiagramWithChange } from "./verifyDisabledTestHelpers.ts";
-
-function parseLoopDiagramWithRoute(route: string | undefined) {
-    const blocks = createLoopBlocks();
-    if (route !== undefined)
-        disablePassingDecision(blocks, "Q_CHECK", route);
-    return parseDiagramLoosely(buildDiagramText(blocks, createLoopEdges()));
-}
+import { disableEmptyDecisionToNo, disableLimitDecisionToNo, parseLoopDiagramWithRoute } from "./verifyDisabledLoopTestHelpers.ts";
 
 test("test_verifier_today_reports_each_block_of_a_loop_with_no_way_out_as_a_dead_end", () => {
     const result = validateLoopDiagram(createLoopBlocks(), createNoExitLoopEdges());
@@ -47,12 +40,12 @@ test("test_verifier_passes_a_disabled_decision_routed_to_the_exit_side_of_a_loop
 });
 
 test("test_orphan_rule_keeps_all_arrows_the_unchosen_choice_block_of_a_disabled_decision_is_not_an_orphan", () => {
-    const result = validatePassingDiagramWithChange((blocks) => disablePassingDecision(blocks, "Q_EMPTY", "Q_EMPTY_N"));
+    const result = validatePassingDiagramWithChange(disableEmptyDecisionToNo);
     assertHasNoLine(result.problems, "the Enter block cannot reach this block");
 });
 
 test("test_orphan_rule_keeps_all_arrows_a_disabled_decision_with_a_good_route_gives_no_orphan_line", () => {
-    const result = validatePassingDiagramWithChange((blocks) => disablePassingDecision(blocks, "Q_LIMIT", "Q_LIMIT_N"));
+    const result = validatePassingDiagramWithChange(disableLimitDecisionToNo);
     assertHasNoLine(result.problems, "the Enter block cannot reach this block");
 });
 
@@ -64,15 +57,18 @@ test("test_loop_check_a_disabled_visit_check_decision_in_a_loop_still_counts_as_
 });
 
 test("test_loop_list_a_disabled_decision_routed_back_into_the_loop_keeps_the_loop", () => {
-    assert.equal(listSimpleLoops(parseLoopDiagramWithRoute("Q_N")).length, 1);
+    // assert.equal(listSimpleLoops(parseLoopDiagramWithRoute("Q_N")).length, 1);
+    assert.equal(listClosingArrows(parseLoopDiagramWithRoute("Q_N"), []).length, 1);
 });
 
 test("test_loop_list_a_disabled_decision_routed_to_the_exit_side_has_no_loop", () => {
-    assert.equal(listSimpleLoops(parseLoopDiagramWithRoute("Q_Y")).length, 0);
+    // assert.equal(listSimpleLoops(parseLoopDiagramWithRoute("Q_Y")).length, 0);
+    assert.equal(listClosingArrows(parseLoopDiagramWithRoute("Q_Y"), []).length, 0);
 });
 
 test("test_loop_list_an_enabled_decision_keeps_the_loop", () => {
-    assert.equal(listSimpleLoops(parseLoopDiagramWithRoute(undefined)).length, 1);
+    // assert.equal(listSimpleLoops(parseLoopDiagramWithRoute(undefined)).length, 1);
+    assert.equal(listClosingArrows(parseLoopDiagramWithRoute(undefined), []).length, 1);
 });
 
 test("test_reach_along_all_arrows_a_disabled_decision_reaches_both_of_its_choices", () => {

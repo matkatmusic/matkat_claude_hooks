@@ -16,6 +16,7 @@ export interface RecordingOptions {
     gitRoot?: string;
     isSessionTaken?: boolean;
     isGitRootMissing?: boolean;
+    walkRepoError?: string;
 }
 
 export function getFakeOverseerPane(): string {
@@ -37,7 +38,7 @@ function buildRecordingGitSteps(calls: CallRecord[], options: RecordingOptions):
     };
 }
 
-function buildRecordingStartSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "launchClaudeTmux" | "openWalkerLogPane" | "findOverseerPane" | "waitForChatReady"> {
+function buildRecordingStartSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "launchClaudeTmux" | "openWalkerLogPane"> {
     return {
         launchClaudeTmux: (commandWords, workFolder) => {
             calls.push({ name: "launchClaudeTmux", args: [commandWords, workFolder] });
@@ -45,6 +46,11 @@ function buildRecordingStartSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "
         openWalkerLogPane: (sessionName, gitRoot) => {
             calls.push({ name: "openWalkerLogPane", args: [sessionName, gitRoot] });
         },
+    };
+}
+
+function buildRecordingPaneSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "findOverseerPane" | "waitForChatReady"> {
+    return {
         findOverseerPane: (sessionName) => {
             calls.push({ name: "findOverseerPane", args: [sessionName] });
             return getFakeOverseerPane();
@@ -68,7 +74,11 @@ function buildRecordingSendSteps(calls: CallRecord[]): Pick<DebtSessionSteps, "s
 
 export function createRecordingSteps(options: RecordingOptions = {}): RecordingSteps {
     const calls: CallRecord[] = [];
-    const steps: DebtSessionSteps = { ...buildRecordingGitSteps(calls, options), ...buildRecordingStartSteps(calls), ...buildRecordingSendSteps(calls) };
+    const validateWalkRepo = () => {
+        if (options.walkRepoError)
+            throw new Error(options.walkRepoError);
+    };
+    const steps: DebtSessionSteps = { validateWalkRepo, ...buildRecordingGitSteps(calls, options), ...buildRecordingStartSteps(calls), ...buildRecordingPaneSteps(calls), ...buildRecordingSendSteps(calls) };
     return { steps, calls };
 }
 

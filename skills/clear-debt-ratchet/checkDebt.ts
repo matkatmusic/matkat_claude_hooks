@@ -6,6 +6,7 @@
 // import { applyRuffFix, countPythonMessages, isPythonFile } from "../../debt-ratchet/debtPython.ts";
 // import { readRepoRoot } from "./repoFiles.ts";
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { filterUniqueDebtCheckedFiles } from "../../shared/debtFiles.ts";
 import { listPythonCheckItems } from "./listPythonCheckItems.ts";
@@ -13,6 +14,7 @@ import { listTypeScriptCheckItems } from "./listTypeScriptCheckItems.ts";
 // import { formatBatch, selectBatch, RuleGroup, type CheckItem } from "./checkBatch.ts";
 import { formatBatch, selectBatch, type CheckItem } from "./checkBatch.ts";
 import { readKindArgument } from "./checkKinds.ts";
+import { filterItemsOfTypes, readTypesArgument } from "./checkWorkTypes.ts";
 import { listKindItems } from "./listExtraCheckItems.ts";
 
 // function printPythonMessages(path: string): number {
@@ -91,7 +93,8 @@ function listPaths(programArguments: string[]): string[] {
         const isJsonFlag = programArgument === "--json";
         // const isFlag = isKindFlag || isKindWord || isAllFlag;
         const isFlag = isKindFlag || isKindWord || isAllFlag || isJsonFlag;
-        if (!isFlag)
+        const isTypesWord = programArgument === "--types" || programArguments[index - 1] === "--types";
+        if (!isFlag && !isTypesWord)
             paths.push(programArgument);
     }
     return paths;
@@ -104,6 +107,24 @@ function formatOutputLines(batch: CheckItem[], waitingCount: number, isJson: boo
     return formatBatch(batch, waitingCount);
 }
 
+// The exception list is JSON, and its stale entries are debt.
+function listCheckedPaths(paths: string[]): string[] {
+    const checkedPaths = filterUniqueDebtCheckedFiles(paths);
+    for (const path of paths) {
+        const isExceptionList = resolve(path).endsWith("/.claude_hooks/debt-ratchet/twinExceptions.json");
+        if (isExceptionList)
+            checkedPaths.push(path);
+    }
+    return checkedPaths;
+}
+
+async function listRequestedItems(paths: string[], programArguments: string[]): Promise<CheckItem[]> {
+    // a kind that the scan does not take has no debt, so it gets no check and no write
+    const checkedPaths = listCheckedPaths(paths);
+    const kindItems = await listKindItems(checkedPaths, listItemsOfPaths(checkedPaths), readKindArgument(programArguments));
+    return filterItemsOfTypes(kindItems, readTypesArgument(programArguments));
+}
+
 async function printCheck(programArguments: string[]): Promise<number> {
     const paths = listPaths(programArguments);
     const missingPath = findMissingPath(paths);
@@ -111,9 +132,7 @@ async function printCheck(programArguments: string[]): Promise<number> {
         console.log(missingPath);
         return 2;
     }
-    // a kind that the scan does not take has no debt, so it gets no check and no write
-    const checkedPaths = filterUniqueDebtCheckedFiles(paths);
-    const items = await listKindItems(checkedPaths, listItemsOfPaths(checkedPaths), readKindArgument(programArguments));
+    const items = await listRequestedItems(paths, programArguments);
     // undefined keeps the limit of one batch
     const messageLimit = programArguments.includes("--all") ? Number.POSITIVE_INFINITY : undefined;
     const { batch, waitingCount } = selectBatch(items, messageLimit);

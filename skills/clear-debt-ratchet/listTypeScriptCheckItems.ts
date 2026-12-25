@@ -6,6 +6,7 @@ import { applyReflowToFile } from "../../comment-length-limiter/reflowComments.t
 import { listOverCapLines } from "../../comment-length-limiter/reflowReport.ts";
 import { computeDebt } from "../../debt-ratchet/debtCompute.ts";
 import type { EslintMessage } from "../../debt-ratchet/debtEslint.ts";
+import { listStaleTwinEntries } from "../../debt-ratchet/debtSameFunctionName.ts";
 import type { CheckItem } from "./checkBatch.ts";
 import { buildItems, listUnparsedItems, type FileContext, type FunctionSpan } from "./listPythonCheckItems.ts";
 import { listSameNameMessages } from "./listSameNameMessages.ts";
@@ -70,8 +71,19 @@ function applyFixesAndListLongLines(realFilePath: string): number[] {
     return listOverCapLines({ path: realFilePath, runs: applyReflowToFile(realFilePath, true) }).lines;
 }
 
+// eslint reads no JSON: the stale entries come from the same lister as in the full scan.
+function listStaleTwinItems(path: string, pathIndex: number, realFilePath: string): CheckItem[] {
+    const messages: EslintMessage[] = [];
+    for (const { message } of listStaleTwinEntries([realFilePath]))
+        messages.push({ line: 1, column: 1, message });
+    return buildItems(readContext(path, pathIndex, realFilePath), messages, []);
+}
+
 export function listTypeScriptCheckItems(path: string, pathIndex: number): CheckItem[] {
     const realFilePath = realpathSync(path);
+    const isExceptionList = realFilePath.endsWith("/.claude_hooks/debt-ratchet/twinExceptions.json");
+    if (isExceptionList)
+        return listStaleTwinItems(path, pathIndex, realFilePath);
     const parsingErrors = listParsingErrors(readScanMessages(realFilePath));
     const isUnparsed = parsingErrors.length > 0;
     if (isUnparsed)

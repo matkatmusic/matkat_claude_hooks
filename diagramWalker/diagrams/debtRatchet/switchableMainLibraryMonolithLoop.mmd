@@ -1,0 +1,718 @@
+flowchart TD
+  %% ==props==: {"blockId":"B_CALL_TOP_FOLDER_CHECK","enabled":true,"note":"call: ../library/topFolderCheck.mmd"}
+  B_CALL_TOP_FOLDER_CHECK["top folder check"]
+  %% ==props==: {"blockId":"Q_TOP_FOLDER_CHECK","enabled":true}
+  Q_TOP_FOLDER_CHECK{{"Is #96;repoFolder#96; the top folder of a git repo?"}}
+  Q_CHOICE_TOP_FOLDER_CHECK_Y["Yes"]
+  Q_CHOICE_TOP_FOLDER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TOP_FOLDER_CHECK_STOP","enabled":true}
+  B_TOP_FOLDER_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_BRANCH_CHECK","enabled":true,"note":"call: ../library/branchCheck.mmd"}
+  B_CALL_BRANCH_CHECK["branch check"]
+  %% ==props==: {"blockId":"Q_BRANCH_CHECK","enabled":true}
+  Q_BRANCH_CHECK{{"Is a branch checked out in the repo (no detached HEAD)?"}}
+  Q_CHOICE_BRANCH_CHECK_Y["Yes"]
+  Q_CHOICE_BRANCH_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_BRANCH_CHECK_STOP","enabled":true}
+  B_BRANCH_CHECK_STOP["stop, check out a branch first"]
+  %% ==props==: {"blockId":"B_CALL_CHANGED_FILES_CHECK","enabled":true,"note":"call: ../library/changedFilesCheck.mmd"}
+  B_CALL_CHANGED_FILES_CHECK["changed files check"]
+  %% ==props==: {"blockId":"Q_CHANGED_FILES_CHECK","enabled":true}
+  Q_CHANGED_FILES_CHECK{{"Does the repo have changed tracked files?"}}
+  Q_CHOICE_CHANGED_FILES_CHECK_Y["Yes"]
+  Q_CHOICE_CHANGED_FILES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CHANGED_FILES_CHECK_STOP","enabled":true}
+  B_CHANGED_FILES_CHECK_STOP["stop, commit these files first"]
+  %% ==props==: {"blockId":"B_CALL_WALK_RUNNING_CHECK","enabled":true,"width":218,"height":56,"note":"call: ../library/walkRunningCheck.mmd"}
+  B_CALL_WALK_RUNNING_CHECK["walk running check"]
+  %% ==props==: {"blockId":"Q_WALK_RUNNING_CHECK","enabled":true}
+  Q_WALK_RUNNING_CHECK{{"Does a walk with this name already run?"}}
+  Q_CHOICE_WALK_RUNNING_CHECK_Y["Yes"]
+  Q_CHOICE_WALK_RUNNING_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_WALK_RUNNING_CHECK_STOP","enabled":true}
+  B_WALK_RUNNING_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SESSION_EXISTS_CHECK","enabled":true,"note":"call: ../library/sessionExistsCheck.mmd"}
+  B_CALL_SESSION_EXISTS_CHECK["session exists check"]
+  %% ==props==: {"blockId":"Q_SESSION_EXISTS_CHECK","enabled":true}
+  Q_SESSION_EXISTS_CHECK{{"Does the tmux session of this run already exist?"}}
+  Q_CHOICE_SESSION_EXISTS_CHECK_Y["Yes"]
+  Q_CHOICE_SESSION_EXISTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SESSION_EXISTS_CHECK_STOP","enabled":true}
+  B_SESSION_EXISTS_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_WORKTREE_EXISTS_CHECK","enabled":true,"note":"call: ../library/worktreeExistsCheck.mmd"}
+  B_CALL_WORKTREE_EXISTS_CHECK["worktree exists check"]
+  %% ==props==: {"blockId":"Q_WORKTREE_EXISTS_CHECK","enabled":true}
+  Q_WORKTREE_EXISTS_CHECK{{"Does a worktree exist for this run?"}}
+  Q_CHOICE_WORKTREE_EXISTS_CHECK_Y["Yes"]
+  Q_CHOICE_WORKTREE_EXISTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_WORKTREE_SET_UP_CHECK","enabled":true,"note":"call: ../library/worktreeSetUpCheck.mmd"}
+  B_CALL_WORKTREE_SET_UP_CHECK["worktree set up check"]
+  %% ==props==: {"blockId":"Q_WORKTREE_SET_UP_CHECK","enabled":true}
+  Q_WORKTREE_SET_UP_CHECK{{"Did the worktree set-up succeed?"}}
+  Q_CHOICE_WORKTREE_SET_UP_CHECK_Y["Yes"]
+  Q_CHOICE_WORKTREE_SET_UP_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_WORKTREE_SET_UP_CHECK_STOP","enabled":true}
+  B_WORKTREE_SET_UP_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_VENV_CHECK","enabled":true,"note":"call: ../library/venvCheck.mmd"}
+  B_CALL_VENV_CHECK["venv check"]
+  %% ==props==: {"blockId":"Q_VENV_CHECK","enabled":true}
+  Q_VENV_CHECK{{"Does the repo have a #96;.venv#96; folder?"}}
+  Q_CHOICE_VENV_CHECK_Y["Yes"]
+  Q_CHOICE_VENV_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_CHAT_POOL_CHECK","enabled":true,"note":"call: ../library/chatPoolCheck.mmd"}
+  B_CALL_CHAT_POOL_CHECK["chat pool check"]
+  %% ==props==: {"blockId":"Q_CHAT_POOL_CHECK","enabled":true}
+  Q_CHAT_POOL_CHECK{{"Is the workers value #96;chatPool#96;?"}}
+  Q_CHOICE_CHAT_POOL_CHECK_Y["Yes"]
+  Q_CHOICE_CHAT_POOL_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_LIVE_CHATS_CHECK","enabled":true,"note":"call: ../library/liveChatsCheck.mmd"}
+  B_CALL_LIVE_CHATS_CHECK["live chats check"]
+  %% ==props==: {"blockId":"Q_LIVE_CHATS_CHECK","enabled":true}
+  Q_LIVE_CHATS_CHECK{{"(chatPool only) Are all N helper chats live?"}}
+  Q_CHOICE_LIVE_CHATS_CHECK_Y["Yes"]
+  Q_CHOICE_LIVE_CHATS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_JOB_SUBAGENTS_CHECK","enabled":true,"note":"call: ../library/jobSubagentsCheck.mmd"}
+  B_CALL_JOB_SUBAGENTS_CHECK["job subagents check"]
+  %% ==props==: {"blockId":"Q_JOB_SUBAGENTS_CHECK","enabled":true}
+  Q_JOB_SUBAGENTS_CHECK{{"Is the workers value #96;jobSubagents#96;?"}}
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_PARSE_FAULT_CHECK","enabled":true,"note":"call: ../library/parseFaultCheck.mmd"}
+  B_CALL_PARSE_FAULT_CHECK["parse fault check"]
+  %% ==props==: {"blockId":"Q_PARSE_FAULT_CHECK","enabled":true}
+  Q_PARSE_FAULT_CHECK{{"Is there a file that does not parse?"}}
+  Q_CHOICE_PARSE_FAULT_CHECK_Y["Yes"]
+  Q_CHOICE_PARSE_FAULT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_PARSE_REPAIR_CHECK","enabled":true,"note":"call: ../library/parseRepairCheck.mmd"}
+  B_CALL_PARSE_REPAIR_CHECK["parse repair check"]
+  %% ==props==: {"blockId":"Q_PARSE_REPAIR_CHECK","enabled":true}
+  Q_PARSE_REPAIR_CHECK{{"Did the parse repair end in the normal way?"}}
+  Q_CHOICE_PARSE_REPAIR_CHECK_Y["Yes"]
+  Q_CHOICE_PARSE_REPAIR_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_PARSE_REPAIR_CHECK_STOP","enabled":true}
+  B_PARSE_REPAIR_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_ROUND_LIMIT_CHECK","enabled":true,"note":"call: ../library/roundLimitCheck.mmd"}
+  B_CALL_ROUND_LIMIT_CHECK["round limit check"]
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT_CHECK","enabled":true}
+  Q_ROUND_LIMIT_CHECK{{"Did the run reach the round limit (20 rounds)?"}}
+  Q_CHOICE_ROUND_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_ROUND_LIMIT_CHECK_STOP","enabled":true}
+  B_ROUND_LIMIT_CHECK_STOP["stop: round limit"]
+  %% ==props==: {"blockId":"B_CALL_DEBT_IN_LOG_CHECK","enabled":true,"note":"call: ../library/debtInLogCheck.mmd"}
+  B_CALL_DEBT_IN_LOG_CHECK["debt in log check"]
+  %% ==props==: {"blockId":"Q_DEBT_IN_LOG_CHECK","enabled":true}
+  Q_DEBT_IN_LOG_CHECK{{"Is there debt in the log?"}}
+  Q_CHOICE_DEBT_IN_LOG_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_IN_LOG_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_SEEN_DEBT_CHECK","enabled":true,"note":"call: ../library/seenDebtCheck.mmd"}
+  B_CALL_SEEN_DEBT_CHECK["seen debt check"]
+  %% ==props==: {"blockId":"Q_SEEN_DEBT_CHECK","enabled":true}
+  Q_SEEN_DEBT_CHECK{{"Was this debt seen in an earlier round?"}}
+  Q_CHOICE_SEEN_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_SEEN_DEBT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_RETRIED_DEBT_CHECK","enabled":true,"note":"call: ../library/retriedDebtCheck.mmd"}
+  B_CALL_RETRIED_DEBT_CHECK["retried debt check"]
+  %% ==props==: {"blockId":"Q_RETRIED_DEBT_CHECK","enabled":true}
+  Q_RETRIED_DEBT_CHECK{{"Did an earlier round already try this debt one more time?"}}
+  Q_CHOICE_RETRIED_DEBT_CHECK_Y["Yes"]
+  Q_CHOICE_RETRIED_DEBT_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_DEBT_THIS_ROUND","enabled":true}
+  Q_DEBT_THIS_ROUND{{"Is there debt in the log?"}}
+  Q_CHOICE_DEBT_THIS_ROUND_Y["Yes"]
+  Q_CHOICE_DEBT_THIS_ROUND_N["No"]
+  %% ==props==: {"blockId":"B_CALL_START_GROUP_CHECK","enabled":true,"note":"call: ../library/startGroupCheck.mmd"}
+  B_CALL_START_GROUP_CHECK["start group check"]
+  %% ==props==: {"blockId":"Q_START_GROUP_CHECK","enabled":true}
+  Q_START_GROUP_CHECK{{"Is the start group file-level?"}}
+  Q_CHOICE_START_GROUP_CHECK_Y["Yes"]
+  Q_CHOICE_START_GROUP_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_DEBT_CHECK_1","enabled":true,"note":"call: ../library/fileDebtCheck.mmd"}
+  B_CALL_FILE_DEBT_CHECK_1["file debt check"]
+  %% ==props==: {"blockId":"Q_FILE_DEBT_CHECK_1","enabled":true}
+  Q_FILE_DEBT_CHECK_1{{"Is there file-level debt?"}}
+  Q_CHOICE_FILE_DEBT_CHECK_1_Y["Yes"]
+  Q_CHOICE_FILE_DEBT_CHECK_1_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_DEBT_CHECK_1","enabled":true,"note":"call: ../library/functionDebtCheck.mmd"}
+  B_CALL_FUNCTION_DEBT_CHECK_1["function debt check"]
+  %% ==props==: {"blockId":"Q_FUNCTION_DEBT_CHECK_1","enabled":true}
+  Q_FUNCTION_DEBT_CHECK_1{{"Is there function-level debt?"}}
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y["Yes"]
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FUNCTION_DEBT_CHECK_2","enabled":true,"note":"call: ../library/functionDebtCheck.mmd"}
+  B_CALL_FUNCTION_DEBT_CHECK_2["function debt check"]
+  %% ==props==: {"blockId":"Q_FUNCTION_DEBT_CHECK_2","enabled":true}
+  Q_FUNCTION_DEBT_CHECK_2{{"Is there function-level debt?"}}
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y["Yes"]
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_DEBT_CHECK_2","enabled":true,"note":"call: ../library/fileDebtCheck.mmd"}
+  B_CALL_FILE_DEBT_CHECK_2["file debt check"]
+  %% ==props==: {"blockId":"Q_FILE_DEBT_CHECK_2","enabled":true}
+  Q_FILE_DEBT_CHECK_2{{"Is there file-level debt?"}}
+  Q_CHOICE_FILE_DEBT_CHECK_2_Y["Yes"]
+  Q_CHOICE_FILE_DEBT_CHECK_2_N["No"]
+  %% ==props==: {"blockId":"B_TAKE_NEXT_DEBT_TYPE","enabled":true}
+  B_TAKE_NEXT_DEBT_TYPE["take the next debt type of this group"]
+  %% ==props==: {"blockId":"B_CALL_REFUSED_RENAME_CHECK","enabled":true,"note":"call: ../library/refusedRenameCheck.mmd"}
+  B_CALL_REFUSED_RENAME_CHECK["refused rename check"]
+  %% ==props==: {"blockId":"Q_REFUSED_RENAME_CHECK","enabled":true}
+  Q_REFUSED_RENAME_CHECK{{"(fileName) Did the script refuse a file rename?"}}
+  Q_CHOICE_REFUSED_RENAME_CHECK_Y["Yes"]
+  Q_CHOICE_REFUSED_RENAME_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_LONG_FILE_LEFT_CHECK","enabled":true,"note":"call: ../library/longFileLeftCheck.mmd"}
+  B_CALL_LONG_FILE_LEFT_CHECK["long file left check"]
+  %% ==props==: {"blockId":"Q_LONG_FILE_LEFT_CHECK","enabled":true}
+  Q_LONG_FILE_LEFT_CHECK{{"(longFile) Did the script leave a long file?"}}
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_Y["Yes"]
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_DEBT_OF_TYPE_CHECK","enabled":true,"note":"call: ../library/debtOfTypeCheck.mmd"}
+  B_CALL_DEBT_OF_TYPE_CHECK["debt of type check"]
+  %% ==props==: {"blockId":"Q_DEBT_OF_TYPE_CHECK","enabled":true}
+  Q_DEBT_OF_TYPE_CHECK{{"Is there debt of this #96;type#96;?"}}
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_CHAT_POOL_VALUE","enabled":true}
+  Q_CHAT_POOL_VALUE{{"Is the workers value chatPool?"}}
+  Q_CHOICE_CHAT_POOL_VALUE_Y["Yes"]
+  Q_CHOICE_CHAT_POOL_VALUE_N["No"]
+  %% ==props==: {"blockId":"Q_JOB_SUBAGENTS_VALUE","enabled":true}
+  Q_JOB_SUBAGENTS_VALUE{{"Is the workers value jobSubagents?"}}
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_Y["Yes"]
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_N["No"]
+  %% ==props==: {"blockId":"B_JOB_SUBAGENTS_LOOP","enabled":true}
+  B_JOB_SUBAGENTS_LOOP["jobSubagents: not built"]
+  %% ==props==: {"blockId":"B_BATCH_SUBAGENTS_LOOP","enabled":true}
+  B_BATCH_SUBAGENTS_LOOP["batchSubagents: not built"]
+  %% ==props==: {"blockId":"B_CALL_POOL_PASS_LIMIT_CHECK","enabled":true,"note":"call: ../library/poolPassLimitCheck.mmd"}
+  B_CALL_POOL_PASS_LIMIT_CHECK["pool pass limit check"]
+  %% ==props==: {"blockId":"Q_POOL_PASS_LIMIT_CHECK","enabled":true}
+  Q_POOL_PASS_LIMIT_CHECK{{"Did the pool reach this question 1000 times?"}}
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_POOL_PASS_LIMIT_CHECK_STOP","enabled":true}
+  B_POOL_PASS_LIMIT_CHECK_STOP["stop, too many passes"]
+  %% ==props==: {"blockId":"B_CALL_IDLE_HELPER_CHECK","enabled":true,"note":"call: ../library/idleHelperCheck.mmd"}
+  B_CALL_IDLE_HELPER_CHECK["idle helper check"]
+  %% ==props==: {"blockId":"Q_IDLE_HELPER_CHECK","enabled":true}
+  Q_IDLE_HELPER_CHECK{{"Is there an idle helper place?"}}
+  Q_CHOICE_IDLE_HELPER_CHECK_Y["Yes"]
+  Q_CHOICE_IDLE_HELPER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_QUEUED_WORK_CHECK","enabled":true,"note":"call: ../library/queuedWorkCheck.mmd"}
+  B_CALL_QUEUED_WORK_CHECK["queued work check"]
+  %% ==props==: {"blockId":"Q_QUEUED_WORK_CHECK","enabled":true}
+  Q_QUEUED_WORK_CHECK{{"Is there work in the queue that shares no file with an open job?"}}
+  Q_CHOICE_QUEUED_WORK_CHECK_Y["Yes"]
+  Q_CHOICE_QUEUED_WORK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_JOB_PASSED_CHECK","enabled":true,"note":"call: ../library/jobPassedCheck.mmd"}
+  B_CALL_JOB_PASSED_CHECK["job passed check"]
+  %% ==props==: {"blockId":"Q_JOB_PASSED_CHECK","enabled":true}
+  Q_JOB_PASSED_CHECK{{"(in the helper chat) Did the job pass the check?"}}
+  Q_CHOICE_JOB_PASSED_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_PASSED_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_JOB_FAIL_LIMIT_CHECK","enabled":true,"note":"call: ../library/jobFailLimitCheck.mmd"}
+  B_CALL_JOB_FAIL_LIMIT_CHECK["job fail limit check"]
+  %% ==props==: {"blockId":"Q_JOB_FAIL_LIMIT_CHECK","enabled":true}
+  Q_JOB_FAIL_LIMIT_CHECK{{"(in the helper chat) Did the job fail the check 3 times?"}}
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_BUSY_HELPER_CHECK","enabled":true,"note":"call: ../library/busyHelperCheck.mmd"}
+  B_CALL_BUSY_HELPER_CHECK["busy helper check"]
+  %% ==props==: {"blockId":"Q_BUSY_HELPER_CHECK","enabled":true}
+  Q_BUSY_HELPER_CHECK{{"Is a helper still busy?"}}
+  Q_CHOICE_BUSY_HELPER_CHECK_Y["Yes"]
+  Q_CHOICE_BUSY_HELPER_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_EXIT_STATE_CHECK","enabled":true,"note":"call: ../library/exitStateCheck.mmd"}
+  B_CALL_EXIT_STATE_CHECK["exit state check"]
+  %% ==props==: {"blockId":"Q_EXIT_STATE_CHECK","enabled":true}
+  Q_EXIT_STATE_CHECK{{"Did a helper chat stay in its exit state for 300 s?"}}
+  Q_CHOICE_EXIT_STATE_CHECK_Y["Yes"]
+  Q_CHOICE_EXIT_STATE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_CONTEXT_VALUE_CHECK","enabled":true,"note":"call: ../library/contextValueCheck.mmd"}
+  B_CALL_CONTEXT_VALUE_CHECK["context value check"]
+  %% ==props==: {"blockId":"Q_CONTEXT_VALUE_CHECK","enabled":true}
+  Q_CONTEXT_VALUE_CHECK{{"Did a helper chat send no context value for 300 s?"}}
+  Q_CHOICE_CONTEXT_VALUE_CHECK_Y["Yes"]
+  Q_CHOICE_CONTEXT_VALUE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_RUN_FILE_CHECK","enabled":true,"note":"call: ../library/runFileCheck.mmd"}
+  B_CALL_RUN_FILE_CHECK["run file check"]
+  %% ==props==: {"blockId":"Q_RUN_FILE_CHECK","enabled":true}
+  Q_RUN_FILE_CHECK{{"Does a job have no run file 300 s after its send?"}}
+  Q_CHOICE_RUN_FILE_CHECK_Y["Yes"]
+  Q_CHOICE_RUN_FILE_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_WORKERS_END_CHECK","enabled":true,"note":"call: ../library/workersEndCheck.mmd"}
+  B_CALL_WORKERS_END_CHECK["workers end check"]
+  %% ==props==: {"blockId":"Q_WORKERS_END_CHECK","enabled":true}
+  Q_WORKERS_END_CHECK{{"Did the workers end in the normal way?"}}
+  Q_CHOICE_WORKERS_END_CHECK_Y["Yes"]
+  Q_CHOICE_WORKERS_END_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_WORKERS_END_CHECK_STOP","enabled":true}
+  B_WORKERS_END_CHECK_STOP["exit stopped"]
+  %% ==props==: {"blockId":"Q_DEBT_TYPE_LEFT","enabled":true}
+  Q_DEBT_TYPE_LEFT{{"Is a debt type left in this group?"}}
+  Q_CHOICE_DEBT_TYPE_LEFT_Y["Yes"]
+  Q_CHOICE_DEBT_TYPE_LEFT_N["No"]
+  %% ==props==: {"blockId":"Q_OTHER_GROUP_LEFT","enabled":true}
+  Q_OTHER_GROUP_LEFT{{"Was this group the start group?"}}
+  Q_CHOICE_OTHER_GROUP_LEFT_Y["Yes"]
+  Q_CHOICE_OTHER_GROUP_LEFT_N["No"]
+  %% ==props==: {"blockId":"Q_OTHER_GROUP_LEVEL","enabled":true}
+  Q_OTHER_GROUP_LEVEL{{"Is the start group file-level?"}}
+  Q_CHOICE_OTHER_GROUP_LEVEL_Y["Yes"]
+  Q_CHOICE_OTHER_GROUP_LEVEL_N["No"]
+  %% ==props==: {"blockId":"B_CALL_FILE_STEP_RAN_CHECK","enabled":true,"note":"call: ../library/fileStepRanCheck.mmd"}
+  B_CALL_FILE_STEP_RAN_CHECK["file step ran check"]
+  %% ==props==: {"blockId":"Q_FILE_STEP_RAN_CHECK","enabled":true}
+  Q_FILE_STEP_RAN_CHECK{{"Did a file-level step run?"}}
+  Q_CHOICE_FILE_STEP_RAN_CHECK_Y["Yes"]
+  Q_CHOICE_FILE_STEP_RAN_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_TESTS_AFTER_FILE_WORK_CHECK","enabled":true,"note":"call: ../library/testsAfterFileWorkCheck.mmd"}
+  B_CALL_TESTS_AFTER_FILE_WORK_CHECK["tests after file work check"]
+  %% ==props==: {"blockId":"Q_TESTS_AFTER_FILE_WORK_CHECK","enabled":true}
+  Q_TESTS_AFTER_FILE_WORK_CHECK{{"Do the tests pass after the file work?"}}
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y["Yes"]
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_DEBT_CLEARING_CHECK","enabled":true,"note":"call: ../library/debtClearingCheck.mmd"}
+  B_CALL_DEBT_CLEARING_CHECK["debt clearing check"]
+  %% ==props==: {"blockId":"Q_DEBT_CLEARING_CHECK","enabled":true}
+  Q_DEBT_CLEARING_CHECK{{"Did the debt clearing end in the normal way?"}}
+  Q_CHOICE_DEBT_CLEARING_CHECK_Y["Yes"]
+  Q_CHOICE_DEBT_CLEARING_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_DEBT_CLEARING_CHECK_STOP","enabled":true}
+  B_DEBT_CLEARING_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_ALL_TESTS_CHECK","enabled":true,"note":"call: ../library/allTestsCheck.mmd"}
+  B_CALL_ALL_TESTS_CHECK["all tests check"]
+  %% ==props==: {"blockId":"Q_ALL_TESTS_CHECK","enabled":true}
+  Q_ALL_TESTS_CHECK{{"Do all tests pass?"}}
+  Q_CHOICE_ALL_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_ALL_TESTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_TEST_TRY_LIMIT_CHECK","enabled":true,"note":"call: ../library/testTryLimitCheck.mmd"}
+  B_CALL_TEST_TRY_LIMIT_CHECK["test try limit check"]
+  %% ==props==: {"blockId":"Q_TEST_TRY_LIMIT_CHECK","enabled":true}
+  Q_TEST_TRY_LIMIT_CHECK{{"Did the run use all 20 tries to repair tests?"}}
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y["Yes"]
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TEST_TRY_LIMIT_CHECK_STOP","enabled":true}
+  B_TEST_TRY_LIMIT_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SAME_FAILURES_CHECK","enabled":true,"note":"call: ../library/sameFailuresCheck.mmd"}
+  B_CALL_SAME_FAILURES_CHECK["same failures check"]
+  %% ==props==: {"blockId":"Q_SAME_FAILURES_CHECK","enabled":true}
+  Q_SAME_FAILURES_CHECK{{"Do the same tests fail as in an earlier round?"}}
+  Q_CHOICE_SAME_FAILURES_CHECK_Y["Yes"]
+  Q_CHOICE_SAME_FAILURES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SAME_FAILURES_CHECK_STOP","enabled":true}
+  B_SAME_FAILURES_CHECK_STOP["stop, tests are stuck"]
+  %% ==props==: {"blockId":"B_CALL_TEST_REPAIR_CHECK","enabled":true,"note":"call: ../library/testRepairCheck.mmd"}
+  B_CALL_TEST_REPAIR_CHECK["test repair check"]
+  %% ==props==: {"blockId":"Q_TEST_REPAIR_CHECK","enabled":true}
+  Q_TEST_REPAIR_CHECK{{"Did the test repair end in the normal way?"}}
+  Q_CHOICE_TEST_REPAIR_CHECK_Y["Yes"]
+  Q_CHOICE_TEST_REPAIR_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_TEST_REPAIR_CHECK_STOP","enabled":true}
+  B_TEST_REPAIR_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_FAILING_TESTS_CHECK","enabled":true,"note":"call: ../library/failingTestsCheck.mmd"}
+  B_CALL_FAILING_TESTS_CHECK["failing tests check"]
+  %% ==props==: {"blockId":"Q_FAILING_TESTS_CHECK","enabled":true}
+  Q_FAILING_TESTS_CHECK{{"Do the failing tests pass now?"}}
+  Q_CHOICE_FAILING_TESTS_CHECK_Y["Yes"]
+  Q_CHOICE_FAILING_TESTS_CHECK_N["No"]
+  %% ==props==: {"blockId":"Q_MORE_ROUNDS","enabled":true}
+  Q_MORE_ROUNDS{{"Was there debt in this round?"}}
+  Q_CHOICE_MORE_ROUNDS_Y["Yes"]
+  Q_CHOICE_MORE_ROUNDS_N["No"]
+  %% ==props==: {"blockId":"B_CALL_ATTENTION_LIST_CHECK","enabled":true,"note":"call: ../library/attentionListCheck.mmd"}
+  B_CALL_ATTENTION_LIST_CHECK["attention list check"]
+  %% ==props==: {"blockId":"Q_ATTENTION_LIST_CHECK","enabled":true}
+  Q_ATTENTION_LIST_CHECK{{"Is the needsAttention list empty?"}}
+  Q_CHOICE_ATTENTION_LIST_CHECK_Y["Yes"]
+  Q_CHOICE_ATTENTION_LIST_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_RUN_MARK_CHECK","enabled":true,"note":"call: ../library/runMarkCheck.mmd"}
+  B_CALL_RUN_MARK_CHECK["run mark check"]
+  %% ==props==: {"blockId":"Q_RUN_MARK_CHECK","enabled":true}
+  Q_RUN_MARK_CHECK{{"Does the run session have the #96;@debt_run#96; mark?"}}
+  Q_CHOICE_RUN_MARK_CHECK_Y["Yes"]
+  Q_CHOICE_RUN_MARK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_LEFTOVER_CHAT_CHECK","enabled":true,"note":"call: ../library/leftoverChatCheck.mmd"}
+  B_CALL_LEFTOVER_CHAT_CHECK["leftover chat check"]
+  %% ==props==: {"blockId":"Q_LEFTOVER_CHAT_CHECK","enabled":true}
+  Q_LEFTOVER_CHAT_CHECK{{"Does the session hold a leftover helper chat?"}}
+  Q_CHOICE_LEFTOVER_CHAT_CHECK_Y["Yes"]
+  Q_CHOICE_LEFTOVER_CHAT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_MERGE_PICK_CHECK","enabled":true,"note":"call: ../library/mergePickCheck.mmd"}
+  B_CALL_MERGE_PICK_CHECK["merge pick check"]
+  %% ==props==: {"blockId":"Q_MERGE_PICK_CHECK","enabled":true}
+  Q_MERGE_PICK_CHECK{{"Does the user pick merge?"}}
+  Q_CHOICE_MERGE_PICK_CHECK_Y["Yes"]
+  Q_CHOICE_MERGE_PICK_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_SOURCE_BRANCH_CHECK","enabled":true,"note":"call: ../library/sourceBranchCheck.mmd"}
+  B_CALL_SOURCE_BRANCH_CHECK["source branch check"]
+  %% ==props==: {"blockId":"Q_SOURCE_BRANCH_CHECK","enabled":true}
+  Q_SOURCE_BRANCH_CHECK{{"Is the source repo on the same branch as at the start?"}}
+  Q_CHOICE_SOURCE_BRANCH_CHECK_Y["Yes"]
+  Q_CHOICE_SOURCE_BRANCH_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SOURCE_BRANCH_CHECK_STOP","enabled":true}
+  B_SOURCE_BRANCH_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SOURCE_CHANGES_CHECK","enabled":true,"note":"call: ../library/sourceChangesCheck.mmd"}
+  B_CALL_SOURCE_CHANGES_CHECK["source changes check"]
+  %% ==props==: {"blockId":"Q_SOURCE_CHANGES_CHECK","enabled":true}
+  Q_SOURCE_CHANGES_CHECK{{"Does the source repo have changed tracked files?"}}
+  Q_CHOICE_SOURCE_CHANGES_CHECK_Y["Yes"]
+  Q_CHOICE_SOURCE_CHANGES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SOURCE_CHANGES_CHECK_STOP","enabled":true}
+  B_SOURCE_CHANGES_CHECK_STOP["stop"]
+  %% ==props==: {"blockId":"B_CALL_SUBMODULE_CHANGES_CHECK","enabled":true,"note":"call: ../library/submoduleChangesCheck.mmd"}
+  B_CALL_SUBMODULE_CHANGES_CHECK["submodule changes check"]
+  %% ==props==: {"blockId":"Q_SUBMODULE_CHANGES_CHECK","enabled":true}
+  Q_SUBMODULE_CHANGES_CHECK{{"Does a submodule have changes?"}}
+  Q_CHOICE_SUBMODULE_CHANGES_CHECK_Y["Yes"]
+  Q_CHOICE_SUBMODULE_CHANGES_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_SUBMODULE_CHANGES_CHECK_STOP","enabled":true}
+  B_SUBMODULE_CHANGES_CHECK_STOP["stop and name each one"]
+  %% ==props==: {"blockId":"B_CALL_COMMIT_NEEDED_CHECK","enabled":true,"note":"call: ../library/commitNeededCheck.mmd"}
+  B_CALL_COMMIT_NEEDED_CHECK["commit needed check"]
+  %% ==props==: {"blockId":"Q_COMMIT_NEEDED_CHECK","enabled":true}
+  Q_COMMIT_NEEDED_CHECK{{"Does the worktree have something to commit?"}}
+  Q_CHOICE_COMMIT_NEEDED_CHECK_Y["Yes"]
+  Q_CHOICE_COMMIT_NEEDED_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_NEW_COMMITS_CHECK","enabled":true,"note":"call: ../library/newCommitsCheck.mmd"}
+  B_CALL_NEW_COMMITS_CHECK["new commits check"]
+  %% ==props==: {"blockId":"Q_NEW_COMMITS_CHECK","enabled":true}
+  Q_NEW_COMMITS_CHECK{{"Does the worktree branch hold commits that the source branch does not?"}}
+  Q_CHOICE_NEW_COMMITS_CHECK_Y["Yes"]
+  Q_CHOICE_NEW_COMMITS_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_CALL_MERGE_CONFLICT_CHECK","enabled":true,"note":"call: ../library/mergeConflictCheck.mmd"}
+  B_CALL_MERGE_CONFLICT_CHECK["merge conflict check"]
+  %% ==props==: {"blockId":"Q_MERGE_CONFLICT_CHECK","enabled":true}
+  Q_MERGE_CONFLICT_CHECK{{"Did the merge (--no-ff) have a conflict?"}}
+  Q_CHOICE_MERGE_CONFLICT_CHECK_Y["Yes"]
+  Q_CHOICE_MERGE_CONFLICT_CHECK_N["No"]
+  %% ==props==: {"blockId":"B_MERGE_CONFLICT_CHECK_STOP","enabled":true}
+  B_MERGE_CONFLICT_CHECK_STOP["stop and leave the conflict in the source repo"]
+  B_ENTER["Enter"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_CALL_TOP_FOLDER_CHECK
+  B_CALL_TOP_FOLDER_CHECK --> Q_TOP_FOLDER_CHECK
+  Q_TOP_FOLDER_CHECK --> Q_CHOICE_TOP_FOLDER_CHECK_Y
+  Q_TOP_FOLDER_CHECK --> Q_CHOICE_TOP_FOLDER_CHECK_N
+  Q_CHOICE_TOP_FOLDER_CHECK_Y --> B_CALL_BRANCH_CHECK
+  Q_CHOICE_TOP_FOLDER_CHECK_N --> B_TOP_FOLDER_CHECK_STOP
+  B_CALL_BRANCH_CHECK --> Q_BRANCH_CHECK
+  Q_BRANCH_CHECK --> Q_CHOICE_BRANCH_CHECK_Y
+  Q_BRANCH_CHECK --> Q_CHOICE_BRANCH_CHECK_N
+  Q_CHOICE_BRANCH_CHECK_Y --> B_CALL_CHANGED_FILES_CHECK
+  Q_CHOICE_BRANCH_CHECK_N --> B_BRANCH_CHECK_STOP
+  B_CALL_CHANGED_FILES_CHECK --> Q_CHANGED_FILES_CHECK
+  Q_CHANGED_FILES_CHECK --> Q_CHOICE_CHANGED_FILES_CHECK_Y
+  Q_CHANGED_FILES_CHECK --> Q_CHOICE_CHANGED_FILES_CHECK_N
+  Q_CHOICE_CHANGED_FILES_CHECK_Y --> B_CHANGED_FILES_CHECK_STOP
+  Q_CHOICE_CHANGED_FILES_CHECK_N --> B_CALL_WALK_RUNNING_CHECK
+  B_CALL_WALK_RUNNING_CHECK --> Q_WALK_RUNNING_CHECK
+  Q_WALK_RUNNING_CHECK --> Q_CHOICE_WALK_RUNNING_CHECK_Y
+  Q_WALK_RUNNING_CHECK --> Q_CHOICE_WALK_RUNNING_CHECK_N
+  Q_CHOICE_WALK_RUNNING_CHECK_Y --> B_WALK_RUNNING_CHECK_STOP
+  Q_CHOICE_WALK_RUNNING_CHECK_N --> B_CALL_SESSION_EXISTS_CHECK
+  B_CALL_SESSION_EXISTS_CHECK --> Q_SESSION_EXISTS_CHECK
+  Q_SESSION_EXISTS_CHECK --> Q_CHOICE_SESSION_EXISTS_CHECK_Y
+  Q_SESSION_EXISTS_CHECK --> Q_CHOICE_SESSION_EXISTS_CHECK_N
+  Q_CHOICE_SESSION_EXISTS_CHECK_Y --> B_SESSION_EXISTS_CHECK_STOP
+  Q_CHOICE_SESSION_EXISTS_CHECK_N --> B_CALL_WORKTREE_EXISTS_CHECK
+  B_CALL_WORKTREE_EXISTS_CHECK --> Q_WORKTREE_EXISTS_CHECK
+  Q_WORKTREE_EXISTS_CHECK --> Q_CHOICE_WORKTREE_EXISTS_CHECK_Y
+  Q_WORKTREE_EXISTS_CHECK --> Q_CHOICE_WORKTREE_EXISTS_CHECK_N
+  Q_CHOICE_WORKTREE_EXISTS_CHECK_Y --> B_CALL_CHAT_POOL_CHECK
+  Q_CHOICE_WORKTREE_EXISTS_CHECK_N --> B_CALL_WORKTREE_SET_UP_CHECK
+  B_CALL_WORKTREE_SET_UP_CHECK --> Q_WORKTREE_SET_UP_CHECK
+  Q_WORKTREE_SET_UP_CHECK --> Q_CHOICE_WORKTREE_SET_UP_CHECK_Y
+  Q_WORKTREE_SET_UP_CHECK --> Q_CHOICE_WORKTREE_SET_UP_CHECK_N
+  Q_CHOICE_WORKTREE_SET_UP_CHECK_Y --> B_CALL_VENV_CHECK
+  Q_CHOICE_WORKTREE_SET_UP_CHECK_N --> B_WORKTREE_SET_UP_CHECK_STOP
+  B_CALL_VENV_CHECK --> Q_VENV_CHECK
+  Q_VENV_CHECK --> Q_CHOICE_VENV_CHECK_Y
+  Q_VENV_CHECK --> Q_CHOICE_VENV_CHECK_N
+  Q_CHOICE_VENV_CHECK_Y --> B_CALL_CHAT_POOL_CHECK
+  Q_CHOICE_VENV_CHECK_N --> B_CALL_CHAT_POOL_CHECK
+  B_CALL_CHAT_POOL_CHECK --> Q_CHAT_POOL_CHECK
+  Q_CHAT_POOL_CHECK --> Q_CHOICE_CHAT_POOL_CHECK_Y
+  Q_CHAT_POOL_CHECK --> Q_CHOICE_CHAT_POOL_CHECK_N
+  Q_CHOICE_CHAT_POOL_CHECK_Y --> B_CALL_LIVE_CHATS_CHECK
+  Q_CHOICE_CHAT_POOL_CHECK_N --> B_CALL_JOB_SUBAGENTS_CHECK
+  B_CALL_LIVE_CHATS_CHECK --> Q_LIVE_CHATS_CHECK
+  Q_LIVE_CHATS_CHECK --> Q_CHOICE_LIVE_CHATS_CHECK_Y
+  Q_LIVE_CHATS_CHECK --> Q_CHOICE_LIVE_CHATS_CHECK_N
+  Q_CHOICE_LIVE_CHATS_CHECK_Y --> B_CALL_PARSE_FAULT_CHECK
+  Q_CHOICE_LIVE_CHATS_CHECK_N --> B_CALL_PARSE_FAULT_CHECK
+  B_CALL_JOB_SUBAGENTS_CHECK --> Q_JOB_SUBAGENTS_CHECK
+  Q_JOB_SUBAGENTS_CHECK --> Q_CHOICE_JOB_SUBAGENTS_CHECK_Y
+  Q_JOB_SUBAGENTS_CHECK --> Q_CHOICE_JOB_SUBAGENTS_CHECK_N
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_Y --> B_CALL_PARSE_FAULT_CHECK
+  Q_CHOICE_JOB_SUBAGENTS_CHECK_N --> B_CALL_PARSE_FAULT_CHECK
+  B_CALL_PARSE_FAULT_CHECK --> Q_PARSE_FAULT_CHECK
+  Q_PARSE_FAULT_CHECK --> Q_CHOICE_PARSE_FAULT_CHECK_Y
+  Q_PARSE_FAULT_CHECK --> Q_CHOICE_PARSE_FAULT_CHECK_N
+  Q_CHOICE_PARSE_FAULT_CHECK_Y --> B_CALL_PARSE_REPAIR_CHECK
+  Q_CHOICE_PARSE_FAULT_CHECK_N --> B_CALL_ROUND_LIMIT_CHECK
+  B_CALL_PARSE_REPAIR_CHECK --> Q_PARSE_REPAIR_CHECK
+  Q_PARSE_REPAIR_CHECK --> Q_CHOICE_PARSE_REPAIR_CHECK_Y
+  Q_PARSE_REPAIR_CHECK --> Q_CHOICE_PARSE_REPAIR_CHECK_N
+  Q_CHOICE_PARSE_REPAIR_CHECK_Y --> B_CALL_ROUND_LIMIT_CHECK
+  Q_CHOICE_PARSE_REPAIR_CHECK_N --> B_PARSE_REPAIR_CHECK_STOP
+  B_CALL_ROUND_LIMIT_CHECK --> Q_ROUND_LIMIT_CHECK
+  Q_ROUND_LIMIT_CHECK --> Q_CHOICE_ROUND_LIMIT_CHECK_Y
+  Q_ROUND_LIMIT_CHECK --> Q_CHOICE_ROUND_LIMIT_CHECK_N
+  Q_CHOICE_ROUND_LIMIT_CHECK_Y --> B_ROUND_LIMIT_CHECK_STOP
+  Q_CHOICE_ROUND_LIMIT_CHECK_N --> B_CALL_DEBT_IN_LOG_CHECK
+  B_CALL_DEBT_IN_LOG_CHECK --> Q_DEBT_IN_LOG_CHECK
+  Q_DEBT_IN_LOG_CHECK --> Q_CHOICE_DEBT_IN_LOG_CHECK_Y
+  Q_DEBT_IN_LOG_CHECK --> Q_CHOICE_DEBT_IN_LOG_CHECK_N
+  Q_CHOICE_DEBT_IN_LOG_CHECK_Y --> B_CALL_SEEN_DEBT_CHECK
+  Q_CHOICE_DEBT_IN_LOG_CHECK_N --> Q_DEBT_THIS_ROUND
+  B_CALL_SEEN_DEBT_CHECK --> Q_SEEN_DEBT_CHECK
+  Q_SEEN_DEBT_CHECK --> Q_CHOICE_SEEN_DEBT_CHECK_Y
+  Q_SEEN_DEBT_CHECK --> Q_CHOICE_SEEN_DEBT_CHECK_N
+  Q_CHOICE_SEEN_DEBT_CHECK_Y --> B_CALL_RETRIED_DEBT_CHECK
+  Q_CHOICE_SEEN_DEBT_CHECK_N --> Q_DEBT_THIS_ROUND
+  B_CALL_RETRIED_DEBT_CHECK --> Q_RETRIED_DEBT_CHECK
+  Q_RETRIED_DEBT_CHECK --> Q_CHOICE_RETRIED_DEBT_CHECK_Y
+  Q_RETRIED_DEBT_CHECK --> Q_CHOICE_RETRIED_DEBT_CHECK_N
+  Q_CHOICE_RETRIED_DEBT_CHECK_Y --> Q_DEBT_THIS_ROUND
+  Q_CHOICE_RETRIED_DEBT_CHECK_N --> Q_DEBT_THIS_ROUND
+  Q_DEBT_THIS_ROUND --> Q_CHOICE_DEBT_THIS_ROUND_Y
+  Q_DEBT_THIS_ROUND --> Q_CHOICE_DEBT_THIS_ROUND_N
+  Q_CHOICE_DEBT_THIS_ROUND_Y --> B_CALL_START_GROUP_CHECK
+  Q_CHOICE_DEBT_THIS_ROUND_N --> B_CALL_ALL_TESTS_CHECK
+  B_CALL_START_GROUP_CHECK --> Q_START_GROUP_CHECK
+  Q_START_GROUP_CHECK --> Q_CHOICE_START_GROUP_CHECK_Y
+  Q_START_GROUP_CHECK --> Q_CHOICE_START_GROUP_CHECK_N
+  Q_CHOICE_START_GROUP_CHECK_Y --> B_CALL_FILE_DEBT_CHECK_1
+  Q_CHOICE_START_GROUP_CHECK_N --> B_CALL_FUNCTION_DEBT_CHECK_2
+  B_CALL_FILE_DEBT_CHECK_1 --> Q_FILE_DEBT_CHECK_1
+  Q_FILE_DEBT_CHECK_1 --> Q_CHOICE_FILE_DEBT_CHECK_1_Y
+  Q_FILE_DEBT_CHECK_1 --> Q_CHOICE_FILE_DEBT_CHECK_1_N
+  Q_CHOICE_FILE_DEBT_CHECK_1_Y --> B_TAKE_NEXT_DEBT_TYPE
+  Q_CHOICE_FILE_DEBT_CHECK_1_N --> B_CALL_FUNCTION_DEBT_CHECK_1
+  B_CALL_FUNCTION_DEBT_CHECK_1 --> Q_FUNCTION_DEBT_CHECK_1
+  Q_FUNCTION_DEBT_CHECK_1 --> Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y
+  Q_FUNCTION_DEBT_CHECK_1 --> Q_CHOICE_FUNCTION_DEBT_CHECK_1_N
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y --> B_TAKE_NEXT_DEBT_TYPE
+  Q_CHOICE_FUNCTION_DEBT_CHECK_1_N --> B_CALL_FILE_STEP_RAN_CHECK
+  B_CALL_FUNCTION_DEBT_CHECK_2 --> Q_FUNCTION_DEBT_CHECK_2
+  Q_FUNCTION_DEBT_CHECK_2 --> Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y
+  Q_FUNCTION_DEBT_CHECK_2 --> Q_CHOICE_FUNCTION_DEBT_CHECK_2_N
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y --> B_TAKE_NEXT_DEBT_TYPE
+  Q_CHOICE_FUNCTION_DEBT_CHECK_2_N --> B_CALL_FILE_DEBT_CHECK_2
+  B_CALL_FILE_DEBT_CHECK_2 --> Q_FILE_DEBT_CHECK_2
+  Q_FILE_DEBT_CHECK_2 --> Q_CHOICE_FILE_DEBT_CHECK_2_Y
+  Q_FILE_DEBT_CHECK_2 --> Q_CHOICE_FILE_DEBT_CHECK_2_N
+  Q_CHOICE_FILE_DEBT_CHECK_2_Y --> B_TAKE_NEXT_DEBT_TYPE
+  Q_CHOICE_FILE_DEBT_CHECK_2_N --> B_CALL_FILE_STEP_RAN_CHECK
+  B_TAKE_NEXT_DEBT_TYPE --> B_CALL_REFUSED_RENAME_CHECK
+  B_CALL_REFUSED_RENAME_CHECK --> Q_REFUSED_RENAME_CHECK
+  Q_REFUSED_RENAME_CHECK --> Q_CHOICE_REFUSED_RENAME_CHECK_Y
+  Q_REFUSED_RENAME_CHECK --> Q_CHOICE_REFUSED_RENAME_CHECK_N
+  Q_CHOICE_REFUSED_RENAME_CHECK_Y --> B_CALL_LONG_FILE_LEFT_CHECK
+  Q_CHOICE_REFUSED_RENAME_CHECK_N --> B_CALL_LONG_FILE_LEFT_CHECK
+  B_CALL_LONG_FILE_LEFT_CHECK --> Q_LONG_FILE_LEFT_CHECK
+  Q_LONG_FILE_LEFT_CHECK --> Q_CHOICE_LONG_FILE_LEFT_CHECK_Y
+  Q_LONG_FILE_LEFT_CHECK --> Q_CHOICE_LONG_FILE_LEFT_CHECK_N
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_Y --> B_CALL_DEBT_OF_TYPE_CHECK
+  Q_CHOICE_LONG_FILE_LEFT_CHECK_N --> B_CALL_DEBT_OF_TYPE_CHECK
+  B_CALL_DEBT_OF_TYPE_CHECK --> Q_DEBT_OF_TYPE_CHECK
+  Q_DEBT_OF_TYPE_CHECK --> Q_CHOICE_DEBT_OF_TYPE_CHECK_Y
+  Q_DEBT_OF_TYPE_CHECK --> Q_CHOICE_DEBT_OF_TYPE_CHECK_N
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_Y --> Q_CHAT_POOL_VALUE
+  Q_CHOICE_DEBT_OF_TYPE_CHECK_N --> Q_DEBT_TYPE_LEFT
+  Q_CHAT_POOL_VALUE --> Q_CHOICE_CHAT_POOL_VALUE_Y
+  Q_CHAT_POOL_VALUE --> Q_CHOICE_CHAT_POOL_VALUE_N
+  Q_CHOICE_CHAT_POOL_VALUE_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_CHAT_POOL_VALUE_N --> Q_JOB_SUBAGENTS_VALUE
+  Q_JOB_SUBAGENTS_VALUE --> Q_CHOICE_JOB_SUBAGENTS_VALUE_Y
+  Q_JOB_SUBAGENTS_VALUE --> Q_CHOICE_JOB_SUBAGENTS_VALUE_N
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_Y --> B_JOB_SUBAGENTS_LOOP
+  Q_CHOICE_JOB_SUBAGENTS_VALUE_N --> B_BATCH_SUBAGENTS_LOOP
+  B_JOB_SUBAGENTS_LOOP --> B_CALL_WORKERS_END_CHECK
+  B_BATCH_SUBAGENTS_LOOP --> B_CALL_WORKERS_END_CHECK
+  B_CALL_POOL_PASS_LIMIT_CHECK --> Q_POOL_PASS_LIMIT_CHECK
+  Q_POOL_PASS_LIMIT_CHECK --> Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y
+  Q_POOL_PASS_LIMIT_CHECK --> Q_CHOICE_POOL_PASS_LIMIT_CHECK_N
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y --> B_POOL_PASS_LIMIT_CHECK_STOP
+  Q_CHOICE_POOL_PASS_LIMIT_CHECK_N --> B_CALL_IDLE_HELPER_CHECK
+  B_CALL_IDLE_HELPER_CHECK --> Q_IDLE_HELPER_CHECK
+  Q_IDLE_HELPER_CHECK --> Q_CHOICE_IDLE_HELPER_CHECK_Y
+  Q_IDLE_HELPER_CHECK --> Q_CHOICE_IDLE_HELPER_CHECK_N
+  Q_CHOICE_IDLE_HELPER_CHECK_Y --> B_CALL_QUEUED_WORK_CHECK
+  Q_CHOICE_IDLE_HELPER_CHECK_N --> B_CALL_POOL_PASS_LIMIT_CHECK
+  B_CALL_QUEUED_WORK_CHECK --> Q_QUEUED_WORK_CHECK
+  Q_QUEUED_WORK_CHECK --> Q_CHOICE_QUEUED_WORK_CHECK_Y
+  Q_QUEUED_WORK_CHECK --> Q_CHOICE_QUEUED_WORK_CHECK_N
+  Q_CHOICE_QUEUED_WORK_CHECK_Y --> B_CALL_JOB_PASSED_CHECK
+  Q_CHOICE_QUEUED_WORK_CHECK_N --> B_CALL_BUSY_HELPER_CHECK
+  B_CALL_JOB_PASSED_CHECK --> Q_JOB_PASSED_CHECK
+  Q_JOB_PASSED_CHECK --> Q_CHOICE_JOB_PASSED_CHECK_Y
+  Q_JOB_PASSED_CHECK --> Q_CHOICE_JOB_PASSED_CHECK_N
+  Q_CHOICE_JOB_PASSED_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_JOB_PASSED_CHECK_N --> B_CALL_JOB_FAIL_LIMIT_CHECK
+  B_CALL_JOB_FAIL_LIMIT_CHECK --> Q_JOB_FAIL_LIMIT_CHECK
+  Q_JOB_FAIL_LIMIT_CHECK --> Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y
+  Q_JOB_FAIL_LIMIT_CHECK --> Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N --> B_CALL_JOB_PASSED_CHECK
+  B_CALL_BUSY_HELPER_CHECK --> Q_BUSY_HELPER_CHECK
+  Q_BUSY_HELPER_CHECK --> Q_CHOICE_BUSY_HELPER_CHECK_Y
+  Q_BUSY_HELPER_CHECK --> Q_CHOICE_BUSY_HELPER_CHECK_N
+  Q_CHOICE_BUSY_HELPER_CHECK_Y --> B_CALL_EXIT_STATE_CHECK
+  Q_CHOICE_BUSY_HELPER_CHECK_N --> B_CALL_WORKERS_END_CHECK
+  B_CALL_EXIT_STATE_CHECK --> Q_EXIT_STATE_CHECK
+  Q_EXIT_STATE_CHECK --> Q_CHOICE_EXIT_STATE_CHECK_Y
+  Q_EXIT_STATE_CHECK --> Q_CHOICE_EXIT_STATE_CHECK_N
+  Q_CHOICE_EXIT_STATE_CHECK_Y --> B_CALL_CONTEXT_VALUE_CHECK
+  Q_CHOICE_EXIT_STATE_CHECK_N --> B_CALL_CONTEXT_VALUE_CHECK
+  B_CALL_CONTEXT_VALUE_CHECK --> Q_CONTEXT_VALUE_CHECK
+  Q_CONTEXT_VALUE_CHECK --> Q_CHOICE_CONTEXT_VALUE_CHECK_Y
+  Q_CONTEXT_VALUE_CHECK --> Q_CHOICE_CONTEXT_VALUE_CHECK_N
+  Q_CHOICE_CONTEXT_VALUE_CHECK_Y --> B_CALL_RUN_FILE_CHECK
+  Q_CHOICE_CONTEXT_VALUE_CHECK_N --> B_CALL_RUN_FILE_CHECK
+  B_CALL_RUN_FILE_CHECK --> Q_RUN_FILE_CHECK
+  Q_RUN_FILE_CHECK --> Q_CHOICE_RUN_FILE_CHECK_Y
+  Q_RUN_FILE_CHECK --> Q_CHOICE_RUN_FILE_CHECK_N
+  Q_CHOICE_RUN_FILE_CHECK_Y --> B_CALL_POOL_PASS_LIMIT_CHECK
+  Q_CHOICE_RUN_FILE_CHECK_N --> B_CALL_POOL_PASS_LIMIT_CHECK
+  B_CALL_WORKERS_END_CHECK --> Q_WORKERS_END_CHECK
+  Q_WORKERS_END_CHECK --> Q_CHOICE_WORKERS_END_CHECK_Y
+  Q_WORKERS_END_CHECK --> Q_CHOICE_WORKERS_END_CHECK_N
+  Q_CHOICE_WORKERS_END_CHECK_Y --> Q_DEBT_TYPE_LEFT
+  Q_CHOICE_WORKERS_END_CHECK_N --> B_WORKERS_END_CHECK_STOP
+  Q_DEBT_TYPE_LEFT --> Q_CHOICE_DEBT_TYPE_LEFT_Y
+  Q_DEBT_TYPE_LEFT --> Q_CHOICE_DEBT_TYPE_LEFT_N
+  Q_CHOICE_DEBT_TYPE_LEFT_Y --> B_TAKE_NEXT_DEBT_TYPE
+  Q_CHOICE_DEBT_TYPE_LEFT_N --> Q_OTHER_GROUP_LEFT
+  Q_OTHER_GROUP_LEFT --> Q_CHOICE_OTHER_GROUP_LEFT_Y
+  Q_OTHER_GROUP_LEFT --> Q_CHOICE_OTHER_GROUP_LEFT_N
+  Q_CHOICE_OTHER_GROUP_LEFT_Y --> Q_OTHER_GROUP_LEVEL
+  Q_CHOICE_OTHER_GROUP_LEFT_N --> B_CALL_FILE_STEP_RAN_CHECK
+  Q_OTHER_GROUP_LEVEL --> Q_CHOICE_OTHER_GROUP_LEVEL_Y
+  Q_OTHER_GROUP_LEVEL --> Q_CHOICE_OTHER_GROUP_LEVEL_N
+  Q_CHOICE_OTHER_GROUP_LEVEL_Y --> B_CALL_FUNCTION_DEBT_CHECK_1
+  Q_CHOICE_OTHER_GROUP_LEVEL_N --> B_CALL_FILE_DEBT_CHECK_2
+  B_CALL_FILE_STEP_RAN_CHECK --> Q_FILE_STEP_RAN_CHECK
+  Q_FILE_STEP_RAN_CHECK --> Q_CHOICE_FILE_STEP_RAN_CHECK_Y
+  Q_FILE_STEP_RAN_CHECK --> Q_CHOICE_FILE_STEP_RAN_CHECK_N
+  Q_CHOICE_FILE_STEP_RAN_CHECK_Y --> B_CALL_TESTS_AFTER_FILE_WORK_CHECK
+  Q_CHOICE_FILE_STEP_RAN_CHECK_N --> B_CALL_DEBT_CLEARING_CHECK
+  B_CALL_TESTS_AFTER_FILE_WORK_CHECK --> Q_TESTS_AFTER_FILE_WORK_CHECK
+  Q_TESTS_AFTER_FILE_WORK_CHECK --> Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y
+  Q_TESTS_AFTER_FILE_WORK_CHECK --> Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y --> B_CALL_DEBT_CLEARING_CHECK
+  Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N --> B_CALL_DEBT_CLEARING_CHECK
+  B_CALL_DEBT_CLEARING_CHECK --> Q_DEBT_CLEARING_CHECK
+  Q_DEBT_CLEARING_CHECK --> Q_CHOICE_DEBT_CLEARING_CHECK_Y
+  Q_DEBT_CLEARING_CHECK --> Q_CHOICE_DEBT_CLEARING_CHECK_N
+  Q_CHOICE_DEBT_CLEARING_CHECK_Y --> B_CALL_ALL_TESTS_CHECK
+  Q_CHOICE_DEBT_CLEARING_CHECK_N --> B_DEBT_CLEARING_CHECK_STOP
+  B_CALL_ALL_TESTS_CHECK --> Q_ALL_TESTS_CHECK
+  Q_ALL_TESTS_CHECK --> Q_CHOICE_ALL_TESTS_CHECK_Y
+  Q_ALL_TESTS_CHECK --> Q_CHOICE_ALL_TESTS_CHECK_N
+  Q_CHOICE_ALL_TESTS_CHECK_Y --> Q_MORE_ROUNDS
+  Q_CHOICE_ALL_TESTS_CHECK_N --> B_CALL_TEST_TRY_LIMIT_CHECK
+  B_CALL_TEST_TRY_LIMIT_CHECK --> Q_TEST_TRY_LIMIT_CHECK
+  Q_TEST_TRY_LIMIT_CHECK --> Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y
+  Q_TEST_TRY_LIMIT_CHECK --> Q_CHOICE_TEST_TRY_LIMIT_CHECK_N
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y --> B_TEST_TRY_LIMIT_CHECK_STOP
+  Q_CHOICE_TEST_TRY_LIMIT_CHECK_N --> B_CALL_SAME_FAILURES_CHECK
+  B_CALL_SAME_FAILURES_CHECK --> Q_SAME_FAILURES_CHECK
+  Q_SAME_FAILURES_CHECK --> Q_CHOICE_SAME_FAILURES_CHECK_Y
+  Q_SAME_FAILURES_CHECK --> Q_CHOICE_SAME_FAILURES_CHECK_N
+  Q_CHOICE_SAME_FAILURES_CHECK_Y --> B_SAME_FAILURES_CHECK_STOP
+  Q_CHOICE_SAME_FAILURES_CHECK_N --> B_CALL_TEST_REPAIR_CHECK
+  B_CALL_TEST_REPAIR_CHECK --> Q_TEST_REPAIR_CHECK
+  Q_TEST_REPAIR_CHECK --> Q_CHOICE_TEST_REPAIR_CHECK_Y
+  Q_TEST_REPAIR_CHECK --> Q_CHOICE_TEST_REPAIR_CHECK_N
+  Q_CHOICE_TEST_REPAIR_CHECK_Y --> B_CALL_FAILING_TESTS_CHECK
+  Q_CHOICE_TEST_REPAIR_CHECK_N --> B_TEST_REPAIR_CHECK_STOP
+  B_CALL_FAILING_TESTS_CHECK --> Q_FAILING_TESTS_CHECK
+  Q_FAILING_TESTS_CHECK --> Q_CHOICE_FAILING_TESTS_CHECK_Y
+  Q_FAILING_TESTS_CHECK --> Q_CHOICE_FAILING_TESTS_CHECK_N
+  Q_CHOICE_FAILING_TESTS_CHECK_Y --> Q_MORE_ROUNDS
+  Q_CHOICE_FAILING_TESTS_CHECK_N --> B_CALL_TEST_TRY_LIMIT_CHECK
+  Q_MORE_ROUNDS --> Q_CHOICE_MORE_ROUNDS_Y
+  Q_MORE_ROUNDS --> Q_CHOICE_MORE_ROUNDS_N
+  Q_CHOICE_MORE_ROUNDS_Y --> B_CALL_ROUND_LIMIT_CHECK
+  Q_CHOICE_MORE_ROUNDS_N --> B_CALL_ATTENTION_LIST_CHECK
+  B_CALL_ATTENTION_LIST_CHECK --> Q_ATTENTION_LIST_CHECK
+  Q_ATTENTION_LIST_CHECK --> Q_CHOICE_ATTENTION_LIST_CHECK_Y
+  Q_ATTENTION_LIST_CHECK --> Q_CHOICE_ATTENTION_LIST_CHECK_N
+  Q_CHOICE_ATTENTION_LIST_CHECK_Y --> B_CALL_RUN_MARK_CHECK
+  Q_CHOICE_ATTENTION_LIST_CHECK_N --> B_CALL_RUN_MARK_CHECK
+  B_CALL_RUN_MARK_CHECK --> Q_RUN_MARK_CHECK
+  Q_RUN_MARK_CHECK --> Q_CHOICE_RUN_MARK_CHECK_Y
+  Q_RUN_MARK_CHECK --> Q_CHOICE_RUN_MARK_CHECK_N
+  Q_CHOICE_RUN_MARK_CHECK_Y --> B_CALL_LEFTOVER_CHAT_CHECK
+  Q_CHOICE_RUN_MARK_CHECK_N --> B_CALL_MERGE_PICK_CHECK
+  B_CALL_LEFTOVER_CHAT_CHECK --> Q_LEFTOVER_CHAT_CHECK
+  Q_LEFTOVER_CHAT_CHECK --> Q_CHOICE_LEFTOVER_CHAT_CHECK_Y
+  Q_LEFTOVER_CHAT_CHECK --> Q_CHOICE_LEFTOVER_CHAT_CHECK_N
+  Q_CHOICE_LEFTOVER_CHAT_CHECK_Y --> B_CALL_MERGE_PICK_CHECK
+  Q_CHOICE_LEFTOVER_CHAT_CHECK_N --> B_CALL_MERGE_PICK_CHECK
+  B_CALL_MERGE_PICK_CHECK --> Q_MERGE_PICK_CHECK
+  Q_MERGE_PICK_CHECK --> Q_CHOICE_MERGE_PICK_CHECK_Y
+  Q_MERGE_PICK_CHECK --> Q_CHOICE_MERGE_PICK_CHECK_N
+  Q_CHOICE_MERGE_PICK_CHECK_Y --> B_CALL_SOURCE_BRANCH_CHECK
+  Q_CHOICE_MERGE_PICK_CHECK_N --> B_EXIT
+  B_CALL_SOURCE_BRANCH_CHECK --> Q_SOURCE_BRANCH_CHECK
+  Q_SOURCE_BRANCH_CHECK --> Q_CHOICE_SOURCE_BRANCH_CHECK_Y
+  Q_SOURCE_BRANCH_CHECK --> Q_CHOICE_SOURCE_BRANCH_CHECK_N
+  Q_CHOICE_SOURCE_BRANCH_CHECK_Y --> B_CALL_SOURCE_CHANGES_CHECK
+  Q_CHOICE_SOURCE_BRANCH_CHECK_N --> B_SOURCE_BRANCH_CHECK_STOP
+  B_CALL_SOURCE_CHANGES_CHECK --> Q_SOURCE_CHANGES_CHECK
+  Q_SOURCE_CHANGES_CHECK --> Q_CHOICE_SOURCE_CHANGES_CHECK_Y
+  Q_SOURCE_CHANGES_CHECK --> Q_CHOICE_SOURCE_CHANGES_CHECK_N
+  Q_CHOICE_SOURCE_CHANGES_CHECK_Y --> B_SOURCE_CHANGES_CHECK_STOP
+  Q_CHOICE_SOURCE_CHANGES_CHECK_N --> B_CALL_SUBMODULE_CHANGES_CHECK
+  B_CALL_SUBMODULE_CHANGES_CHECK --> Q_SUBMODULE_CHANGES_CHECK
+  Q_SUBMODULE_CHANGES_CHECK --> Q_CHOICE_SUBMODULE_CHANGES_CHECK_Y
+  Q_SUBMODULE_CHANGES_CHECK --> Q_CHOICE_SUBMODULE_CHANGES_CHECK_N
+  Q_CHOICE_SUBMODULE_CHANGES_CHECK_Y --> B_SUBMODULE_CHANGES_CHECK_STOP
+  Q_CHOICE_SUBMODULE_CHANGES_CHECK_N --> B_CALL_COMMIT_NEEDED_CHECK
+  B_CALL_COMMIT_NEEDED_CHECK --> Q_COMMIT_NEEDED_CHECK
+  Q_COMMIT_NEEDED_CHECK --> Q_CHOICE_COMMIT_NEEDED_CHECK_Y
+  Q_COMMIT_NEEDED_CHECK --> Q_CHOICE_COMMIT_NEEDED_CHECK_N
+  Q_CHOICE_COMMIT_NEEDED_CHECK_Y --> B_CALL_NEW_COMMITS_CHECK
+  Q_CHOICE_COMMIT_NEEDED_CHECK_N --> B_CALL_NEW_COMMITS_CHECK
+  B_CALL_NEW_COMMITS_CHECK --> Q_NEW_COMMITS_CHECK
+  Q_NEW_COMMITS_CHECK --> Q_CHOICE_NEW_COMMITS_CHECK_Y
+  Q_NEW_COMMITS_CHECK --> Q_CHOICE_NEW_COMMITS_CHECK_N
+  Q_CHOICE_NEW_COMMITS_CHECK_Y --> B_CALL_MERGE_CONFLICT_CHECK
+  Q_CHOICE_NEW_COMMITS_CHECK_N --> B_EXIT
+  B_CALL_MERGE_CONFLICT_CHECK --> Q_MERGE_CONFLICT_CHECK
+  Q_MERGE_CONFLICT_CHECK --> Q_CHOICE_MERGE_CONFLICT_CHECK_Y
+  Q_MERGE_CONFLICT_CHECK --> Q_CHOICE_MERGE_CONFLICT_CHECK_N
+  Q_CHOICE_MERGE_CONFLICT_CHECK_Y --> B_MERGE_CONFLICT_CHECK_STOP
+  Q_CHOICE_MERGE_CONFLICT_CHECK_N --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_CALL_TOP_FOLDER_CHECK,B_CALL_BRANCH_CHECK,B_CALL_CHANGED_FILES_CHECK,B_CALL_WALK_RUNNING_CHECK,B_CALL_SESSION_EXISTS_CHECK,B_CALL_WORKTREE_EXISTS_CHECK,B_CALL_WORKTREE_SET_UP_CHECK,B_CALL_VENV_CHECK,B_CALL_CHAT_POOL_CHECK,B_CALL_LIVE_CHATS_CHECK,B_CALL_JOB_SUBAGENTS_CHECK,B_CALL_PARSE_FAULT_CHECK,B_CALL_PARSE_REPAIR_CHECK,B_CALL_ROUND_LIMIT_CHECK,B_CALL_DEBT_IN_LOG_CHECK,B_CALL_SEEN_DEBT_CHECK,B_CALL_RETRIED_DEBT_CHECK,B_CALL_START_GROUP_CHECK,B_CALL_FILE_DEBT_CHECK_1,B_CALL_FUNCTION_DEBT_CHECK_1,B_CALL_FUNCTION_DEBT_CHECK_2,B_CALL_FILE_DEBT_CHECK_2,B_CALL_REFUSED_RENAME_CHECK,B_CALL_LONG_FILE_LEFT_CHECK,B_CALL_DEBT_OF_TYPE_CHECK,B_CALL_POOL_PASS_LIMIT_CHECK,B_CALL_IDLE_HELPER_CHECK,B_CALL_QUEUED_WORK_CHECK,B_CALL_JOB_PASSED_CHECK,B_CALL_JOB_FAIL_LIMIT_CHECK,B_CALL_BUSY_HELPER_CHECK,B_CALL_EXIT_STATE_CHECK,B_CALL_CONTEXT_VALUE_CHECK,B_CALL_RUN_FILE_CHECK,B_CALL_WORKERS_END_CHECK,B_CALL_FILE_STEP_RAN_CHECK,B_CALL_TESTS_AFTER_FILE_WORK_CHECK,B_CALL_DEBT_CLEARING_CHECK,B_CALL_ALL_TESTS_CHECK,B_CALL_TEST_TRY_LIMIT_CHECK,B_CALL_SAME_FAILURES_CHECK,B_CALL_TEST_REPAIR_CHECK,B_CALL_FAILING_TESTS_CHECK,B_CALL_ATTENTION_LIST_CHECK,B_CALL_RUN_MARK_CHECK,B_CALL_LEFTOVER_CHAT_CHECK,B_CALL_MERGE_PICK_CHECK,B_CALL_SOURCE_BRANCH_CHECK,B_CALL_SOURCE_CHANGES_CHECK,B_CALL_SUBMODULE_CHANGES_CHECK,B_CALL_COMMIT_NEEDED_CHECK,B_CALL_NEW_COMMITS_CHECK,B_CALL_MERGE_CONFLICT_CHECK Call
+class Q_TOP_FOLDER_CHECK,Q_BRANCH_CHECK,Q_CHANGED_FILES_CHECK,Q_WALK_RUNNING_CHECK,Q_SESSION_EXISTS_CHECK,Q_WORKTREE_EXISTS_CHECK,Q_WORKTREE_SET_UP_CHECK,Q_VENV_CHECK,Q_CHAT_POOL_CHECK,Q_LIVE_CHATS_CHECK,Q_JOB_SUBAGENTS_CHECK,Q_PARSE_FAULT_CHECK,Q_PARSE_REPAIR_CHECK,Q_ROUND_LIMIT_CHECK,Q_DEBT_IN_LOG_CHECK,Q_SEEN_DEBT_CHECK,Q_RETRIED_DEBT_CHECK,Q_DEBT_THIS_ROUND,Q_START_GROUP_CHECK,Q_FILE_DEBT_CHECK_1,Q_FUNCTION_DEBT_CHECK_1,Q_FUNCTION_DEBT_CHECK_2,Q_FILE_DEBT_CHECK_2,Q_REFUSED_RENAME_CHECK,Q_LONG_FILE_LEFT_CHECK,Q_DEBT_OF_TYPE_CHECK,Q_CHAT_POOL_VALUE,Q_JOB_SUBAGENTS_VALUE,Q_POOL_PASS_LIMIT_CHECK,Q_IDLE_HELPER_CHECK,Q_QUEUED_WORK_CHECK,Q_JOB_PASSED_CHECK,Q_JOB_FAIL_LIMIT_CHECK,Q_BUSY_HELPER_CHECK,Q_EXIT_STATE_CHECK,Q_CONTEXT_VALUE_CHECK,Q_RUN_FILE_CHECK,Q_WORKERS_END_CHECK,Q_DEBT_TYPE_LEFT,Q_OTHER_GROUP_LEFT,Q_OTHER_GROUP_LEVEL,Q_FILE_STEP_RAN_CHECK,Q_TESTS_AFTER_FILE_WORK_CHECK,Q_DEBT_CLEARING_CHECK,Q_ALL_TESTS_CHECK,Q_TEST_TRY_LIMIT_CHECK,Q_SAME_FAILURES_CHECK,Q_TEST_REPAIR_CHECK,Q_FAILING_TESTS_CHECK,Q_MORE_ROUNDS,Q_ATTENTION_LIST_CHECK,Q_RUN_MARK_CHECK,Q_LEFTOVER_CHAT_CHECK,Q_MERGE_PICK_CHECK,Q_SOURCE_BRANCH_CHECK,Q_SOURCE_CHANGES_CHECK,Q_SUBMODULE_CHANGES_CHECK,Q_COMMIT_NEEDED_CHECK,Q_NEW_COMMITS_CHECK,Q_MERGE_CONFLICT_CHECK Decision
+class Q_CHOICE_TOP_FOLDER_CHECK_Y,Q_CHOICE_BRANCH_CHECK_Y,Q_CHOICE_CHANGED_FILES_CHECK_Y,Q_CHOICE_WALK_RUNNING_CHECK_Y,Q_CHOICE_SESSION_EXISTS_CHECK_Y,Q_CHOICE_WORKTREE_EXISTS_CHECK_Y,Q_CHOICE_WORKTREE_SET_UP_CHECK_Y,Q_CHOICE_VENV_CHECK_Y,Q_CHOICE_CHAT_POOL_CHECK_Y,Q_CHOICE_LIVE_CHATS_CHECK_Y,Q_CHOICE_JOB_SUBAGENTS_CHECK_Y,Q_CHOICE_PARSE_FAULT_CHECK_Y,Q_CHOICE_PARSE_REPAIR_CHECK_Y,Q_CHOICE_ROUND_LIMIT_CHECK_Y,Q_CHOICE_DEBT_IN_LOG_CHECK_Y,Q_CHOICE_SEEN_DEBT_CHECK_Y,Q_CHOICE_RETRIED_DEBT_CHECK_Y,Q_CHOICE_DEBT_THIS_ROUND_Y,Q_CHOICE_START_GROUP_CHECK_Y,Q_CHOICE_FILE_DEBT_CHECK_1_Y,Q_CHOICE_FUNCTION_DEBT_CHECK_1_Y,Q_CHOICE_FUNCTION_DEBT_CHECK_2_Y,Q_CHOICE_FILE_DEBT_CHECK_2_Y,Q_CHOICE_REFUSED_RENAME_CHECK_Y,Q_CHOICE_LONG_FILE_LEFT_CHECK_Y,Q_CHOICE_DEBT_OF_TYPE_CHECK_Y,Q_CHOICE_CHAT_POOL_VALUE_Y,Q_CHOICE_JOB_SUBAGENTS_VALUE_Y,Q_CHOICE_POOL_PASS_LIMIT_CHECK_Y,Q_CHOICE_IDLE_HELPER_CHECK_Y,Q_CHOICE_QUEUED_WORK_CHECK_Y,Q_CHOICE_JOB_PASSED_CHECK_Y,Q_CHOICE_JOB_FAIL_LIMIT_CHECK_Y,Q_CHOICE_BUSY_HELPER_CHECK_Y,Q_CHOICE_EXIT_STATE_CHECK_Y,Q_CHOICE_CONTEXT_VALUE_CHECK_Y,Q_CHOICE_RUN_FILE_CHECK_Y,Q_CHOICE_WORKERS_END_CHECK_Y,Q_CHOICE_DEBT_TYPE_LEFT_Y,Q_CHOICE_OTHER_GROUP_LEFT_Y,Q_CHOICE_OTHER_GROUP_LEVEL_Y,Q_CHOICE_FILE_STEP_RAN_CHECK_Y,Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y,Q_CHOICE_DEBT_CLEARING_CHECK_Y,Q_CHOICE_ALL_TESTS_CHECK_Y,Q_CHOICE_TEST_TRY_LIMIT_CHECK_Y,Q_CHOICE_SAME_FAILURES_CHECK_Y,Q_CHOICE_TEST_REPAIR_CHECK_Y,Q_CHOICE_FAILING_TESTS_CHECK_Y,Q_CHOICE_MORE_ROUNDS_Y,Q_CHOICE_ATTENTION_LIST_CHECK_Y,Q_CHOICE_RUN_MARK_CHECK_Y,Q_CHOICE_LEFTOVER_CHAT_CHECK_Y,Q_CHOICE_MERGE_PICK_CHECK_Y,Q_CHOICE_SOURCE_BRANCH_CHECK_Y,Q_CHOICE_SOURCE_CHANGES_CHECK_Y,Q_CHOICE_SUBMODULE_CHANGES_CHECK_Y,Q_CHOICE_COMMIT_NEEDED_CHECK_Y,Q_CHOICE_NEW_COMMITS_CHECK_Y,Q_CHOICE_MERGE_CONFLICT_CHECK_Y Yes-path
+class Q_CHOICE_TOP_FOLDER_CHECK_N,Q_CHOICE_BRANCH_CHECK_N,Q_CHOICE_CHANGED_FILES_CHECK_N,Q_CHOICE_WALK_RUNNING_CHECK_N,Q_CHOICE_SESSION_EXISTS_CHECK_N,Q_CHOICE_WORKTREE_EXISTS_CHECK_N,Q_CHOICE_WORKTREE_SET_UP_CHECK_N,Q_CHOICE_VENV_CHECK_N,Q_CHOICE_CHAT_POOL_CHECK_N,Q_CHOICE_LIVE_CHATS_CHECK_N,Q_CHOICE_JOB_SUBAGENTS_CHECK_N,Q_CHOICE_PARSE_FAULT_CHECK_N,Q_CHOICE_PARSE_REPAIR_CHECK_N,Q_CHOICE_ROUND_LIMIT_CHECK_N,Q_CHOICE_DEBT_IN_LOG_CHECK_N,Q_CHOICE_SEEN_DEBT_CHECK_N,Q_CHOICE_RETRIED_DEBT_CHECK_N,Q_CHOICE_DEBT_THIS_ROUND_N,Q_CHOICE_START_GROUP_CHECK_N,Q_CHOICE_FILE_DEBT_CHECK_1_N,Q_CHOICE_FUNCTION_DEBT_CHECK_1_N,Q_CHOICE_FUNCTION_DEBT_CHECK_2_N,Q_CHOICE_FILE_DEBT_CHECK_2_N,Q_CHOICE_REFUSED_RENAME_CHECK_N,Q_CHOICE_LONG_FILE_LEFT_CHECK_N,Q_CHOICE_DEBT_OF_TYPE_CHECK_N,Q_CHOICE_CHAT_POOL_VALUE_N,Q_CHOICE_JOB_SUBAGENTS_VALUE_N,Q_CHOICE_POOL_PASS_LIMIT_CHECK_N,Q_CHOICE_IDLE_HELPER_CHECK_N,Q_CHOICE_QUEUED_WORK_CHECK_N,Q_CHOICE_JOB_PASSED_CHECK_N,Q_CHOICE_JOB_FAIL_LIMIT_CHECK_N,Q_CHOICE_BUSY_HELPER_CHECK_N,Q_CHOICE_EXIT_STATE_CHECK_N,Q_CHOICE_CONTEXT_VALUE_CHECK_N,Q_CHOICE_RUN_FILE_CHECK_N,Q_CHOICE_WORKERS_END_CHECK_N,Q_CHOICE_DEBT_TYPE_LEFT_N,Q_CHOICE_OTHER_GROUP_LEFT_N,Q_CHOICE_OTHER_GROUP_LEVEL_N,Q_CHOICE_FILE_STEP_RAN_CHECK_N,Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N,Q_CHOICE_DEBT_CLEARING_CHECK_N,Q_CHOICE_ALL_TESTS_CHECK_N,Q_CHOICE_TEST_TRY_LIMIT_CHECK_N,Q_CHOICE_SAME_FAILURES_CHECK_N,Q_CHOICE_TEST_REPAIR_CHECK_N,Q_CHOICE_FAILING_TESTS_CHECK_N,Q_CHOICE_MORE_ROUNDS_N,Q_CHOICE_ATTENTION_LIST_CHECK_N,Q_CHOICE_RUN_MARK_CHECK_N,Q_CHOICE_LEFTOVER_CHAT_CHECK_N,Q_CHOICE_MERGE_PICK_CHECK_N,Q_CHOICE_SOURCE_BRANCH_CHECK_N,Q_CHOICE_SOURCE_CHANGES_CHECK_N,Q_CHOICE_SUBMODULE_CHANGES_CHECK_N,Q_CHOICE_COMMIT_NEEDED_CHECK_N,Q_CHOICE_NEW_COMMITS_CHECK_N,Q_CHOICE_MERGE_CONFLICT_CHECK_N No-path
+class B_TAKE_NEXT_DEBT_TYPE,B_JOB_SUBAGENTS_LOOP,B_BATCH_SUBAGENTS_LOOP Command
+class B_TOP_FOLDER_CHECK_STOP,B_BRANCH_CHECK_STOP,B_CHANGED_FILES_CHECK_STOP,B_WALK_RUNNING_CHECK_STOP,B_SESSION_EXISTS_CHECK_STOP,B_WORKTREE_SET_UP_CHECK_STOP,B_PARSE_REPAIR_CHECK_STOP,B_ROUND_LIMIT_CHECK_STOP,B_POOL_PASS_LIMIT_CHECK_STOP,B_WORKERS_END_CHECK_STOP,B_DEBT_CLEARING_CHECK_STOP,B_TEST_TRY_LIMIT_CHECK_STOP,B_SAME_FAILURES_CHECK_STOP,B_TEST_REPAIR_CHECK_STOP,B_SOURCE_BRANCH_CHECK_STOP,B_SOURCE_CHANGES_CHECK_STOP,B_SUBMODULE_CHANGES_CHECK_STOP,B_MERGE_CONFLICT_CHECK_STOP Exit-stopped
+class B_ENTER Enter
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_CALL_FILE_DEBT_CHECK_1","outputScrollLeft":1132.5,"outputScrollTop":3901,"mainZoomPercent":80,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

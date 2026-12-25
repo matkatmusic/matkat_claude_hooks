@@ -1,4 +1,6 @@
 // Writes the facts of one fix prompt as the prompt text.
+import { existsSync } from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
 import { BlockReason, type UntestableFunction } from "./sourceFacts.ts";
 import type { FixFacts } from "./buildFixPrompt.ts";
 import { formatOutsideFileLines } from "./formatExportedValueSection.ts";
@@ -179,6 +181,12 @@ export function formatEditedFileLines(facts: FixFacts): string[] {
     if (hasTestPath)
         lines.push(`- ${facts.testPath}`);
     lines.push(...listPythonTestHelperLines(facts));
+    // takeWork.ts gives the lines of a listed helper file to the job of this source file.
+    const extension = extname(facts.sourcePath);
+    const helperPath = join(dirname(facts.sourcePath), `${basename(facts.sourcePath, extension)}TestHelpers${extension}`);
+    const isUnlistedHelperFile = existsSync(helperPath) && !lines.includes(`- ${helperPath}`);
+    if (isUnlistedHelperFile)
+        lines.push(`- ${helperPath}`);
     lines.push(...formatOutsideFileLines(facts));
     return lines;
 }

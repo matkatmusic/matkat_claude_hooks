@@ -175,6 +175,12 @@ export function addBusyHelper(bed: PoolBed, helperNumber: number): void {
     writeHelperLimit(bed, helperNumber);
 }
 
+export function addTypingHelper(bed: PoolBed, helperNumber: number): void {
+    const typingScreen = "❯ half typed text\\n";
+    addPane(bed, buildFakeChatCommand(`${getPoolSessionName()} helper ${helperNumber}`, "", typingScreen));
+    writeHelperLimit(bed, helperNumber);
+}
+
 export function readReceived(bed: PoolBed, helperNumber: number): string {
     return readFileSync(getReceivedPath(bed, helperNumber), "utf8");
 }

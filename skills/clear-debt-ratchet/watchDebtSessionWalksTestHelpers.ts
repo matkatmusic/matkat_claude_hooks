@@ -1,8 +1,8 @@
 // test-helpers
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { closePrivateTmuxSession, executeWithPrivateTmuxServer, isPrivateTmuxSessionOpen, launchPrivateTmuxSession, type PrivateTmuxServer } from "./debtTmuxTestHelpers.ts";
-import { getRunFolder, getSessionName, launchWatcher, waitForPolls, writeFakeRunFile, type WatchedWalk } from "./watchDebtSessionTestHelpers.ts";
+import { getRunFolder, getSessionName, getStopPath, launchWatcher, waitForPolls, writeFakeRunFile, writeFakeStopFile, type WatchedWalk } from "./watchDebtSessionTestHelpers.ts";
 
 export interface WatchedNewerWalk {
     hasReturnedWhileWalking: boolean;
@@ -47,6 +47,58 @@ async function executeNewerWalk(server: PrivateTmuxServer): Promise<WatchedNewer
 
 export async function executeWatcherWithNewerWalk(): Promise<WatchedNewerWalk> {
     return executeWithPrivateTmuxServer(executeNewerWalk);
+}
+
+export enum EndedWalkCase {
+    Plain = "plain",
+    SessionClosedByWalk = "sessionClosedByWalk",
+    LateStopFile = "lateStopFile",
+    NoStopFile = "noStopFile",
+}
+
+export interface WatchedOutput {
+    output: string;
+    isSessionOpen: boolean;
+}
+
+async function applyEndedWalkCase(server: PrivateTmuxServer, gitRoot: string, blockId: string, walkCase: EndedWalkCase): Promise<void> {
+    if (walkCase === EndedWalkCase.SessionClosedByWalk)
+        closePrivateTmuxSession(server, getSessionName());
+    if (walkCase === EndedWalkCase.NoStopFile)
+        rmSync(getStopPath(gitRoot, "walk-a"));
+    if (walkCase === EndedWalkCase.LateStopFile) {
+        rmSync(getStopPath(gitRoot, "walk-a"));
+        await waitForPolls(4);
+        writeFakeStopFile(gitRoot, "walk-a", blockId);
+    }
+}
+
+async function executeEndedWalk(server: PrivateTmuxServer, blockId: string, walkCase: EndedWalkCase): Promise<void> {
+    launchPrivateTmuxSession(server, getSessionName());
+    const watcher = launchWatcher(server);
+    await waitForPolls(1);
+    writeFakeRunFile(watcher.gitRoot, "walk-a", true, blockId);
+    await applyEndedWalkCase(server, watcher.gitRoot, blockId, walkCase);
+    await watcher.promise;
+}
+
+async function executeEndedWalkOutput(blockId: string, walkCase: EndedWalkCase, server: PrivateTmuxServer): Promise<WatchedOutput> {
+    const printedLines: string[] = [];
+    const printLine = console.log;
+    console.log = function keepLine(line: string): void {
+        printedLines.push(line);
+    };
+    try {
+        await executeEndedWalk(server, blockId, walkCase);
+        return { output: printedLines.join("\n"), isSessionOpen: isPrivateTmuxSessionOpen(server, getSessionName()) };
+    }
+    finally {
+        console.log = printLine;
+    }
+}
+
+export async function executeWatcherKeepingOutput(blockId: string, walkCase: EndedWalkCase): Promise<WatchedOutput> {
+    return executeWithPrivateTmuxServer(executeEndedWalkOutput.bind(null, blockId, walkCase));
 }
 
 function buildRunFileTextBody(runFileText: string): (server: PrivateTmuxServer) => Promise<void> {

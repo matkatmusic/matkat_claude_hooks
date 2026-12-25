@@ -17,6 +17,18 @@ test("test_the_old_name_in_a_python_string_is_left_over", () => {
     assert.ok(leftLines.includes("leftover: use.py:2: getattr(mod, 'userCheck')"), run.stdout);
 });
 
+test("test_an_argparse_attribute_with_the_old_name_is_not_left_over", () => {
+    // const useLines = ["import mod", "parser.add_argument('--userCheck')", "print(args.userCheck)", "options = Namespace(userCheck=False)", "patch('mod.userCheck')"];
+    // the rename now changes "mod.userCheck" in a string, so the use that stays has no prefix
+    const useLines = ["import mod", "parser.add_argument('--userCheck')", "print(args.userCheck)", "options = Namespace(userCheck=False)", "getattr(mod, 'userCheck')"];
+    const { run } = executePythonRename({ "mod.py": getPythonDefinition(), "use.py": `${useLines.join("\n")}\n` }, "validateUser");
+    const leftLines = listLeftForYouLines(run);
+    assert.ok(!leftLines.includes("leftover: use.py:3: print(args.userCheck)"), run.stdout);
+    assert.ok(!leftLines.includes("leftover: use.py:4: options = Namespace(userCheck=False)"), run.stdout);
+    // assert.ok(leftLines.includes("leftover: use.py:5: patch('mod.userCheck')"), run.stdout);
+    assert.ok(leftLines.includes("leftover: use.py:5: getattr(mod, 'userCheck')"), run.stdout);
+});
+
 test("test_a_python_name_without_an_allowed_verb_throws", () => {
     const { repo, run } = executePythonRename({ "mod.py": getPythonDefinition() }, "checkUser");
     assert.notEqual(run.status, 0);

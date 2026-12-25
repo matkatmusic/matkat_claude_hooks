@@ -12,7 +12,10 @@ flowchart TD
   Q_CHOICE_LEFTOVER_CHAT_CHECK_Y --> B_LEFTOVER_CHAT_YES
   Q_CHOICE_LEFTOVER_CHAT_CHECK_N --> B_LEFTOVER_CHAT_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_LEFTOVER_CHAT_CHECK
+  B_ENTER --> B_CHECK_LEFTOVER_CHATS
+  %% ==props==: {"blockId":"B_CHECK_LEFTOVER_CHATS","enabled":true}
+  B_CHECK_LEFTOVER_CHATS["check the tmux session for leftover helper chats"]
+  B_CHECK_LEFTOVER_CHATS --> Q_LEFTOVER_CHAT_CHECK
   B_LEFTOVER_CHAT_YES --> B_EXIT
   B_LEFTOVER_CHAT_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
@@ -31,6 +34,7 @@ class Q_CHOICE_LEFTOVER_CHAT_CHECK_N No-path
 class B_LEFTOVER_CHAT_YES,B_LEFTOVER_CHAT_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_LEFTOVER_CHATS Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

@@ -1,0 +1,70 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_SET_LIMIT","enabled":true}
+  B_SET_LIMIT["set the helper limit to N"]
+  %% ==props==: {"blockId":"B_PASS_LIMIT","enabled":true,"note":"call: chatPool/passLimit.mmd"}
+  B_PASS_LIMIT["pass limit<br/>stops a pool that does not end"]
+  %% ==props==: {"blockId":"B_DROP_GONE_FILES","enabled":true}
+  B_DROP_GONE_FILES["remove from the debt queue the prompt files of files that are gone"]
+  %% ==props==: {"blockId":"Q_JOB_CAN_START","enabled":true}
+  Q_JOB_CAN_START{{"is there a free helper place and a prompt file in the debt queue that shares no file with an open job?"}}
+  Q_CHOICE_JOB_CAN_START_Y["Yes"]
+  Q_CHOICE_JOB_CAN_START_N["No"]
+  %% ==props==: {"blockId":"B_FREE_CHAT","enabled":true,"note":"call: chatPool/freeChat.mmd"}
+  B_FREE_CHAT["free chat<br/>use a free helper chat or open one"]
+  %% ==props==: {"blockId":"B_SEND_JOB","enabled":true,"note":"call: chatPool/sendJob.mmd"}
+  B_SEND_JOB["send job<br/>take the job from the debt queue and send its prompt file"]
+  %% ==props==: {"blockId":"B_HELPER_JOB","enabled":true,"note":"call: chatPool/helperJob.mmd"}
+  B_HELPER_JOB["helper job<br/>runs in the helper chat, the pool does not wait for it"]
+  %% ==props==: {"blockId":"Q_ALL_DONE","enabled":true}
+  Q_ALL_DONE{{"is the debt queue empty and is no job open?"}}
+  Q_CHOICE_ALL_DONE_Y["Yes"]
+  Q_CHOICE_ALL_DONE_N["No"]
+  %% ==props==: {"blockId":"B_WAIT_FOR_JOB","enabled":true,"note":"call: chatPool/waitForJob.mmd"}
+  B_WAIT_FOR_JOB["wait for job<br/>wait for a job to end and send a lost job again"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_SET_LIMIT
+  B_SET_LIMIT --> B_PASS_LIMIT
+  B_PASS_LIMIT --> B_DROP_GONE_FILES
+  B_DROP_GONE_FILES --> Q_JOB_CAN_START
+  Q_JOB_CAN_START --> Q_CHOICE_JOB_CAN_START_Y
+  Q_JOB_CAN_START --> Q_CHOICE_JOB_CAN_START_N
+  Q_CHOICE_JOB_CAN_START_Y --> B_FREE_CHAT
+  B_FREE_CHAT --> B_SEND_JOB
+  B_SEND_JOB --> B_HELPER_JOB
+  B_HELPER_JOB --> B_PASS_LIMIT
+  Q_CHOICE_JOB_CAN_START_N --> Q_ALL_DONE
+  Q_ALL_DONE --> Q_CHOICE_ALL_DONE_Y
+  Q_ALL_DONE --> Q_CHOICE_ALL_DONE_N
+  Q_CHOICE_ALL_DONE_Y --> B_EXIT
+  Q_CHOICE_ALL_DONE_N --> B_WAIT_FOR_JOB
+  B_WAIT_FOR_JOB --> B_PASS_LIMIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_SET_LIMIT,B_DROP_GONE_FILES Command
+class B_PASS_LIMIT,B_FREE_CHAT,B_SEND_JOB,B_HELPER_JOB,B_WAIT_FOR_JOB Call
+class Q_JOB_CAN_START,Q_ALL_DONE Decision
+class Q_CHOICE_JOB_CAN_START_Y,Q_CHOICE_ALL_DONE_Y Yes-path
+class Q_CHOICE_JOB_CAN_START_N,Q_CHOICE_ALL_DONE_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_FREE_CHAT","outputScrollLeft":683.5,"outputScrollTop":706,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

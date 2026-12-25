@@ -3,14 +3,17 @@ flowchart TD
   Q_WORKTREE_EXISTS_CHECK{{"Does a worktree exist for this run?"}}
   Q_CHOICE_WORKTREE_EXISTS_CHECK_Y["Yes"]
   Q_CHOICE_WORKTREE_EXISTS_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_WORKTREE_EXISTS_NO","enabled":true}
+  %% ==props==: {"blockId":"B_WORKTREE_EXISTS_NO","enabled":true,"note":"run: bash /Users/matkatmusicllc/Programming/dotfiles/claude/claude_hooks/worktreeSetup/newWorktree.sh<br/>limit: 60"}
   B_WORKTREE_EXISTS_NO["create it with newWorktree.sh"]
   Q_WORKTREE_EXISTS_CHECK --> Q_CHOICE_WORKTREE_EXISTS_CHECK_Y
   Q_WORKTREE_EXISTS_CHECK --> Q_CHOICE_WORKTREE_EXISTS_CHECK_N
   Q_CHOICE_WORKTREE_EXISTS_CHECK_Y --> B_EXIT
   Q_CHOICE_WORKTREE_EXISTS_CHECK_N --> B_WORKTREE_EXISTS_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_WORKTREE_EXISTS_CHECK
+  B_ENTER --> B_CHECK_WORKTREE
+  %% ==props==: {"blockId":"B_CHECK_WORKTREE","enabled":true}
+  B_CHECK_WORKTREE["check for a worktree of this run"]
+  B_CHECK_WORKTREE --> Q_WORKTREE_EXISTS_CHECK
   B_WORKTREE_EXISTS_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_WORKTREE_EXISTS_CHECK_N No-path
 class B_WORKTREE_EXISTS_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_WORKTREE Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
@@ -39,5 +43,5 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_WORKTREE_EXISTS_NO","outputScrollLeft":154.5,"outputScrollTop":233,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

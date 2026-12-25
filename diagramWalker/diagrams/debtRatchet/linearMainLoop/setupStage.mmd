@@ -1,0 +1,62 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_START_CHECKS","enabled":true,"width":394,"height":56,"note":"call: setupStage/startChecks.mmd"}
+  B_START_CHECKS["start checks:<br/>the repo is ready: top folder, branch, no running walk"]
+  %% ==props==: {"blockId":"B_WORKTREE","enabled":true,"note":"call: setupStage/worktree.mmd"}
+  B_WORKTREE["worktree check:<br/>makes or finds the worktree of this run"]
+  %% ==props==: {"blockId":"B_PARSE_REPAIR","enabled":true,"note":"call: setupStage/parseRepair.mmd"}
+  B_PARSE_REPAIR["parse repair:<br/>fixes the files that do not parse, in the worktree"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_START_CHECKS
+  B_GIT_CHECKS --> B_WORKTREE
+  %% ==props==: {"blockId":"Q_PARSE_FAULT","enabled":true}
+  Q_PARSE_FAULT{{"is there a file that does not parse?"}}
+  Q_CHOICE_PARSE_FAULT_Y["Yes"]
+  Q_CHOICE_PARSE_FAULT_N["No"]
+  B_WORKTREE --> Q_PARSE_FAULT
+  Q_PARSE_FAULT --> Q_CHOICE_PARSE_FAULT_Y
+  Q_PARSE_FAULT --> Q_CHOICE_PARSE_FAULT_N
+  Q_CHOICE_PARSE_FAULT_Y --> B_PARSE_REPAIR
+  Q_CHOICE_PARSE_FAULT_N --> B_EXIT
+  %% ==props==: {"blockId":"Q_PARSE_REPAIRED","enabled":true}
+  Q_PARSE_REPAIRED{{"do all files parse now?"}}
+  Q_CHOICE_PARSE_REPAIRED_Y["Yes"]
+  Q_CHOICE_PARSE_REPAIRED_N["No"]
+  B_EXIT_PARSE_FAULT["Exit: files still do not parse"]
+  Q_PARSE_REPAIRED --> Q_CHOICE_PARSE_REPAIRED_Y
+  Q_PARSE_REPAIRED --> Q_CHOICE_PARSE_REPAIRED_N
+  Q_CHOICE_PARSE_REPAIRED_Y --> B_EXIT
+  Q_CHOICE_PARSE_REPAIRED_N --> B_EXIT_PARSE_FAULT
+  B_START_CHECKS --> B_GIT_CHECKS
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_START_CHECKS,B_WORKTREE,B_PARSE_REPAIR,B_GIT_CHECKS Call
+class B_EXIT Exit-complete
+class Q_PARSE_FAULT,Q_PARSE_REPAIRED Decision
+class Q_CHOICE_PARSE_FAULT_Y,Q_CHOICE_PARSE_REPAIRED_Y Yes-path
+class Q_CHOICE_PARSE_FAULT_N,Q_CHOICE_PARSE_REPAIRED_N No-path
+class B_EXIT_PARSE_FAULT Exit-stopped
+  %% ==props==: {"blockId":"B_GIT_CHECKS","enabled":true,"note":"call: setupStage/gitChecks.mmd"}
+  B_GIT_CHECKS["git checks:<br/>no changed tracked files"]
+  B_PARSE_REPAIR --> Q_PARSE_REPAIRED
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":297.5,"outputScrollTop":490,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

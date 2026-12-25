@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_RUN_FILE_CHECK_Y --> B_RUN_FILE_YES
   Q_CHOICE_RUN_FILE_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_RUN_FILE_CHECK
+  B_ENTER --> B_CHECK_RUN_FILES
+  %% ==props==: {"blockId":"B_CHECK_RUN_FILES","enabled":true}
+  B_CHECK_RUN_FILES["check for the run file of each sent job"]
+  B_CHECK_RUN_FILES --> Q_RUN_FILE_CHECK
   B_RUN_FILE_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_RUN_FILE_CHECK_N No-path
 class B_RUN_FILE_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_RUN_FILES Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

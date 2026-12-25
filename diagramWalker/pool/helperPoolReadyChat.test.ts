@@ -1,5 +1,13 @@
 import { test, type TestContext } from "node:test";
-import { assertStartOpensOneReadyChat, assertNextJobGoesToReadyChat, assertNoSecondReadyChat, assertReadyChatHoldsNoPlace, assertIdleAtLimitWithReadyChat, assertStartNamesStuckChatsWithReadyChat, assertCloseHelperPanesClosesReadyChat, assertReadyChatThatFailsToOpen } from "./helperPoolReadyChatTestHelpers.ts";
+import { assertStartOpensOneReadyChat, assertNextJobGoesToReadyChat, assertNoSecondReadyChat, assertReadyChatHoldsNoPlace, assertIdleAtLimitWithReadyChat, assertStartNamesStuckChatsWithReadyChat, assertCloseHelperPanesClosesReadyChat, assertReadyChatThatFailsToOpen, assertNoSecondReadyChatBesideUnfreeOne } from "./helperPoolReadyChatTestHelpers.ts";
+import { addBusyHelper, addTypingHelper } from "./helperPoolTestHelpers.ts";
+
+test("test_start_opens_no_second_ready_chat_beside_a_busy_ready_chat", { timeout: 90000 }, (t: TestContext) => {
+    assertNoSecondReadyChatBesideUnfreeOne(t, addBusyHelper);
+});
+test("test_start_opens_no_second_ready_chat_beside_a_ready_chat_with_typed_text", { timeout: 90000 }, (t: TestContext) => {
+    assertNoSecondReadyChatBesideUnfreeOne(t, addTypingHelper);
+});
 
 test("test_start_opens_one_ready_chat_after_it_sends_the_job", { timeout: 90000 }, (t: TestContext) => {
     assertStartOpensOneReadyChat(t);

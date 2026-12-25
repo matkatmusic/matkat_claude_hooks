@@ -7,9 +7,11 @@ import { isTmuxSessionNameTaken } from "../../claude-tmux/individualSession/sing
 import { getDispatcherDirectory, getValues, readSettings } from "../../shared/settings.ts";
 import { executeDebtTmux } from "./debtTmux.ts";
 import { openWalkerLogPane } from "./openWalkerLogPane.ts";
+import { validateWalkRepo } from "../../diagramWalker/walkWorktree.ts";
 
 export interface DebtSessionSteps {
     findGitRoot(): string;
+    validateWalkRepo(gitRoot: string): void;
     isSessionTaken(sessionName: string): boolean;
     launchClaudeTmux(commandWords: string[], workFolder: string): void;
     openWalkerLogPane(sessionName: string, gitRoot: string): void;
@@ -57,6 +59,7 @@ function sendTextToChatWithDialogWait(pane: string, chatName: string, text: stri
 export function createRealDebtSessionSteps(workFolder: string): DebtSessionSteps {
     return {
         findGitRoot: () => getGitRootOfWorkDirectory(workFolder),
+        validateWalkRepo,
         isSessionTaken: isTmuxSessionNameTaken,
         launchClaudeTmux,
         findOverseerPane: (sessionName) => findOverseerPane(sessionName),

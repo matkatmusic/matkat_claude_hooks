@@ -12,7 +12,10 @@ flowchart TD
   Q_CHOICE_NEW_COMMITS_CHECK_Y --> B_NEW_COMMITS_YES
   Q_CHOICE_NEW_COMMITS_CHECK_N --> B_NEW_COMMITS_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_NEW_COMMITS_CHECK
+  B_ENTER --> B_CHECK_NEW_COMMITS
+  %% ==props==: {"blockId":"B_CHECK_NEW_COMMITS","enabled":true}
+  B_CHECK_NEW_COMMITS["check git for new commits on the worktree branch"]
+  B_CHECK_NEW_COMMITS --> Q_NEW_COMMITS_CHECK
   B_NEW_COMMITS_YES --> B_EXIT
   B_NEW_COMMITS_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
@@ -31,6 +34,7 @@ class Q_CHOICE_NEW_COMMITS_CHECK_N No-path
 class B_NEW_COMMITS_YES,B_NEW_COMMITS_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_NEW_COMMITS Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

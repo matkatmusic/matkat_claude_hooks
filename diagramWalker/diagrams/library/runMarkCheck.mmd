@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_RUN_MARK_CHECK_Y --> B_EXIT
   Q_CHOICE_RUN_MARK_CHECK_N --> B_RUN_MARK_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_RUN_MARK_CHECK
+  B_ENTER --> B_CHECK_RUN_MARK
+  %% ==props==: {"blockId":"B_CHECK_RUN_MARK","enabled":true}
+  B_CHECK_RUN_MARK["check the tmux session for the run mark"]
+  B_CHECK_RUN_MARK --> Q_RUN_MARK_CHECK
   B_RUN_MARK_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_RUN_MARK_CHECK_N No-path
 class B_RUN_MARK_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_RUN_MARK Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

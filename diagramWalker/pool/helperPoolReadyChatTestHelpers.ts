@@ -68,6 +68,17 @@ export function assertNoSecondReadyChat(t: TestContext): void {
     assert.equal(listHelperLines(bed).length, 2);
 }
 
+// the ready chat is not free, so the job opens a chat, and no second ready chat opens
+export function assertNoSecondReadyChatBesideUnfreeOne(t: TestContext, addUnfreeHelper: (bed: PoolBed, helperNumber: number) => void): void {
+    const bed = createPoolBed(t);
+    addUnfreeHelper(bed, 1);
+    addOverseerPane(bed);
+    setHighestHelperNumber(bed, 1);
+    addQueuedWork(bed, bed.queuedRepo.aPath);
+    executeStartJob(bed);
+    assert.equal(listHelperLines(bed).length, 2);
+}
+
 export function assertReadyChatHoldsNoPlace(t: TestContext): void {
     const bed = createPoolBed(t);
     addBusyHelper(bed, 1);

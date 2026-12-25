@@ -1,0 +1,72 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_GROUP_JOBS","enabled":true}
+  B_GROUP_JOBS["put the jobs that share a file in one group"]
+  %% ==props==: {"blockId":"B_START_WORKERS","enabled":true}
+  B_START_WORKERS["start at most #96;maxHelpers#96; subagents that run at the same time"]
+  %% ==props==: {"blockId":"Q_GROUP_LEFT","enabled":true}
+  Q_GROUP_LEFT{{"is a group of jobs left?"}}
+  Q_CHOICE_GROUP_LEFT_Y["Yes"]
+  Q_CHOICE_GROUP_LEFT_N["No"]
+  %% ==props==: {"blockId":"B_TAKE_GROUP","enabled":true}
+  B_TAKE_GROUP["take the next group of jobs"]
+  %% ==props==: {"blockId":"B_DO_JOB","enabled":true}
+  B_DO_JOB["one subagent does one job<br/>and deletes the prompt file of the job"]
+  %% ==props==: {"blockId":"Q_REPORT","enabled":true}
+  Q_REPORT{{"did the subagent give a report?"}}
+  Q_CHOICE_REPORT_Y["Yes"]
+  Q_CHOICE_REPORT_N["No"]
+  %% ==props==: {"blockId":"B_LIST_NO_REPORT","enabled":true}
+  B_LIST_NO_REPORT["write the files of this job to the list of files without a report"]
+  %% ==props==: {"blockId":"Q_JOB_IN_GROUP_LEFT","enabled":true}
+  Q_JOB_IN_GROUP_LEFT{{"is a job of this group left?"}}
+  Q_CHOICE_JOB_IN_GROUP_LEFT_Y["Yes"]
+  Q_CHOICE_JOB_IN_GROUP_LEFT_N["No"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_GROUP_JOBS
+  B_GROUP_JOBS --> B_START_WORKERS
+  B_START_WORKERS --> Q_GROUP_LEFT
+  Q_GROUP_LEFT --> Q_CHOICE_GROUP_LEFT_Y
+  Q_GROUP_LEFT --> Q_CHOICE_GROUP_LEFT_N
+  Q_CHOICE_GROUP_LEFT_Y --> B_TAKE_GROUP
+  Q_CHOICE_GROUP_LEFT_N --> B_EXIT
+  B_TAKE_GROUP --> B_DO_JOB
+  B_DO_JOB --> Q_REPORT
+  Q_REPORT --> Q_CHOICE_REPORT_Y
+  Q_REPORT --> Q_CHOICE_REPORT_N
+  Q_CHOICE_REPORT_Y --> Q_JOB_IN_GROUP_LEFT
+  Q_CHOICE_REPORT_N --> B_LIST_NO_REPORT
+  B_LIST_NO_REPORT --> Q_JOB_IN_GROUP_LEFT
+  Q_JOB_IN_GROUP_LEFT --> Q_CHOICE_JOB_IN_GROUP_LEFT_Y
+  Q_JOB_IN_GROUP_LEFT --> Q_CHOICE_JOB_IN_GROUP_LEFT_N
+  Q_CHOICE_JOB_IN_GROUP_LEFT_Y --> B_DO_JOB
+  Q_CHOICE_JOB_IN_GROUP_LEFT_N --> Q_GROUP_LEFT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_GROUP_JOBS,B_START_WORKERS,B_TAKE_GROUP,B_LIST_NO_REPORT Command
+class B_DO_JOB Agent-task
+class Q_GROUP_LEFT,Q_REPORT,Q_JOB_IN_GROUP_LEFT Decision
+class Q_CHOICE_GROUP_LEFT_Y,Q_CHOICE_REPORT_Y,Q_CHOICE_JOB_IN_GROUP_LEFT_Y Yes-path
+class Q_CHOICE_GROUP_LEFT_N,Q_CHOICE_REPORT_N,Q_CHOICE_JOB_IN_GROUP_LEFT_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

@@ -31,9 +31,7 @@ def renameShortName(
     return renameUserCheck(sources, None, "a")
 
 
-def executeRename(
-    folder: Path, names: list[str], line: int | None = None, oldName: str = "userCheck"
-) -> subprocess.CompletedProcess:
+def executeRename(folder: Path, names: list[str], line: int | None = None, oldName: str = "userCheck") -> subprocess.CompletedProcess:
     # renames userCheck of mod.py to validateUser
     filePaths = []
     for name in names:
@@ -46,6 +44,15 @@ def executeRename(
     command = [sys.executable, "-B", str(scriptPath)]
     inputText = json.dumps(request)
     return subprocess.run(command, input=inputText, capture_output=True, text=True)
+
+
+def renameWithTest(testSource: str, extraSources: dict[str, str] | None = None) -> str:
+    # renames userCheck of mod.py and returns the new text of test_mod.py
+    sources = {"mod.py": getDefinition(), "test_mod.py": testSource}
+    sources.update(extraSources or {})
+    run, newSources = renameUserCheck(sources)
+    assert run.returncode == 0, run.stderr
+    return newSources["test_mod.py"]
 
 
 def renameUserCheck(

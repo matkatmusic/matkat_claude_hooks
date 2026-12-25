@@ -1,0 +1,62 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_SETUP_STAGE","note":"call: linearMainLoop/setupStage.mmd","enabled":true}
+  B_SETUP_STAGE["setup stage<br/>produces the worktree and fixes unparsable files"]
+  %% ==props==: {"blockId":"B_DEBT_CLEARING_STAGE","note":"call: linearMainLoop/debtClearingStage.mmd","enabled":true}
+  B_DEBT_CLEARING_STAGE["debt-clearing stage<br/>debt log generation, function debt clearing, then file debt clearing"]
+  %% ==props==: {"blockId":"B_TEST_STAGE","note":"call: linearMainLoop/testStage.mmd","enabled":true}
+  B_TEST_STAGE["test stage<br/>runs and fixes tests"]
+  %% ==props==: {"blockId":"Q_TEST_STAGE_RESULT","enabled":true}
+  Q_TEST_STAGE_RESULT{{"Did the test stage change code?"}}
+  Q_CHOICE_TEST_STAGE_RESULT_Y["Yes"]
+  Q_CHOICE_TEST_STAGE_RESULT_N["No"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_SETUP_STAGE
+  B_SETUP_STAGE --> B_DEBT_CLEARING_STAGE
+  B_DEBT_CLEARING_STAGE --> B_TEST_STAGE
+  B_TEST_STAGE --> Q_TEST_STAGE_RESULT
+  Q_TEST_STAGE_RESULT --> Q_CHOICE_TEST_STAGE_RESULT_Y
+  Q_TEST_STAGE_RESULT --> Q_CHOICE_TEST_STAGE_RESULT_N
+  Q_CHOICE_TEST_STAGE_RESULT_Y --> Q_ROUND_LIMIT
+  Q_CHOICE_TEST_STAGE_RESULT_N --> B_END_STAGE
+  %% ==props==: {"blockId":"Q_ROUND_LIMIT","enabled":true}
+  Q_ROUND_LIMIT{{"Did the run reach the round limit?"}}
+  Q_CHOICE_ROUND_LIMIT_Y["Yes"]
+  Q_CHOICE_ROUND_LIMIT_N["No"]
+  B_EXIT_ROUND_LIMIT["Exit: round limit"]
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_Y
+  Q_ROUND_LIMIT --> Q_CHOICE_ROUND_LIMIT_N
+  Q_CHOICE_ROUND_LIMIT_Y --> B_EXIT_ROUND_LIMIT
+  Q_CHOICE_ROUND_LIMIT_N --> B_DEBT_CLEARING_STAGE
+  %% ==props==: {"blockId":"B_END_STAGE","note":"call: linearMainLoop/endStage.mmd","enabled":true}
+  B_END_STAGE["end stage<br/>reports the needsAttention list, then asks review or merge"]
+  B_END_STAGE --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_SETUP_STAGE,B_DEBT_CLEARING_STAGE,B_TEST_STAGE,B_END_STAGE Call
+class Q_TEST_STAGE_RESULT,Q_ROUND_LIMIT Decision
+class Q_CHOICE_TEST_STAGE_RESULT_Y,Q_CHOICE_ROUND_LIMIT_Y Yes-path
+class Q_CHOICE_TEST_STAGE_RESULT_N,Q_CHOICE_ROUND_LIMIT_N No-path
+class B_EXIT Exit-complete
+class B_EXIT_ROUND_LIMIT Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_DEBT_CLEARING_STAGE","outputScrollLeft":328.5,"outputScrollTop":549,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

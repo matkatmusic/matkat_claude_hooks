@@ -1,8 +1,9 @@
 import ast
+import os
 from pathlib import Path
 
 from listedFiles import readBytesOrEmpty
-from pythonImportEdits import applyEdits, formatEdit, listLineStarts
+from pythonImportEdits import applyEdits, formatEdit, listLineStarts, listStringEdits
 from pythonNameChecks import validateNewName, validateOldNameIsNotShadowed
 from pythonProviders import (
     findResolvedModule,
@@ -33,9 +34,7 @@ def parseImporters(request: dict, definingPath: Path) -> dict:
     return importers
 
 
-def listAttributeEdits(
-    tree: ast.Module, sourceBytes: bytes, bindings: set, request: dict
-) -> list[tuple[int, int, bytes]]:
+def listAttributeEdits(tree: ast.Module, sourceBytes: bytes, bindings: set, request: dict) -> list[tuple[int, int, bytes]]:
     lineStarts = listLineStarts(sourceBytes)
     oldName, newName = request["oldName"], request["newName"]
     edits = []
@@ -58,9 +57,7 @@ def formatImportedName(alias: ast.alias, oldName: str, newName: str) -> str:
     return f"{newName} as {alias.asname}"
 
 
-def listProviderImports(
-    tree: ast.Module, path: Path, providers: set
-) -> list[ast.ImportFrom]:
+def listProviderImports(tree: ast.Module, path: Path, providers: set) -> list[ast.ImportFrom]:
     statements = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
@@ -70,9 +67,7 @@ def listProviderImports(
     return statements
 
 
-def listImportedNameEdits(
-    statements: list[ast.ImportFrom], sourceBytes: bytes, request: dict
-) -> list[tuple[int, int, bytes]]:
+def listImportedNameEdits(statements: list[ast.ImportFrom], sourceBytes: bytes, request: dict) -> list[tuple[int, int, bytes]]:
     lineStarts = listLineStarts(sourceBytes)
     oldName, newName = request["oldName"], request["newName"]
     edits = []
@@ -94,9 +89,7 @@ def isNameUseChanged(statements: list[ast.ImportFrom], oldName: str) -> bool:
     return False
 
 
-def listImporterEdits(
-    tree: ast.Module, sourceBytes: bytes, path: Path, providers: set, request: dict
-) -> list[tuple[int, int, bytes]]:
+def listImporterEdits(tree: ast.Module, sourceBytes: bytes, path: Path, providers: set, request: dict) -> list[tuple[int, int, bytes]]:
     oldName, newName = request["oldName"], request["newName"]
     bindings = listModuleBindings(tree, path, providers)
     edits = listAttributeEdits(tree, sourceBytes, bindings, request)
@@ -109,9 +102,42 @@ def listImporterEdits(
     return edits
 
 
-def buildImporterSources(
-    request: dict, definingPath: Path
-) -> tuple[dict[Path, bytes], list[str]]:
+def listDottedSuffixes(request: dict, path: Path) -> set[str]:
+    # "a/b/c.py" is written as a.b.c, b.c or c
+    repoRoot = Path(request["repoRoot"]).resolve()
+    # relpath, not relative_to: a listed link can point outside the repo
+    parts = list(Path(os.path.relpath(path, repoRoot)).with_suffix("").parts)
+    if parts[-1] == "__init__":
+        parts.pop()
+    suffixes = set()
+    for index in range(len(parts)):
+        suffixes.add(".".join(parts[index:]))
+    return suffixes
+
+
+def listProviderTexts(request: dict, providers: set) -> set[str]:
+    # a text that a module with no provider role also has is not safe
+    providerTexts, otherTexts = set(), set()
+    for filePath in request["files"]:
+        path = Path(filePath).resolve()
+        texts = providerTexts if path in providers else otherTexts
+        texts.update(listDottedSuffixes(request, path))
+    return providerTexts - otherTexts
+
+
+def listModuleStringEdits(tree: ast.Module, sourceBytes: bytes, path: Path, providers: set, request: dict) -> list[tuple[int, int, bytes]]:
+    moduleTexts = listProviderTexts(request, providers)
+    moduleTexts |= listModuleBindings(tree, path, providers)
+    return listStringEdits(tree, sourceBytes, moduleTexts, request)
+
+
+def listDefiningStringEdits(request: dict, definingPath: Path, tree: ast.Module, sourceBytes: bytes) -> list[tuple[int, int, bytes]]:
+    importers = parseImporters(request, definingPath)
+    providers = listProviders(importers, definingPath, request["oldName"])
+    return listModuleStringEdits(tree, sourceBytes, definingPath, providers, request)
+
+
+def buildImporterSources(request: dict, definingPath: Path) -> tuple[dict[Path, bytes], list[str]]:
     importers = parseImporters(request, definingPath)
     providers = listProviders(importers, definingPath, request["oldName"])
     newSources = {}
@@ -119,7 +145,10 @@ def buildImporterSources(
     for path, (sourceBytes, tree) in importers.items():
         notes.extend(listAmbiguousNotes(tree, sourceBytes, path, providers, request))
         edits = listImporterEdits(tree, sourceBytes, path, providers, request)
+        # a string edit binds no name, so only a code edit needs a free new name
         if edits:
             validateNewName(request["newName"], tree, path)
+        edits += listModuleStringEdits(tree, sourceBytes, path, providers, request)
+        if edits:
             newSources[path] = applyEdits(sourceBytes, edits)
     return newSources, notes

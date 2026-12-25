@@ -1,9 +1,13 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { findProjectRoot } from "./findProjectRoot.ts";
 import { getPoolFolder } from "./pool/workFiles.ts";
 
+// A walk worktree writes to the log of its source repo.
 export function getWalkerLogPath(projectRoot: string): string {
+    const recordPath = join(projectRoot, ".claude_hooks", "diagramWalker", "worktree.json");
+    if (existsSync(recordPath))
+        return join(getPoolFolder(JSON.parse(readFileSync(recordPath, "utf8")).sourceRepo), "walker.log");
     return join(getPoolFolder(projectRoot), "walker.log");
 }
 

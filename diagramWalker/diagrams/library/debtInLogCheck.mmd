@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_DEBT_IN_LOG_CHECK_Y --> B_EXIT
   Q_CHOICE_DEBT_IN_LOG_CHECK_N --> B_DEBT_IN_LOG_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_DEBT_IN_LOG_CHECK
+  B_ENTER --> B_READ_DEBT_LOG
+  %% ==props==: {"blockId":"B_READ_DEBT_LOG","enabled":true}
+  B_READ_DEBT_LOG["check the debt log for debt"]
+  B_READ_DEBT_LOG --> Q_DEBT_IN_LOG_CHECK
   B_DEBT_IN_LOG_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_DEBT_IN_LOG_CHECK_N No-path
 class B_DEBT_IN_LOG_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_READ_DEBT_LOG Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
@@ -39,5 +43,5 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":118,"outputScrollTop":306,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_SUBMODULE_CHANGES_CHECK_Y --> B_SUBMODULE_CHANGES_YES
   Q_CHOICE_SUBMODULE_CHANGES_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_SUBMODULE_CHANGES_CHECK
+  B_ENTER --> B_CHECK_SUBMODULES
+  %% ==props==: {"blockId":"B_CHECK_SUBMODULES","enabled":true}
+  B_CHECK_SUBMODULES["check git for changes in each submodule"]
+  B_CHECK_SUBMODULES --> Q_SUBMODULE_CHANGES_CHECK
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,6 +30,7 @@ class Q_CHOICE_SUBMODULE_CHANGES_CHECK_N No-path
 class B_SUBMODULE_CHANGES_YES Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_SUBMODULES Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

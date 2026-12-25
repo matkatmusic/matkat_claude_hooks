@@ -1,0 +1,63 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_CHECK_WORKTREE","enabled":true}
+  B_CHECK_WORKTREE["check for a worktree of this run"]
+  %% ==props==: {"blockId":"Q_WORKTREE_EXISTS","enabled":true}
+  Q_WORKTREE_EXISTS{{"does a worktree exist for this run?"}}
+  Q_CHOICE_WORKTREE_EXISTS_Y["Yes"]
+  Q_CHOICE_WORKTREE_EXISTS_N["No"]
+  %% ==props==: {"blockId":"B_CREATE_WORKTREE","enabled":true}
+  B_CREATE_WORKTREE["create the worktree with newWorktree.sh, which also links .venv"]
+  %% ==props==: {"blockId":"Q_SETUP_WORKED","enabled":true}
+  Q_SETUP_WORKED{{"did the worktree set-up succeed?"}}
+  Q_CHOICE_SETUP_WORKED_Y["Yes"]
+  Q_CHOICE_SETUP_WORKED_N["No"]
+  %% ==props==: {"blockId":"B_MAKE_SUBMODULE_BRANCHES","enabled":true}
+  B_MAKE_SUBMODULE_BRANCHES["make a branch with the name of the worktree branch in each submodule of the worktree"]
+  %% ==props==: {"blockId":"B_EXIT_SETUP_FAILED","enabled":true}
+  B_EXIT_SETUP_FAILED["Exit: the worktree set-up failed"]
+  %% ==props==: {"blockId":"B_USE_WORKTREE","enabled":true}
+  B_USE_WORKTREE["use the worktree as the folder of the run"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_CHECK_WORKTREE
+  B_CHECK_WORKTREE --> Q_WORKTREE_EXISTS
+  Q_WORKTREE_EXISTS --> Q_CHOICE_WORKTREE_EXISTS_Y
+  Q_WORKTREE_EXISTS --> Q_CHOICE_WORKTREE_EXISTS_N
+  Q_CHOICE_WORKTREE_EXISTS_Y --> B_USE_WORKTREE
+  Q_CHOICE_WORKTREE_EXISTS_N --> B_CREATE_WORKTREE
+  B_CREATE_WORKTREE --> Q_SETUP_WORKED
+  Q_SETUP_WORKED --> Q_CHOICE_SETUP_WORKED_Y
+  Q_SETUP_WORKED --> Q_CHOICE_SETUP_WORKED_N
+  Q_CHOICE_SETUP_WORKED_N --> B_EXIT_SETUP_FAILED
+  Q_CHOICE_SETUP_WORKED_Y --> B_MAKE_SUBMODULE_BRANCHES
+  B_MAKE_SUBMODULE_BRANCHES --> B_USE_WORKTREE
+  B_USE_WORKTREE --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_CHECK_WORKTREE,B_CREATE_WORKTREE,B_MAKE_SUBMODULE_BRANCHES,B_USE_WORKTREE Command
+class Q_WORKTREE_EXISTS,Q_SETUP_WORKED Decision
+class Q_CHOICE_WORKTREE_EXISTS_Y,Q_CHOICE_SETUP_WORKED_Y Yes-path
+class Q_CHOICE_WORKTREE_EXISTS_N,Q_CHOICE_SETUP_WORKED_N No-path
+class B_EXIT_SETUP_FAILED Exit-stopped
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

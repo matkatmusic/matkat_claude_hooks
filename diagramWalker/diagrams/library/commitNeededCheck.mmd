@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_COMMIT_NEEDED_CHECK_Y --> B_COMMIT_NEEDED_YES
   Q_CHOICE_COMMIT_NEEDED_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_COMMIT_NEEDED_CHECK
+  B_ENTER --> B_CHECK_UNCOMMITTED
+  %% ==props==: {"blockId":"B_CHECK_UNCOMMITTED","enabled":true}
+  B_CHECK_UNCOMMITTED["check git for something to commit in the worktree"]
+  B_CHECK_UNCOMMITTED --> Q_COMMIT_NEEDED_CHECK
   B_COMMIT_NEEDED_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_COMMIT_NEEDED_CHECK_N No-path
 class B_COMMIT_NEEDED_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_UNCOMMITTED Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

@@ -10,7 +10,7 @@ flowchart TD
   Q_CHOICE_SESSION_EXISTS_CHECK_Y --> B_SESSION_EXISTS_YES
   Q_CHOICE_SESSION_EXISTS_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_SESSION_EXISTS_CHECK
+  B_ENTER --> B_CHECK_TMUX
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,7 +27,11 @@ class Q_CHOICE_SESSION_EXISTS_CHECK_N No-path
 class B_SESSION_EXISTS_YES Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_TMUX Command
   B_EXIT["Exit"]
+  %% ==props==: {"blockId":"B_CHECK_TMUX","enabled":true}
+  B_CHECK_TMUX["check for running tmux session for this run"]
+  B_CHECK_TMUX --> Q_SESSION_EXISTS_CHECK
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
 %% ==DecoratorGroup==: {"id":3,"name":"Class"}
@@ -38,5 +42,5 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_CHECK_TMUX","outputScrollLeft":202.5,"outputScrollTop":253,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

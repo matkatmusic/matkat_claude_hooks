@@ -1,0 +1,46 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_REPORT","note":"call: endStage/report.mmd","enabled":true}
+  B_REPORT["report<br/>prints the needsAttention list and the numbers of the run"]
+  %% ==props==: {"blockId":"Q_MERGE_PICK","enabled":true}
+  Q_MERGE_PICK{{"Does the user pick merge?"}}
+  Q_CHOICE_MERGE_PICK_Y["Yes"]
+  Q_CHOICE_MERGE_PICK_N["No"]
+  %% ==props==: {"blockId":"B_MERGE","note":"call: endStage/merge.mmd","enabled":true}
+  B_MERGE["merge<br/>commits the worktree and merges it into the source branch"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_REPORT
+  B_REPORT --> Q_MERGE_PICK
+  Q_MERGE_PICK --> Q_CHOICE_MERGE_PICK_Y
+  Q_MERGE_PICK --> Q_CHOICE_MERGE_PICK_N
+  Q_CHOICE_MERGE_PICK_Y --> B_MERGE
+  B_MERGE --> B_EXIT
+  Q_CHOICE_MERGE_PICK_N --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_REPORT,B_MERGE Call
+class Q_MERGE_PICK Decision
+class Q_CHOICE_MERGE_PICK_Y Yes-path
+class Q_CHOICE_MERGE_PICK_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

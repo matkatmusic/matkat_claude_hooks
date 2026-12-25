@@ -1,0 +1,47 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_NEXT_TYPE","enabled":true}
+  B_NEXT_TYPE["take the next file-level debt type, in this order:<br/>fileName, fileNameByHand, topLevelFileDebt, testDebt, longFile"]
+  %% ==props==: {"blockId":"B_ONE_DEBT_TYPE","enabled":true,"note":"call: oneDebtType.mmd"}
+  B_ONE_DEBT_TYPE["clear one debt type<br/>clears the debt of this #96;type#96;"]
+  %% ==props==: {"blockId":"Q_TYPE_LEFT","enabled":true}
+  Q_TYPE_LEFT{{"is a file-level debt type left?"}}
+  Q_CHOICE_TYPE_LEFT_Y["Yes"]
+  Q_CHOICE_TYPE_LEFT_N["No"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_NEXT_TYPE
+  B_NEXT_TYPE --> B_ONE_DEBT_TYPE
+  B_ONE_DEBT_TYPE --> Q_TYPE_LEFT
+  Q_TYPE_LEFT --> Q_CHOICE_TYPE_LEFT_Y
+  Q_TYPE_LEFT --> Q_CHOICE_TYPE_LEFT_N
+  Q_CHOICE_TYPE_LEFT_Y --> B_NEXT_TYPE
+  Q_CHOICE_TYPE_LEFT_N --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_NEXT_TYPE Command
+class B_ONE_DEBT_TYPE Call
+class Q_TYPE_LEFT Decision
+class Q_CHOICE_TYPE_LEFT_Y Yes-path
+class Q_CHOICE_TYPE_LEFT_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

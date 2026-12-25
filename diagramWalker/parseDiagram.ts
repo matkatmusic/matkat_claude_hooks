@@ -121,6 +121,14 @@ function parseNoteText(note: string): BlockNotes {
     return notes;
 }
 
+// A needs: name can hold a default: debtOrder=fileLevelFirst.
+export function listNeedsNames(text: string): string[] {
+    const names: string[] = [];
+    for (const entry of parseNameList(text))
+        names.push(entry.split("=")[0].trim());
+    return names;
+}
+
 export function parseNameList(text: string): string[] {
     const names: string[] = [];
     for (const part of text.split(",")) {

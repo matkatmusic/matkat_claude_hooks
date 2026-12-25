@@ -13,7 +13,7 @@ from pythonNameChecks import (
 )
 from pythonReferenceEdits import listReferenceEdits
 from pythonScopeRename import findDefinedName, findScopeEdits
-from renamePythonImporters import buildImporterSources
+from renamePythonImporters import buildImporterSources, listDefiningStringEdits
 
 
 def listBlockStatements(node: ast.stmt) -> list[ast.stmt]:
@@ -82,9 +82,7 @@ def validateDefiningFile(request: dict, source: str, tree: ast.Module, path: Pat
     return functions
 
 
-def validateFoundFunctions(
-    source: str, tree: ast.Module, path: Path, functions: list, oldName: str
-) -> None:
+def validateFoundFunctions(source: str, tree: ast.Module, path: Path, functions: list, oldName: str) -> None:
     definitions = []
     skipped = []
     for function in functions:
@@ -104,6 +102,7 @@ def formatDefiningFile(request: dict, path: Path) -> tuple[bytes, list[str]]:
     sourceBytes = source.encode("utf-8")
     edits = listDefinitionEdits(sourceBytes, functions, oldName, newName)
     edits.extend(listReferenceEdits(tree, sourceBytes, oldName, newName))
+    edits.extend(listDefiningStringEdits(request, path, tree, sourceBytes))
     shownPath = path.relative_to(Path(request["repoRoot"]).resolve()).as_posix()
     notes = listDecoratorNotes(functions, shownPath, oldName)
     return applyEdits(sourceBytes, edits), notes

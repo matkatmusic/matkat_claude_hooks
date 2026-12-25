@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_LIVE_CHATS_CHECK_Y --> B_EXIT
   Q_CHOICE_LIVE_CHATS_CHECK_N --> B_LIVE_CHATS_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_LIVE_CHATS_CHECK
+  B_ENTER --> B_COUNT_LIVE_CHATS
+  %% ==props==: {"blockId":"B_COUNT_LIVE_CHATS","enabled":true}
+  B_COUNT_LIVE_CHATS["check how many helper chats are live in tmux"]
+  B_COUNT_LIVE_CHATS --> Q_LIVE_CHATS_CHECK
   B_LIVE_CHATS_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_LIVE_CHATS_CHECK_N No-path
 class B_LIVE_CHATS_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_COUNT_LIVE_CHATS Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

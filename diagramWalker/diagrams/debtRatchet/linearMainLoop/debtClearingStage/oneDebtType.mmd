@@ -1,0 +1,73 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_CHECK_DEBT_LOG","enabled":true}
+  B_CHECK_DEBT_LOG["check the debt queue for prompt files of this #96;type#96;"]
+  %% ==props==: {"blockId":"Q_DEBT_OF_TYPE","enabled":true}
+  Q_DEBT_OF_TYPE{{"is a prompt file of this #96;type#96; in the debt queue?"}}
+  Q_CHOICE_DEBT_OF_TYPE_Y["Yes"]
+  Q_CHOICE_DEBT_OF_TYPE_N["No"]
+  %% ==props==: {"blockId":"Q_PROGRAM_TYPE","enabled":true}
+  Q_PROGRAM_TYPE{{"does a script do the work of this #96;type#96;?<br/>renames: fileName, sameFunctionName, functionName.<br/>splits: longFile"}}
+  Q_CHOICE_PROGRAM_TYPE_Y["Yes"]
+  Q_CHOICE_PROGRAM_TYPE_N["No"]
+  %% ==props==: {"blockId":"B_PICK_NAMES","enabled":true}
+  B_PICK_NAMES["for a rename #96;type#96; (fileName, sameFunctionName, functionName):<br/>agents return one name decision for each rename item"]
+  %% ==props==: {"blockId":"B_RUN_PROGRAM","enabled":true}
+  B_RUN_PROGRAM["run the script of this #96;type#96; on every file with debt of this #96;type#96;: rename or split"]
+  %% ==props==: {"blockId":"Q_PROGRAM_FAILED","enabled":true}
+  Q_PROGRAM_FAILED{{"did the script fail for a file?"}}
+  Q_CHOICE_PROGRAM_FAILED_Y["Yes"]
+  Q_CHOICE_PROGRAM_FAILED_N["No"]
+  %% ==props==: {"blockId":"B_QUEUE_FAILED","enabled":true}
+  B_QUEUE_FAILED["draft one debt prompt file for each file where the script failed<br/>this puts the job in the debt queue"]
+  %% ==props==: {"blockId":"B_WORKERS","enabled":true,"note":"call: ../workers.mmd"}
+  B_WORKERS["workers<br/>do the jobs with the worker kind of this run"]
+  B_EXIT["Exit"]
+  B_ENTER --> Q_PROGRAM_TYPE
+  Q_PROGRAM_TYPE --> Q_CHOICE_PROGRAM_TYPE_Y
+  Q_PROGRAM_TYPE --> Q_CHOICE_PROGRAM_TYPE_N
+  Q_CHOICE_PROGRAM_TYPE_Y --> B_PICK_NAMES
+  B_PICK_NAMES --> B_RUN_PROGRAM
+  Q_CHOICE_PROGRAM_TYPE_N --> B_CHECK_DEBT_LOG
+  B_RUN_PROGRAM --> Q_PROGRAM_FAILED
+  Q_PROGRAM_FAILED --> Q_CHOICE_PROGRAM_FAILED_Y
+  Q_PROGRAM_FAILED --> Q_CHOICE_PROGRAM_FAILED_N
+  Q_CHOICE_PROGRAM_FAILED_Y --> B_QUEUE_FAILED
+  Q_CHOICE_PROGRAM_FAILED_N --> B_CHECK_DEBT_LOG
+  B_QUEUE_FAILED --> B_CHECK_DEBT_LOG
+  B_CHECK_DEBT_LOG --> Q_DEBT_OF_TYPE
+  Q_DEBT_OF_TYPE --> Q_CHOICE_DEBT_OF_TYPE_Y
+  Q_DEBT_OF_TYPE --> Q_CHOICE_DEBT_OF_TYPE_N
+  Q_CHOICE_DEBT_OF_TYPE_Y --> B_WORKERS
+  Q_CHOICE_DEBT_OF_TYPE_N --> B_EXIT
+  B_WORKERS --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_CHECK_DEBT_LOG,B_RUN_PROGRAM,B_QUEUE_FAILED Command
+class B_PICK_NAMES Agent-task
+class B_WORKERS Call
+class Q_DEBT_OF_TYPE,Q_PROGRAM_TYPE,Q_PROGRAM_FAILED Decision
+class Q_CHOICE_DEBT_OF_TYPE_Y,Q_CHOICE_PROGRAM_TYPE_Y,Q_CHOICE_PROGRAM_FAILED_Y Yes-path
+class Q_CHOICE_DEBT_OF_TYPE_N,Q_CHOICE_PROGRAM_TYPE_N,Q_CHOICE_PROGRAM_FAILED_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_WORKERS","outputScrollLeft":428,"outputScrollTop":1051,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"},"tmuxFontSizePx":11,"tmuxHeightPx":491}
+%%%%====

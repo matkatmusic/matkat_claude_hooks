@@ -73,18 +73,23 @@ function launchSessionWithLogPane(steps: DebtSessionSteps, sessionName: string, 
     steps.openWalkerLogPane(sessionName, gitRoot);
 }
 
+function launchOverseerChat(steps: DebtSessionSteps, sessionName: string, helperCount: number, gitRoot: string): void {
+    const overseerPane = steps.findOverseerPane(sessionName);
+    const overseerChatName = buildSingleChatName(sessionName, 1);
+    steps.waitForChatReady(overseerPane, overseerChatName);
+    steps.sendTextToChat(overseerPane, overseerChatName, buildOverseerPrompt(sessionName, gitRoot, helperCount));
+}
+
 export function launchDebtSession(helperCountInput: number | string, steps: DebtSessionSteps): string {
     const helperCount = validateHelperCount(helperCountInput);
     const gitRoot = steps.findGitRoot();
+    steps.validateWalkRepo(gitRoot);
     const sessionName = buildDebtSessionName(gitRoot);
     const isSessionTaken = steps.isSessionTaken(sessionName);
     if (isSessionTaken)
         throw new Error(`The tmux session ${sessionName} already exists`);
     launchSessionWithLogPane(steps, sessionName, helperCount, gitRoot);
-    const overseerPane = steps.findOverseerPane(sessionName);
-    const overseerChatName = buildSingleChatName(sessionName, 1);
-    steps.waitForChatReady(overseerPane, overseerChatName);
-    steps.sendTextToChat(overseerPane, overseerChatName, buildOverseerPrompt(sessionName, gitRoot, helperCount));
+    launchOverseerChat(steps, sessionName, helperCount, gitRoot);
     steps.spawnWatcher(sessionName, gitRoot);
     return sessionName;
 }

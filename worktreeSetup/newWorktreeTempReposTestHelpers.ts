@@ -1,4 +1,6 @@
 // test-helpers
+import { strict as assert } from "node:assert";
+import { mkdirSync } from "node:fs";
 import { basename } from "node:path";
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
@@ -68,6 +70,21 @@ function removePlainRepoWorktree(): void {
     spawnSync("git", ["-C", plainRepoRun.plainRepo, "branch", "-D", plainRepoRun.branchName]);
     spawnSync("rm", ["-r", plainRepoRun.worktreesDir]);
     spawnSync("rm", ["-rf", plainRepoRun.plainRepo]);
+}
+
+export function createWorktreeOfRepoWithVenv(): { repoDir: string; worktreeDir: string } {
+    const repoDir = createRepoWithOneCommittedFile();
+    mkdirSync(`${repoDir}/.venv`);
+    const branchName = `worktree-venv-test-${process.pid}`;
+    const worktreesDir = `${getProgrammingDir()}/${basename(repoDir)}-worktrees`;
+    const worktreeDir = `${worktreesDir}/${branchName}`;
+    const scriptRun = spawnSync(getScriptPath(), [repoDir, branchName], { encoding: "utf8", env: { ...process.env, HOME: homedir() } });
+    assert.equal(scriptRun.status, 0, `${scriptRun.stdout}\n${scriptRun.stderr}`);
+    function removeVenvRepoWorktree(): void {
+        spawnSync("rm", ["-rf", worktreesDir, repoDir]);
+    }
+    process.once("exit", removeVenvRepoWorktree);
+    return { repoDir, worktreeDir };
 }
 
 export function getAnyRepoRun(): AnyRepoRun {

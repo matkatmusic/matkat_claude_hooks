@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { writeFileNameLayer } from "./fileNameLayer.ts";
+import { addHiddenNameLines, DebtOrder, readDebtOrderFlag, sortDebtDetails } from "./debtOrder.ts";
 import { basename } from "node:path";
 import { buildLedger, isLongFileWithEnoughDebt, type FileDebt } from "./debtCompute.ts";
 import { computeDebtForFiles } from "./debtComputeBatchPart2.ts";
@@ -175,6 +176,20 @@ function printDebtReport(total: number, report: RepoDebtReport, maxFileLines: nu
     console.log(`Debt log written: ${logPath}`);
 }
 
+async function writeNameLayerUnlessSkipped(files: string[], repoRoot: string, isAllDebt: boolean): Promise<boolean> {
+    const isSkippingNameLayer = isAllDebt || process.argv.includes("--skip-file-names");
+    return !isSkippingNameLayer && await writeFileNameLayer(files, repoRoot);
+}
+
+async function addHiddenNameDebt(report: RepoDebtReport, files: string[], repoRoot: string): Promise<void> {
+    for (const path of await addHiddenNameLines(report.details, files, repoRoot)) {
+        if (report.fileDebtCounts[path] === 0)
+            report.debtLines.push(buildDebtLine(path, [1]));
+        report.fileDebtCounts[path] += 1;
+    }
+    sortDebtDetails(report.details);
+}
+
 async function main(): Promise<void> {
     const repoRoot = executeGit(["rev-parse", "--show-toplevel"], process.cwd()).trim();
     const files = listFilesToScan(repoRoot);
@@ -182,12 +197,16 @@ async function main(): Promise<void> {
     // const hasBadFileNames = await writeFileNameLayer(files, repoRoot);
     // The clear-debt-ratchet loop skips the name check when each bad name is stuck.
     // const hasBadFileNames = process.argv[2] !== "--skip-file-names" && await writeFileNameLayer(files, repoRoot);
-    const hasBadFileNames = !process.argv.includes("--skip-file-names") && await writeFileNameLayer(files, repoRoot);
+    // const hasBadFileNames = !process.argv.includes("--skip-file-names") && await writeFileNameLayer(files, repoRoot);
+    const isAllDebt = readDebtOrderFlag(process.argv) === DebtOrder.AllDebt;
+    const hasBadFileNames = await writeNameLayerUnlessSkipped(files, repoRoot, isAllDebt);
     if (hasBadFileNames)
         process.exit(0);
     const maxFileLines = Number(getValues(readSettings(getDispatcherDirectory()), "debtRatchet").CLAUDE_HOOKS_DEBT_RATCHET_MAX_FILE_LINES);
     // const report = collectRepoDebt(repoRoot, files, maxFileLines, process.argv[2] !== "--read-only");
     const report = collectRepoDebt(repoRoot, files, maxFileLines, !process.argv.includes("--read-only"));
+    if (isAllDebt)
+        await addHiddenNameDebt(report, files, repoRoot);
     const ledger = buildLedger(report.fileDebtCounts);
     const logPath = writeDebtLog(repoRoot, ledger, report);
     printDebtReport(ledger.total, report, maxFileLines, logPath);

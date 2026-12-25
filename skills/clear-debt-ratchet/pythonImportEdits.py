@@ -11,9 +11,7 @@ def listLineStarts(sourceBytes: bytes) -> list[int]:
     return lineStarts
 
 
-def formatEdit(
-    lineStarts: list[int], node: ast.AST, newText: str
-) -> tuple[int, int, bytes]:
+def formatEdit(lineStarts: list[int], node: ast.AST, newText: str) -> tuple[int, int, bytes]:
     start = lineStarts[node.lineno - 1] + node.col_offset
     end = lineStarts[node.end_lineno - 1] + node.end_col_offset
     return start, end, newText.encode("utf-8")
@@ -25,9 +23,7 @@ def formatRenamedModule(dottedName: str, newStem: str) -> str:
     return ".".join(parts)
 
 
-def listAttributeEdits(
-    tree: ast.Module, lineStarts: list[int], oldName: str, newName: str
-) -> list[tuple[int, int, bytes]]:
+def listAttributeEdits(tree: ast.Module, lineStarts: list[int], oldName: str, newName: str) -> list[tuple[int, int, bytes]]:
     edits = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
@@ -47,9 +43,7 @@ def formatImportAlias(alias: ast.alias, newName: str) -> str:
     return newName
 
 
-def listAliasEdits(
-    tree: ast.Module, lineStarts: list[int], alias: ast.alias, newStem: str
-) -> list[tuple[int, int, bytes]]:
+def listAliasEdits(tree: ast.Module, lineStarts: list[int], alias: ast.alias, newStem: str) -> list[tuple[int, int, bytes]]:
     newName = formatRenamedModule(alias.name, newStem)
     newText = formatImportAlias(alias, newName)
     edits = [formatEdit(lineStarts, alias, newText)]
@@ -129,6 +123,49 @@ def listImportEdits(
     if isinstance(statement, ast.Import):
         return listPlainImportEdits(tree, lineStarts, statement, newStems)
     return listFromImportEdits(sourceBytes, lineStarts, statement, newStems)
+
+
+def findDocString(node: ast.AST) -> ast.AST | None:
+    owners = (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+    if not isinstance(node, owners):
+        return None
+    if node.body and isinstance(node.body[0], ast.Expr):
+        return node.body[0].value
+    return None
+
+
+def isString(node: ast.AST) -> bool:
+    if isinstance(node, ast.JoinedStr):
+        return True
+    return isinstance(node, ast.Constant) and isinstance(node.value, str)
+
+
+def listStringNodes(tree: ast.Module) -> list[ast.AST]:
+    docStrings = set()
+    for node in ast.walk(tree):
+        docStrings.add(findDocString(node))
+    stringNodes = []
+    for node in ast.walk(tree):
+        if isString(node) and node not in docStrings:
+            stringNodes.append(node)
+    return stringNodes
+
+
+def listStringEdits(tree: ast.Module, sourceBytes: bytes, moduleTexts: set[str], request: dict) -> list[tuple[int, int, bytes]]:
+    # renames "<module>.<oldName>" inside string literals
+    lineStarts = listLineStarts(sourceBytes)
+    oldName = request["oldName"].encode()
+    pattern = re.compile(rb"(?<![\w.])([\w.]+)\." + re.escape(oldName) + rb"(?!\w)")
+    edits = []
+    for node in listStringNodes(tree):
+        start, end, _ = formatEdit(lineStarts, node, "")
+        # an escaped line break or tab is a break, not a part of the prefix
+        text = re.sub(rb"\\[ntr]", b"  ", sourceBytes[start:end])
+        for match in pattern.finditer(text):
+            if match.group(1).decode() in moduleTexts:
+                newName = request["newName"].encode()
+                edits.append((start + match.end(1) + 1, start + match.end(), newName))
+    return edits
 
 
 def applyEdits(sourceBytes: bytes, edits: list[tuple[int, int, bytes]]) -> bytes:

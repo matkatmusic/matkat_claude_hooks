@@ -6,7 +6,7 @@ import { dirname, resolve } from "node:path";
 import { getNotePath } from "./notePath.ts";
 import { collectPromptProblems } from "./verifyPromptRules.ts";
 import { PlacePart, type PlacedLine, type ProblemPlace } from "./diagramPlaces.ts";
-import { BlockClass, Keyword, parseDiagramLoosely, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
+import { BlockClass, Keyword, parseDiagramLoosely, listNeedsNames, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
 import { collectBlockProblems } from "./verifyBlockRules.ts";
 import { collectCallProblems, type CalleeInfo } from "./verifyCallRules.ts";
 import { collectDecisionProblems } from "./verifyDecisionRules.ts";
@@ -63,7 +63,7 @@ function appendNewLines(lines: PlacedLine[], newLines: PlacedLine[]): void {
 function readCalleeInfo(diagram: RawDiagram): CalleeInfo {
     const enterId = findSingleEnterId(diagram);
     const exitIds = listBlockIdsOfClass(diagram, BlockClass.ExitComplete);
-    const needNames = enterId === undefined ? [] : parseNameList(diagram.blocks[enterId].notes.needs ?? "");
+    const needNames = enterId === undefined ? [] : listNeedsNames(diagram.blocks[enterId].notes.needs ?? "");
     const returnNames = exitIds.length === 0 ? [] : parseNameList(diagram.blocks[exitIds[0]].notes.returns ?? "");
     return { needNames, returnNames };
 }

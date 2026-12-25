@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_SOURCE_BRANCH_CHECK_Y --> B_EXIT
   Q_CHOICE_SOURCE_BRANCH_CHECK_N --> B_SOURCE_BRANCH_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_SOURCE_BRANCH_CHECK
+  B_ENTER --> B_CHECK_SOURCE_BRANCH
+  %% ==props==: {"blockId":"B_CHECK_SOURCE_BRANCH","enabled":true}
+  B_CHECK_SOURCE_BRANCH["check git for the branch of the source repo"]
+  B_CHECK_SOURCE_BRANCH --> Q_SOURCE_BRANCH_CHECK
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,6 +30,7 @@ class Q_CHOICE_SOURCE_BRANCH_CHECK_N No-path
 class B_SOURCE_BRANCH_NO Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_SOURCE_BRANCH Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

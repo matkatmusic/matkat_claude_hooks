@@ -1,0 +1,68 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_WAIT_ONE_SECOND","enabled":true}
+  B_WAIT_ONE_SECOND["wait one second"]
+  %% ==props==: {"blockId":"Q_JOB_LOST","enabled":true}
+  Q_JOB_LOST{{"does a job have no run file 300 s after its send?"}}
+  Q_CHOICE_JOB_LOST_Y["Yes"]
+  Q_CHOICE_JOB_LOST_N["No"]
+  %% ==props==: {"blockId":"B_FREE_CHAT","enabled":true,"note":"call: freeChat.mmd"}
+  B_FREE_CHAT["free chat<br/>use a free helper chat or open one"]
+  %% ==props==: {"blockId":"B_SEND_LOST_JOB","enabled":true}
+  B_SEND_LOST_JOB["send the lost job again"]
+  %% ==props==: {"blockId":"Q_WAIT_TOO_LONG","enabled":true}
+  Q_WAIT_TOO_LONG{{"did the wait take 3600 s?"}}
+  Q_CHOICE_WAIT_TOO_LONG_Y["Yes"]
+  Q_CHOICE_WAIT_TOO_LONG_N["No"]
+  B_EXIT_STOPPED["Exit: no job ended in one hour"]
+  %% ==props==: {"blockId":"Q_CAN_GO_ON","enabled":true}
+  Q_CAN_GO_ON{{"did a job end, or can a job start?"}}
+  Q_CHOICE_CAN_GO_ON_Y["Yes"]
+  Q_CHOICE_CAN_GO_ON_N["No"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_WAIT_ONE_SECOND
+  B_WAIT_ONE_SECOND --> Q_JOB_LOST
+  Q_JOB_LOST --> Q_CHOICE_JOB_LOST_Y
+  Q_JOB_LOST --> Q_CHOICE_JOB_LOST_N
+  Q_CHOICE_JOB_LOST_Y --> B_FREE_CHAT
+  B_FREE_CHAT --> B_SEND_LOST_JOB
+  B_SEND_LOST_JOB --> Q_WAIT_TOO_LONG
+  Q_CHOICE_JOB_LOST_N --> Q_WAIT_TOO_LONG
+  Q_WAIT_TOO_LONG --> Q_CHOICE_WAIT_TOO_LONG_Y
+  Q_WAIT_TOO_LONG --> Q_CHOICE_WAIT_TOO_LONG_N
+  Q_CHOICE_WAIT_TOO_LONG_Y --> B_EXIT_STOPPED
+  Q_CHOICE_WAIT_TOO_LONG_N --> Q_CAN_GO_ON
+  Q_CAN_GO_ON --> Q_CHOICE_CAN_GO_ON_Y
+  Q_CAN_GO_ON --> Q_CHOICE_CAN_GO_ON_N
+  Q_CHOICE_CAN_GO_ON_Y --> B_EXIT
+  Q_CHOICE_CAN_GO_ON_N --> B_WAIT_ONE_SECOND
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_WAIT_ONE_SECOND,B_SEND_LOST_JOB Command
+class B_FREE_CHAT Call
+class Q_JOB_LOST,Q_WAIT_TOO_LONG,Q_CAN_GO_ON Decision
+class Q_CHOICE_JOB_LOST_Y,Q_CHOICE_WAIT_TOO_LONG_Y,Q_CHOICE_CAN_GO_ON_Y Yes-path
+class Q_CHOICE_JOB_LOST_N,Q_CHOICE_WAIT_TOO_LONG_N,Q_CHOICE_CAN_GO_ON_N No-path
+class B_EXIT Exit-complete
+class B_EXIT_STOPPED Exit-stopped
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_FREE_CHAT","outputScrollLeft":282.5,"outputScrollTop":796,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

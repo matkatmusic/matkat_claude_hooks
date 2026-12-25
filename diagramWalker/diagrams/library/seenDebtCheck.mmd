@@ -3,15 +3,15 @@ flowchart TD
   Q_SEEN_DEBT_CHECK{{"Was this debt seen in an earlier round?"}}
   Q_CHOICE_SEEN_DEBT_CHECK_Y["Yes"]
   Q_CHOICE_SEEN_DEBT_CHECK_N["No"]
-  %% ==props==: {"blockId":"B_SEEN_DEBT_NO","enabled":true}
-  B_SEEN_DEBT_NO["put it in the queue"]
+  %% ==props==: {"blockId":"B_ADD_UNSEEN_DEBT_TO_QUEUE","enabled":true}
+  B_ADD_UNSEEN_DEBT_TO_QUEUE["put it in the queue"]
   Q_SEEN_DEBT_CHECK --> Q_CHOICE_SEEN_DEBT_CHECK_Y
   Q_SEEN_DEBT_CHECK --> Q_CHOICE_SEEN_DEBT_CHECK_N
   Q_CHOICE_SEEN_DEBT_CHECK_Y --> B_EXIT
-  Q_CHOICE_SEEN_DEBT_CHECK_N --> B_SEEN_DEBT_NO
+  Q_CHOICE_SEEN_DEBT_CHECK_N --> B_ADD_UNSEEN_DEBT_TO_QUEUE
   B_ENTER["Enter"]
   B_ENTER --> Q_SEEN_DEBT_CHECK
-  B_SEEN_DEBT_NO --> B_EXIT
+  B_ADD_UNSEEN_DEBT_TO_QUEUE --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -25,7 +25,7 @@ classDef Exit-stopped fill:#ff8000,stroke:#000000
 class Q_SEEN_DEBT_CHECK Decision
 class Q_CHOICE_SEEN_DEBT_CHECK_Y Yes-path
 class Q_CHOICE_SEEN_DEBT_CHECK_N No-path
-class B_SEEN_DEBT_NO Command
+class B_ADD_UNSEEN_DEBT_TO_QUEUE Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
   B_EXIT["Exit"]
@@ -39,5 +39,5 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_SEEN_DEBT_NO","outputScrollLeft":182.5,"outputScrollTop":254,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_ADD_UNSEEN_DEBT_TO_QUEUE","outputScrollLeft":182.5,"outputScrollTop":254,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

@@ -1,9 +1,20 @@
 #!/usr/bin/env bun
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { getLastStdoutLine } from "./newWorktreeTestHelpers.ts";
-import { getAnyRepoRun, getPlainRepoRun } from "./newWorktreeTempReposTestHelpers.ts";
+import { createWorktreeOfRepoWithVenv, getAnyRepoRun, getPlainRepoRun } from "./newWorktreeTempReposTestHelpers.ts";
+
+test("test_newWorktree_links_the_venv_folder_of_the_repo", () => {
+    const run = createWorktreeOfRepoWithVenv();
+    // The .venv of the worktree must be the .venv of the source repo.
+    assert.equal(realpathSync(`${run.worktreeDir}/.venv`), `${run.repoDir}/.venv`);
+});
+
+test("test_newWorktree_makes_no_venv_link_without_a_venv", () => {
+    const plainRepoRun = getPlainRepoRun();
+    assert.equal(existsSync(`${plainRepoRun.worktreeDir}/.venv`), false);
+});
 
 test("test_newWorktree_exits_zero_and_prints_worktree_path_last_in_any_repo", () => {
     const anyRepoRun = getAnyRepoRun();

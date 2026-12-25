@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { getWalkerLogPath } from "../walkerLog.ts";
+import { computeDebt, isTestHelperFile } from "../../debt-ratchet/debtCompute.ts";
+import { isPythonTestFile, isPythonTestHelperFile } from "../../debt-ratchet/debtPythonTestFile.ts";
 import { getPythonCommand, isPythonFile } from "../../debt-ratchet/debtPython.ts";
 import { listFilesToScan } from "../../debt-ratchet/debtRatchetReportScan.ts";
 import { createTeamFileLock, removeTeamFileLock } from "../../shared/fileLock.ts";
@@ -201,16 +203,78 @@ function listLinesOfFile(repoFolder: string, workType: WorkType, filePath: strin
 //     return lines;
 // }
 
+function isTestSideFile(filePath: string): boolean {
+    if (!isPythonFile(filePath)) {
+        const hasTestName = /\.(test|spec)\.ts$/.test(filePath);
+        return hasTestName || isTestHelperFile(filePath);
+    }
+    return isPythonTestFile(filePath) || isPythonTestHelperFile(filePath);
+}
+
+// The test files and helper files that the job of a source file owns.
+function listOwnedPaths(repoFolder: string, workType: WorkType, filePath: string): string[] {
+    // the facts of a name pick job are built for one file
+    const ownsNothing = [WorkType.FunctionName, WorkType.SameFunctionName, WorkType.FileName,WorkType.FailingTest, WorkType.RenameLeftover, WorkType.LongFile, WorkType.TopLevelFileDebt, WorkType.FileNameByHand].includes(workType);
+    // only the job of a source file owns files
+    if (ownsNothing || isTestSideFile(filePath))
+        return [];
+    const promptPath = findPromptPath(repoFolder, filePath);
+    if (promptPath === undefined)
+        return [];
+    const ownedPaths: string[] = [];
+    for (const path of readEditedFilePaths(promptPath, repoFolder)) {
+        // a new test file is in the list before it is on the disk
+        const isOnDisk = path !== filePath && !isFileGone(path);
+        if (isOnDisk && isTestSideFile(path))
+            ownedPaths.push(path);
+    }
+    return ownedPaths;
+}
+
+// ponytail: reads each prompt file once for each queued file; keep a map if a pick gets slow.
+function listPathsOwnedByQueuedFiles(repoFolder: string, workType: WorkType): Set<string> {
+    const queuedPaths = new Set<string>();
+    for (const line of readLines(getQueuePath(repoFolder, workType)))
+        queuedPaths.add(getDebtFile(line));
+    const ownedPaths = new Set<string>();
+    for (const queuedPath of queuedPaths) {
+        if (isFileGone(queuedPath))
+            continue;
+        for (const path of listOwnedPaths(repoFolder, workType, queuedPath))
+            ownedPaths.add(path);
+    }
+    return ownedPaths;
+}
+
 function buildChoice(repoFolder: string, workType: WorkType, filePath: string, heldPaths: string[]): WorkChoice {
     // if (isExclusiveType(workType))
     //     return { workType, filePath, lines: listLinesOfFile(repoFolder, workType, filePath), heldPaths };
     // return { workType, filePath, lines: listSharedLinesOfFile(repoFolder, filePath), heldPaths };
-    return { workType, filePath, lines: listLinesOfFile(repoFolder, workType, filePath), heldPaths };
+    // return { workType, filePath, lines: listLinesOfFile(repoFolder, workType, filePath), heldPaths };
+    const lines = listLinesOfFile(repoFolder, workType, filePath);
+    for (const path of listOwnedPaths(repoFolder, workType, filePath))
+        lines.push(...listLinesOfFile(repoFolder, workType, path));
+    return { workType, filePath, lines, heldPaths };
 }
 
 // a helper of another job can remove or rename a queued file
 function isFileGone(filePath: string): boolean {
     return readStatsIfPresent(filePath) === undefined;
+}
+
+// another job can write the test file after the line went to the queue
+function isTestMadeSince(line: string): boolean {
+    if (!line.endsWith(": missing test"))
+        return false;
+    return !computeDebt(getDebtFile(line), false)!.missingTest;
+}
+
+function getDropReason(line: string): string | undefined {
+    if (isFileGone(getDebtFile(line)))
+        return "the file is gone";
+    if (isTestMadeSince(line))
+        return "the test file exists";
+    return undefined;
 }
 
 // A job for a gone file ends on the needs-attention list, so its lines leave the queue.
@@ -220,19 +284,23 @@ export function removeGoneLines(repoFolder: string, workType: WorkType): void {
     const queuePath = getQueuePath(repoFolder, workType);
     const keptLines: string[] = [];
     for (const line of readLines(queuePath)) {
-        if (isFileGone(getDebtFile(line)))
-            appendFileSync(getWalkerLogPath(repoFolder), `Dropped, the file is gone: ${line}\n`);
-        else
+        const dropReason = getDropReason(line);
+        if (dropReason === undefined)
             keptLines.push(line);
+        else
+            appendFileSync(getWalkerLogPath(repoFolder), `Dropped, ${dropReason}: ${line}\n`);
     }
     writeLines(queuePath, keptLines);
     removeTeamFileLock(lockedPath);
 }
 
 function selectWorkOfType(repoFolder: string, workType: WorkType, heldByOpenJobs: Set<string>, search: ImporterSearch): WorkChoice | undefined {
+    const ownedPaths = listPathsOwnedByQueuedFiles(repoFolder, workType);
     for (const line of readLines(getQueuePath(repoFolder, workType))) {
         const filePath = getDebtFile(line);
-        if (heldByOpenJobs.has(filePath))
+        // the job of its source file takes the lines of an owned file
+        const isTaken = heldByOpenJobs.has(filePath) || ownedPaths.has(filePath);
+        if (isTaken)
             continue;
         // // a helper of another job removed its folder: git cannot run there
         // const isFolderGone = readStatsIfPresent(dirname(filePath)) === undefined;
@@ -308,7 +376,10 @@ function storeNextJob(repoFolder: string, walkName: string, chatName: string, wo
         return undefined;
     const job: Job = { walkName, chatName, ...choice, sentAtSeconds: Math.floor(Date.now() / 1000), isReleased: false };
     // removeQueuedLinesOfFile(repoFolder, job.filePath);
-    removeQueuedLinesOfType(repoFolder, job.workType, job.filePath);
+    // removeQueuedLinesOfType(repoFolder, job.workType, job.filePath);
+    // the job's lines can name its test files too
+    for (const line of job.lines)
+        removeQueuedLinesOfType(repoFolder, job.workType, getDebtFile(line));
     removeQueuedNameLinesOfPair(repoFolder, job);
     writeJobs(repoFolder, [...readJobs(repoFolder), job]);
     return job;

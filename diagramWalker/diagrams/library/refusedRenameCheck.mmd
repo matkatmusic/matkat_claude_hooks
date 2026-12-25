@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_REFUSED_RENAME_CHECK_Y --> B_REFUSED_RENAME_YES
   Q_CHOICE_REFUSED_RENAME_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_REFUSED_RENAME_CHECK
+  B_ENTER --> B_CHECK_RENAME_RESULT
+  %% ==props==: {"blockId":"B_CHECK_RENAME_RESULT","enabled":true}
+  B_CHECK_RENAME_RESULT["check the rename results for a refused file rename"]
+  B_CHECK_RENAME_RESULT --> Q_REFUSED_RENAME_CHECK
   B_REFUSED_RENAME_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_REFUSED_RENAME_CHECK_N No-path
 class B_REFUSED_RENAME_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_RENAME_RESULT Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

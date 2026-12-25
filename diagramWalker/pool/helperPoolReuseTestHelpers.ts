@@ -93,6 +93,7 @@ export function assertNoValueGivesExitAfterWaitLimit(t: TestContext): void {
     setReleasedSecondsAgo(bed, 301);
     assertPool(bed, "busy");
     waitForExit(bed);
+    assert.match(readFileSync(getWalkerLogPath(bed.queuedRepo.repo), "utf8"), /"pool helper 1" sent no context value for 300 s\. The pool sends \/exit\./);
 }
 
 export function assertNoValueGivesNoExitBeforeWaitLimit(t: TestContext): void {
@@ -170,6 +171,60 @@ export function assertStartRemovesValue(t: TestContext): void {
     addQueuedWork(bed, bed.queuedRepo.bPath);
     assertPool(bed, "start", "helperWorkLoop.mmd");
     assert.equal(readPaneOption(bed, 1, "@context_percent"), "");
+}
+
+// the close state is set before "busy" returns, so no wait is needed
+export function assertReleasedChatGetsNoClose(t: TestContext): void {
+    const bed = createReleasedBed(t, 15);
+    assertPool(bed, "busy");
+    assert.equal(readPaneOption(bed, 1, "@pool_exit_state"), "");
+}
+
+export function assertReleasedChatGetsNextJob(t: TestContext, contextPercent?: number): void {
+    const bed = createReleasedBed(t, contextPercent);
+    addQueuedWork(bed, bed.queuedRepo.bPath);
+    assertPool(bed, "start", "helperWorkLoop.mmd");
+    assert.equal(readJobs(bed.queuedRepo.repo)[1].chatName, "pool helper 1");
+}
+
+export function assertReleasedChatHoldsNoPlace(t: TestContext, contextPercent?: number): void {
+    const bed = createReleasedBed(t, contextPercent);
+    assert.equal(assertPool(bed, "idle"), "");
+}
+
+export function assertBusyDoesNotWaitForValue(t: TestContext): void {
+    const bed = createReleasedBed(t);
+    assert.equal(assertPool(bed, "busy"), "none\n");
+}
+
+export function assertWaitEndsWithoutValue(t: TestContext): void {
+    const bed = createReleasedBed(t);
+    assertPool(bed, "wait", "1");
+}
+
+export function assertUsedChatWithNoValueGetsJobFirst(t: TestContext): void {
+    const bed = createPoolBed(t);
+    addOverseerPane(bed);
+    addHelper(bed, 1);
+    addHelper(bed, 2);
+    setHighestHelperNumber(bed, 2);
+    addOpenJob(bed, "walk1", 2);
+    writeEndedRunFile(bed, "walk1");
+    addQueuedWork(bed, bed.queuedRepo.bPath);
+    assertPool(bed, "start", "helperWorkLoop.mmd");
+    assert.equal(readJobs(bed.queuedRepo.repo)[1].chatName, "pool helper 2");
+}
+
+// helper 1 got a job, and sortDebt emptied jobs.json
+export function assertChatOfEmptiedJobsGetsNextJob(t: TestContext): void {
+    const bed = createPoolBed(t);
+    addOverseerPane(bed);
+    addHelper(bed, 1);
+    setHighestHelperNumber(bed, 1);
+    setPaneOption(bed, 1, "@pool_job_walk", "walk1");
+    addQueuedWork(bed, bed.queuedRepo.bPath);
+    assertPool(bed, "start", "helperWorkLoop.mmd");
+    assert.equal(readJobs(bed.queuedRepo.repo)[0].chatName, "pool helper 1");
 }
 
 export function assertCloseNamesNewestWalk(t: TestContext): void {

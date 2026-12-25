@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_TOP_FOLDER_CHECK_Y --> B_EXIT
   Q_CHOICE_TOP_FOLDER_CHECK_N --> B_TOP_FOLDER_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_TOP_FOLDER_CHECK
+  B_ENTER --> B_CHECK_TOP_FOLDER
+  %% ==props==: {"blockId":"B_CHECK_TOP_FOLDER","enabled":true}
+  B_CHECK_TOP_FOLDER["check git for the top folder of the repo"]
+  B_CHECK_TOP_FOLDER --> Q_TOP_FOLDER_CHECK
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,6 +30,7 @@ class Q_CHOICE_TOP_FOLDER_CHECK_N No-path
 class B_TOP_FOLDER_NO Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_TOP_FOLDER Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

@@ -1,7 +1,35 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { executeWatcherOnEndedWalk, executeWatcherOnRunningWalk, executeWatcherWithNoRunFile } from "./watchDebtSessionTestHelpers.ts";
-import { executeWatcherOnRunFileText, executeWatcherWithNewerWalk, executeWatcherWithOldEndedRunFile } from "./watchDebtSessionWalksTestHelpers.ts";
+import { EndedWalkCase, executeWatcherKeepingOutput, executeWatcherOnRunFileText, executeWatcherWithNewerWalk, executeWatcherWithOldEndedRunFile } from "./watchDebtSessionWalksTestHelpers.ts";
+
+test("test_waitForDebtWalkEnd_prints_the_result_and_that_a_complete_session_is_closed", async () => {
+    const watched = await executeWatcherKeepingOutput("B_EXIT_COMPLETE", EndedWalkCase.Plain);
+    assert.match(watched.output, /walk-a result text\nsecond result line/);
+    assert.match(watched.output, /is closed/);
+    assert.doesNotMatch(watched.output, /tmux attach/);
+});
+
+test("test_waitForDebtWalkEnd_prints_the_result_and_the_attach_command_for_a_stuck_walk", async () => {
+    const watched = await executeWatcherKeepingOutput("B_EXIT_DEBT_IS_STUCK", EndedWalkCase.Plain);
+    assert.match(watched.output, /walk-a result text/);
+    assert.match(watched.output, /tmux attach -t debt-test-abc123/);
+    assert.equal(watched.isSessionOpen, true);
+});
+
+test("test_waitForDebtWalkEnd_prints_the_result_when_the_walk_closed_the_session_first", async () => {
+    const watched = await executeWatcherKeepingOutput("B_EXIT_COMPLETE", EndedWalkCase.SessionClosedByWalk);
+    assert.match(watched.output, /walk-a result text/);
+});
+
+test("test_waitForDebtWalkEnd_waits_for_a_late_stop_file", async () => {
+    const watched = await executeWatcherKeepingOutput("B_EXIT_COMPLETE", EndedWalkCase.LateStopFile);
+    assert.match(watched.output, /walk-a result text/);
+});
+
+test("test_waitForDebtWalkEnd_throws_and_names_a_stop_file_that_does_not_come", async () => {
+    await assert.rejects(executeWatcherKeepingOutput("B_EXIT_COMPLETE", EndedWalkCase.NoStopFile), /walk-a-stop\.md/);
+});
 
 test("test_waitForDebtWalkEnd_closes_the_session_when_the_walk_ended_complete", async () => {
     // Scenario: the run file shows an ended walk at B_EXIT_COMPLETE.  Step 1: run the watcher on a private tmux session.

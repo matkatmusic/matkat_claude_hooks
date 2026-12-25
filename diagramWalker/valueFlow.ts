@@ -1,13 +1,13 @@
 // Finds the saved value names that every path from the Enter block has given when a block starts.
 import { listPredecessorIds, listReachableIds } from "./diagramGraph.ts";
-import { BlockClass, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
+import { BlockClass, listNeedsNames, parseNameList, type RawBlock, type RawDiagram } from "./parseDiagram.ts";
 
 // The key is a block id. The value is the names that have a value when that block starts.
 export type KnownValues = Record<string, Set<string>>;
 
 export function listBlockGains(block: RawBlock, returnedNames: string[]): string[] {
     if (block.classNames.includes(BlockClass.Enter))
-        return parseNameList(block.notes.needs ?? "");
+        return listNeedsNames(block.notes.needs ?? "");
     if (block.classNames.includes(BlockClass.Command))
         return parseNameList(block.notes.saves ?? "");
     if (block.classNames.includes(BlockClass.AgentTask))

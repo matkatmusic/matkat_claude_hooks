@@ -1,0 +1,81 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_CHECK_UNCOMMITTED","enabled":true}
+  B_CHECK_UNCOMMITTED["check git for something to commit in the worktree of this repo"]
+  %% ==props==: {"blockId":"Q_SOMETHING_TO_COMMIT","enabled":true}
+  Q_SOMETHING_TO_COMMIT{{"does the worktree of this repo have something to commit?"}}
+  Q_CHOICE_SOMETHING_TO_COMMIT_Y["Yes"]
+  Q_CHOICE_SOMETHING_TO_COMMIT_N["No"]
+  %% ==props==: {"blockId":"B_COMMIT","enabled":true}
+  B_COMMIT["commit the work of the walk"]
+  %% ==props==: {"blockId":"B_FETCH_SUBMODULE_BRANCH","enabled":true}
+  B_FETCH_SUBMODULE_BRANCH["for a submodule:<br/>fetch the worktree branch from the worktree copy of the submodule into the source submodule"]
+  %% ==props==: {"blockId":"B_CHECK_NEW_COMMITS","enabled":true}
+  B_CHECK_NEW_COMMITS["check git for new commits on the worktree branch"]
+  %% ==props==: {"blockId":"Q_NEW_COMMITS","enabled":true}
+  Q_NEW_COMMITS{{"does the worktree branch hold commits that the source branch does not?"}}
+  Q_CHOICE_NEW_COMMITS_Y["Yes"]
+  Q_CHOICE_NEW_COMMITS_N["No"]
+  %% ==props==: {"blockId":"B_PRINT_NOTHING","enabled":true}
+  B_PRINT_NOTHING["print 'nothing to merge'"]
+  %% ==props==: {"blockId":"B_MERGE","enabled":true}
+  B_MERGE["merge with --no-ff"]
+  %% ==props==: {"blockId":"Q_MERGE_COMPLETE","enabled":true}
+  Q_MERGE_COMPLETE{{"did the merge complete?"}}
+  Q_CHOICE_MERGE_COMPLETE_Y["Yes"]
+  Q_CHOICE_MERGE_COMPLETE_N["No"]
+  %% ==props==: {"blockId":"B_RESOLVE_MERGE","enabled":true}
+  B_RESOLVE_MERGE["resolve what stops the merge and complete the merge"]
+  %% ==props==: {"blockId":"B_RUN_TESTS","enabled":true}
+  B_RUN_TESTS["run the tests one more time"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_CHECK_UNCOMMITTED
+  B_CHECK_UNCOMMITTED --> Q_SOMETHING_TO_COMMIT
+  Q_SOMETHING_TO_COMMIT --> Q_CHOICE_SOMETHING_TO_COMMIT_Y
+  Q_SOMETHING_TO_COMMIT --> Q_CHOICE_SOMETHING_TO_COMMIT_N
+  Q_CHOICE_SOMETHING_TO_COMMIT_Y --> B_COMMIT
+  Q_CHOICE_SOMETHING_TO_COMMIT_N --> B_FETCH_SUBMODULE_BRANCH
+  B_COMMIT --> B_FETCH_SUBMODULE_BRANCH
+  B_FETCH_SUBMODULE_BRANCH --> B_CHECK_NEW_COMMITS
+  B_CHECK_NEW_COMMITS --> Q_NEW_COMMITS
+  Q_NEW_COMMITS --> Q_CHOICE_NEW_COMMITS_Y
+  Q_NEW_COMMITS --> Q_CHOICE_NEW_COMMITS_N
+  Q_CHOICE_NEW_COMMITS_N --> B_PRINT_NOTHING
+  B_PRINT_NOTHING --> B_EXIT
+  Q_CHOICE_NEW_COMMITS_Y --> B_MERGE
+  B_MERGE --> Q_MERGE_COMPLETE
+  Q_MERGE_COMPLETE --> Q_CHOICE_MERGE_COMPLETE_Y
+  Q_MERGE_COMPLETE --> Q_CHOICE_MERGE_COMPLETE_N
+  Q_CHOICE_MERGE_COMPLETE_Y --> B_EXIT
+  Q_CHOICE_MERGE_COMPLETE_N --> B_RESOLVE_MERGE
+  B_RESOLVE_MERGE --> B_RUN_TESTS
+  B_RUN_TESTS --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_CHECK_UNCOMMITTED,B_COMMIT,B_FETCH_SUBMODULE_BRANCH,B_CHECK_NEW_COMMITS,B_PRINT_NOTHING,B_MERGE,B_RUN_TESTS Command
+class B_RESOLVE_MERGE Agent-task
+class Q_SOMETHING_TO_COMMIT,Q_NEW_COMMITS,Q_MERGE_COMPLETE Decision
+class Q_CHOICE_SOMETHING_TO_COMMIT_Y,Q_CHOICE_NEW_COMMITS_Y,Q_CHOICE_MERGE_COMPLETE_Y Yes-path
+class Q_CHOICE_SOMETHING_TO_COMMIT_N,Q_CHOICE_NEW_COMMITS_N,Q_CHOICE_MERGE_COMPLETE_N No-path
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

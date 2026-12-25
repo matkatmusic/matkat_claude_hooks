@@ -1,7 +1,7 @@
 // Grammar rules of loops: each loop needs a loop check. Warnings: no visit check, forgotten saved value.
 // import { listSimpleLoops } from "./diagramGraph.ts";
-import { listIdsThatReachAnId, listSimpleLoops } from "./diagramGraph.ts";
-import { listBlockIdsOfClass } from "./verifyGraphRules.ts";
+import { findWayIds, listClosingArrows, listIdsThatReachAnId, listLoopIds, type Arrow } from "./diagramGraph.ts";
+import { findSingleEnterId, listBlockIdsOfClass } from "./verifyGraphRules.ts";
 import { BlockClass, isBlockOfClass, Keyword, parseNameList, type RawDiagram } from "./parseDiagram.ts";
 import { CheckKind, readBlockCheck, type ParsedCheck } from "./parseCheckText.ts";
 import { PlacePart, type PlacedLine } from "./diagramPlaces.ts";
@@ -25,10 +25,10 @@ export interface EndlessLoop {
     kind: EndlessLoopKind;
 }
 
-interface LoopChecks {
-    hasLoopCheck: boolean;
-    hasVisitCheck: boolean;
-    hasSeenBeforeCheck: boolean;
+// A visits to check that counts another decision: it ends a way around only when the way holds both.
+interface VisitPair {
+    decisionId: string;
+    countedId: string;
 }
 
 function readDecisionCheck(diagram: RawDiagram, id: string): ParsedCheck | undefined {
@@ -38,22 +38,58 @@ function readDecisionCheck(diagram: RawDiagram, id: string): ParsedCheck | undef
     return readBlockCheck(diagram.blocks[id]);
 }
 
-function findLoopChecks(diagram: RawDiagram, loopIds: string[]): LoopChecks {
-    const loopChecks = { hasLoopCheck: false, hasVisitCheck: false, hasSeenBeforeCheck: false };
-    for (const id of loopIds) {
-        const parsedCheck = readDecisionCheck(diagram, id);
-        if (parsedCheck?.kind === CheckKind.SeenBefore) {
-            loopChecks.hasLoopCheck = true;
-            loopChecks.hasSeenBeforeCheck = true;
-        }
-        const isVisitCheck = parsedCheck?.kind === CheckKind.VisitsTo;
-        const namesLoopDecision = loopIds.includes(parsedCheck?.decisionName as string);
-        if (isVisitCheck && namesLoopDecision) {
-            loopChecks.hasLoopCheck = true;
-            loopChecks.hasVisitCheck = true;
+// Each pair in a found way splits the search: one time without the decision, one time without the counted block.
+function containsUncheckedWay(diagram: RawDiagram, arrow: Arrow, removedIds: Set<string>, pairs: VisitPair[]): boolean {
+    const wayIds = findWayIds(diagram, arrow.toId, arrow.fromId, removedIds);
+    if (wayIds === undefined)
+        return false;
+    for (const pair of pairs) {
+        const holdsDecision = wayIds.includes(pair.decisionId);
+        if (holdsDecision && wayIds.includes(pair.countedId)) {
+            const isFoundWithoutDecision = containsUncheckedWay(diagram, arrow, new Set([...removedIds, pair.decisionId]), pairs);
+            if (isFoundWithoutDecision)
+                return true;
+            return containsUncheckedWay(diagram, arrow, new Set([...removedIds, pair.countedId]), pairs);
         }
     }
-    return loopChecks;
+    return true;
+}
+
+// Fills checkIds with the decisions that end a way alone, and pairs with the other visits to checks.
+function collectLoopChecks(diagram: RawDiagram, loopIds: string[], checkIds: Set<string>, pairs: VisitPair[]): void {
+    for (const id of loopIds) {
+        const parsedCheck = readDecisionCheck(diagram, id);
+        if (parsedCheck?.kind === CheckKind.SeenBefore)
+            checkIds.add(id);
+        if (parsedCheck?.kind !== CheckKind.VisitsTo)
+            continue;
+        const countedId = parsedCheck.decisionName as string;
+        if (countedId === id)
+            checkIds.add(id);
+        else if (loopIds.includes(countedId))
+            pairs.push({ decisionId: id, countedId });
+    }
+}
+
+function containsWayWithNoLoopCheck(diagram: RawDiagram, arrow: Arrow, loopIds: string[]): boolean {
+    const checkIds = new Set<string>();
+    const pairs: VisitPair[] = [];
+    collectLoopChecks(diagram, loopIds, checkIds, pairs);
+    return containsUncheckedWay(diagram, arrow, checkIds, pairs);
+}
+
+// The blocks of the loop that forget the value that the was seen before check of decisionId reads.
+function collectForgottenValueWarnings(diagram: RawDiagram, loopIds: string[], decisionId: string, name: string, warnings: PlacedLine[]): void {
+    for (const id of loopIds) {
+        const forgottenNames = parseNameList(diagram.blocks[id].notes.forgets ?? "");
+        if (forgottenNames.includes(name)) {
+            // warnings.push(`${id}: this block forgets ${name}, and the was seen before check of ${decisionId} in the same loop reads ${name}`);
+            warnings.push({
+                text: `${id}: this block forgets ${name}, and the was seen before check of ${decisionId} in the same loop reads ${name}`,
+                place: { blockId: id, part: PlacePart.NoteKeyword, name: Keyword.Forgets },
+            });
+        }
+    }
 }
 
 // function collectForgetWarnings(diagram: RawDiagram, loopIds: string[]): string[] {
@@ -65,16 +101,7 @@ function collectForgetWarnings(diagram: RawDiagram, loopIds: string[]): PlacedLi
         if (parsedCheck?.kind !== CheckKind.SeenBefore)
             continue;
         const name = parsedCheck.savedValueName as string;
-        for (const id of loopIds) {
-            const forgottenNames = parseNameList(diagram.blocks[id].notes.forgets ?? "");
-            if (forgottenNames.includes(name)) {
-                // warnings.push(`${id}: this block forgets ${name}, and the was seen before check of ${decisionId} in the same loop reads ${name}`);
-                warnings.push({
-                    text: `${id}: this block forgets ${name}, and the was seen before check of ${decisionId} in the same loop reads ${name}`,
-                    place: { blockId: id, part: PlacePart.NoteKeyword, name: Keyword.Forgets },
-                });
-            }
-        }
+        collectForgottenValueWarnings(diagram, loopIds, decisionId, name, warnings);
     }
     return warnings;
 }
@@ -97,34 +124,38 @@ function appendNewLines(lines: PlacedLine[], newLines: PlacedLine[]): void {
     }
 }
 
+function addNoLoopCheckFindings(findings: LoopFindings, arrow: Arrow, loopIds: string[]): void {
+    const arrowText = `${arrow.toId}: the arrow ${arrow.fromId} --> ${arrow.toId} closes a loop that`;
+    const blocksText = `Blocks of the loop: ${loopIds.join(", ")}`;
+    findings.problems.push({
+        text: `${arrowText} has no loop check. ${blocksText}`,
+        place: { blockId: arrow.toId, part: PlacePart.Declaration, name: null },
+    });
+    findings.warnings.push({
+        text: `${arrowText} has no visits to <decision> reach <visit limit> check that names a decision of the same loop. ${blocksText}`,
+        place: { blockId: arrow.toId, part: PlacePart.Declaration, name: null },
+    });
+    findings.endlessLoops.push({ firstBlockId: arrow.toId, blockIds: loopIds, kind: EndlessLoopKind.NoLoopCheck });
+}
+
+function addArrowFindings(diagram: RawDiagram, findings: LoopFindings, arrow: Arrow, idsThatReachAnExit: Set<string>): void {
+    const loopIds = listLoopIds(diagram, arrow);
+    const isUnchecked = containsWayWithNoLoopCheck(diagram, arrow, loopIds);
+    if (isUnchecked)
+        addNoLoopCheckFindings(findings, arrow, loopIds);
+    // One block of a loop reaches an exit only when all of them do.
+    if (!idsThatReachAnExit.has(arrow.toId))
+        findings.endlessLoops.push({ firstBlockId: arrow.toId, blockIds: loopIds, kind: EndlessLoopKind.NoWayOut });
+    appendNewLines(findings.warnings, collectForgetWarnings(diagram, loopIds));
+}
+
 export function collectLoopFindings(diagram: RawDiagram): LoopFindings {
     // const findings: LoopFindings = { problems: [], warnings: [] };
     const findings: LoopFindings = { problems: [], warnings: [], endlessLoops: [] };
     const exitIds = [...listBlockIdsOfClass(diagram, BlockClass.ExitComplete), ...listBlockIdsOfClass(diagram, BlockClass.ExitStopped)];
     const idsThatReachAnExit = listIdsThatReachAnId(diagram, exitIds);
-    for (const loopIds of listSimpleLoops(diagram)) {
-        const loopChecks = findLoopChecks(diagram, loopIds);
-        const loopText = loopIds.join(" > ");
-        if (!loopChecks.hasLoopCheck) {
-            // findings.problems.push(`${loopIds[0]}: the loop ${loopText} has no loop check`);
-            findings.problems.push({
-                text: `${loopIds[0]}: the loop ${loopText} has no loop check`,
-                place: { blockId: loopIds[0], part: PlacePart.Declaration, name: null },
-            });
-            findings.endlessLoops.push({ firstBlockId: loopIds[0], blockIds: loopIds, kind: EndlessLoopKind.NoLoopCheck });
-        }
-        // One block of a loop reaches an exit only when all of them do.
-        if (!idsThatReachAnExit.has(loopIds[0]))
-            findings.endlessLoops.push({ firstBlockId: loopIds[0], blockIds: loopIds, kind: EndlessLoopKind.NoWayOut });
-        // if (!loopChecks.hasVisitCheck)
-        if (!loopChecks.hasVisitCheck && !loopChecks.hasSeenBeforeCheck) {
-            // findings.warnings.push(`${loopIds[0]}: the loop ${loopText} has no visits to <decision> reach <visit limit> check that names a decision of the same loop`);
-            findings.warnings.push({
-                text: `${loopIds[0]}: the loop ${loopText} has no visits to <decision> reach <visit limit> check that names a decision of the same loop`,
-                place: { blockId: loopIds[0], part: PlacePart.Declaration, name: null },
-            });
-        }
-        appendNewLines(findings.warnings, collectForgetWarnings(diagram, loopIds));
-    }
+    const enterId = findSingleEnterId(diagram);
+    for (const arrow of listClosingArrows(diagram, enterId === undefined ? [] : [enterId]))
+        addArrowFindings(diagram, findings, arrow, idsThatReachAnExit);
     return findings;
 }

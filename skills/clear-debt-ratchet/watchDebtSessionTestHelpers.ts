@@ -1,5 +1,6 @@
 // test-helpers
-import { mkdirSync, utimesSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeRunFile, type WalkState } from "../../diagramWalker/walkState.ts";
 import { closePrivateTmuxSession, executeWithPrivateTmuxServer, isPrivateTmuxSessionOpen, launchPrivateTmuxSession, type PrivateTmuxServer } from "./debtTmuxTestHelpers.ts";
@@ -40,11 +41,26 @@ export function writeFakeRunFile(gitRoot: string, walkName: string, isEnded: boo
     writeRunFile(runPath, [state]);
     if (modifiedMilliseconds !== undefined)
         utimesSync(runPath, modifiedMilliseconds / 1000, modifiedMilliseconds / 1000);
+    if (isEnded)
+        writeFakeStopFile(gitRoot, walkName, currentBlock, modifiedMilliseconds);
     return runPath;
+}
+
+export function getStopPath(gitRoot: string, walkName: string): string {
+    return join(getRunFolder(gitRoot), `${walkName}-stop.md`);
+}
+
+export function writeFakeStopFile(gitRoot: string, walkName: string, currentBlock: string, modifiedMilliseconds?: number): void {
+    const stopPath = getStopPath(gitRoot, walkName);
+    writeFileSync(stopPath, `end: complete\nblock: ${currentBlock}\nresult: ${walkName} result text\nsecond result line\n`);
+    if (modifiedMilliseconds !== undefined)
+        utimesSync(stopPath, modifiedMilliseconds / 1000, modifiedMilliseconds / 1000);
 }
 
 export function launchWatcher(server: PrivateTmuxServer): RunningWatcher {
     const gitRoot = join(server.folder, "repo");
+    // findProjectRoot asks git, so the folder is a real repo
+    spawnSync("git", ["init", "-q", gitRoot]);
     const promise = waitForDebtWalkEnd(getSessionName(), gitRoot, { pollMilliseconds: getPollMilliseconds(), socketPath: server.socketPath });
     const runningWatcher: RunningWatcher = { promise, hasReturned: false, gitRoot };
     const markReturned = markWatcherReturned.bind(null, runningWatcher);

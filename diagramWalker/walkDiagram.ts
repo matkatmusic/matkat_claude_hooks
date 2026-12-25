@@ -4,9 +4,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { findProjectRoot } from "./findProjectRoot.ts";
 import { formatShortStopLines, formatStopFileLines } from "./formatStopLines.ts";
-import { parseDiagram, Keyword } from "./parseDiagram.ts";
+import { parseDiagram, parseNameList, Keyword } from "./parseDiagram.ts";
 import { validateDiagramPaths, validateRunFile } from "./validateRunFile.ts";
 import { registerRunFile } from "./walkRunFileList.ts";
+import { createWalkWorktree } from "./walkWorktree.ts";
 import { executeRunFileNextStep, executeRunFileToStop } from "./walkCalls.ts";
 import { StopKind, type AgentInput, type Stop } from "./walkSteps.ts";
 import { createWalkState, readRunFile, writeRunFile, type WalkState } from "./walkState.ts";
@@ -81,13 +82,23 @@ function storeNeedsValues(needsNote: string, valueArguments: string[], state: Wa
         const equalsPlace = valueArgument.indexOf("=");
         values[valueArgument.slice(0, equalsPlace)] = valueArgument.slice(equalsPlace + 1);
     }
-    const needsNames = needsNote === "" ? [] : needsNote.split(",");
-    for (const name of needsNames) {
-        const trimmedName = name.trim();
-        if (values[trimmedName] === undefined)
-            throw new Error(`The start command has a missing value for ${trimmedName}: add ${trimmedName}=<value>`);
-        state.savedValues[trimmedName] = [values[trimmedName]];
+    for (const entry of parseNameList(needsNote)) {
+        const [name, defaultValue] = entry.split("=");
+        const value = values[name.trim()] ?? defaultValue?.trim();
+        if (value === undefined)
+            throw new Error(`The start command has a missing value for ${name.trim()}: add ${name.trim()}=<value>`);
+        state.savedValues[name.trim()] = [value];
     }
+}
+
+function storeWalkWorktree(walkName: string, state: WalkState): void {
+    const made = createWalkWorktree(state.savedValues.repoFolder[0], walkName, process.env.CLAUDE_HOOKS_WALK_WORKTREE);
+    if (made === undefined)
+        return;
+    state.savedValues.repoFolder = [made.worktreePath];
+    state.savedValues.worktreePath = [made.worktreePath];
+    state.savedValues.sourceRepo = [made.sourceRepo];
+    state.savedValues.sourceBranch = [made.sourceBranch];
 }
 
 function validateWalkNameIsFree(runPath: string, walkName: string): void {
@@ -97,16 +108,22 @@ function validateWalkNameIsFree(runPath: string, walkName: string): void {
         throw new Error(`The walk ${walkName} has not ended: use the next command, or start with another name`);
 }
 
+function createStartState(diagramPath: string, walkName: string, valueArguments: string[]): WalkState {
+    const diagram = parseDiagram(readFileSync(diagramPath, "utf8"));
+    const state: WalkState = { ...createWalkState(diagramPath, diagram.enterId), sessionId: readSessionId(), isEnded: false };
+    storeNeedsValues(diagram.blocks[diagram.enterId].notes[Keyword.Needs] ?? "", valueArguments, state);
+    if (state.savedValues.repoFolder !== undefined)
+        storeWalkWorktree(walkName, state);
+    return state;
+}
+
 function executeStartCommand(commandArguments: string[]): void {
     const [diagramArgument, walkName, ...valueArguments] = commandArguments;
     const diagramPath = resolve(diagramArgument);
     const runPath = computeRunPath(walkName);
     validateWalkNameIsFree(runPath, walkName);
     validateDiagramPaths([diagramPath]);
-    const diagram = parseDiagram(readFileSync(diagramPath, "utf8"));
-    const state: WalkState = { ...createWalkState(diagramPath, diagram.enterId), sessionId: readSessionId(), isEnded: false };
-    storeNeedsValues(diagram.blocks[diagram.enterId].notes[Keyword.Needs] ?? "", valueArguments, state);
-    const runFile = [state];
+    const runFile = [createStartState(diagramPath, walkName, valueArguments)];
     const stop = executeRunFileToStop(runFile);
     saveRunFile(runPath, runFile, stop);
     printStop(stop, walkName);

@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_Y --> B_EXIT
   Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N --> B_TESTS_AFTER_FILE_WORK_NO
   B_ENTER["Enter"]
-  B_ENTER --> Q_TESTS_AFTER_FILE_WORK_CHECK
+  B_ENTER --> B_RUN_TESTS_AFTER_FILES
+  %% ==props==: {"blockId":"B_RUN_TESTS_AFTER_FILES","enabled":true}
+  B_RUN_TESTS_AFTER_FILES["run the tests after the file work"]
+  B_RUN_TESTS_AFTER_FILES --> Q_TESTS_AFTER_FILE_WORK_CHECK
   B_TESTS_AFTER_FILE_WORK_NO --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_TESTS_AFTER_FILE_WORK_CHECK_N No-path
 class B_TESTS_AFTER_FILE_WORK_NO Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_RUN_TESTS_AFTER_FILES Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

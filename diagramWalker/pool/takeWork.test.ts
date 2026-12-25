@@ -1,11 +1,11 @@
 import { test } from "bun:test";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { WorkType } from "../../skills/clear-debt-ratchet/workTypes.ts";
 import { readFolderTexts } from "./printWorkInstructionsTestHelpers.ts";
 import { popNextWork, selectNextWork } from "./takeWork.ts";
 import { addDebtLine, addEditList, addRepoFile, createQueuedRepo, popNextWorkInTwoProcesses, printJobOfWalk, readAllQueuedLines, markJobOfWalkReleased, assertLongFileJobsReachEachHelper } from "./takeWorkTestHelpers.ts";
-import { getPoolFolder, readJobs } from "./workFiles.ts";
-
+import { getPoolFolder, getQueuePath, readJobs, writeLines } from "./workFiles.ts";
 // The pool takes one type at a time, so no type comes before another.
 // test("test_popNextWork_takes_fileName_before_longFunction", () => {
 //     const queued = createQueuedRepo();
@@ -426,6 +426,75 @@ test("test_popNextWork_gives_a_non_exclusive_job_no_line_of_an_exclusive_type", 
     // assert.deepEqual(readAllQueuedLines(queued), []);
     // Step 3: the job has the line of its own type only.
     assert.deepEqual(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction)?.lines, [longLine]);
+});
+
+test("test_popNextWork_drops_a_missing_test_line_when_the_test_file_exists_now", () => {
+    const queued = createQueuedRepo();
+    const sourcePath = addRepoFile(queued, "made.py", "def getOne():\n    return 1\n");
+    writeLines(getQueuePath(queued.repo, WorkType.TestDebt), [`${sourcePath}: missing test`]);
+    addRepoFile(queued, "test_made.py", "");
+    assert.equal(popNextWork(queued.repo, "walk1", "chat1", WorkType.TestDebt), undefined);
+    assert.deepEqual(readAllQueuedLines(queued), []);
+});
+
+test("test_the_job_of_a_source_file_takes_the_lines_of_its_listed_test_file", () => {
+    const queued = createQueuedRepo();
+    addEditList(queued, "a.md", ["a.ts", "a.test.ts"]);
+    // The test file line comes first in the queue.
+    const testLine = addDebtLine(queued, WorkType.LongFunction, join(queued.repo, "a.test.ts"));
+    const sourceLine = addDebtLine(queued, WorkType.LongFunction, queued.aPath);
+    const job = popNextWork(queued.repo, "walk1", "chat1", WorkType.LongFunction);
+    assert.equal(job?.filePath, queued.aPath);
+    assert.deepEqual(job?.lines, [sourceLine, testLine]);
+    assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction), undefined);
+    assert.deepEqual(readAllQueuedLines(queued), []);
+});
+
+test("test_a_test_file_line_of_another_type_stays_queued_for_that_type", () => {
+    const queued = createQueuedRepo();
+    addEditList(queued, "a.md", ["a.ts", "a.test.ts"]);
+    const testLine = addDebtLine(queued, WorkType.Other, join(queued.repo, "a.test.ts"));
+    const sourceLine = addDebtLine(queued, WorkType.LongFunction, queued.aPath);
+    assert.deepEqual(popNextWork(queued.repo, "walk1", "chat1", WorkType.LongFunction)?.lines, [sourceLine]);
+    assert.deepEqual(readAllQueuedLines(queued), [testLine]);
+});
+
+test("test_a_test_file_line_gets_no_job_while_an_open_job_holds_its_source_file", () => {
+    const queued = createQueuedRepo();
+    addEditList(queued, "a.md", ["a.ts", "a.test.ts"]);
+    addDebtLine(queued, WorkType.LongFunction, queued.aPath);
+    popNextWork(queued.repo, "walk1", "chat1", WorkType.LongFunction);
+    addDebtLine(queued, WorkType.LongFunction, join(queued.repo, "a.test.ts"));
+    assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction), undefined);
+});
+
+test("test_a_helper_file_of_two_sources_goes_to_the_first_job_and_the_second_waits", () => {
+    const queued = createQueuedRepo();
+    const helperPath = addRepoFile(queued, "aTestHelpers.ts", "// test-helpers\n");
+    addEditList(queued, "a.md", ["a.ts", "aTestHelpers.ts"]);
+    addEditList(queued, "b.md", ["b.ts", "aTestHelpers.ts"]);
+    const firstLine = addDebtLine(queued, WorkType.LongFunction, queued.aPath);
+    const secondLine = addDebtLine(queued, WorkType.LongFunction, queued.bPath);
+    const helperLine = addDebtLine(queued, WorkType.LongFunction, helperPath);
+    assert.deepEqual(popNextWork(queued.repo, "walk1", "chat1", WorkType.LongFunction)?.lines, [firstLine, helperLine]);
+    assert.equal(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction), undefined);
+    markJobOfWalkReleased(queued, "walk1");
+    assert.deepEqual(popNextWork(queued.repo, "walk2", "chat2", WorkType.LongFunction)?.lines, [secondLine]);
+});
+
+test("test_a_test_file_keeps_its_own_name_pick_job", () => {
+    const queued = createQueuedRepo();
+    const testPath = join(queued.repo, "a.test.ts");
+    addEditList(queued, "a.md", ["a.ts", "a.test.ts"]);
+    const testLine = addDebtLine(queued, WorkType.FunctionName, testPath);
+    const sourceLine = addDebtLine(queued, WorkType.FunctionName, queued.aPath);
+    // The facts of a name job come from its file, so the test file's job has the test file.
+    const testJob = popNextWork(queued.repo, "walk1", "chat1", WorkType.FunctionName);
+    assert.equal(testJob?.filePath, testPath);
+    assert.deepEqual(testJob?.lines, [testLine]);
+    // The source job waits: its prompt lists the held test file.
+    markJobOfWalkReleased(queued, "walk1");
+    assert.deepEqual(popNextWork(queued.repo, "walk2", "chat2", WorkType.FunctionName)?.lines, [sourceLine]);
 });
 
 test("test_popNextWork_gives_an_exclusive_job_only_its_type", () => {

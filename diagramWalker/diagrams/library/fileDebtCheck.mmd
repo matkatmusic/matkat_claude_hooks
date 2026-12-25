@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_FILE_DEBT_CHECK_Y --> B_FILE_DEBT_YES
   Q_CHOICE_FILE_DEBT_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_FILE_DEBT_CHECK
+  B_ENTER --> B_CHECK_FILE_DEBT
+  %% ==props==: {"blockId":"B_CHECK_FILE_DEBT","enabled":true}
+  B_CHECK_FILE_DEBT["check the debt log for file-level debt"]
+  B_CHECK_FILE_DEBT --> Q_FILE_DEBT_CHECK
   B_FILE_DEBT_YES --> B_EXIT
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
@@ -28,6 +31,7 @@ class Q_CHOICE_FILE_DEBT_CHECK_N No-path
 class B_FILE_DEBT_YES Command
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_CHECK_FILE_DEBT Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}

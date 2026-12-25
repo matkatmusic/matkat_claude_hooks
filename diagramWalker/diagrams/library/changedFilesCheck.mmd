@@ -10,7 +10,10 @@ flowchart TD
   Q_CHOICE_CHANGED_FILES_CHECK_Y --> B_CHANGED_FILES_YES
   Q_CHOICE_CHANGED_FILES_CHECK_N --> B_EXIT
   B_ENTER["Enter"]
-  B_ENTER --> Q_CHANGED_FILES_CHECK
+  %% ==props==: {"blockId":"B_NEW_1","enabled":true}
+  B_NEW_1["check git for changed tracked files"]
+  B_ENTER --> B_NEW_1
+  B_NEW_1 --> Q_CHANGED_FILES_CHECK
 classDef Enter fill:#79d4fb,stroke:#000000
 classDef Command fill:#ffffff,stroke:#000000
 classDef Agent-task fill:#fc9cff,stroke:#000000
@@ -27,6 +30,7 @@ class Q_CHOICE_CHANGED_FILES_CHECK_N No-path
 class B_CHANGED_FILES_YES Exit-stopped
 class B_ENTER Enter
 class B_EXIT Exit-complete
+class B_NEW_1 Command
   B_EXIT["Exit"]
 %% ==DecoratorGroup==: {"id":1,"name":"Level"}
 %% ==DecoratorGroup==: {"id":2,"name":"Badge"}
@@ -38,5 +42,5 @@ class B_EXIT Exit-complete
 %% ==level==: {"id":5,"name":"5","decoratorGroup":1}
 %%%%====
 %% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
-%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":310,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":"B_NEW_1","outputScrollLeft":199,"outputScrollTop":181,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
 %%%%====

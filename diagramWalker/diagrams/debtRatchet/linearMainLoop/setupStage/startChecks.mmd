@@ -1,0 +1,85 @@
+flowchart TD
+  B_ENTER["Enter"]
+  %% ==props==: {"blockId":"B_CHECK_TOP_FOLDER","enabled":true}
+  B_CHECK_TOP_FOLDER["check git for the top folder of the repo"]
+  %% ==props==: {"blockId":"Q_TOP_FOLDER","enabled":true}
+  Q_TOP_FOLDER{{"is #96;repoFolder#96; the top folder of a git repo?"}}
+  Q_CHOICE_TOP_FOLDER_Y["Yes"]
+  Q_CHOICE_TOP_FOLDER_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_NOT_TOP_FOLDER","enabled":true}
+  B_EXIT_NOT_TOP_FOLDER["Exit: not the top folder of a repo"]
+  %% ==props==: {"blockId":"B_CHECK_BRANCH","enabled":true}
+  B_CHECK_BRANCH["check git branch status"]
+  %% ==props==: {"blockId":"Q_BRANCH_CHECKED_OUT","enabled":true}
+  Q_BRANCH_CHECKED_OUT{{"is a branch checked out in the repo?"}}
+  Q_CHOICE_BRANCH_CHECKED_OUT_Y["Yes"]
+  Q_CHOICE_BRANCH_CHECKED_OUT_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_NO_BRANCH","enabled":true}
+  B_EXIT_NO_BRANCH["Exit: check out a branch first"]
+  %% ==props==: {"blockId":"B_CHECK_RUN_FILE","enabled":true}
+  B_CHECK_RUN_FILE["check for an existing run file"]
+  %% ==props==: {"blockId":"Q_WALK_RUNS","enabled":true}
+  Q_WALK_RUNS{{"does a walk with this name already run?"}}
+  Q_CHOICE_WALK_RUNS_Y["Yes"]
+  Q_CHOICE_WALK_RUNS_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_WALK_RUNS","enabled":true}
+  B_EXIT_WALK_RUNS["Exit: this walk already runs"]
+  %% ==props==: {"blockId":"B_CHECK_TMUX","enabled":true}
+  B_CHECK_TMUX["check for a running tmux session of this run"]
+  %% ==props==: {"blockId":"Q_SESSION_EXISTS","enabled":true}
+  Q_SESSION_EXISTS{{"does the tmux session of this run already exist?"}}
+  Q_CHOICE_SESSION_EXISTS_Y["Yes"]
+  Q_CHOICE_SESSION_EXISTS_N["No"]
+  %% ==props==: {"blockId":"B_EXIT_SESSION_EXISTS","enabled":true}
+  B_EXIT_SESSION_EXISTS["Exit: the session already exists"]
+  B_EXIT["Exit"]
+  B_ENTER --> B_CHECK_TOP_FOLDER
+  B_CHECK_TOP_FOLDER --> Q_TOP_FOLDER
+  Q_TOP_FOLDER --> Q_CHOICE_TOP_FOLDER_Y
+  Q_TOP_FOLDER --> Q_CHOICE_TOP_FOLDER_N
+  Q_CHOICE_TOP_FOLDER_N --> B_EXIT_NOT_TOP_FOLDER
+  Q_CHOICE_TOP_FOLDER_Y --> B_CHECK_BRANCH
+  B_CHECK_BRANCH --> Q_BRANCH_CHECKED_OUT
+  Q_BRANCH_CHECKED_OUT --> Q_CHOICE_BRANCH_CHECKED_OUT_Y
+  Q_BRANCH_CHECKED_OUT --> Q_CHOICE_BRANCH_CHECKED_OUT_N
+  Q_CHOICE_BRANCH_CHECKED_OUT_N --> B_EXIT_NO_BRANCH
+  Q_CHOICE_BRANCH_CHECKED_OUT_Y --> B_CHECK_RUN_FILE
+  B_CHECK_RUN_FILE --> Q_WALK_RUNS
+  Q_WALK_RUNS --> Q_CHOICE_WALK_RUNS_Y
+  Q_WALK_RUNS --> Q_CHOICE_WALK_RUNS_N
+  Q_CHOICE_WALK_RUNS_Y --> B_EXIT_WALK_RUNS
+  Q_CHOICE_WALK_RUNS_N --> B_CHECK_TMUX
+  B_CHECK_TMUX --> Q_SESSION_EXISTS
+  Q_SESSION_EXISTS --> Q_CHOICE_SESSION_EXISTS_Y
+  Q_SESSION_EXISTS --> Q_CHOICE_SESSION_EXISTS_N
+  Q_CHOICE_SESSION_EXISTS_Y --> B_EXIT_SESSION_EXISTS
+  Q_CHOICE_SESSION_EXISTS_N --> B_EXIT
+classDef Enter fill:#79d4fb,stroke:#000000
+classDef Command fill:#ffffff,stroke:#000000
+classDef Agent-task fill:#fc9cff,stroke:#000000
+classDef Call fill:#b9a7ff,stroke:#000000
+classDef Decision fill:#ffff00,stroke:#000000
+classDef Yes-path fill:#00ff00,stroke:#000000
+classDef No-path fill:#ff0000,stroke:#000000
+classDef None-fit-path fill:#c0c0c0,stroke:#000000
+classDef Exit-complete fill:#5df9b5,stroke:#000000
+classDef Exit-stopped fill:#ff8000,stroke:#000000
+class B_ENTER Enter
+class B_CHECK_TOP_FOLDER,B_CHECK_BRANCH,B_CHECK_RUN_FILE,B_CHECK_TMUX Command
+class Q_TOP_FOLDER,Q_BRANCH_CHECKED_OUT,Q_WALK_RUNS,Q_SESSION_EXISTS Decision
+class Q_CHOICE_TOP_FOLDER_Y,Q_CHOICE_BRANCH_CHECKED_OUT_Y,Q_CHOICE_WALK_RUNS_Y,Q_CHOICE_SESSION_EXISTS_Y Yes-path
+class Q_CHOICE_TOP_FOLDER_N,Q_CHOICE_BRANCH_CHECKED_OUT_N,Q_CHOICE_WALK_RUNS_N,Q_CHOICE_SESSION_EXISTS_N No-path
+class B_EXIT_NOT_TOP_FOLDER,B_EXIT_NO_BRANCH,B_EXIT_WALK_RUNS,B_EXIT_SESSION_EXISTS Exit-stopped
+class B_EXIT Exit-complete
+%% ==DecoratorGroup==: {"id":1,"name":"Level"}
+%% ==DecoratorGroup==: {"id":2,"name":"Badge"}
+%% ==DecoratorGroup==: {"id":3,"name":"Class"}
+%% ==level==: {"id":1,"name":"1","decoratorGroup":1}
+%% ==level==: {"id":2,"name":"2","decoratorGroup":1}
+%% ==level==: {"id":3,"name":"3","decoratorGroup":1}
+%% ==level==: {"id":4,"name":"4","decoratorGroup":1}
+%% ==level==: {"id":5,"name":"5","decoratorGroup":1}
+%%%%====
+%% DO NOT MODIFY - AUTOMATICALLY GENERATED DURING EVERY SAVE
+%% {"fileFormatVersion":3,"type":"diagramWalker","lastSelectedNodeId":null,"outputScrollLeft":0,"outputScrollTop":0,"mainZoomPercent":100,"phoneViewShown":true,"drawerFontSizePx":12,"inspectorFontSizePx":11,"isDefaultClassDefPromptDisabled":false,"decoratorPlacement":{"vertical":"top","horizontal":"center"}}
+%%%%====

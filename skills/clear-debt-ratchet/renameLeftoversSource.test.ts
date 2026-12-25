@@ -16,7 +16,10 @@ test("test_the_typescript_search_reads_each_script_file_type", () => {
 });
 
 test("test_a_python_function_rename_lists_no_line_of_another_file_type", { timeout: 120000 }, () => {
-    const repo = createRepo({ "a.py": "def get_value():\n    return 1\n", "README.md": "get_value\n", "a.ts": "get_value\n", "a.toml": "get_value\n", "b.py": "code = \"a.get_value()\"\n" });
+    // the rename now changes "a.get_value" in a string, so the line that stays has no prefix
+    // const repo = createRepo({ "a.py": "def get_value():\n    return 1\n", "README.md": "get_value\n", "a.ts": "get_value\n", "a.toml": "get_value\n", "b.py": "code = \"a.get_value()\"\n" });
+    const repo = createRepo({ "a.py": "def get_value():\n    return 1\n", "README.md": "get_value\n", "a.ts": "get_value\n", "a.toml": "get_value\n", "b.py": "code = \"get_value()\"\n" });
     const report = renamePythonFunction(repo, `${repo}/a.py`, "get_value", "getValue");
-    assert.deepEqual(report.leftoverLines, ["leftover: b.py:1: code = \"a.get_value()\""]);
+    // assert.deepEqual(report.leftoverLines, ["leftover: b.py:1: code = \"a.get_value()\""]);
+    assert.deepEqual(report.leftoverLines, ["leftover: b.py:1: code = \"get_value()\""]);
 });
